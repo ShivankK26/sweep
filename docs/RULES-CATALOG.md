@@ -1,0 +1,153 @@
+# Rules catalog: first draft (companion to PLAN.md)
+
+> Research draft, 2026-12-24. Nothing here has been run on a Mac yet. Every rule must be verified (measured bytes, macOS version, app version) before it can ship as tier 1.
+> T = tier: 1 safest · 2 check first · 3 personal/offline (review only) · 4 keep. `~` = home folder.
+
+## Global rules
+- **Measure allocated size** (`du -sk`-equivalent), never `ls` sizes.
+- **Trash by default.** Owner commands (`brew`, `docker`, `simctl`…) must have a dry-run variant whose plan matches the real run, and need confirmation.
+- **`never_touch` and the protected list are checked before any match.**
+- A folder a tool runs from is **not** a cache, even under `Caches/` (Playwright, Puppeteer, model stores). "Looks like a cache" is not evidence. (From Mole's rules.)
+- Owner command runs only when the tool is detected.
+
+## Lessons from existing rule formats
+| Source | Take | Avoid |
+|---|---|---|
+| **BleachBit CleanerML** | Per-OS variables that expand (`$$profile$$` → Default + Profile *); running-app detection by process **or** lock file; search modes (file/glob/walk); regex include/exclude; warnings on options; typed owner actions (`sqlite.vacuum`) | Tiers are just "warning or not" |
+| **Mole** | Every new target lists what it must **not** touch; dry-run and real run share one plan; Docker only on a local engine; simulators only when shut down; whitelist protects parents too | Rules live in shell code and prose, not data |
+| **mac-cleanup-py** | `Path`/`Command` units with `.with_prompt()` / `.dry_run_only()`, existence guard | Wipes all of `~/Library/Caches/*`, iOS backups, Xcode Archives, `simctl erase all` |
+| **Pearcleaner** (ideas only, Commons Clause) | Normalized matching on bundle ID, base bundle ID, name, Team ID, app groups; containers via `MCMMetadataIdentifier`; strict vs deep sensitivity; per-app include/exclude; orphan names ≥5 chars | Fuzzy matches must stay tier 2 + human review |
+| **Tencent lemon-cleaner** | One shared filter table combined by ID; `recommend` flag; grouping by bundle ID | "Thins" language files, marked recommended |
+| **CleanMyMac Safety Database** | Per-app, per-macOS-version rules; quits and relaunches Safari/Chrome/Electron/JetBrains around cleaning; updated from user reports | Closed, undocumented |
+
+## Catalog
+
+| Target | Path / how to measure | Safe action | T | Rebuild cost | In-use check |
+|---|---|---|---|---|---|
+| Per-app user caches | `~/Library/Caches/<bundle>` | Trash children of known-regenerable bundles only, never blanket `*` | 1 | Low | Process for that bundle ID |
+| Excluded from Caches | `ms-playwright`, `com.apple.Safari*`, `Metadata`, `com.apple.LaunchServices-*`, model stores | — | 4 | — | — |
+| User logs / crash reports | `~/Library/Logs/*`, `~/Library/Logs/DiagnosticReports` | Trash files older than N days | 1 | None | — |
+| System logs | `/Library/Logs/DiagnosticReports`, `/private/var/log/*.log` (admin) | Same | 2 | None | — |
+| Unified log, `/private/var/folders`, `/System/Library/Caches` | `getconf DARWIN_USER_CACHE_DIR` | Keep, macOS manages them | 4 | — | — |
+| QuickLook thumbnails | `$DARWIN_USER_CACHE_DIR/com.apple.QuickLook.thumbnailcache` | `qlmanage -r cache` | 1 | Low | — |
+| Font caches | ATS databases | `atsutil databases -removeUser` (a fix, not a space saver) | 2 | Reboot | — |
+| Spotlight index | `/.Spotlight-V100` | Keep; `mdutil -E` only to repair | 4 | Hours | — |
+| Trash | `~/.Trash`, `/Volumes/*/.Trashes/$UID` | Empty via Finder | 2 | Gone for good | — |
+| Local TM snapshots | `tmutil listlocalsnapshots /` | `tmutil deletelocalsnapshots <date>` (confirm) | 2 | Loses restore points | `tmutil status` |
+| Xcode DerivedData, module/Previews caches | `~/Library/Developer/Xcode/DerivedData`, `~/Library/Caches/com.apple.dt.Xcode`, `…/UserData/Previews`, `CoreSimulator/Caches` | Trash | 1 | Slower next build | `Xcode`, `xcodebuild`, `SWBBuildService` |
+| iOS DeviceSupport | `~/Library/Developer/Xcode/iOS DeviceSupport/*` | Trash versions older than devices in use | 2 | Re-copied, GBs | Xcode |
+| Unavailable simulators / old runtimes | `xcrun simctl list -j`, `simctl runtime list -j` | `simctl delete unavailable`; `runtime delete <id>` only if unbound | 2 | 5–8 GB re-download | Booted device |
+| Simulator device data | `CoreSimulator/Devices/<UDID>` | Review only | 3 | Test data lost | `Booted` |
+| Xcode Archives | `~/Library/Developer/Xcode/Archives` | Review (dSYMs for crash symbolication) | 3 | Irreplaceable | — |
+| Homebrew | `brew --cache`, `brew cleanup -n` | `brew cleanup --prune=all` | 1 | Re-download | `brew` running |
+| npm / pnpm / yarn / bun | `~/.npm/_cacache`, `pnpm store path`, `yarn cache dir`, `~/.bun/install/cache` | `npm cache clean --force`, `pnpm store prune`, `yarn cache clean`, `bun pm cache rm` | 1 | Re-download | node/pnpm |
+| pip / uv / poetry / conda | `pip cache dir`, `uv cache dir`, `~/Library/Caches/pypoetry`, `conda info` | `pip cache purge`, `uv cache prune`, `poetry cache clear --all PyPI`, `conda clean --all` | 1 | Re-download | — |
+| Toolchain versions (conda envs, pyenv/mise, rustup) | `rustup toolchain list`, `mise ls` | Owner tool uninstall | 2 | Reinstall | Used by a project? |
+| cargo | `~/.cargo/registry/{cache,src}`, `~/.cargo/git` | Trash | 1 | Re-download | `cargo` |
+| Go | `go env GOCACHE GOMODCACHE` | `go clean -cache` (T1), `go clean -modcache` (T2, read-only files) | 1/2 | Re-download | — |
+| Gradle / Maven | `~/.gradle/caches`, `~/.gradle/wrapper/dists`, `~/.m2/repository` | `gradle --stop`, then Trash old versions | 2 | Slow, large | Gradle daemon |
+| Android SDK / AVDs | `sdkmanager --list_installed`, `~/.android/avd` | `sdkmanager --uninstall`, `avdmanager delete avd` | 2/3 | Re-download / state lost | `qemu-system*` |
+| CocoaPods / SPM / Carthage | `~/Library/Caches/{CocoaPods,org.swift.swiftpm,org.carthage.CarthageKit}` | `pod cache clean --all`; Trash others | 1 | Re-fetch | — |
+| Docker / OrbStack / Colima / Podman | `docker system df -v` | `docker builder prune`, `docker image prune` (T2). **Never volumes by default. Never VM disk files** | 2 | Rebuild images | Local engine; `docker ps` |
+| JetBrains | `~/Library/Caches/JetBrains/<Product><ver>` | Current version T1; versions with no installed IDE = review row | 1/2 | Re-index | IDE processes |
+| VS Code / Cursor caches | `…/{Code,Cursor}/{Cache,CachedData,CachedExtensionVSIXs,Code Cache,GPUCache,logs}` | Trash | 1 | Low | `Code Helper`, `Cursor` |
+| VS Code workspaceStorage, extensions | same root | Keep / review | 3 | — | — |
+| Browser caches | Chromium `Cache`, `Code Cache`, `GPUCache` per profile; Firefox `cache2`; Arc `~/Library/Caches/Arc` | Trash with browser closed | 1 | Low | `SingletonLock`, `.parentlock` |
+| Browser profile data | `History`, `Cookies`, `Login Data`, `IndexedDB`, `Local Storage` | Review only; passwords T4 | 3/4 | Irreplaceable | — |
+| Electron chat apps (Slack, Discord, Teams, Zoom) | `{Cache,Code Cache,GPUCache,Service Worker/CacheStorage}` | Trash | 1 | Low | App process |
+| Spotify | Streaming cache (T1); offline `PersistentCache` (T3) | Streaming cache only | 1/3 | — | `Spotify` |
+| Hugging Face | `hf cache ls` | `hf cache prune` / `hf cache rm` (raw deletion breaks shared Xet blobs) | 2 | Large | Python using it |
+| Ollama / LM Studio / Whisper / Draw Things | `ollama list`, `~/.lmstudio/models`, `~/.cache/whisper`, Draw Things container Models | `ollama rm <m>`; others review. Fine-tuned models irreplaceable | 2 | GBs | `ollama serve`, LM Studio |
+| AI agent clutter (Claude, Codex, Gemini, Cursor) | caches/logs vs transcripts vs credentials | Caches T1, transcripts T3, credentials T4 | 1/3/4 | — | Agent process |
+| Adobe media cache | `~/Library/Application Support/Adobe/Common/Media Cache Files` | Trash, app closed | 1 | Re-conform | Adobe processes |
+| Final Cut render/proxy | inside `*.fcpbundle` | Open FCP → "Delete Generated Library Files". Never touch bundle | 2 | Re-render | FCP |
+| Logic / GarageBand libraries | `/Library/Application Support/{Logic,GarageBand}`, `/Library/Audio/Apple Loops` | App's Sound Library manager | 2 | Re-download | App |
+| iOS backups | `~/Library/Application Support/MobileSync/Backup` | Review; manage in Finder | 3 | Irreplaceable | Finder sync |
+| Mail Downloads | `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads` | Trash (copies of opened attachments) | 2 | None | Mail |
+| Messages | `~/Library/Messages/{Attachments,chat.db}` | Attachments review (T3); `chat.db` keep (T4) | 3/4 | — | — |
+| Photos derivatives | `*.photoslibrary/resources/derivatives` | Keep | 4 | — | — |
+| Installers in Downloads | `~/Downloads/*.{dmg,pkg,xip,ipsw}` | Review → Trash | 2 | Re-download | Mounted? `hdiutil info` |
+| App leftovers | Bundle ID / Team ID / app-group matching vs installed apps | Review, sorted by match strength | 2 | — | No installed owner |
+| Language thinning | `*.app/Contents/Resources/*.lproj` | **Not offered** (breaks signatures, App Management blocks it, updates restore it) | 4 | — | — |
+
+## Rule schema (YAML)
+```yaml
+id: string                # dotted: xcode.derived_data
+app: {name, bundle_ids: [], team_id?, detect: {paths_exist: [], commands: []}}
+tier: 1|2|3|4             # 3-4 never auto-selected; 4 shown as protected
+targets:
+  - path: "~/Library/..."  # ~, $ENV, ${cmd:go env GOCACHE}
+    search: children|glob|walk|file
+    min_depth: int
+    max_depth: int
+    include: [regex]
+    exclude: [regex|path]  # can reference shared filter table
+    min_age_days: int
+never_touch: [paths]      # checked first
+size: {method: du_allocated|command, command?, parse?}
+in_use: {processes: [], lock_files: [], command?: "..."}
+action:
+  type: trash|native_command|review_only|open_ui
+  command?: [argv]
+  dry_run_command?: [argv]
+  requires_confirmation: bool
+  requires_admin: bool
+  quit_and_relaunch?: bool  # CleanMyMac-style, with consent
+rebuild: {cost: none|low|medium|high|irreplaceable, notes}
+explanation: string
+warning?: string
+references: [url]
+verified: {macos: ">=14", app_version, measured_bytes, date}
+```
+
+### Example 1: Xcode DerivedData (tier 1)
+```yaml
+id: xcode.derived_data
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+tier: 1
+targets: [{path: "~/Library/Developer/Xcode/DerivedData", search: children}]
+never_touch: ["~/Library/Developer/Xcode/Archives"]
+size: {method: du_allocated}
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: trash, requires_confirmation: false}
+rebuild: {cost: low, notes: "Indexes and build products are rebuilt on the next build"}
+explanation: "Intermediate build output and indexes. Safe to delete while Xcode is idle."
+```
+
+### Example 2: Unavailable simulators (tier 2, owner command)
+```yaml
+id: xcode.simctl_unavailable
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator], detect: {commands: [[xcrun, simctl, help]]}}
+tier: 2
+size: {method: command, command: [xcrun, simctl, list, -j, devices, unavailable], parse: "sum du of dataPath"}
+in_use: {command: "xcrun simctl list -j devices | state==Booted"}
+action:
+  type: native_command
+  command: [xcrun, simctl, delete, unavailable]
+  dry_run_command: [xcrun, simctl, list, devices, unavailable]
+  requires_confirmation: true
+rebuild: {cost: medium, notes: "Device data is lost; runtimes may need re-download"}
+explanation: "Simulators whose runtime is no longer installed. They cannot boot."
+```
+
+### Example 3: Chrome site data (tier 3, review only)
+```yaml
+id: browser.chrome.site_data
+app: {name: Google Chrome, bundle_ids: [com.google.Chrome]}
+tier: 3
+targets:
+  - {path: "~/Library/Application Support/Google/Chrome/{Default,Profile *}/{IndexedDB,Local Storage,Service Worker}", search: glob}
+never_touch: ["**/Login Data*", "**/Cookies", "**/Bookmarks", "**/History"]
+size: {method: du_allocated}
+in_use: {processes: ["Google Chrome"], lock_files: ["~/Library/Application Support/Google/Chrome/SingletonLock"]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Offline site data and sign-ins"}
+warning: "Deleting this signs you out of sites and removes offline data."
+```
+
+## Open checks
+- Confirm Cargo 1.88 automatic cache cleanup (not found in changelog).
+- Rows not backed by a cited source rely on Apple/tool-owner docs; verify each before shipping.
+
+## Sources
+BleachBit cleaners + XSD (github.com/bleachbit/bleachbit) · Mole `.claude/rules/clean.md`, `clean-dev.md`, `slim.md` (github.com/tw93/Mole) · mac-cleanup-py `default_modules.py` · Pearcleaner `AppPathsFetch.swift`, `Conditions.swift`, `ReversePathsFetch.swift` · Tencent lemon-cleaner `garbage1_en.xml` · Hugging Face cache guide · MacPaw Safety Database KB.

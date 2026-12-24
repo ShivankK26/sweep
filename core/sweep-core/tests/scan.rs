@@ -139,7 +139,7 @@ fn the_more_protective_rule_wins_an_overlap() {
     let home = Home::new(&["a/keep/x", "a/other", "b/x", "c/inner/x"]);
     let rules = [
         rule("t.loose", 1, "[{path: '~/{a,b,c}'}]", ""),
-        rule("t.strict", 4, "[{path: ~/a/keep}, {path: ~/B}, {path: ~/b}]", ""),
+        rule("t.strict", 4, "[{path: ~/a/keep}, {path: ~/b}]", ""),
         rule("t.twin", 1, "[{path: ~/c/inner}]", ""),
     ];
     let report = home.scan(&rules, &Running(&[]));
@@ -157,6 +157,19 @@ fn the_more_protective_rule_wins_an_overlap() {
             covered("t.twin", "c/inner", "t.loose"),
         ]
     );
+}
+
+/// The default macOS volume ignores case, so both rules mean the same folder.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_different_spelling_does_not_escape_a_protective_rule() {
+    let home = Home::new(&["cache/x"]);
+    let rules =
+        [rule("t.loose", 1, "[{path: ~/cache}]", ""), rule("t.strict", 4, "[{path: ~/CACHE}]", "")];
+    let report = home.scan(&rules, &Running(&[]));
+    assert_eq!(report.findings.len(), 1);
+    assert_eq!((report.findings[0].tier, report.findings[0].items.len()), (Tier::Keep, 1));
+    assert_eq!(report.withheld[0].reason, WithheldReason::CoveredByRule("t.strict".into()));
 }
 
 #[test]

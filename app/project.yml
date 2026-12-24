@@ -49,6 +49,8 @@ targets:
     dependencies:
       - framework: Generated/SweepFFI.xcframework
         embed: false
+        # Off by default for static libraries, and then Xcode never unpacks it.
+        link: true
     settings:
       base:
         SWIFT_VERSION: "5.0"

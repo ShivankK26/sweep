@@ -427,7 +427,11 @@ fn settle_overlaps(
             }
         }
     }
-    for (key, &inner) in &by_key {
+    // In candidate order, not map order, so reports are the same every time.
+    for (inner, key) in keys.iter().enumerate() {
+        let Some(key) = key.as_deref().filter(|key| by_key.get(key) == Some(&inner)) else {
+            continue;
+        };
         for len in 0..key.len() {
             let Some(&outer) = by_key.get(&key[..len]) else { continue };
             if candidates[inner].tier > candidates[outer].tier {

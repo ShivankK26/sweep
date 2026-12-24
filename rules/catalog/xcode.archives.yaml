@@ -1,0 +1,12 @@
+id: xcode.archives
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+tier: 3
+targets:
+  - {path: "~/Library/Developer/Xcode/Archives/*/*.xcarchive", search: glob}
+in_use: {processes: [Xcode, xcodebuild]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "The debug symbols of a shipped build cannot be recreated"}
+explanation: "Builds you archived for release, with the debug symbols (dSYMs) needed to read crash reports."
+warning: "Without the archive you can no longer make sense of crash reports from that release."
+references:
+  - https://developer.apple.com/documentation/xcode/building-your-app-to-include-debugging-information

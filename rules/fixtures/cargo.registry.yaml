@@ -1,0 +1,16 @@
+files:
+  - {path: .cargo/registry/cache/index/serde.crate, size: 7000}
+  - {path: .cargo/registry/src/index/serde/lib.rs}
+  - {path: .cargo/registry/index/x}
+  - {path: .cargo/git/db/repo/HEAD}
+  - {path: .cargo/git/checkouts/repo/x}
+  - {path: .cargo/bin/ripgrep}
+  - {path: .cargo/credentials.toml}
+  - {path: .cargo/config.toml}
+expect:
+  tier: 2
+  items:
+    - .cargo/git/checkouts
+    - .cargo/git/db
+    - .cargo/registry/cache
+    - .cargo/registry/src

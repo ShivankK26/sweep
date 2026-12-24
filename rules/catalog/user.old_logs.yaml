@@ -1,0 +1,17 @@
+id: user.old_logs
+app: {name: Logs}
+tier: 1
+targets:
+  - path: "~/Library/Logs"
+    search: walk
+    max_depth: 5
+    include:
+      - '\.(log|ips|crash|diag|hang|spin)$'
+      - '\.log\.(\d+|gz|\d+\.gz|old)$'
+    min_age_days: 30
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Log files and crash reports that have not changed for 30 days. Apps only write to newer ones."
+warning: "Keep them if you are still reporting a crash to a developer."
+references:
+  - https://support.apple.com/guide/console/welcome/mac

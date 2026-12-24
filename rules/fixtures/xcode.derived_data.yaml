@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Developer/Xcode/DerivedData/App-abc/Build/app.o, size: 20000}
+  - {path: Library/Developer/Xcode/DerivedData/ModuleCache.noindex/m.pcm}
+  - {path: Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/Info.plist}
+  - {path: Library/Developer/Xcode/UserData/KeyBindings/mine.idekeybindings}
+expect:
+  tier: 2
+  items:
+    - Library/Developer/Xcode/DerivedData/App-abc
+    - Library/Developer/Xcode/DerivedData/ModuleCache.noindex

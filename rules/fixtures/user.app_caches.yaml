@@ -1,0 +1,18 @@
+files:
+  - {path: Library/Caches/com.tinyspeck.slackmacgap/Cache.db, size: 9000}
+  - {path: Library/Caches/com.hnc.Discord/a/b, size: 100}
+  - {path: Library/Caches/us.zoom.xos/x}
+  - {path: Library/Caches/notion.id/x}
+  - {path: Library/Caches/com.postmanlabs.mac/x}
+  - {path: Library/Caches/com.example.unknown/data}
+  - {path: Library/Caches/com.tinyspeck.slackmacgap.ShipIt/update.zip}
+  - {path: Library/Caches/ms-playwright/chromium-1/chrome}
+  - {path: Library/Application Support/Slack/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.hnc.Discord
+    - Library/Caches/com.postmanlabs.mac
+    - Library/Caches/com.tinyspeck.slackmacgap
+    - Library/Caches/notion.id
+    - Library/Caches/us.zoom.xos

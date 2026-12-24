@@ -1,0 +1,7 @@
+files:
+  - {path: Library/pnpm/store/v10/files/00/abc}
+  - {path: Library/pnpm/global/5/package.json}
+  - {path: Library/pnpm/pnpm}
+expect:
+  tier: 2
+  items: [Library/pnpm/store]

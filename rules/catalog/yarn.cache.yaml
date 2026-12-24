@@ -1,0 +1,15 @@
+id: yarn.cache
+app: {name: Yarn}
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Yarn", search: file}
+# Yarn 2+ projects can run packages straight from this folder, so it is not a
+# cache in our sense.
+never_touch: ["~/.yarn/berry"]
+in_use: {processes: [node, yarn]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
+explanation: "Copies of packages Yarn 1 has downloaded. Installed node_modules folders are not affected."
+warning: "Offline installs stop working until the cache fills again."
+references:
+  - https://classic.yarnpkg.com/lang/en/docs/cli/cache/

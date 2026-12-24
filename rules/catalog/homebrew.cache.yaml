@@ -1,0 +1,20 @@
+id: homebrew.cache
+app:
+  name: Homebrew
+  detect: {commands: [[brew, --version]]}
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Homebrew", search: file}
+size: {method: du_allocated, upper_bound: true}
+# `brew` is a script that runs as ruby, so no process is ever called "brew".
+in_use: {processes: [ruby]}
+action:
+  type: native_command
+  command: [brew, cleanup, --prune=all]
+  dry_run_command: [brew, cleanup, --prune=all, --dry-run]
+  requires_confirmation: true
+rebuild: {cost: medium, notes: "Packages are downloaded again when reinstalled"}
+explanation: "Downloads Homebrew keeps after installing. Homebrew decides what to remove and keeps the newest downloads of installed packages."
+warning: "Not undoable. Homebrew also removes outdated versions of installed packages."
+references:
+  - https://docs.brew.sh/Manpage

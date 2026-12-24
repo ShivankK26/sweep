@@ -1,0 +1,8 @@
+files:
+  - {path: .npm/_cacache/content-v2/sha512/aa/bb/c, size: 12000}
+  - {path: .npm/_logs/debug.log}
+  - {path: .npm/_npx/123/node_modules/tool/index.js}
+  - {path: .npmrc}
+expect:
+  tier: 2
+  items: [.npm/_cacache]

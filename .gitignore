@@ -60,3 +60,10 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Sweep
+/core/target/
+/app/Generated/
+/app/*.xcodeproj/
+/app/build/
+.DS_Store

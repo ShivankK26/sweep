@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Logs/App/old.log, age_days: 31}
+  - {path: Library/Logs/App/app.log.1.gz, age_days: 90}
+  - {path: Library/Logs/DiagnosticReports/App-2026.ips, age_days: 45}
+  - {path: Library/Logs/App/new.log, age_days: 2}
+  - {path: Library/Logs/App/almost.log, age_days: 29}
+  - {path: Library/Logs/App/notes.txt, age_days: 400}
+  - {path: Library/Logs/App/logbook.sqlite, age_days: 400}
+  - {path: Library/Logs/a/b/c/d/e/too-deep.log, age_days: 400}
+expect:
+  tier: 2
+  items:
+    - Library/Logs/App/app.log.1.gz
+    - Library/Logs/App/old.log
+    - Library/Logs/DiagnosticReports/App-2026.ips

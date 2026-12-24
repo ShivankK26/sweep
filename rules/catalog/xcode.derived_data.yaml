@@ -1,0 +1,12 @@
+id: xcode.derived_data
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+tier: 1
+targets:
+  - {path: "~/Library/Developer/Xcode/DerivedData", search: children}
+never_touch: ["~/Library/Developer/Xcode/Archives"]
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Indexes and build products are rebuilt on the next build"}
+explanation: "Intermediate build output and indexes. Safe to delete while Xcode is idle."
+references:
+  - https://developer.apple.com/documentation/xcode/build-system

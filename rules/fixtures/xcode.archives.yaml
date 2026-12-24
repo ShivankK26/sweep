@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Developer/Xcode/Archives/2026-01-01/App 1.xcarchive/dSYMs/App.dSYM/x}
+  - {path: Library/Developer/Xcode/Archives/2026-01-01/notes.txt}
+  - {path: Library/Developer/Xcode/DerivedData/App-abc/x}
+expect:
+  tier: 3
+  items:
+    - Library/Developer/Xcode/Archives/2026-01-01/App 1.xcarchive

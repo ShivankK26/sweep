@@ -1,0 +1,289 @@
+//! Scanner behaviour with made-up rules.
+#![allow(clippy::disallowed_methods)]
+
+use std::{
+    fs, io,
+    os::unix::fs::{MetadataExt, PermissionsExt, symlink},
+    path::{Path, PathBuf},
+};
+
+use sweep_core::{
+    Catalog, InUse, InUseProbe, PlannedAction, ScanOptions, ScanReport, Tier, UnmeasuredReason,
+    rule::ActionType,
+    scan,
+    scan::{Withheld, WithheldReason},
+};
+
+struct Running(&'static [&'static str]);
+
+impl InUseProbe for Running {
+    fn running_processes(&self) -> io::Result<Vec<String>> {
+        Ok(self.0.iter().map(|s| s.to_string()).collect())
+    }
+}
+
+struct Unsupported;
+
+impl InUseProbe for Unsupported {
+    fn running_processes(&self) -> io::Result<Vec<String>> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+}
+
+const VERIFIED: &str = "verified: {macos: '15.2', measured_bytes: 1, date: '2026-12-24'}\n";
+
+/// A verified rule that trashes `path`; `extra` adds or needs other fields.
+fn rule(id: &str, tier: u8, targets: &str, extra: &str) -> (String, String) {
+    let (kind, cost) = if tier <= 2 { ("trash", "low") } else { ("review_only", "high") };
+    let yaml = format!(
+        "id: {id}\napp: {{name: Test}}\ntier: {tier}\ntargets: {targets}\n\
+         action: {{type: {kind}}}\nrebuild: {{cost: {cost}}}\nexplanation: Test\n{VERIFIED}{extra}"
+    );
+    (format!("{id}.yaml"), yaml)
+}
+
+fn catalog(rules: &[(String, String)]) -> Catalog {
+    Catalog::from_sources(rules.iter().map(|(f, y)| (f.as_str(), y.as_str()))).unwrap()
+}
+
+struct Home(tempfile::TempDir);
+
+impl Home {
+    fn new(files: &[&str]) -> Self {
+        let home = Self(tempfile::tempdir().unwrap());
+        for file in files {
+            let path = home.path(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, vec![1; 5000]).unwrap();
+        }
+        home
+    }
+
+    fn path(&self, relative: &str) -> PathBuf {
+        self.0.path().canonicalize().unwrap().join(relative)
+    }
+
+    fn scan(&self, rules: &[(String, String)], probe: &dyn InUseProbe) -> ScanReport {
+        scan(&catalog(rules), &ScanOptions::new(self.0.path()), probe).unwrap()
+    }
+
+    fn items(&self, report: &ScanReport) -> Vec<String> {
+        let root = self.path("");
+        let mut items: Vec<String> = report
+            .findings
+            .iter()
+            .flat_map(|f| &f.items)
+            .map(|i| i.path.as_path().strip_prefix(&root).unwrap().display().to_string())
+            .collect();
+        items.sort();
+        items
+    }
+}
+
+#[test]
+fn a_verified_idle_tier_1_finding_is_preselected() {
+    let home = Home::new(&["cache/a"]);
+    let rules = [rule("t.a", 1, "[{path: ~/cache}]", "in_use: {processes: [App]}\n")];
+
+    let finding = |probe: &dyn InUseProbe| home.scan(&rules, probe).findings.remove(0);
+    let idle = finding(&Running(&["Other"]));
+    assert_eq!((idle.tier, idle.preselected, idle.in_use), (Tier::Safest, true, InUse::No));
+
+    let running = finding(&Running(&["App"]));
+    assert!(!running.preselected);
+    assert_eq!(running.in_use, InUse::Yes { evidence: "App is running".into() });
+
+    let unknown = finding(&Unsupported);
+    assert!(!unknown.preselected, "not knowing must not pre-select");
+    assert!(matches!(unknown.in_use, InUse::Unknown { .. }));
+}
+
+#[test]
+fn an_unverified_tier_1_rule_is_shown_as_check_first() {
+    let home = Home::new(&["cache/a"]);
+    let (file, yaml) = rule("t.a", 1, "[{path: ~/cache}]", "");
+    let report = home.scan(&[(file, yaml.replace(VERIFIED, ""))], &Running(&[]));
+    let finding = &report.findings[0];
+    assert_eq!((finding.tier, finding.declared_tier), (Tier::CheckFirst, Tier::Safest));
+    assert!(!finding.preselected);
+    assert_eq!((report.tier(Tier::Safest).items, report.tier(Tier::CheckFirst).items), (0, 1));
+}
+
+#[test]
+fn a_lock_file_means_in_use_even_as_a_dangling_link() {
+    let home = Home::new(&["cache/a"]);
+    symlink("host-1234", home.path("Lock")).unwrap();
+    let rules = [rule("t.a", 1, "[{path: ~/cache}]", "in_use: {lock_files: ['~/Lo*']}\n")];
+    assert!(matches!(home.scan(&rules, &Unsupported).findings[0].in_use, InUse::Yes { .. }));
+}
+
+#[test]
+fn never_touch_withholds_the_item_and_everything_around_it() {
+    let home = Home::new(&["a/x", "b/deep/Login Data", "c/x"]);
+    let rules =
+        [rule("t.a", 1, "[{path: '~/{a,b,c}'}]", "never_touch: ['~/a', '**/Login Data*']\n")];
+    let report = home.scan(&rules, &Running(&[]));
+    assert_eq!(home.items(&report), ["c"]);
+    let reasons: Vec<_> = report.withheld.iter().map(|w| &w.reason).collect();
+    assert_eq!(
+        reasons,
+        [
+            &WithheldReason::NeverTouch(home.path("a").display().to_string()),
+            &WithheldReason::NeverTouch(home.path("b/deep/Login Data").display().to_string()),
+        ]
+    );
+}
+
+#[test]
+fn the_more_protective_rule_wins_an_overlap() {
+    let home = Home::new(&["a/keep/x", "a/other", "b/x", "c/inner/x"]);
+    let rules = [
+        rule("t.loose", 1, "[{path: '~/{a,b,c}'}]", ""),
+        rule("t.strict", 4, "[{path: ~/a/keep}, {path: ~/B}, {path: ~/b}]", ""),
+        rule("t.twin", 1, "[{path: ~/c/inner}]", ""),
+    ];
+    let report = home.scan(&rules, &Running(&[]));
+    assert_eq!(home.items(&report), ["a/keep", "b", "c"]);
+    let covered = |rule: &str, path: &str, by: &str| Withheld {
+        rule_id: rule.into(),
+        path: home.path(path).display().to_string(),
+        reason: WithheldReason::CoveredByRule(by.into()),
+    };
+    assert_eq!(
+        report.withheld,
+        [
+            covered("t.loose", "a", "t.strict"),
+            covered("t.loose", "b", "t.strict"),
+            covered("t.twin", "c/inner", "t.loose"),
+        ]
+    );
+}
+
+#[test]
+fn the_guard_stops_a_glob_that_reaches_a_protected_folder() {
+    let home = Home::new(&["Documents/x", "Downloads/x", "Dev/x"]);
+    let report = home.scan(&[rule("t.a", 2, "[{path: '~/D*', search: glob}]", "")], &Running(&[]));
+    assert_eq!(home.items(&report), ["Dev"]);
+    assert_eq!(report.withheld.len(), 2);
+    assert!(report.withheld.iter().all(|w| matches!(w.reason, WithheldReason::Guard(_))));
+}
+
+#[test]
+fn symlinks_are_reported_not_followed() {
+    let home = Home::new(&["real/x", "cache/y"]);
+    symlink(home.path("real"), home.path("link")).unwrap();
+    symlink(home.path("real"), home.path("cache/link")).unwrap();
+    let rules = [rule(
+        "t.a",
+        1,
+        "[{path: ~/link/x}, {path: ~/link, search: children}, {path: ~/cache, search: children}]",
+        "",
+    )];
+    let report = home.scan(&rules, &Running(&[]));
+    assert_eq!(home.items(&report), ["cache/y"]);
+    assert_eq!(report.unmeasured.len(), 3);
+    assert!(report.unmeasured.iter().all(|u| u.reason == UnmeasuredReason::SymbolicLink));
+}
+
+#[test]
+fn unreadable_space_is_unmeasured_and_never_preselected() {
+    let home = Home::new(&["cache/open/x", "cache/locked/x"]);
+    let locked = home.path("cache/locked");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read_dir(&locked).is_ok() {
+        return; // running as root, which can read everything
+    }
+    let report = home.scan(&[rule("t.a", 1, "[{path: ~/cache}]", "")], &Running(&[]));
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let finding = &report.findings[0];
+    assert!(!finding.items[0].complete && !finding.preselected);
+    assert_eq!(report.unmeasured.len(), 1);
+    assert_eq!(report.unmeasured[0].path.as_deref(), Some(locked.to_str().unwrap()));
+    assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::PermissionDenied);
+}
+
+#[test]
+fn a_size_only_the_owner_tool_knows_is_unmeasured() {
+    let yaml = "id: t.cmd\napp: {name: Test}\ntier: 2\n\
+        size: {method: command, command: [xcrun, simctl, list]}\n\
+        action: {type: review_only}\nrebuild: {cost: low}\nexplanation: Test\n";
+    let report = Home::new(&[]).scan(&[("t.cmd.yaml".into(), yaml.into())], &Running(&[]));
+    assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::NeedsCommand);
+}
+
+#[test]
+fn planned_actions_cover_tiers_1_and_2_and_label_commands_as_not_undoable() {
+    let home = Home::new(&["a/x", "b/x", "c/x"]);
+    let command = "id: t.b\napp: {name: Test}\ntier: 2\ntargets: [{path: ~/b}]\n\
+        action: {type: native_command, command: [brew, cleanup], dry_run_command: [brew, cleanup, -n]}\n\
+        rebuild: {cost: low}\nexplanation: Test\n";
+    let rules = [
+        rule("t.a", 1, "[{path: ~/a}]", ""),
+        ("t.b.yaml".into(), command.into()),
+        rule("t.c", 3, "[{path: ~/c}]", ""),
+    ];
+    let report = home.scan(&rules, &Running(&[]));
+    let plan = |id: &str| {
+        let finding = report.findings.iter().find(|f| f.rule_id == id).unwrap();
+        PlannedAction::for_finding(finding).map(|a| serde_json::to_value(a).unwrap())
+    };
+
+    let trash = plan("t.a").unwrap();
+    assert_eq!(trash["type"], "move_to_trash");
+    assert_eq!(trash["paths"][0], home.path("a").to_str().unwrap());
+    assert_eq!(
+        (&trash["undoable"], &trash["space_returns"]),
+        (&true.into(), &"when_trash_is_emptied".into())
+    );
+
+    let command = plan("t.b").unwrap();
+    assert_eq!(command["type"], "run_command");
+    assert_eq!(
+        (&command["undoable"], &command["space_returns"]),
+        (&false.into(), &"immediately".into())
+    );
+
+    assert!(plan("t.c").is_none(), "personal data gets no action");
+    assert_eq!(report.findings[2].action, ActionType::ReviewOnly);
+}
+
+/// Path, type, mode, size, link count and modification time of everything.
+fn snapshot(root: &Path) -> Vec<(PathBuf, u32, u64, u64, i64, i64)> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(path) = stack.pop() {
+        let m = fs::symlink_metadata(&path).unwrap();
+        if m.is_dir() {
+            stack.extend(fs::read_dir(&path).unwrap().map(|e| e.unwrap().path()));
+        }
+        out.push((path, m.mode(), m.len(), m.nlink(), m.mtime(), m.mtime_nsec()));
+    }
+    out.sort();
+    out
+}
+
+#[test]
+fn a_scan_changes_nothing() {
+    let home = Home::new(&[
+        "Library/Caches/com.hnc.Discord/x",
+        "Library/Caches/Homebrew/x",
+        "Library/Developer/Xcode/DerivedData/A/x",
+        ".npm/_cacache/x",
+        ".cargo/registry/cache/x",
+    ]);
+    let before = snapshot(home.0.path());
+    let options = ScanOptions::new(home.0.path());
+    let report = scan(&Catalog::embedded().unwrap(), &options, &Unsupported).unwrap();
+    assert_eq!(report.findings.len(), 5);
+    assert_eq!(snapshot(home.0.path()), before);
+}
+
+#[test]
+fn a_bad_root_is_an_error_not_an_empty_report() {
+    let home = Home::new(&["file"]);
+    for root in [home.path("missing"), home.path("file"), "/".into(), "/usr".into()] {
+        let result = scan(&Catalog::embedded().unwrap(), &ScanOptions::new(&root), &Unsupported);
+        assert!(result.is_err(), "{}", root.display());
+    }
+}

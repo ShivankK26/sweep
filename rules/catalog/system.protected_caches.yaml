@@ -1,0 +1,12 @@
+id: system.protected_caches
+app: {name: Not really caches}
+tier: 4
+targets:
+  - {path: "~/Library/Caches/{ms-playwright*,Cypress,Metadata,com.apple.Safari*,com.apple.LaunchServices-*}", search: glob}
+  - {path: "~/.cache/puppeteer", search: file}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Tools stop working until they are reinstalled"}
+explanation: "These sit in a cache folder but are not caches: browsers that test tools run, or data macOS manages itself."
+references:
+  - https://playwright.dev/docs/browsers
+  - https://pptr.dev/guides/configuration

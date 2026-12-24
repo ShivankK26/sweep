@@ -1,0 +1,656 @@
+//! The read-only scan: apply the catalog to a home folder and report sizes.
+//!
+//! Steps: match rules to paths, settle overlaps between rules, then measure.
+
+use std::{
+    collections::HashMap,
+    fs, io,
+    os::unix::fs::MetadataExt,
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime},
+};
+
+use regex::Regex;
+use serde::Serialize;
+
+use crate::{
+    Catalog, GuardedPath, InUse, InUseProbe, PathGuard, Rule, Tier,
+    guard::path_key,
+    measure::{Meter, is_cloud_placeholder, list, reason_for},
+    pattern::{self, PathSet},
+    rule::{ActionType, RebuildCost, Search, SizeMethod, Target},
+};
+
+/// Version of the JSON report. Goes up on incompatible changes.
+pub const REPORT_VERSION: u32 = 1;
+
+#[derive(Clone, Debug)]
+pub struct ScanOptions {
+    /// The home folder to scan; `~` in rules means this.
+    pub root: PathBuf,
+    /// "Now" for age limits.
+    pub now: SystemTime,
+}
+
+impl ScanOptions {
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into(), now: SystemTime::now() }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ScanError {
+    #[error("cannot scan {}: {source}", root.display())]
+    Root { root: PathBuf, source: io::Error },
+    /// Only reachable with rules that skipped validation.
+    #[error("rule {rule}: {message}")]
+    BadRule { rule: String, message: String },
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ScanReport {
+    pub report_version: u32,
+    pub root: String,
+    pub rules_checked: usize,
+    pub accounting: Accounting,
+    /// Always all four tiers, in order.
+    pub tiers: Vec<TierTotal>,
+    /// Rules that found something, by tier and then size.
+    pub findings: Vec<Finding>,
+    /// Matched, but not offered. See [`WithheldReason`].
+    pub withheld: Vec<Withheld>,
+    /// Space Sweep could not look at. Never counted as zero.
+    pub unmeasured: Vec<Unmeasured>,
+}
+
+/// How sizes were calculated, so readers know what they can rely on.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Accounting {
+    pub method: &'static str,
+    pub hard_links_counted_once: bool,
+    /// `false`: files that share storage as APFS clones are counted in full.
+    pub apfs_clones_detected: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct TierTotal {
+    pub tier: Tier,
+    pub label: &'static str,
+    pub items: usize,
+    pub allocated_bytes: u64,
+    pub reclaimable_bytes: u64,
+}
+
+/// Everything one rule found.
+#[derive(Clone, Debug, Serialize)]
+pub struct Finding {
+    pub rule_id: String,
+    pub app: String,
+    pub tier: Tier,
+    /// What the rule asks for. Differs from `tier` until the rule is verified.
+    pub declared_tier: Tier,
+    pub verified: bool,
+    pub action: ActionType,
+    /// `None` when there is no action to undo.
+    pub undoable: Option<bool>,
+    #[serde(skip)]
+    pub(crate) command: Option<(Vec<String>, Vec<String>)>,
+    pub rebuild_cost: RebuildCost,
+    pub rebuild_notes: String,
+    pub explanation: String,
+    pub warning: Option<String>,
+    pub in_use: InUse,
+    /// Whether the UI may tick this before the user does.
+    pub preselected: bool,
+    pub allocated_bytes: u64,
+    pub reclaimable_bytes: u64,
+    /// The action may free less than `reclaimable_bytes`.
+    pub upper_bound: bool,
+    pub items: Vec<Item>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Item {
+    pub path: GuardedPath,
+    pub allocated_bytes: u64,
+    /// `allocated_bytes` without data that hard links elsewhere keep alive.
+    pub reclaimable_bytes: u64,
+    pub files: u64,
+    /// `false` if parts could not be read, so the real size is larger.
+    pub complete: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Withheld {
+    pub rule_id: String,
+    pub path: String,
+    #[serde(flatten)]
+    pub reason: WithheldReason,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "reason", content = "detail", rename_all = "snake_case")]
+pub enum WithheldReason {
+    /// The path guard refused it.
+    Guard(String),
+    /// It is, or contains, something the rule must never touch.
+    NeverTouch(String),
+    /// Another rule covers the same place more carefully.
+    CoveredByRule(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Unmeasured {
+    pub rule_id: String,
+    /// `None` when the size can only come from the owner tool.
+    pub path: Option<String>,
+    pub reason: UnmeasuredReason,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnmeasuredReason {
+    /// Usually means Full Disk Access is missing.
+    PermissionDenied,
+    ReadError,
+    OtherVolume,
+    /// Links are not followed.
+    SymbolicLink,
+    /// In the cloud; looking inside would download it.
+    CloudPlaceholder,
+    /// Only the owner tool knows, and Sweep does not run commands yet.
+    NeedsCommand,
+}
+
+impl UnmeasuredReason {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::PermissionDenied => "permission denied",
+            Self::ReadError => "could not be read",
+            Self::OtherVolume => "on another volume",
+            Self::SymbolicLink => "symbolic link, not followed",
+            Self::CloudPlaceholder => "stored in the cloud",
+            Self::NeedsCommand => "only the owner tool can tell",
+        }
+    }
+}
+
+impl ScanReport {
+    pub fn tier(&self, tier: Tier) -> &TierTotal {
+        &self.tiers[usize::from(tier.number()) - 1]
+    }
+}
+
+/// Scans `options.root`. Reads metadata only: it changes nothing, opens no file
+/// contents and starts no programs.
+pub fn scan(
+    catalog: &Catalog,
+    options: &ScanOptions,
+    probe: &dyn InUseProbe,
+) -> Result<ScanReport, ScanError> {
+    let root_error = |source| ScanError::Root { root: options.root.clone(), source };
+    if !fs::metadata(&options.root).map_err(root_error)?.is_dir() {
+        return Err(root_error(io::ErrorKind::NotADirectory.into()));
+    }
+    let guard = PathGuard::for_home(&options.root).map_err(root_error)?;
+
+    let mut withheld = Vec::new();
+    let mut unmeasured = Vec::new();
+    let mut candidates = Vec::new();
+    for (index, rule) in catalog.rules().iter().enumerate() {
+        if rule.size.method == SizeMethod::Command {
+            unmeasured.push(Unmeasured {
+                rule_id: rule.id.clone(),
+                path: None,
+                reason: UnmeasuredReason::NeedsCommand,
+            });
+        }
+        let mut matcher = Matcher { guard: &guard, rule, found: Vec::new(), gaps: Vec::new() };
+        for target in &rule.targets {
+            matcher
+                .run(target)
+                .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
+        }
+        candidates.extend(matcher.found.into_iter().map(|(path, min_age)| Candidate {
+            rule: index,
+            tier: rule.effective_tier(),
+            path,
+            min_age,
+        }));
+        unmeasured.extend(matcher.gaps.into_iter().map(|(path, reason)| Unmeasured {
+            rule_id: rule.id.clone(),
+            path: Some(path.display().to_string()),
+            reason,
+        }));
+    }
+
+    let candidates = settle_overlaps(candidates, catalog.rules(), &mut withheld);
+    let processes = probe.running_processes();
+    let mut meter = Meter::default();
+    let mut findings = Vec::new();
+
+    for (index, rule) in catalog.rules().iter().enumerate() {
+        let bad = |e: globset::Error| ScanError::BadRule {
+            rule: rule.id.clone(),
+            message: e.to_string(),
+        };
+        let never_touch = PathSet::new(&rule.never_touch, guard.home()).map_err(bad)?;
+        let mut items = Vec::new();
+        for candidate in candidates.iter().filter(|c| c.rule == index) {
+            let path = &candidate.path;
+            let mut withhold = |reason| {
+                withheld.push(Withheld {
+                    rule_id: rule.id.clone(),
+                    path: path.display().to_string(),
+                    reason,
+                });
+            };
+            if never_touch.covers(path) {
+                withhold(WithheldReason::NeverTouch(path.display().to_string()));
+                continue;
+            }
+            let guarded = match guard.admit(path) {
+                Ok(guarded) => guarded,
+                Err(why) => {
+                    withhold(WithheldReason::Guard(why.to_string()));
+                    continue;
+                }
+            };
+            let m = meter.measure(path, &never_touch);
+            if let Some(inner) = m.forbidden {
+                withhold(WithheldReason::NeverTouch(inner.display().to_string()));
+                continue;
+            }
+            let complete = m.gaps.is_empty();
+            unmeasured.extend(m.gaps.into_iter().map(|(path, reason)| Unmeasured {
+                rule_id: rule.id.clone(),
+                path: Some(path.display().to_string()),
+                reason,
+            }));
+            // Without the full content the newest file is unknown, so an age
+            // limit cannot be met.
+            let old = old_enough(m.newest, candidate.min_age, options.now);
+            if candidate.min_age.is_some() && !(complete && old) {
+                continue;
+            }
+            items.push(Item {
+                path: guarded,
+                allocated_bytes: m.allocated,
+                reclaimable_bytes: m.allocated - m.shared,
+                files: m.files,
+                complete,
+            });
+        }
+        if !items.is_empty() {
+            let in_use = check_in_use(rule, &guard, &processes).map_err(bad)?;
+            findings.push(finding(rule, in_use, items));
+        }
+    }
+
+    findings.sort_by(|a, b| {
+        (a.tier, b.allocated_bytes, &a.rule_id).cmp(&(b.tier, a.allocated_bytes, &b.rule_id))
+    });
+    Ok(ScanReport {
+        report_version: REPORT_VERSION,
+        root: guard.home().display().to_string(),
+        rules_checked: catalog.rules().len(),
+        accounting: Accounting {
+            method: "allocated_blocks",
+            hard_links_counted_once: true,
+            apfs_clones_detected: false,
+        },
+        tiers: Tier::ALL.map(|tier| total(tier, &findings)).to_vec(),
+        findings,
+        withheld,
+        unmeasured,
+    })
+}
+
+fn total(tier: Tier, findings: &[Finding]) -> TierTotal {
+    let of_tier = || findings.iter().filter(move |f| f.tier == tier);
+    TierTotal {
+        tier,
+        label: tier.label(),
+        items: of_tier().map(|f| f.items.len()).sum(),
+        allocated_bytes: of_tier().map(|f| f.allocated_bytes).sum(),
+        reclaimable_bytes: of_tier().map(|f| f.reclaimable_bytes).sum(),
+    }
+}
+
+fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
+    items.sort_by(|a, b| {
+        b.allocated_bytes
+            .cmp(&a.allocated_bytes)
+            .then_with(|| a.path.as_path().cmp(b.path.as_path()))
+    });
+    let tier = rule.effective_tier();
+    let complete = items.iter().all(|item| item.complete);
+    Finding {
+        rule_id: rule.id.clone(),
+        app: rule.app.name.clone(),
+        tier,
+        declared_tier: rule.tier,
+        verified: rule.verified.is_some(),
+        action: rule.action.kind,
+        undoable: match rule.action.kind {
+            ActionType::Trash => Some(true),
+            ActionType::NativeCommand => Some(false),
+            ActionType::ReviewOnly | ActionType::OpenUi => None,
+        },
+        command: rule.action.command.clone().zip(rule.action.dry_run_command.clone()),
+        rebuild_cost: rule.rebuild.cost,
+        rebuild_notes: rule.rebuild.notes.clone(),
+        explanation: rule.explanation.clone(),
+        warning: rule.warning.clone(),
+        preselected: tier.may_preselect() && in_use.is_clear() && complete,
+        in_use,
+        allocated_bytes: items.iter().map(|item| item.allocated_bytes).sum(),
+        reclaimable_bytes: items.iter().map(|item| item.reclaimable_bytes).sum(),
+        upper_bound: rule.size.upper_bound,
+        items,
+    }
+}
+
+/// An unreadable age counts as "too new".
+fn old_enough(newest: Option<SystemTime>, min_age: Option<Duration>, now: SystemTime) -> bool {
+    let Some(min_age) = min_age else { return true };
+    newest.and_then(|newest| now.duration_since(newest).ok()).is_some_and(|age| age >= min_age)
+}
+
+fn check_in_use(
+    rule: &Rule,
+    guard: &PathGuard,
+    processes: &io::Result<Vec<String>>,
+) -> Result<InUse, globset::Error> {
+    let check = &rule.in_use;
+    for pattern in &check.lock_files {
+        let locks = expand_glob(&pattern::expand_home(pattern, guard.home()), guard.home())?;
+        if let Some(lock) = locks.found.first() {
+            return Ok(InUse::Yes { evidence: format!("{} exists", lock.display()) });
+        }
+        if let Some((path, why)) = locks.gaps.first() {
+            return Ok(InUse::Unknown { reason: format!("{}: {}", path.display(), why.label()) });
+        }
+    }
+    if !check.processes.is_empty() {
+        match processes {
+            Ok(running) => {
+                if let Some(name) = check.processes.iter().find(|name| running.contains(name)) {
+                    return Ok(InUse::Yes { evidence: format!("{name} is running") });
+                }
+            }
+            Err(e) => return Ok(InUse::Unknown { reason: e.to_string() }),
+        }
+    }
+    if check.command.is_some() {
+        return Ok(InUse::Unknown { reason: "needs a command, not supported yet".into() });
+    }
+    Ok(if check.processes.is_empty() && check.lock_files.is_empty() {
+        InUse::NotApplicable
+    } else {
+        InUse::No
+    })
+}
+
+/// A path some rule matched, before it is guarded and measured.
+struct Candidate {
+    rule: usize,
+    tier: Tier,
+    path: PathBuf,
+    min_age: Option<Duration>,
+}
+
+/// Makes sure no place is offered, or counted, twice. Where two matches are the
+/// same path or one contains the other, the more protective tier wins; between
+/// equals the outer one wins, then the first rule by id.
+fn settle_overlaps(
+    mut candidates: Vec<Candidate>,
+    rules: &[Rule],
+    withheld: &mut Vec<Withheld>,
+) -> Vec<Candidate> {
+    // Case-folded like the guard. Paths without a key are left for the guard,
+    // which refuses them.
+    let keys: Vec<Option<Vec<String>>> =
+        candidates.iter().map(|c| path_key(&c.path).ok()).collect();
+    let mut winner: Vec<Option<usize>> = vec![None; candidates.len()];
+    let mut by_key: HashMap<&[String], usize> = HashMap::new();
+    for (i, key) in keys.iter().enumerate() {
+        let Some(key) = key else { continue };
+        match by_key.get(key.as_slice()).copied() {
+            Some(other) if candidates[i].tier > candidates[other].tier => {
+                winner[other] = Some(i);
+                by_key.insert(key, i);
+            }
+            Some(other) => winner[i] = Some(other),
+            None => {
+                by_key.insert(key, i);
+            }
+        }
+    }
+    for (key, &inner) in &by_key {
+        for len in 0..key.len() {
+            let Some(&outer) = by_key.get(&key[..len]) else { continue };
+            if candidates[inner].tier > candidates[outer].tier {
+                winner[outer].get_or_insert(inner);
+            } else {
+                winner[inner].get_or_insert(outer);
+            }
+        }
+    }
+
+    let by_rule: Vec<Option<usize>> =
+        winner.iter().map(|w| w.map(|w| candidates[w].rule)).collect();
+    let mut index = 0;
+    candidates.retain(|candidate| {
+        let covered_by = by_rule[index];
+        index += 1;
+        // Two targets of one rule overlapping is not worth reporting.
+        if let Some(other) = covered_by.filter(|&other| other != candidate.rule) {
+            withheld.push(Withheld {
+                rule_id: rules[candidate.rule].id.clone(),
+                path: candidate.path.display().to_string(),
+                reason: WithheldReason::CoveredByRule(rules[other].id.clone()),
+            });
+        }
+        covered_by.is_none()
+    });
+    candidates
+}
+
+/// Finds the paths one rule's targets match.
+struct Matcher<'a> {
+    guard: &'a PathGuard,
+    rule: &'a Rule,
+    found: Vec<(PathBuf, Option<Duration>)>,
+    gaps: Vec<(PathBuf, UnmeasuredReason)>,
+}
+
+impl Matcher<'_> {
+    fn run(&mut self, target: &Target) -> Result<(), String> {
+        let compile = |list: &[String]| {
+            list.iter()
+                .map(|r| Regex::new(r))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.to_string())
+        };
+        let filter =
+            Filter { include: compile(&target.include)?, exclude: compile(&target.exclude)? };
+        let min_age =
+            target.min_age_days.map(|days| Duration::from_secs(u64::from(days) * 24 * 60 * 60));
+
+        let paths = pattern::expand_braces(&target.path).ok_or("unbalanced braces")?;
+        for path in paths {
+            let full = pattern::expand_home(&path, self.guard.home());
+            let expanded = expand_glob(&full, self.guard.home()).map_err(|e| e.to_string())?;
+            self.gaps.extend(expanded.gaps);
+            for base in expanded.found {
+                match target.search {
+                    Search::File | Search::Glob => {
+                        let name = base.file_name().unwrap_or_default().to_string_lossy();
+                        if filter.accepts(&name) {
+                            self.add(base.clone(), min_age);
+                        }
+                    }
+                    Search::Children => self.walk(&base, &filter, min_age, 1, 1, false),
+                    Search::Walk => {
+                        let (min, max) = (target.min_depth, target.max_depth);
+                        self.walk(
+                            &base,
+                            &filter,
+                            min_age,
+                            min.unwrap_or(1),
+                            max.unwrap_or(usize::MAX),
+                            true,
+                        );
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds entries `min..=max` levels below `base`; files only if `files_only`.
+    fn walk(
+        &mut self,
+        base: &Path,
+        filter: &Filter,
+        min_age: Option<Duration>,
+        min: usize,
+        max: usize,
+        files_only: bool,
+    ) {
+        let device = fs::symlink_metadata(base).map(|meta| meta.dev()).ok();
+        let mut stack = vec![(base.to_path_buf(), 0)];
+        while let Some((dir, depth)) = stack.pop() {
+            let Some(children) = self.open(&dir) else { continue };
+            for child in children {
+                let is_dir = match fs::symlink_metadata(&child) {
+                    Ok(meta) if Some(meta.dev()) != device => {
+                        self.gaps.push((child, UnmeasuredReason::OtherVolume));
+                        continue;
+                    }
+                    Ok(meta) => meta.is_dir(),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                    Err(e) => {
+                        self.gaps.push((child, reason_for(&e)));
+                        continue;
+                    }
+                };
+                let depth = depth + 1;
+                if is_dir && files_only {
+                    if depth < max {
+                        stack.push((child, depth));
+                    }
+                    continue;
+                }
+                let relative = child.strip_prefix(base).unwrap_or(&child).to_string_lossy();
+                if depth >= min && filter.accepts(&relative) {
+                    self.add(child.clone(), min_age);
+                }
+            }
+        }
+    }
+
+    /// Lists a folder, or records why it cannot.
+    fn open(&mut self, dir: &Path) -> Option<Vec<PathBuf>> {
+        let result = fs::symlink_metadata(dir).and_then(|meta| {
+            if meta.is_symlink() {
+                return Ok(Err(UnmeasuredReason::SymbolicLink));
+            }
+            if is_cloud_placeholder(&meta) {
+                return Ok(Err(UnmeasuredReason::CloudPlaceholder));
+            }
+            if !meta.is_dir() { Ok(Ok(Vec::new())) } else { list(dir).map(Ok) }
+        });
+        match result {
+            Ok(Ok(children)) => Some(children),
+            Ok(Err(reason)) => {
+                self.gaps.push((dir.to_path_buf(), reason));
+                None
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+            Err(e) => {
+                self.gaps.push((dir.to_path_buf(), reason_for(&e)));
+                None
+            }
+        }
+    }
+
+    fn add(&mut self, path: PathBuf, min_age: Option<Duration>) {
+        // A link's own size is next to nothing and what it points to may not
+        // be ours, so say so instead of reporting a tiny number.
+        let is_link = fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_symlink());
+        if is_link && self.rule.effective_tier() != Tier::Keep {
+            self.gaps.push((path, UnmeasuredReason::SymbolicLink));
+        } else {
+            self.found.push((path, min_age));
+        }
+    }
+}
+
+struct Filter {
+    include: Vec<Regex>,
+    exclude: Vec<Regex>,
+}
+
+impl Filter {
+    fn accepts(&self, name: &str) -> bool {
+        (self.include.is_empty() || self.include.iter().any(|r| r.is_match(name)))
+            && !self.exclude.iter().any(|r| r.is_match(name))
+    }
+}
+
+#[derive(Default)]
+struct Expanded {
+    found: Vec<PathBuf>,
+    gaps: Vec<(PathBuf, UnmeasuredReason)>,
+}
+
+/// Expands wildcards in `path` against the disk and keeps what exists. Symlinked
+/// folders on the way are not followed. `home` itself is always literal.
+fn expand_glob(path: &Path, home: &Path) -> Result<Expanded, globset::Error> {
+    let (start, rest) = match path.strip_prefix(home) {
+        Ok(rest) => (home.to_path_buf(), rest),
+        Err(_) => (PathBuf::from("/"), path.strip_prefix("/").unwrap_or(path)),
+    };
+    let mut out = Expanded { found: vec![start.clone()], ..Default::default() };
+    for part in rest.components() {
+        let part = part.as_os_str().to_string_lossy();
+        let matcher =
+            pattern::is_glob(&part).then(|| pattern::component_glob(&part)).transpose()?;
+        let mut next = Vec::new();
+        for dir in std::mem::take(&mut out.found) {
+            if dir != start && fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_symlink()) {
+                out.gaps.push((dir, UnmeasuredReason::SymbolicLink));
+                continue;
+            }
+            let Some(matcher) = &matcher else {
+                next.push(dir.join(&*part));
+                continue;
+            };
+            match list(&dir) {
+                Ok(children) => next.extend(children.into_iter().filter(|child| {
+                    child.file_name().is_some_and(|name| matcher.is_match(Path::new(name)))
+                })),
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                    ) => {}
+                Err(e) => out.gaps.push((dir, reason_for(&e))),
+            }
+        }
+        for candidate in next {
+            match fs::symlink_metadata(&candidate) {
+                Ok(_) => out.found.push(candidate),
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                    ) => {}
+                Err(e) => out.gaps.push((candidate, reason_for(&e))),
+            }
+        }
+    }
+    Ok(out)
+}

@@ -1,0 +1,52 @@
+# Contributing to Sweep
+
+Thanks for helping. Sweep will delete people's files one day, so we would rather miss 10 GB than remove one wrong file.
+
+## Add a rule
+
+1. Read [`rules/README.md`](rules/README.md).
+2. Add `rules/catalog/<id>.yaml` and `rules/fixtures/<id>.yaml`.
+3. Check them:
+
+   ```sh
+   cd core
+   cargo run -- rules validate ../rules/catalog
+   cargo test -p sweep-core --test rule_fixtures
+   ```
+
+When unsure about a tier, pick the higher number.
+
+## Verify a rule on your Mac
+
+A tier 1 rule acts as tier 2 until someone has measured it. To verify one:
+
+1. Run `cargo run --release -- scan --rule <id> --items` and compare the size with `du -sk <path>`.
+2. By hand, move the items to the Trash. Start the app or tool again and use it.
+3. If it works and rebuilds the data, add a `verified:` block with your macOS version, the app version, the measured bytes and the date.
+
+## Change code
+
+```sh
+cd core
+cargo fmt --all
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace
+```
+
+- **The scan is read-only.** `core/clippy.toml` bans calls that write files or start programs. Do not allow them outside tests.
+- **The deny list only grows.** Removing an entry from `guard.rs` needs a very good reason and its own pull request.
+- Put macOS-only code behind `cfg(target_os = "macos")` so the engine keeps building on Linux.
+- For the app, see [`app/README.md`](app/README.md).
+
+## Code we cannot accept
+
+Do not copy from these projects, whose licences do not fit ours. Reading a GPL project for ideas is fine, copying its code or rule files is not.
+
+- **Pearcleaner** (Commons Clause), **Cork**, and PureMac's `Logic/Scanning/*`
+- GPL projects, including **Mole after V1.42.0**, BleachBit, Lemon Cleaner and the Objective-See tools
+
+Mole up to V1.42.0 is MIT, so its rules can be reused with attribution. The full list is in [PLAN.md §6](docs/PLAN.md#6-reuse-map).
+
+By contributing you agree that your code is licensed under Apache-2.0 and your rules under CC0.
+
+Please follow the [code of conduct](CODE_OF_CONDUCT.md).

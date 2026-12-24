@@ -1,0 +1,27 @@
+name: New rule
+description: Suggest an app or tool whose leftovers Sweep should know
+labels: [enhancement]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App or tool
+    validations:
+      required: true
+  - type: textarea
+    id: paths
+    attributes:
+      label: Where is it, and how big does it get?
+    validations:
+      required: true
+  - type: textarea
+    id: rebuild
+    attributes:
+      label: What happens if it is removed?
+      description: Does the app rebuild it? How do you know? Links help.
+    validations:
+      required: true
+  - type: textarea
+    id: keep
+    attributes:
+      label: What nearby must not be touched?

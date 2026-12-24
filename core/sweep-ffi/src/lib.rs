@@ -54,6 +54,10 @@ pub struct FindingSummary {
     pub warning: Option<String>,
     pub items: u64,
     pub reclaimable_bytes: u64,
+    /// The action may free less than `reclaimable_bytes`.
+    pub upper_bound: bool,
+    /// `false` if parts could not be read, so the real size is larger.
+    pub complete: bool,
     /// `None` when there is nothing to do except look.
     pub undoable: Option<bool>,
     /// `None` when Sweep cannot tell.
@@ -100,6 +104,8 @@ pub fn scan_summary(home: String) -> Result<ScanSummary, EngineError> {
                 warning: f.warning.clone(),
                 items: f.items.len() as u64,
                 reclaimable_bytes: f.reclaimable_bytes,
+                upper_bound: f.upper_bound,
+                complete: f.items.iter().all(|item| item.complete),
                 undoable: f.undoable,
                 in_use: match f.in_use {
                     InUse::NotApplicable | InUse::No => Some(false),

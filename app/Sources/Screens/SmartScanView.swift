@@ -49,11 +49,15 @@ private struct ScanResultsView: View {
                         Text("Nothing found").foregroundStyle(.secondary)
                     }
                 } header: {
-                    LabeledContent {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(total.tier.title)
+                            Text(total.tier.detail)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
                         Text(size(total.reclaimableBytes)).monospacedDigit()
-                    } label: {
-                        Text(total.tier.title)
-                        Text(total.tier.detail)
                     }
                 }
             }
@@ -70,9 +74,20 @@ private struct ScanResultsView: View {
 private struct FindingRow: View {
     let finding: FindingSummary
 
+    /// Says so when the size is not exact.
+    private var sizeText: String {
+        let bytes = size(finding.reclaimableBytes)
+        return switch (finding.complete, finding.upperBound) {
+        case (true, false): bytes
+        case (true, true): "up to \(bytes)"
+        case (false, false): "at least \(bytes)"
+        case (false, true): "about \(bytes)"
+        }
+    }
+
     var body: some View {
         LabeledContent {
-            Text(size(finding.reclaimableBytes)).monospacedDigit()
+            Text(sizeText).monospacedDigit()
         } label: {
             Text(finding.app)
             Text(finding.explanation)
@@ -87,5 +102,5 @@ private struct FindingRow: View {
 }
 
 private func size(_ bytes: UInt64) -> String {
-    Int64(clamping: bytes).formatted(.byteCount(style: .file))
+    Int64(clamping: bytes).formatted(.byteCount(style: .file, spellsOutZero: false))
 }

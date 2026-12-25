@@ -69,6 +69,7 @@ targets:
       - Sources/AuditModel.swift
       - Sources/MemoryModel.swift
       - Sources/HistoryModel.swift
+      - Sources/UninstallerModel.swift
     dependencies:
       - target: SweepEngine
     settings:

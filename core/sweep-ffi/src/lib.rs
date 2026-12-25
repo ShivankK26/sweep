@@ -8,6 +8,7 @@ mod audit;
 mod history;
 mod lens;
 mod memory;
+mod uninstall;
 
 use std::path::{Path, PathBuf};
 

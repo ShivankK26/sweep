@@ -5,6 +5,7 @@ mod doctor;
 mod history;
 mod lens;
 mod table;
+mod uninstall;
 
 use std::{
     env,
@@ -45,6 +46,9 @@ enum Command {
     History(history::HistoryArgs),
     /// Show what takes up space in a folder, as a tree. Read-only
     Lens(lens::LensArgs),
+    /// Move an app and the files it leaves behind to the Trash. Only shows a preview
+    /// unless you add --yes
+    Uninstall(uninstall::UninstallArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
     /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
@@ -182,6 +186,7 @@ fn main() -> ExitCode {
         Command::Lens(args) => {
             home_guard().and_then(|guard| lens::run(args, &guard)).map(Output::from)
         }
+        Command::Uninstall(args) => home_guard().and_then(|guard| uninstall::run(&args, &guard)),
         Command::Audit(args) => home()
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))

@@ -67,6 +67,34 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- lens
           cargo run --locked --quiet -p sweep-cli -- lens /usr/local --depth 1 --top 5
           cargo run --locked --quiet -p sweep-cli -- lens --json --depth 4 | python3 -m json.tool > /dev/null
+      - name: Uninstall an app and undo it
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          app=~/Applications/SweepExample.app
+          mkdir -p "$app/Contents/MacOS" ~/Library/Caches/com.example.sweep-example
+          cp target/debug/sweep "$app/Contents/MacOS/SweepExample"
+          defaults write com.example.sweep-example made-by ci
+          /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
+            -c "Add CFBundleIdentifier string com.example.sweep-example" \
+            -c "Add CFBundleExecutable string SweepExample"
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep uninstall --list | tee list.txt
+          grep "com.example.sweep-example" list.txt
+          sweep uninstall --orphans
+          sweep uninstall SweepExample --dry-run | tee preview.txt
+          grep "To the Trash: 3 items" preview.txt
+
+          "$app/Contents/MacOS/SweepExample" mem --watch --interval 60 > /dev/null &
+          sleep 2
+          if sweep uninstall SweepExample --yes; then exit 1; fi
+          kill $!; wait || true
+          test -d "$app"
+
+          sweep uninstall SweepExample --yes
+          test ! -e "$app" -a ! -e ~/Library/Caches/com.example.sweep-example
+          sweep undo last
+          test -x "$app/Contents/MacOS/SweepExample" -a -d ~/Library/Caches/com.example.sweep-example
       - name: Audit this machine (read-only)
         if: runner.os == 'macOS'
         run: |
@@ -147,6 +175,11 @@ jobs:
           sweep clean --rule user.old_logs --yes
           sweep clean --rule pip.cache --yes --allow-commands
           sweep history
+          # And the uninstaller.
+          mkdir -p ~/Applications/SweepDemo.app/Contents ~/Library/{Caches,WebKit}/com.example.sweep-demo
+          mkdir -p ~/Library/"Group Containers"/group.com.example.sweep-demo
+          /usr/libexec/PlistBuddy ~/Applications/SweepDemo.app/Contents/Info.plist \
+            -c "Add CFBundleIdentifier string com.example.sweep-demo"
       - name: Make a large folder for Space Lens
         continue-on-error: true
         run: |
@@ -199,6 +232,15 @@ jobs:
           screencapture -x screenshots/lens-confirm.png
           osascript -e 'tell application "System Events" to key code 53'
           sleep 1
+          osascript -e 'tell application "System Events" to keystroke "5" using command down'
+          sleep 15
+          screencapture -x screenshots/uninstaller.png
+          osascript -e 'tell application "System Events" to keystroke tab'
+          osascript -e 'tell application "System Events" to keystroke "sweepdemo"'
+          osascript -e 'tell application "System Events" to keystroke tab'
+          osascript -e 'tell application "System Events" to key code 125'
+          sleep 10
+          screencapture -x screenshots/uninstaller-app.png
           # Every program on the runner has Full Disk Access, so the app has to pretend.
           pkill -x Sweep
           sleep 2

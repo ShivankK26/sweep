@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, and list what starts by itself on your Mac. The app can also show what takes up space, move what you pick to the Trash, and restore items from past cleanups. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can also show what takes up space, move what you pick to the Trash, uninstall apps, and restore items from past cleanups. There is no release to download.
 
 ## The safety promise
 
@@ -46,6 +46,11 @@ cargo run --release -- history                # past cleanups, newest first
 cargo run --release -- history <id>           # every item of one, and where it is now
 cargo run --release -- undo <id> <item>...    # put back only some items; --dry-run to look first
 
+cargo run --release -- uninstall --list             # installed apps
+cargo run --release -- uninstall <app> --dry-run    # what belongs to an app, and how sure Sweep is
+cargo run --release -- uninstall <app> --yes        # move it to the Trash
+cargo run --release -- uninstall --orphans          # files of apps that are gone
+
 cargo run --release -- audit           # what starts by itself, and who signed it
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 ```
@@ -53,6 +58,8 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
 
 `lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
+
+`uninstall` takes the app and the files with its exact bundle id. Files that only share the developer or the name are listed with the reason, and stay unless you name them with `--include`. Quit the app first. Apps made by Apple stay, and so do apps that need an administrator, such as those from the App Store.
 
 `audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It is not a virus scanner, and it turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
 

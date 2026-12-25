@@ -675,3 +675,121 @@ fn lens_prints_a_tree() {
         assert!(!sweep(args, home.path()).status.success(), "{args:?}");
     }
 }
+
+/// Example.app with something of every kind, and files of an app that is gone.
+fn home_with_an_app() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    let info = "<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key>\
+         <string>com.example.sweep-test</string><key>CFBundleShortVersionString</key>\
+         <string>1.2</string></dict></plist>";
+    for (file, text) in [
+        ("Applications/Sweep Example.app/Contents/Info.plist", info),
+        ("Library/Caches/com.example.sweep-test/x", "x"),
+        ("Library/Preferences/com.example.sweep-test.plist", "x"),
+        ("Library/Application Support/Sweep Example/x", "x"),
+        ("Library/Cookies/com.example.sweep-test.binarycookies", "x"),
+        ("Library/Caches/com.gone.sweep-test/x", "x"),
+    ] {
+        let path = home.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    home
+}
+
+fn files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() { out.extend(files(&path)) } else { out.push(path) }
+    }
+    out.sort();
+    out
+}
+
+#[test]
+fn uninstall_lists_and_previews_without_changing_anything() {
+    let home = home_with_an_app();
+    let before = files(home.path());
+
+    let out = sweep(&["uninstall", "--list"], home.path());
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let line = text(&out.stdout).lines().find(|line| line.contains("Sweep Example")).unwrap();
+    assert!(line.contains("com.example.sweep-test") && line.contains("1.2"), "{line}");
+    let out = sweep(&["uninstall", "--list", "--json"], home.path());
+    let list: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let apps = list.as_array().unwrap();
+    assert!(apps.iter().any(|app| app["bundle_id"] == "com.example.sweep-test"));
+
+    // A dry run is also what happens without any flag.
+    let flags =
+        [vec!["uninstall", "sweep example", "--dry-run"], vec!["uninstall", "Sweep Example"]];
+    for args in flags {
+        let out = sweep(&args, home.path());
+        let stdout = text(&out.stdout);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        let (moves, rest) = stdout.split_once("Stays, unless").unwrap();
+        let (optional, never) = rest.split_once("Always stays").unwrap();
+        for (part, expected) in [
+            (moves, "Would uninstall Sweep Example 1.2 (com.example.sweep-test)"),
+            (moves, "To the Trash: 3 items"),
+            (moves, "Applications/Sweep Example.app"),
+            (moves, "Library/Caches/com.example.sweep-test"),
+            (moves, "Library/Preferences/com.example.sweep-test.plist"),
+            (optional, "Name only"),
+            (optional, "Library/Application Support/Sweep Example"),
+            (never, "Library/Cookies/com.example.sweep-test.binarycookies"),
+            (never, "path guard"),
+            (never, "Nothing was changed."),
+        ] {
+            assert!(part.contains(expected), "missing '{expected}' in:\n{stdout}");
+        }
+        assert!(!stdout.contains("com.gone"), "{stdout}");
+        let last = if cfg!(target_os = "macos") {
+            "Do it with: sweep uninstall 'Sweep Example' --yes"
+        } else {
+            "would refuse to uninstall Sweep Example now: cannot tell whether it is running"
+        };
+        assert!(stdout.contains(last), "{stdout}");
+    }
+
+    let out = sweep(&["uninstall", "--orphans"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("\ncom.gone.sweep-test\n"), "{stdout}");
+    assert!(!stdout.contains("com.example.sweep-test"), "{stdout}");
+    assert_eq!(files(home.path()), before);
+}
+
+#[test]
+fn uninstall_refuses_what_it_should() {
+    let home = home_with_an_app();
+    let before = files(home.path());
+    let include = |path: &str| home.path().join(path).display().to_string();
+    let foreign = include("Library/Caches/com.gone.sweep-test");
+    let cookies = include("Library/Cookies/com.example.sweep-test.binarycookies");
+    for (args, why) in [
+        (vec!["uninstall"], "required"),
+        (vec!["uninstall", "No Such App"], "no installed app is called"),
+        (vec!["uninstall", "Sweep Example", "--yes", "--dry-run"], "cannot be used with"),
+        (
+            vec!["uninstall", "Sweep Example", "--yes", "--include", &foreign],
+            "not found as a leftover",
+        ),
+        (vec!["uninstall", "Sweep Example", "--yes", "--include", &cookies], "has to stay"),
+        (vec!["uninstall", "--orphans", "--yes"], "nothing is selected"),
+    ] {
+        let out = sweep(&args, home.path());
+        assert!(!out.status.success(), "{args:?}");
+        assert!(text(&out.stderr).contains(why), "{args:?}: {}", text(&out.stderr));
+    }
+    // Sweep only removes an app if it can tell that it does not run.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let out = sweep(&["uninstall", "Sweep Example", "--yes"], home.path());
+        assert!(!out.status.success());
+        assert!(text(&out.stderr).contains("cannot tell whether it is running"));
+    }
+    let left: Vec<_> =
+        files(home.path()).into_iter().filter(|f| !f.ends_with("journal.jsonl")).collect();
+    assert_eq!(left, before);
+}

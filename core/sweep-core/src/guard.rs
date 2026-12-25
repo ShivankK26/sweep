@@ -175,9 +175,13 @@ const HOME_FOLDERS: &[&str] = &[
     "Library/Developer/CoreSimulator/Devices",
     "Library/Developer/Xcode",
     "Library/Group Containers",
+    "Library/HTTPStorages",
     "Library/LaunchAgents",
     "Library/Logs",
     "Library/Preferences",
+    "Library/Preferences/ByHost",
+    "Library/Saved Application State",
+    "Library/WebKit",
     "Public",
 ];
 
@@ -332,7 +336,7 @@ pub(crate) fn path_key(path: &Path) -> Result<Vec<String>, DenyReason> {
 
 /// Case folding. Upper-casing first catches letters such as 'ſ' (long s), which
 /// APFS treats as 's' but plain lower-casing leaves alone.
-fn fold(name: &str) -> String {
+pub(crate) fn fold(name: &str) -> String {
     name.chars().flat_map(char::to_uppercase).flat_map(char::to_lowercase).collect()
 }
 

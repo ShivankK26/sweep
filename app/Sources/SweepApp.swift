@@ -9,6 +9,7 @@ struct SweepApp: App {
     @State private var audit = AuditModel()
     @State private var memory = MemoryModel()
     @State private var history = HistoryModel()
+    @State private var uninstaller = UninstallerModel()
 
     var body: some Scene {
         Window("Sweep", id: "main") {
@@ -19,6 +20,7 @@ struct SweepApp: App {
                 .environment(audit)
                 .environment(memory)
                 .environment(history)
+                .environment(uninstaller)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 980, height: 640)

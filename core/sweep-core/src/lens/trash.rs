@@ -28,8 +28,8 @@ use crate::{
 /// The user picks every item, but may be wrong about what it is for.
 const TIER: Tier = Tier::CheckFirst;
 
-/// What may never be moved, as things are now.
-pub(super) struct Limits<'a> {
+/// What may never be moved, as things are now, even if the user picks it.
+pub(crate) struct Limits<'a> {
     guard: &'a PathGuard,
     /// What tier 4 rules keep, and whose it is.
     kept: Vec<(Vec<String>, String)>,
@@ -76,7 +76,7 @@ fn is_in_trash(key: &[String]) -> bool {
 
 /// Whether moving this needs more rights than the user has. A folder that moves has
 /// to be writable itself, because its entry for the parent folder changes.
-fn needs_admin(path: &Path) -> bool {
+pub(crate) fn needs_admin(path: &Path) -> bool {
     let writable = |path: &Path| access(path, Access::WRITE_OK).is_ok();
     let is_folder = path.symlink_metadata().is_ok_and(|meta| meta.is_dir());
     !path.parent().is_some_and(writable) || (is_folder && !writable(path))

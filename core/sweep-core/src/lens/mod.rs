@@ -12,7 +12,7 @@
 
 #[cfg(test)]
 mod tests;
-mod trash;
+pub(crate) mod trash;
 mod tree;
 
 use std::path::Path;

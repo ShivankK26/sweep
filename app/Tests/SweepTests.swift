@@ -719,3 +719,117 @@ final class LensModelTests: XCTestCase {
         }
     }
 }
+
+/// Goes through UniFFI into the real Rust engine, and uses the real Trash.
+@MainActor
+final class UninstallerModelTests: XCTestCase {
+    private var home: URL!
+    private let id = "com.example.sweep-test-\(UUID().uuidString.prefix(8))"
+
+    override func setUp() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // The engine answers without links in paths, and /var is one.
+        let real = try XCTUnwrap(realpath(folder.path(percentEncoded: false), nil))
+        defer { free(real) }
+        home = URL(filePath: String(cString: real), directoryHint: .isDirectory)
+
+        let contents = home.appending(path: "Applications/Sweep Example.app/Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info = ["CFBundleIdentifier": id, "CFBundleShortVersionString": "1.2"]
+        try PropertyListEncoder().encode(info).write(to: contents.appending(path: "Info.plist"))
+        try add("Library/Caches/\(id)")
+        try add("Library/Application Support/Sweep Example")
+        try add("Library/Caches/com.gone.\(id)")
+    }
+
+    override func tearDown() async throws {
+        try FileManager.default.removeItem(at: home)
+    }
+
+    private func add(_ folder: String) throws {
+        let url = home.appending(path: folder)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try Data(count: 10_000).write(to: url.appending(path: "x"))
+    }
+
+    private func path(_ relative: String) -> String {
+        home.appending(path: relative).path(percentEncoded: false)
+    }
+
+    private func exists(_ relative: String) -> Bool {
+        FileManager.default.fileExists(atPath: path(relative))
+    }
+
+    private func modelWithExampleSelected() async throws -> UninstallerModel {
+        let model = UninstallerModel(home: home)
+        await model.refresh()
+        model.search = "sweep exam"
+        XCTAssertEqual(model.shownApps.map(\.name), ["Sweep Example"])
+        await model.select(model.shownApps.first?.path)
+        return model
+    }
+
+    func testOnlyExactMatchesAreSelected() async throws {
+        let model = try await modelWithExampleSelected()
+        let found = try XCTUnwrap(model.leftovers.value)
+        XCTAssertEqual(found.app.bundleId, id)
+        XCTAssertNil(found.app.blocked)
+        XCTAssertEqual(found.groups.map(\.location), ["Application Support", "Caches"])
+        XCTAssertEqual(found.items.map(\.confidence), [.nameOnly, .exact])
+        XCTAssertEqual(model.chosenLeftovers.map(\.path), [path("Library/Caches/\(id)")])
+        XCTAssertGreaterThanOrEqual(found.items[1].size.reclaimableBytes, 10_000)
+
+        model.choose(found.items[0], true)
+        XCTAssertEqual(model.chosenLeftovers.count, 2)
+        await model.select(nil)
+        XCTAssertTrue(model.chosenLeftovers.isEmpty)
+    }
+
+    func testUninstallingAsksFirstAndCanBeUndone() async throws {
+        let model = try await modelWithExampleSelected()
+        await model.askToUninstall()
+        let request = try XCTUnwrap(model.request, model.outcome?.message ?? "")
+        XCTAssertEqual(
+            request.preview.paths,
+            [path("Applications/Sweep Example.app"), path("Library/Caches/\(id)")])
+        XCTAssertTrue(exists("Applications/Sweep Example.app"), "asking changes nothing")
+
+        await model.remove(request)
+        let outcome = try XCTUnwrap(model.outcome)
+        XCTAssertTrue(outcome.isComplete, "\(outcome)")
+        XCTAssertNotNil(outcome.sessionID)
+        XCTAssertNil(model.selectedApp)
+        XCTAssertFalse(exists("Applications/Sweep Example.app"))
+        XCTAssertFalse(exists("Library/Caches/\(id)"))
+        XCTAssertTrue(exists("Library/Application Support/Sweep Example/x"))
+
+        await model.undo()
+        XCTAssertEqual(model.outcome?.isComplete, true, "\(String(describing: model.outcome))")
+        XCTAssertNil(model.outcome?.sessionID)
+        XCTAssertTrue(exists("Applications/Sweep Example.app/Contents/Info.plist"))
+        XCTAssertTrue(exists("Library/Caches/\(id)/x"))
+        XCTAssertEqual(model.shownApps.count, 1)
+    }
+
+    func testOrphansAreNeverSelected() async throws {
+        let model = UninstallerModel(home: home)
+        await model.findOrphans()
+        let group = try XCTUnwrap(model.orphans.value?.groups.first { $0.bundleId.contains("gone") })
+        XCTAssertTrue(model.chosenOrphans.isEmpty)
+        await model.askToRemoveOrphans()
+        XCTAssertNil(model.request)
+
+        model.choose(group.items[0], true)
+        await model.askToRemoveOrphans()
+        XCTAssertEqual(model.request?.preview.paths, group.items.map(\.path))
+        XCTAssertTrue(exists("Library/Caches/com.gone.\(id)/x"))
+    }
+
+    func testConfidenceSymbolsExist() {
+        for confidence in MatchConfidence.inOrder {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: confidence.symbol, accessibilityDescription: nil))
+        }
+    }
+}

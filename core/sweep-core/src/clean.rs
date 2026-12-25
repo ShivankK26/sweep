@@ -8,15 +8,9 @@
 //! 1. the rule still allows it, and nothing in it is off limits for the rule,
 //! 2. nothing in it changed since the scan,
 //! 3. nobody is using it (not knowing counts as "in use"),
-//! 4. the move is announced in the journal,
-//! 5. the path guard accepts it again, and it is still the same item,
-//! 6. after the move, what arrived in the Trash is that item. Otherwise it goes
-//!    back.
+//! 4. `mover.rs` announces, checks and makes the move.
 
-use std::{
-    io,
-    path::{Path, PathBuf},
-};
+use std::path::Path;
 
 use serde::Serialize;
 
@@ -24,10 +18,11 @@ use crate::{
     ActionKind, Catalog, GuardedPath, InUse, InUseProbe, PathGuard, PlannedAction, Rule,
     ScanReport, Tier, Tools,
     command::{PlannedCommand, Ran},
-    disk::{self, ItemId},
+    disk::ItemId,
     in_use::Activity,
-    journal::{Event, Journal, JournalError},
+    journal::{Journal, JournalError},
     measure::Meter,
+    mover::{Mover, Order, Stop},
     pattern::PathSet,
     rule::{ActionType, Category},
     scan::{Finding, Item},
@@ -197,25 +192,6 @@ pub struct Cleaner<'a> {
     pub probe: &'a dyn InUseProbe,
     pub trash: &'a dyn Trash,
     pub tools: &'a Tools,
-}
-
-/// Why nothing happened to an item, or that the journal failed and nothing may
-/// go on.
-pub(crate) enum Stop {
-    Item(SkipReason),
-    Everything(JournalError),
-}
-
-impl From<SkipReason> for Stop {
-    fn from(reason: SkipReason) -> Self {
-        Stop::Item(reason)
-    }
-}
-
-impl From<JournalError> for Stop {
-    fn from(error: JournalError) -> Self {
-        Stop::Everything(error)
-    }
 }
 
 impl Cleaner<'_> {
@@ -392,41 +368,22 @@ impl Cleaner<'_> {
         self.check_unchanged(rule, item)?;
         self.check_idle(rule, &[&item.path], activity)?;
 
-        let original_path = path.display().to_string();
-        let mut record = |event| journal.append(run_id, &planned.rule_id, planned.tier, event);
-        let intent_id = record(Event::TrashIntent {
-            original_path: original_path.clone(),
+        let mut mover = Mover { guard: self.guard, trash: self.trash, journal, run_id };
+        let done = mover.run(&Order {
+            path,
+            id,
             allocated_bytes: item.allocated_bytes,
-            item: id,
+            rule_id: &planned.rule_id,
+            tier: planned.tier,
         })?;
-        match self.put(item, &id) {
-            Ok((trashed, id)) => {
-                let trashed_path = trashed.display().to_string();
-                let id = record(Event::Trashed {
-                    intent_id,
-                    original_path: original_path.clone(),
-                    trashed_path: trashed_path.clone(),
-                    allocated_bytes: item.allocated_bytes,
-                    item: id,
-                })?;
-                Ok(Moved {
-                    id,
-                    rule_id: planned.rule_id.clone(),
-                    tier: planned.tier,
-                    original_path,
-                    trashed_path,
-                    reclaimable_bytes: item.reclaimable_bytes,
-                })
-            }
-            Err(reason) => {
-                // If the item is gone despite an error, the intent stays open and
-                // recovery looks for it.
-                if !reason.is_failure() || ItemId::at(path).is_ok_and(|now| now.matches(&id)) {
-                    record(Event::TrashFailed { intent_id, error: reason.to_string() })?;
-                }
-                Err(reason.into())
-            }
-        }
+        Ok(Moved {
+            id: done.id,
+            rule_id: planned.rule_id.clone(),
+            tier: planned.tier,
+            original_path: done.original_path,
+            trashed_path: done.trashed_path,
+            reclaimable_bytes: item.reclaimable_bytes,
+        })
     }
 
     /// Whether the item is still exactly what the scan saw.
@@ -448,34 +405,6 @@ impl Cleaner<'_> {
             Err(SkipReason::Changed)
         } else {
             Ok(())
-        }
-    }
-
-    /// The move itself, between a last check and a check of the result. Returns
-    /// what is in the Trash now.
-    fn put(&self, item: &Item, id: &ItemId) -> Result<(PathBuf, ItemId), SkipReason> {
-        let path = item.path.as_path();
-        let failed = |e: io::Error| SkipReason::Failed(e.to_string());
-
-        let guarded = self.guard.admit(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
-        if !ItemId::at(path).is_ok_and(|now| now.matches(id)) {
-            return Err(SkipReason::Changed);
-        }
-        let trashed = self.trash.put(&guarded).map_err(failed)?;
-        match ItemId::at(&trashed) {
-            Ok(arrived) if !arrived.matches(id) => {
-                // Someone swapped the item in the last moment. This one was
-                // never checked, so it goes back.
-                if disk::move_back(&trashed, path).is_ok() {
-                    self.trash.forget(&trashed);
-                    Err(SkipReason::Changed)
-                } else {
-                    // Then it has at least to be on record, so undo can do it.
-                    Ok((trashed, arrived))
-                }
-            }
-            // macOS may forbid looking into the Trash; the move itself worked.
-            _ => Ok((trashed, *id)),
         }
     }
 }

@@ -35,6 +35,7 @@ pub mod in_use;
 pub mod journal;
 mod measure;
 pub mod memory;
+mod mover;
 mod pattern;
 pub mod rule;
 pub mod scan;

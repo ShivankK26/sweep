@@ -12,6 +12,7 @@ use crate::Tier;
 pub struct Rule {
     pub id: String,
     pub app: App,
+    pub category: Category,
     pub tier: Tier,
     #[serde(default)]
     pub targets: Vec<Target>,
@@ -41,6 +42,32 @@ impl Rule {
             Tier::CheckFirst
         } else {
             self.tier
+        }
+    }
+}
+
+/// The part of the app a rule belongs to. Says nothing about safety.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    Browsers,
+    Developer,
+    /// Models that run on this Mac. Large, and slow or impossible to get back.
+    AiModels,
+    /// Everything else: logs, and caches of ordinary apps.
+    System,
+}
+
+impl Category {
+    pub const ALL: [Category; 4] =
+        [Category::Browsers, Category::Developer, Category::AiModels, Category::System];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Category::Browsers => "Browsers",
+            Category::Developer => "Developer",
+            Category::AiModels => "AI Models",
+            Category::System => "System",
         }
     }
 }

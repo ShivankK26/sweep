@@ -1,0 +1,13 @@
+id: simulator.caches
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Developer/CoreSimulator/Caches", search: file}
+never_touch: ["~/Library/Developer/CoreSimulator/Devices"]
+in_use: {processes: [Simulator, Xcode, xcodebuild, launchd_sim]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The next start of each simulator takes longer"}
+explanation: "System files that Xcode prepares so that simulators start faster. Your simulators, and the apps and data in them, are not affected."
+references:
+  - https://discussions.apple.com/thread/250834316

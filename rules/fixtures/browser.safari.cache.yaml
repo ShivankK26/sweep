@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Caches/com.apple.Safari/WebKitCache/Version 16/Blobs/x, size: 20000}
+  - {path: Library/Caches/com.apple.Safari.SafeBrowsing/x}
+  - {path: Library/Containers/com.apple.Safari/Data/Library/Safari/Profiles/x/History.db}
+  - {path: Library/Cookies/Cookies.binarycookies}
+  - {path: Library/Safari/Bookmarks.plist}
+  - {path: Library/Safari/History.db}
+expect:
+  tier: 3
+  items: [Library/Caches/com.apple.Safari]
+  denied:
+    - Library/Containers/com.apple.Safari/Data/Library/Safari/Profiles/x/History.db
+    - Library/Cookies/Cookies.binarycookies
+    - Library/Safari/Bookmarks.plist
+    - Library/Safari/History.db

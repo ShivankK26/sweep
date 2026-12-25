@@ -1,0 +1,30 @@
+files:
+  - {path: Library/Caches/Google/Chrome/Default/Cache/Cache_Data/f_000001, size: 20000}
+  - {path: Library/Caches/Google/Chrome/Default/Code Cache/js/index}
+  - {path: Library/Caches/Google/Chrome/Profile 1/Cache/Cache_Data/data_0}
+  - {path: Library/Caches/Google/Chrome/Default/Something Else/x}
+  - {path: Library/Caches/Google/Chrome/Backup of Default/Cache/x}
+  - {path: Library/Application Support/Google/Chrome/Local State}
+  - {path: Library/Application Support/Google/Chrome/Default/Bookmarks}
+  - {path: Library/Application Support/Google/Chrome/Default/Cookies}
+  - {path: Library/Application Support/Google/Chrome/Default/Extensions/abc/1.0/manifest.json}
+  - {path: Library/Application Support/Google/Chrome/Default/GPUCache/data_0}
+  - {path: Library/Application Support/Google/Chrome/Default/History}
+  - {path: Library/Application Support/Google/Chrome/Default/Login Data}
+  - {path: Library/Application Support/Google/Chrome/Profile 1/Service Worker/CacheStorage/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Google/Chrome/Default/Cache
+    - Library/Caches/Google/Chrome/Default/Code Cache
+    - Library/Caches/Google/Chrome/Profile 1/Cache
+  denied:
+    - Library/Application Support/Google/Chrome/Local State
+    - Library/Application Support/Google/Chrome/Default
+    - Library/Application Support/Google/Chrome/Default/Bookmarks
+    - Library/Application Support/Google/Chrome/Default/Cookies
+    - Library/Application Support/Google/Chrome/Default/Extensions
+    - Library/Application Support/Google/Chrome/Default/GPUCache
+    - Library/Application Support/Google/Chrome/Default/History
+    - Library/Application Support/Google/Chrome/Default/Login Data
+    - Library/Application Support/Google/Chrome/Profile 1/Service Worker

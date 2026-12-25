@@ -11,7 +11,7 @@ use sweep_core::{
     clean::Skipped,
     journal::Event,
     memory::{Pressure, SuspectKind, format_memory},
-    rule::ActionType,
+    rule::{ActionType, Category},
     scan::{Finding, WithheldReason},
     undo::{PastCommand, UndoableItem, Undone},
 };
@@ -110,9 +110,18 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
         let mut rows =
             vec![["RULE", "SIZE", "ITEMS", "ACTION", "IN USE"].map(String::from).to_vec()];
         let findings = || report.findings.iter().filter(|f| f.tier == total.tier);
+        let mut category = None;
         for f in findings() {
+            if category.replace(f.category) != Some(f.category) {
+                let same = || findings().filter(|other| other.category == f.category);
+                rows.push(vec![
+                    f.category.label().into(),
+                    size(same().map(|f| f.reclaimable_bytes).sum()),
+                    same().map(|f| f.items.len()).sum::<usize>().to_string(),
+                ]);
+            }
             rows.push(vec![
-                f.rule_id.clone(),
+                format!("  {}", f.rule_id),
                 finding_size(f),
                 f.items.len().to_string(),
                 action(f).into(),
@@ -256,6 +265,14 @@ fn planned_command(out: &mut String, planned: &PlannedCommand) {
     }
 }
 
+/// Puts items of one category together and otherwise keeps their order.
+fn by_category<T>(
+    items: &[T],
+    category: impl Fn(&T) -> Category + Copy,
+) -> impl Iterator<Item = &T> {
+    Category::ALL.into_iter().flat_map(move |c| items.iter().filter(move |i| category(i) == c))
+}
+
 /// The preview of `sweep clean`. Lists every single move and command.
 pub fn plan(plan: &Plan) -> String {
     let mut out = String::from("Preview: nothing was changed.\n\n");
@@ -266,8 +283,12 @@ pub fn plan(plan: &Plan) -> String {
     } else {
         let folder = printable(&plan.trash_folder);
         let _ = writeln!(out, "Would move {} ({}) to the Trash:", count(moves.len()), size(total));
+        let mut category = None;
         let mut rule = "";
-        for m in moves {
+        for m in by_category(moves, |m| m.category) {
+            if category.replace(m.category) != Some(m.category) {
+                let _ = writeln!(out, "\n{}", m.category.label());
+            }
             if m.rule_id != rule {
                 rule = &m.rule_id;
                 let _ = writeln!(out, "\n  {rule} (tier {}, {})", m.tier.number(), m.tier);
@@ -287,7 +308,11 @@ pub fn plan(plan: &Plan) -> String {
     let planned = plan.commands();
     if !planned.is_empty() {
         let _ = writeln!(out, "Would run {} of other tools:", commands(planned.len()));
-        for command in planned {
+        let mut category = None;
+        for command in by_category(planned, |c| c.category) {
+            if category.replace(command.category) != Some(command.category) {
+                let _ = writeln!(out, "\n{}", command.category.label());
+            }
             planned_command(&mut out, command);
         }
         out.push('\n');
@@ -593,7 +618,7 @@ pub fn memory(snapshot: &MemorySnapshot, watching: bool) -> String {
 
 pub fn rules(catalog: &Catalog) -> String {
     let mut out = String::new();
-    let mut rows = vec![["RULE", "TIER", "STATUS", "APP"].map(String::from).to_vec()];
+    let mut rows = vec![["RULE", "TIER", "CATEGORY", "STATUS", "APP"].map(String::from).to_vec()];
     for rule in catalog.rules() {
         let status = match (&rule.verified, rule.effective_tier() == rule.tier) {
             (Some(_), _) => "verified".to_string(),
@@ -603,6 +628,7 @@ pub fn rules(catalog: &Catalog) -> String {
         rows.push(vec![
             rule.id.clone(),
             rule.tier.number().to_string(),
+            rule.category.label().into(),
             status,
             rule.app.name.clone(),
         ]);

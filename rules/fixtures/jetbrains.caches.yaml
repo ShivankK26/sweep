@@ -1,0 +1,17 @@
+files:
+  - {path: Library/Caches/JetBrains/IntelliJIdea2026.2/index/stubs/x, size: 20000}
+  - {path: Library/Caches/JetBrains/IntelliJIdea2026.2/vcs-log/x}
+  - {path: Library/Caches/JetBrains/PyCharmCE2026.1/index/x}
+  - {path: Library/Caches/JetBrains/IntelliJIdea2026.2/LocalHistory/changes.storageData}
+  - {path: Library/Caches/JetBrains/IntelliJIdea2026.2/caches/content.dat}
+  - {path: Library/Caches/JetBrains/IntelliJIdea2026.2/jcef_cache/Cookies}
+  - {path: Library/Caches/JetBrains/RemoteDev/dist/ide/bin/idea}
+  - {path: Library/Caches/JetBrains/Toolbox/index/x}
+  - {path: Library/Application Support/JetBrains/IntelliJIdea2026.2/idea.key}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/JetBrains/IntelliJIdea2026.2/index
+    - Library/Caches/JetBrains/IntelliJIdea2026.2/vcs-log
+    - Library/Caches/JetBrains/PyCharmCE2026.1/index
+  denied: [Library/Caches/JetBrains, Library/Application Support/JetBrains]

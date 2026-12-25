@@ -1,0 +1,18 @@
+id: browser.firefox.cache
+app: {name: Firefox, bundle_ids: [org.mozilla.firefox, org.mozilla.firefoxdeveloperedition]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Firefox/Profiles/*/{cache2,startupCache}", search: glob}
+# Profiles are in Application Support.
+never_touch:
+  - "~/Library/Application Support/Firefox"
+  - "**/{cookies.sqlite,key4.db,logins.json,places.sqlite}*"
+# Not `.parentlock`: Firefox leaves that file behind when it quits.
+in_use: {processes: [firefox]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Firefox keeps to load sites and start faster. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://support.mozilla.org/en-US/kb/how-clear-firefox-cache
+  - https://firefox-source-docs.mozilla.org/toolkit/profile/index.html

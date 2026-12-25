@@ -1,5 +1,6 @@
 id: npm.cache
 app: {name: npm}
+category: developer
 tier: 1
 targets:
   - {path: "~/.npm/_cacache", search: file}

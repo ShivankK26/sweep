@@ -8,6 +8,7 @@ Every rule needs a fixture with the same name in `fixtures/`. CI builds a fake h
 # catalog/xcode.derived_data.yaml
 id: xcode.derived_data            # same as the file name
 app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
 tier: 1
 targets:
   - {path: "~/Library/Developer/Xcode/DerivedData", search: children}
@@ -23,9 +24,11 @@ explanation: "Intermediate build output and indexes. Safe to delete while Xcode 
 files:                            # size (bytes) and age_days are optional
   - {path: Library/Developer/Xcode/DerivedData/App-abc/Build/app.o, size: 20000}
   - {path: Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/Info.plist}
+  - {path: Library/Keychains/x}
 expect:
   tier: 2                         # an unverified tier 1 rule acts as tier 2
   items: [Library/Developer/Xcode/DerivedData/App-abc]   # nothing else may match
+  denied: [Library/Keychains/x]  # optional: neighbours the path guard itself must refuse
 ```
 
 ## Fields
@@ -34,6 +37,7 @@ expect:
 |---|---|
 | `id` | `app.what_it_is`, lower case |
 | `app` | `name`, and optionally `bundle_ids`, `team_id` |
+| `category` | `browsers`, `developer`, `ai_models` or `system`. Only for grouping |
 | `tier` | `1` safest, `2` check first, `3` personal, `4` keep |
 | `targets` | Where to look, see below |
 | `never_touch` | Globs. An item that matches, is inside, or contains one is never offered |

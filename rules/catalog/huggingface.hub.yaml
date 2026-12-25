@@ -1,0 +1,13 @@
+id: huggingface.hub
+app: {name: Hugging Face}
+category: ai_models
+tier: 3
+targets:
+  - {path: "~/.cache/huggingface/hub/{models,datasets,spaces}--*", search: glob}
+in_use: {processes: [Python, python, python3]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Downloaded again when a program needs them, often several GB each"}
+explanation: "Models and datasets that Python tools such as Transformers have downloaded from Hugging Face. See them with 'hf cache ls' and remove one with 'hf cache rm <name>'."
+warning: "Some models need an account or your consent, and authors can take them offline."
+references:
+  - https://huggingface.co/docs/huggingface_hub/guides/manage-cache

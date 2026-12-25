@@ -28,7 +28,7 @@ use crate::{
     journal::{Event, Journal},
     measure::Meter,
     pattern::PathSet,
-    rule::{ActionType, Location, SizeMethod, SizeParser, Tool},
+    rule::{ActionType, Category, Location, SizeMethod, SizeParser, Tool},
     tool::{Version, VersionRange},
     walk::Cancelled,
 };
@@ -43,6 +43,7 @@ const SIMULATORS: &str = "Library/Developer/CoreSimulator/Devices";
 #[derive(Clone, Debug, Serialize)]
 pub struct PlannedCommand {
     pub rule_id: String,
+    pub category: Category,
     pub tier: Tier,
     pub command: Vec<String>,
     /// Always `false`.
@@ -160,6 +161,7 @@ impl Cleaner<'_> {
         Some(match result {
             Ok((command, answers)) => Ok(PlannedCommand {
                 rule_id: rule.id.clone(),
+                category: rule.category,
                 tier,
                 command,
                 undoable: false,

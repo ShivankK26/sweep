@@ -1,0 +1,14 @@
+id: jetbrains.logs
+app: {name: JetBrains IDEs}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Logs/JetBrains/*20[0-9][0-9].[0-9]", search: glob}
+in_use:
+  processes: [idea, pycharm, webstorm, phpstorm, goland, clion, rider, rubymine, rustrover, datagrip, dataspell, aqua, appcode, jetbrains_client]
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs that JetBrains IDEs keep per version, also of versions you no longer use."
+warning: "Keep them if you are still reporting a problem to JetBrains."
+references:
+  - https://www.jetbrains.com/help/idea/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html

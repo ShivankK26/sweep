@@ -85,6 +85,79 @@ fn scan_prints_a_tiered_table() {
     }
 }
 
+/// A home with something in every category, and private files next to it.
+fn home_with_every_category() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    for file in [
+        "Library/Caches/Google/Chrome/Default/Cache/Cache_Data/f_1",
+        "Library/Application Support/Google/Chrome/Default/Login Data",
+        ".gradle/caches/modules-2/x",
+        ".gradle/gradle.properties",
+        ".ollama/models/blobs/sha256-1",
+        ".ollama/id_ed25519",
+        "Library/Caches/com.hnc.Discord/x",
+    ] {
+        let path = home.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, vec![1; 10_000]).unwrap();
+    }
+    add_tools(home.path());
+    home
+}
+
+#[test]
+fn scan_groups_findings_by_category() {
+    let home = home_with_every_category();
+    let out = sweep(&["scan"], home.path());
+    let stdout = text(&out.stdout);
+    let line = |start: &str| {
+        let found = stdout.lines().position(|l| l.trim_start().starts_with(start));
+        found.unwrap_or_else(|| panic!("no line '{start}' in:\n{stdout}"))
+    };
+    for (category, rule) in [
+        ("Browsers", "browser.chrome.cache"),
+        ("Developer", "gradle.caches"),
+        ("AI Models", "ollama.models"),
+        ("System", "user.app_caches"),
+    ] {
+        assert_eq!(line(category) + 1, line(rule), "{stdout}");
+    }
+    assert!(line("ollama.models") > line("Tier 3"), "{stdout}");
+
+    let out = sweep(&["scan", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let categories: Vec<_> =
+        report["categories"].as_array().unwrap().iter().map(|c| &c["category"]).collect();
+    assert_eq!(categories, ["browsers", "developer", "ai_models", "system"]);
+    let findings = report["findings"].as_array().unwrap();
+    let ollama = findings.iter().find(|f| f["rule_id"] == "ollama.models").unwrap();
+    assert_eq!((&ollama["category"], &ollama["tier"]), (&"ai_models".into(), &3.into()));
+    assert_eq!(ollama["preselected"], false);
+}
+
+#[test]
+fn a_dry_run_never_offers_models_or_private_files() {
+    let home = home_with_every_category();
+    let out = sweep(&["clean", "--dry-run", "--tier", "1", "--tier", "2"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for private in ["Login Data", "Application Support/Google", "gradle.properties", "id_ed25519"] {
+        assert!(!stdout.contains(private), "'{private}' in:\n{stdout}");
+    }
+    assert!(stdout.contains("ollama.models"), "{stdout}");
+    assert!(stdout.contains("Sweep never cleans this tier"), "{stdout}");
+    assert!(!stdout.contains("/.ollama/models\n"), "{stdout}");
+
+    // Elsewhere nothing would move, because nobody can tell what is in use.
+    if cfg!(target_os = "macos") && !stdout.contains("is running") {
+        for category in ["\nBrowsers\n", "\nDeveloper\n", "\nSystem\n"] {
+            assert!(stdout.contains(category), "no '{category}' in:\n{stdout}");
+        }
+    }
+    let refused = sweep(&["clean", "--rule", "ollama.models"], home.path());
+    assert!(text(&refused.stderr).contains("never cleaned"));
+}
+
 #[test]
 fn scan_json_is_complete_and_honours_root_and_rule() {
     let home = fake_home();

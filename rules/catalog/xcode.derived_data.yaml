@@ -1,5 +1,6 @@
 id: xcode.derived_data
 app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
 tier: 1
 targets:
   - {path: "~/Library/Developer/Xcode/DerivedData", search: children}

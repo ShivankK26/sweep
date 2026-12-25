@@ -1,5 +1,6 @@
 id: homebrew.cache
 app: {name: Homebrew}
+category: developer
 tier: 1
 targets:
   - {path: "~/Library/Caches/Homebrew", search: file}

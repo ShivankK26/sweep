@@ -1,0 +1,30 @@
+files:
+  - {path: Library/Caches/Arc/User Data/Default/Cache/Cache_Data/f_000001, size: 20000}
+  - {path: Library/Caches/Arc/User Data/Default/Code Cache/js/index}
+  - {path: Library/Caches/Arc/User Data/Profile 1/Cache/Cache_Data/data_0}
+  - {path: Library/Caches/Arc/User Data/Default/Something Else/x}
+  - {path: Library/Caches/Arc/User Data/Backup of Default/Cache/x}
+  - {path: Library/Application Support/Arc/User Data/Local State}
+  - {path: Library/Application Support/Arc/User Data/Default/Bookmarks}
+  - {path: Library/Application Support/Arc/User Data/Default/Cookies}
+  - {path: Library/Application Support/Arc/User Data/Default/Extensions/abc/1.0/manifest.json}
+  - {path: Library/Application Support/Arc/User Data/Default/GPUCache/data_0}
+  - {path: Library/Application Support/Arc/User Data/Default/History}
+  - {path: Library/Application Support/Arc/User Data/Default/Login Data}
+  - {path: Library/Application Support/Arc/User Data/Profile 1/Service Worker/CacheStorage/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Arc/User Data/Default/Cache
+    - Library/Caches/Arc/User Data/Default/Code Cache
+    - Library/Caches/Arc/User Data/Profile 1/Cache
+  denied:
+    - Library/Application Support/Arc/User Data/Local State
+    - Library/Application Support/Arc/User Data/Default
+    - Library/Application Support/Arc/User Data/Default/Bookmarks
+    - Library/Application Support/Arc/User Data/Default/Cookies
+    - Library/Application Support/Arc/User Data/Default/Extensions
+    - Library/Application Support/Arc/User Data/Default/GPUCache
+    - Library/Application Support/Arc/User Data/Default/History
+    - Library/Application Support/Arc/User Data/Default/Login Data
+    - Library/Application Support/Arc/User Data/Profile 1/Service Worker

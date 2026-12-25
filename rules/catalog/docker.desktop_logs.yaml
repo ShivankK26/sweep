@@ -1,0 +1,17 @@
+id: docker.desktop_logs
+app: {name: Docker, bundle_ids: [com.docker.docker]}
+category: developer
+tier: 1
+targets:
+  - path: "~/Library/Containers/com.docker.docker/Data/log"
+    search: walk
+    max_depth: 3
+    include: ['\.log(\.\d+)?$']
+never_touch: ["~/Library/Containers/com.docker.docker/Data/vms"]
+in_use: {processes: [Docker Desktop, com.docker.backend, com.docker.virtualization]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of Docker Desktop itself. Logs of your containers, images and volumes are not affected."
+warning: "Keep them if you are still reporting a problem to Docker."
+references:
+  - https://docs.docker.com/engine/daemon/logs/

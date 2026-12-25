@@ -1,5 +1,6 @@
 id: pip.cache
 app: {name: pip (Python)}
+category: developer
 tier: 1
 targets:
   - {path: "~/Library/Caches/pip", search: file}

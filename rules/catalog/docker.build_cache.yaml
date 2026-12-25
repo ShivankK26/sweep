@@ -1,5 +1,6 @@
 id: docker.build_cache
 app: {name: Docker}
+category: developer
 tier: 2
 size:
   method: command

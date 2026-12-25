@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log, size: 20000}
+  - {path: Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log.1}
+  - {path: Library/Containers/com.docker.docker/Data/log/vm/dockerd.log}
+  - {path: Library/Containers/com.docker.docker/Data/log/host/settings.json}
+  - {path: Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw}
+  - {path: .docker/config.json}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log
+    - Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log.1
+    - Library/Containers/com.docker.docker/Data/log/vm/dockerd.log
+  denied: [.docker/config.json]

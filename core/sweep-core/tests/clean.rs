@@ -43,7 +43,7 @@ impl InUseProbe for Machine {
 fn rule(id: &str, tier: u8, targets: &str, extra: &str) -> String {
     let (kind, cost) = if tier <= 2 { ("trash", "low") } else { ("review_only", "high") };
     format!(
-        "id: {id}\napp: {{name: Test}}\ntier: {tier}\ntargets: {targets}\n\
+        "id: {id}\napp: {{name: Test}}\ncategory: system\ntier: {tier}\ntargets: {targets}\n\
          action: {{type: {kind}}}\nrebuild: {{cost: {cost}}}\nexplanation: Test\n\
          verified: {{macos: '15.2', measured_bytes: 1, date: '2026-12-24'}}\n{extra}"
     )

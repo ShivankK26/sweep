@@ -1,5 +1,6 @@
 id: user.old_logs
 app: {name: Logs}
+category: system
 tier: 1
 targets:
   - path: "~/Library/Logs"

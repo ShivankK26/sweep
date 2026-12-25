@@ -37,7 +37,7 @@ const VERIFIED: &str = "verified: {macos: '15.2', measured_bytes: 1, date: '2026
 fn rule(id: &str, tier: u8, targets: &str, extra: &str) -> (String, String) {
     let (kind, cost) = if tier <= 2 { ("trash", "low") } else { ("review_only", "high") };
     let yaml = format!(
-        "id: {id}\napp: {{name: Test}}\ntier: {tier}\ntargets: {targets}\n\
+        "id: {id}\napp: {{name: Test}}\ncategory: system\ntier: {tier}\ntargets: {targets}\n\
          action: {{type: {kind}}}\nrebuild: {{cost: {cost}}}\nexplanation: Test\n{VERIFIED}{extra}"
     );
     (format!("{id}.yaml"), yaml)
@@ -158,6 +158,45 @@ fn the_more_protective_rule_wins_an_overlap() {
             covered("t.twin", "c/inner", "t.loose"),
         ]
     );
+}
+
+#[test]
+fn findings_are_grouped_by_tier_and_category_with_the_largest_first() {
+    let home = Home::new(&["a/1", "b/1", "b/2", "b/3", "c/1", "c/2", "d/1"]);
+    let rule = |id: &str, tier, path: &str, category: &str| {
+        let (file, yaml) = rule(id, tier, &format!("[{{path: {path}}}]"), "");
+        (file, yaml.replace("category: system", &format!("category: {category}")))
+    };
+    let report = home.scan(
+        &[
+            rule("t.a", 1, "~/a", "browsers"),
+            rule("t.b", 1, "~/b", "developer"),
+            rule("t.c", 1, "~/c", "browsers"),
+            rule("t.d", 3, "~/d", "ai_models"),
+        ],
+        &Running(&[]),
+    );
+    let order: Vec<_> = report.findings.iter().map(|f| f.rule_id.as_str()).collect();
+    // Two browser rules together may be as large as the developer rule or
+    // larger, depending on how big folders are on this disk.
+    let browsers = report.categories[0].tiers[0].reclaimable_bytes;
+    let developer = report.categories[1].tiers[0].reclaimable_bytes;
+    let expected = if browsers >= developer {
+        ["t.c", "t.a", "t.b", "t.d"]
+    } else {
+        ["t.b", "t.c", "t.a", "t.d"]
+    };
+    assert_eq!(order, expected);
+
+    let labels: Vec<_> = report.categories.iter().map(|c| c.label).collect();
+    assert_eq!(labels, ["Browsers", "Developer", "AI Models", "System"]);
+    let items: Vec<Vec<_>> =
+        report.categories.iter().map(|c| c.tiers.iter().map(|t| t.items).collect()).collect();
+    assert_eq!(items, [[2, 0, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]]);
+    for (i, tier) in report.tiers.iter().enumerate() {
+        let sum: u64 = report.categories.iter().map(|c| c.tiers[i].reclaimable_bytes).sum();
+        assert_eq!(sum, tier.reclaimable_bytes);
+    }
 }
 
 /// The default macOS volume ignores case, so both rules mean the same folder.

@@ -387,7 +387,7 @@ fn a_folder_that_holds_something_protected_is_not_given_to_a_tool() {
     home.write("second/keep/x");
     let go = include_str!("../../../rules/catalog/go.build_cache.yaml")
         .replace("targets:\n", "targets:\n  - {path: ~/second, search: file}\n");
-    let keep = "id: t.keep\napp: {name: Test}\ntier: 4\ntargets: [{path: ~/second/keep}]\n\
+    let keep = "id: t.keep\napp: {name: Test}\ncategory: system\ntier: 4\ntargets: [{path: ~/second/keep}]\n\
         action: {type: review_only}\nrebuild: {cost: high}\nexplanation: Test\n";
     let never = format!("{go}never_touch: [~/second/keep]\n");
     let selection = Selection { tiers: Tier::ALL.to_vec(), rules: None };

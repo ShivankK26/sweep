@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Developer/CoreSimulator/Caches/dyld/24A335/com.apple.CoreSimulator.SimRuntime.iOS-18-0/dyld_sim_shared_cache_arm64, size: 20000}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Library/Preferences/x.plist}
+expect:
+  tier: 2
+  items: [Library/Developer/CoreSimulator/Caches]
+  denied: [Library/Developer/CoreSimulator, Library/Developer/CoreSimulator/Devices]

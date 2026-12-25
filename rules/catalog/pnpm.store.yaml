@@ -1,5 +1,6 @@
 id: pnpm.store
 app: {name: pnpm}
+category: developer
 tier: 2
 targets:
   - {path: "~/Library/pnpm/store", search: file}

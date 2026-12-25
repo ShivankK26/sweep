@@ -1,0 +1,18 @@
+id: jetbrains.old_versions
+app: {name: JetBrains IDEs}
+category: developer
+tier: 3
+targets:
+  # Sweep cannot tell which versions are installed. JetBrains itself also calls
+  # a version left over when nothing changed for 180 days.
+  - {path: "~/Library/Application Support/JetBrains/*20[0-9][0-9].[0-9]", search: glob, min_age_days: 180}
+  - {path: "~/Library/Caches/JetBrains/*20[0-9][0-9].[0-9]/{LocalHistory,caches}", search: glob, min_age_days: 180}
+in_use:
+  processes: [idea, pycharm, webstorm, phpstorm, goland, clion, rider, rubymine, rustrover, datagrip, dataspell, aqua, appcode, jetbrains_client]
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Settings, plugins and the Local History of that version are lost"}
+explanation: "Settings, plugins and history of JetBrains IDE versions that nobody has used for 180 days. An IDE can remove them under Help > Delete Leftover IDE Directories."
+warning: "If you still use one of these versions, or have not moved its settings to a newer one, keep it."
+references:
+  - https://www.jetbrains.com/help/idea/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html
+  - https://www.jetbrains.com/help/idea/uninstall.html

@@ -3,6 +3,7 @@
 //! Steps: match rules to paths, settle overlaps between rules, then measure.
 
 use std::{
+    cmp::Reverse,
     collections::HashMap,
     fs, io,
     os::unix::fs::MetadataExt,
@@ -18,7 +19,7 @@ use crate::{
     guard::path_key,
     measure::{Meter, is_cloud_placeholder, list, reason_for},
     pattern::{self, PathSet},
-    rule::{ActionType, RebuildCost, Search, SizeMethod, Target},
+    rule::{ActionType, Category, RebuildCost, Search, SizeMethod, Target},
     walk::{CancelToken, Cancelled, WalkOptions},
 };
 
@@ -74,7 +75,10 @@ pub struct ScanReport {
     pub accounting: Accounting,
     /// Always all four tiers, in order.
     pub tiers: Vec<TierTotal>,
-    /// Rules that found something, by tier and then size.
+    /// Always all categories, in order.
+    pub categories: Vec<CategoryTotal>,
+    /// Rules that found something, by tier and then category. The largest comes
+    /// first in both.
     pub findings: Vec<Finding>,
     /// Matched, but not offered. See [`WithheldReason`].
     pub withheld: Vec<Withheld>,
@@ -102,11 +106,21 @@ pub struct TierTotal {
     pub reclaimable_bytes: u64,
 }
 
+/// Split by tier, because space that has to stay is not space to gain.
+#[derive(Clone, Debug, Serialize)]
+pub struct CategoryTotal {
+    pub category: Category,
+    pub label: &'static str,
+    /// Always all four tiers, in order.
+    pub tiers: Vec<TierTotal>,
+}
+
 /// Everything one rule found.
 #[derive(Clone, Debug, Serialize)]
 pub struct Finding {
     pub rule_id: String,
     pub app: String,
+    pub category: Category,
     pub tier: Tier,
     /// What the rule asks for. Differs from `tier` until the rule is verified.
     pub declared_tier: Tier,
@@ -335,8 +349,13 @@ pub fn scan(
         }
     }
 
-    findings.sort_by(|a, b| {
-        (a.tier, b.reclaimable_bytes, &a.rule_id).cmp(&(b.tier, a.reclaimable_bytes, &b.rule_id))
+    let mut group_sizes: HashMap<(Tier, Category), u64> = HashMap::new();
+    for f in &findings {
+        *group_sizes.entry((f.tier, f.category)).or_default() += f.reclaimable_bytes;
+    }
+    findings.sort_by_cached_key(|f| {
+        let group_size = group_sizes[&(f.tier, f.category)];
+        (f.tier, Reverse(group_size), f.category, Reverse(f.reclaimable_bytes), f.rule_id.clone())
     });
     Ok(ScanReport {
         report_version: REPORT_VERSION,
@@ -347,15 +366,26 @@ pub fn scan(
             hard_links_counted_once: true,
             apfs_clones_detected: clones_detected,
         },
-        tiers: Tier::ALL.map(|tier| total(tier, &findings)).to_vec(),
+        tiers: tier_totals(&findings, |_| true),
+        categories: Category::ALL
+            .map(|category| CategoryTotal {
+                category,
+                label: category.label(),
+                tiers: tier_totals(&findings, |f| f.category == category),
+            })
+            .to_vec(),
         findings,
         withheld,
         unmeasured,
     })
 }
 
-fn total(tier: Tier, findings: &[Finding]) -> TierTotal {
-    let of_tier = || findings.iter().filter(move |f| f.tier == tier);
+fn tier_totals(findings: &[Finding], include: impl Fn(&Finding) -> bool) -> Vec<TierTotal> {
+    Tier::ALL.map(|tier| total(tier, findings, &include)).to_vec()
+}
+
+fn total(tier: Tier, findings: &[Finding], include: &impl Fn(&Finding) -> bool) -> TierTotal {
+    let of_tier = || findings.iter().filter(move |f| f.tier == tier && include(f));
     TierTotal {
         tier,
         label: tier.label(),
@@ -377,6 +407,7 @@ fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
     Finding {
         rule_id: rule.id.clone(),
         app: rule.app.name.clone(),
+        category: rule.category,
         tier,
         declared_tier: rule.tier,
         verified: rule.verified.is_some(),

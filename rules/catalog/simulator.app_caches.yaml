@@ -1,0 +1,18 @@
+id: simulator.app_caches
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+category: developer
+tier: 2
+targets:
+  # Only what is in these folders: apps expect the folders themselves to exist.
+  - path: "~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/{Library/Caches,tmp}"
+    search: children
+never_touch:
+  - "~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Documents"
+  - "~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/{Application Support,Preferences}"
+in_use: {processes: [Simulator, Xcode, xcodebuild, launchd_sim]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The apps create or download these files again"}
+explanation: "Caches and temporary files of the apps in your simulators. iOS deletes these by itself when an iPhone runs out of space. The apps, and what they saved, are not affected."
+warning: "Skip this if you are looking into a bug and need the state of an app as it is."
+references:
+  - https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html

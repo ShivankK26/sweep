@@ -3,14 +3,18 @@
 #![allow(clippy::disallowed_methods)]
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs, io,
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
 
 use serde::Deserialize;
-use sweep_core::{Catalog, InUseProbe, ScanOptions, ScanReport, Tier, rule::SizeMethod, scan};
+use sweep_core::{
+    Catalog, InUseProbe, PathGuard, ScanOptions, ScanReport, Tier,
+    rule::{Category, SizeMethod},
+    scan,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,6 +44,9 @@ struct Expect {
     tier: Tier,
     /// Exactly the items that must match. Everything else must not.
     items: BTreeSet<String>,
+    /// Neighbours that the path guard itself has to refuse, whatever a rule says.
+    #[serde(default)]
+    denied: BTreeSet<String>,
 }
 
 struct NothingRuns;
@@ -72,6 +79,18 @@ fn build(home: &Path, fixture: &Fixture) {
         fs::write(&path, vec![b'x'; file.size]).unwrap();
         let modified = SystemTime::now() - Duration::from_secs(file.age_days * 86_400);
         fs::File::options().write(true).open(&path).unwrap().set_modified(modified).unwrap();
+    }
+    // A folder is as old as the newest file in it.
+    let mut folders: BTreeMap<&Path, u64> = BTreeMap::new();
+    for file in &fixture.files {
+        for folder in Path::new(&file.path).ancestors().skip(1) {
+            let age = folders.entry(folder).or_insert(file.age_days);
+            *age = file.age_days.min(*age);
+        }
+    }
+    for (folder, age_days) in folders {
+        let modified = SystemTime::now() - Duration::from_secs(age_days * 86_400);
+        fs::File::open(home.join(folder)).unwrap().set_modified(modified).unwrap();
     }
 }
 
@@ -127,6 +146,38 @@ fn every_rule_matches_exactly_what_its_fixture_expects() {
     }
 }
 
+/// Rules find their items in the right places only: the guard accepts all of them
+/// and refuses the passwords, profiles and documents next to them.
+#[test]
+fn the_path_guard_accepts_every_item_and_refuses_its_neighbours() {
+    for rule in catalog().rules() {
+        let fixture = fixture(&rule.id);
+        let home = tempfile::tempdir().unwrap();
+        build(home.path(), &fixture);
+        let guard = PathGuard::for_home(home.path()).unwrap();
+        for item in &fixture.expect.items {
+            assert!(guard.admit(&guard.home().join(item)).is_ok(), "{}: {item}", rule.id);
+        }
+        for denied in &fixture.expect.denied {
+            let path = guard.home().join(denied);
+            assert!(path.exists(), "{}: {denied} is not in the fixture", rule.id);
+            assert!(guard.admit(&path).is_err(), "{}: {denied} must be denied", rule.id);
+        }
+    }
+}
+
+/// Models are large and slow or impossible to get back, so they are only shown.
+#[test]
+fn ai_models_are_for_review_only() {
+    let catalog = catalog();
+    let models: Vec<_> =
+        catalog.rules().iter().filter(|r| r.category == Category::AiModels).collect();
+    assert!(models.len() >= 3);
+    for rule in models {
+        assert_eq!(rule.tier, Tier::Personal, "{}", rule.id);
+    }
+}
+
 #[test]
 fn every_fixture_belongs_to_a_rule() {
     let catalog = catalog();
@@ -143,9 +194,11 @@ fn rules_never_offer_what_another_rule_protects() {
     let catalog = catalog();
     let home = tempfile::tempdir().unwrap();
     let mut keep = BTreeSet::new();
+    let mut denied = BTreeSet::new();
     for rule in catalog.rules() {
         let fixture = fixture(&rule.id);
         build(home.path(), &fixture);
+        denied.extend(fixture.expect.denied);
         if fixture.expect.tier == Tier::Keep {
             keep.extend(fixture.expect.items);
         }
@@ -158,6 +211,9 @@ fn rules_never_offer_what_another_rule_protects() {
         for (other, _) in &items[i + 1..] {
             let (a, b) = (Path::new(path), Path::new(other));
             assert!(!a.starts_with(b) && !b.starts_with(a), "{path} and {other} overlap");
+        }
+        for denied in &denied {
+            assert!(!Path::new(denied).starts_with(path), "{path} contains {denied}");
         }
         if *tier != Tier::Keep {
             for kept in &keep {

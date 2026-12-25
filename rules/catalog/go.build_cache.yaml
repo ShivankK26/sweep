@@ -1,5 +1,6 @@
 id: go.build_cache
 app: {name: Go}
+category: developer
 tier: 1
 targets:
   - {path: "~/Library/Caches/go-build", search: file}

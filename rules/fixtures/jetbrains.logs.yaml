@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Logs/JetBrains/IntelliJIdea2026.2/idea.log, size: 20000}
+  - {path: Library/Logs/JetBrains/PyCharm2023.1/threadDumps-freeze-1/dump.txt}
+  - {path: Library/Logs/JetBrains/Toolbox/toolbox.log}
+  - {path: Library/Application Support/JetBrains/IntelliJIdea2026.2/options/editor.xml}
+expect:
+  tier: 2
+  items:
+    - Library/Logs/JetBrains/IntelliJIdea2026.2
+    - Library/Logs/JetBrains/PyCharm2023.1
+  denied: [Library/Application Support/JetBrains]

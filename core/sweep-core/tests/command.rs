@@ -467,6 +467,7 @@ fn a_dry_run_that_lists_a_protected_path_is_refused() {
     assert!(refusal.contains("cannot tell what this means"), "{refusal}");
 
     // The list may be different by the time the command would run.
+    let home = with_brew(fine);
     let refusal =
         home.refusal_after(BREW, || brew(&home, r#"echo "Would remove: $HOME/Desktop/a (1B)""#));
     assert!(matches!(refusal, SkipReason::ToolReach(_)), "{refusal}");

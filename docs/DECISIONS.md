@@ -29,7 +29,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **The guard also covers** credentials (`~/.ssh`, Keychains, …), the user's documents, mail and messages, other users' homes, and any folder that *contains* a protected one. `~/Desktop`, `~/Documents`, `~/Movies`, `~/Music` and `~/Pictures` are blocked completely. Large & Old Files and the `node_modules` finder will need a separate, explicit way to act on files the user picked there.
 - **Overlapping rules: the more protective tier wins.** This replaces the shared filter table from RULES-CATALOG.md: one tier 4 rule protects a place from every other rule.
 - **`$ENV` and `${cmd:…}` in rule paths are refused for now.** Running commands during a scan would break "a scan only reads". A cache in a custom place is therefore missed, not guessed.
-- **pnpm's store is review only.** `pnpm store prune` has no dry run, and every owner command must have one.
+- **pnpm's store is review only.** `pnpm store prune` has no dry run, and every owner command must have one. *(Changed in P1-03, see below.)*
 - **Yarn 1's cache goes to the Trash** instead of through `yarn cache clean`, because that keeps it undoable.
 - **iOS DeviceSupport is left out** until Sweep can tell which versions are still in use.
 - **XcodeGen, not a Swift package,** for the app. [Reasons](../app/README.md).
@@ -62,3 +62,21 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Other volumes are never entered in a scan.** The engine has an option for it, for Space Lens later, but no rule or command uses it.
 - **A cancelled scan returns nothing.** Half a result would look like a small folder.
 - **The benchmark is a Cargo bench, not a `sweep bench` command.** It has to create 100,000 files, and the shipped program should not contain code for that. [Results](BENCHMARKS.md).
+
+### Owner commands (P1-03)
+
+- **The commands are listed in code, not only in the rules.** [`tool.rs`](../core/sweep-core/src/tool.rs) has one list of commands that only ask and one of commands that delete. A rule picks from them, word for word. So a rule file cannot bring its own command, and a deleting one cannot run as part of a preview. A new tool needs a small code change.
+- **A dry run is optional.** pnpm, pip and Docker have none. The preview then says that the tool cannot tell in advance. This replaces the Phase 0 decision about pnpm.
+- **Two flags.** `--yes` alone never runs a command. `--allow-commands` alone only previews. The engine asks for the permission too, so the app cannot forget it.
+- **Commands are never preselected**, not even in tier 1, because nothing can undo them.
+- **A scan still starts no programs.** The preview of `sweep clean` does: it asks the tools of the selected rules for their version, folder, size and dry run. A tool may write its own notes while it answers, as it does whenever it runs.
+- **The tool has to say where it works**, and that has to be in the folder the rule names and the scan checked. A cache in a custom place is refused. If anything in the folder is protected by the guard, `never_touch` or another rule, the command does not run.
+- **The path guard checks what `brew cleanup` lists in its dry run**, because it also cleans outside of its cache. It is repeated right before the real run.
+- **Tools get a fresh environment.** Variables such as `GOCACHE` or `DOCKER_HOST` do not reach them. `HOMEBREW_NO_CLEANUP_FORMULAE` does, because it protects packages.
+- **`brew cleanup` must not uninstall anything.** It runs `brew autoremove` by default. Sweep turns that off.
+- **`docker builder prune`, not `docker system prune`.** The latter removes stopped containers, which can hold data. Only an engine on this Mac, and only its own builder.
+- **Yarn and Cargo stay in the Trash.** Moving a cache there can be undone, `yarn cache clean` cannot. Cargo has no stable command for it.
+- **Unknown versions are refused**, also newer ones. Someone has to look at a new major version before the rule accepts it.
+- **"Freed" is measured in the folders the rule knows**, or comes from Docker's own report. What `brew cleanup` removes elsewhere is not counted.
+- **Ctrl-C stops the tool as well.** The journal says before a command starts that it will, so an interrupted one is on record.
+- **Known gap:** a tool could still do something else than it says. Sweep checks its answers, not its code.

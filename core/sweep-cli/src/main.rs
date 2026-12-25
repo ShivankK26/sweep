@@ -12,11 +12,14 @@ use std::{
 
 use clap::{Args, Parser, Subcommand};
 use sweep_core::{
-    Catalog, Cleaner, History, Journal, PathGuard, ScanOptions, Selection, SystemProbe, Tier,
-    UndoTarget, rule::ActionType, scan, system_trash, undo, undo::undoable_items,
+    Catalog, Cleaner, Commands, History, Journal, PathGuard, ScanOptions, Selection, SystemProbe,
+    Tier, UndoTarget,
+    rule::ActionType,
+    scan, system_trash, undo,
+    undo::{past_commands, undoable_items},
 };
 
-/// See what takes up space on your Mac, and move it to the Trash. Pre-alpha.
+/// See what takes up space on your Mac, and clean it up. Pre-alpha.
 #[derive(Parser)]
 #[command(name = "sweep", version)]
 struct Cli {
@@ -61,6 +64,10 @@ struct CleanArgs {
     /// Really move the items to the Trash
     #[arg(long)]
     yes: bool,
+    /// Together with --yes: also run cleanup commands of tools such as Homebrew.
+    /// They delete immediately and cannot be undone
+    #[arg(long)]
+    allow_commands: bool,
     /// Only show what would happen. This is the default
     #[arg(long, conflicts_with = "yes")]
     dry_run: bool,
@@ -191,11 +198,11 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
                 format!("{} is tier {} ({tier}), never cleaned", rule.id, tier.number()).into()
             );
         }
-        if rule.action.kind == ActionType::NativeCommand {
+        if rule.action.kind == ActionType::NativeCommand && args.yes && !args.allow_commands {
             let command = rule.action.command.as_deref().unwrap_or_default().join(" ");
             return Err(format!(
-                "{} needs '{command}', which deletes immediately and is not undoable. \
-                 Sweep cannot run it yet",
+                "{} runs '{command}', which deletes immediately and is not undoable. \
+                 Add --allow-commands if you want that",
                 rule.id
             )
             .into());
@@ -212,23 +219,30 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
 
     let guard = home_guard()?;
     let trash = system_trash(guard.home());
-    let cleaner = Cleaner { catalog: &catalog, guard: &guard, probe: &SystemProbe, trash: &*trash };
     // Always with every rule: the protective ones limit the selected ones.
-    let report = scan(&catalog, &ScanOptions::new(guard.home()), &SystemProbe)?;
+    let options = ScanOptions::new(guard.home());
+    let report = scan(&catalog, &options, &SystemProbe)?;
+    let cleaner = Cleaner {
+        catalog: &catalog,
+        guard: &guard,
+        probe: &SystemProbe,
+        trash: &*trash,
+        tools: &options.tools,
+    };
     let plan = cleaner.plan(&report, &selection);
     if !args.yes {
         return Ok(if args.json { json(&plan)? } else { table::plan(&plan) }.into());
     }
 
     let mut journal = Journal::open(guard.home())?;
-    let result = cleaner.run(&plan, &mut journal)?;
-    let ok = result.stopped.is_none() && !result.skipped.iter().any(|s| s.reason.is_failure());
+    let commands = if args.allow_commands { Commands::Allowed } else { Commands::Forbidden };
+    let result = cleaner.run(&plan, &mut journal, commands)?;
     let text = if args.json {
         json(&result)?
     } else {
         table::cleaned(&result) + &table::journal_notes(&journal)
     };
-    Ok(Output { text, ok })
+    Ok(Output { text, ok: result.is_ok() })
 }
 
 fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
@@ -239,18 +253,25 @@ fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
         return Ok(if args.json {
             json(&items)?
         } else {
-            table::undoable(&items) + &table::journal_notes(&history)
+            table::undoable(&items)
+                + &table::past_commands(&past_commands(&history))
+                + &table::journal_notes(&history)
         }
         .into());
     };
     let target = if id == "last" { UndoTarget::Last } else { UndoTarget::Id(id) };
     let mut journal = Journal::open(guard.home())?;
     let done = undo(&guard, &*system_trash(guard.home()), &mut journal, &target)?;
+    // Not everything may be back: commands of that cleanup, or a later one.
+    let first = journal.entries().iter().find(|e| done.iter().any(|undone| undone.id == e.id));
+    let since = first.map_or(u64::MAX, |entry| entry.at_unix_ms);
+    let commands: Vec<_> =
+        past_commands(&journal).into_iter().filter(|c| c.at_unix_ms >= since).collect();
     let ok = done.iter().all(|item| item.outcome.is_back());
     let text = if args.json {
         json(&done)?
     } else {
-        table::undone(&done) + &table::journal_notes(&journal)
+        table::undone(&done) + &table::past_commands(&commands) + &table::journal_notes(&journal)
     };
     Ok(Output { text, ok })
 }

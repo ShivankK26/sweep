@@ -5,7 +5,7 @@
 
 ## Global rules
 - **Measure allocated size** (`du -sk`-equivalent), never `ls` sizes.
-- **Trash by default.** Owner commands (`brew`, `docker`, `simctl`…) must have a dry-run variant whose plan matches the real run, and need confirmation.
+- **Trash by default.** Owner commands (`brew`, `docker`, `simctl`…) show their dry run if they have one, and need confirmation.
 - **`never_touch` and the protected list are checked before any match.**
 - A folder a tool runs from is **not** a cache, even under `Caches/` (Playwright, Puppeteer, model stores). "Looks like a cache" is not evidence. (From Mole's rules.)
 - Owner command runs only when the tool is detected.
@@ -73,7 +73,7 @@
 ## Rule schema (YAML)
 ```yaml
 id: string                # dotted: xcode.derived_data
-app: {name, bundle_ids: [], team_id?, detect: {paths_exist: [], commands: []}}
+app: {name, bundle_ids: [], team_id?}
 tier: 1|2|3|4             # 3-4 never auto-selected; 4 shown as protected
 targets:
   - path: "~/Library/..."  # ~, $ENV, ${cmd:go env GOCACHE}
@@ -85,11 +85,14 @@ targets:
     min_age_days: int
 never_touch: [paths]      # checked first
 size: {method: du_allocated|command, command?, parse?}
+tool: {name, version_command, versions: ">=4, <8", locations: [], checks: []}  # native_command only
 in_use: {processes: [], lock_files: [], command?: "..."}
 action:
   type: trash|native_command|review_only|open_ui
-  command?: [argv]
+  command?: [argv]          # only commands listed in core/sweep-core/src/tool.rs
   dry_run_command?: [argv]
+  dry_run_paths?: regex
+  undoable: false           # native_command only
   requires_confirmation: bool
   requires_admin: bool
   quit_and_relaunch?: bool  # CleanMyMac-style, with consent
@@ -116,18 +119,32 @@ explanation: "Intermediate build output and indexes. Safe to delete while Xcode 
 
 ### Example 2: Unavailable simulators (tier 2, owner command)
 ```yaml
-id: xcode.simctl_unavailable
-app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator], detect: {commands: [[xcrun, simctl, help]]}}
+id: xcode.unavailable_simulators
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
 tier: 2
-size: {method: command, command: [xcrun, simctl, list, -j, devices, unavailable], parse: "sum du of dataPath"}
-in_use: {command: "xcrun simctl list -j devices | state==Booted"}
+size:
+  method: command
+  command: [xcrun, simctl, list, -j, devices]
+  parse: simctl_unavailable
+in_use: {processes: [Simulator, Xcode, xcodebuild]}
+tool:
+  name: xcrun
+  version_command: [xcrun, --version]
+  versions: ">=60"
+  checks:
+    - command: [xcrun, --find, simctl]
+      pattern: '^/.+/simctl$'
+      otherwise: "the selected developer tools do not include simulators"
 action:
   type: native_command
   command: [xcrun, simctl, delete, unavailable]
   dry_run_command: [xcrun, simctl, list, devices, unavailable]
-  requires_confirmation: true
-rebuild: {cost: medium, notes: "Device data is lost; runtimes may need re-download"}
-explanation: "Simulators whose runtime is no longer installed. They cannot boot."
+  undoable: false
+rebuild: {cost: medium, notes: "Create the simulators again in Xcode. Apps and data in them are lost"}
+explanation: "Simulators for iOS and other versions that are no longer installed. They cannot start."
+warning: "They would work again, with their apps and data, if you installed that version again."
+references:
+  - https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components
 ```
 
 ### Example 3: Chrome site data (tier 3, review only)

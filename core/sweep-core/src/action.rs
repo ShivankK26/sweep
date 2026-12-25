@@ -1,5 +1,5 @@
 //! What Sweep *would* do. This only describes actions; [`crate::Cleaner`] is what
-//! moves files, and nothing can run commands yet.
+//! moves files and runs commands.
 
 use serde::{Serialize, Serializer, ser::SerializeStruct};
 
@@ -10,7 +10,7 @@ pub enum ActionKind {
     /// Move files to the Trash, with an entry in the undo journal.
     MoveToTrash { paths: Vec<GuardedPath> },
     /// Run the owner tool, e.g. `brew cleanup`. It deletes immediately.
-    RunCommand { command: Vec<String>, dry_run_command: Vec<String> },
+    RunCommand { command: Vec<String>, dry_run_command: Option<Vec<String>> },
 }
 
 /// When the user gets the disk space back.

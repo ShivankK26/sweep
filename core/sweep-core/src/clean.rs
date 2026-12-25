@@ -1,4 +1,5 @@
-//! Moving scanned items to the Trash.
+//! Moving scanned items to the Trash. `command.rs` adds the rules whose owner
+//! tool does the work instead.
 //!
 //! [`Cleaner::plan`] decides and changes nothing; it is also the preview.
 //! [`Cleaner::run`] carries a plan out and checks every item again right before
@@ -12,13 +13,17 @@
 //! 6. after the move, what arrived in the Trash is that item. Otherwise it goes
 //!    back.
 
-use std::{io, path::PathBuf};
+use std::{
+    io,
+    path::{Path, PathBuf},
+};
 
 use serde::Serialize;
 
 use crate::{
     ActionKind, Catalog, GuardedPath, InUse, InUseProbe, PathGuard, PlannedAction, Rule,
-    ScanReport, Tier,
+    ScanReport, Tier, Tools,
+    command::{PlannedCommand, Ran},
     disk::{self, ItemId},
     in_use::Activity,
     journal::{Event, Journal, JournalError},
@@ -40,24 +45,37 @@ pub struct Selection {
 }
 
 impl Selection {
-    fn includes(&self, finding: &Finding) -> bool {
-        self.tiers.contains(&finding.tier)
-            && self.rules.as_ref().is_none_or(|rules| rules.contains(&finding.rule_id))
+    pub(crate) fn includes(&self, tier: Tier, rule_id: &str) -> bool {
+        self.tiers.contains(&tier)
+            && self.rules.as_ref().is_none_or(|rules| rules.iter().any(|id| id == rule_id))
     }
 }
 
-/// A checked list of moves. Only [`Cleaner::plan`] can make one.
+/// Whether [`Cleaner::run`] may run the owner commands of a plan. They delete
+/// immediately and cannot be undone, so this is a decision of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Commands {
+    Forbidden,
+    Allowed,
+}
+
+/// A checked list of moves and commands. Only [`Cleaner::plan`] can make one.
 #[derive(Clone, Debug, Serialize)]
 pub struct Plan {
     /// Where the items would go.
     pub trash_folder: String,
     moves: Vec<Move>,
+    commands: Vec<PlannedCommand>,
     pub skipped: Vec<Skipped>,
 }
 
 impl Plan {
     pub fn moves(&self) -> &[Move] {
         &self.moves
+    }
+
+    pub fn commands(&self) -> &[PlannedCommand] {
+        &self.commands
     }
 }
 
@@ -86,7 +104,8 @@ pub struct Skipped {
     pub tier: Tier,
     /// `None` when it is about everything the rule found.
     pub path: Option<String>,
-    pub reclaimable_bytes: u64,
+    /// `None` if unknown.
+    pub reclaimable_bytes: Option<u64>,
     #[serde(flatten)]
     pub reason: SkipReason,
 }
@@ -100,8 +119,18 @@ pub enum SkipReason {
     TierNeverCleaned,
     #[error("for review only")]
     ReviewOnly,
-    #[error("needs '{0}', which deletes immediately and is not undoable. Sweep cannot run it yet")]
-    NeedsCommand(String),
+    #[error("needs '{0}', which deletes immediately and is not undoable. That was not allowed")]
+    CommandNotAllowed(String),
+    #[error("{0} is not installed")]
+    ToolNotFound(String),
+    #[error("the installed tool has version {found}, and this rule is for {wanted}")]
+    ToolVersion { found: String, wanted: String },
+    #[error("{0}")]
+    ToolCheck(String),
+    #[error("the command could also delete {0}, which has to stay")]
+    ToolReach(String),
+    #[error("there is nothing to clean")]
+    NothingToClean,
     #[error("needs administrator rights")]
     NeedsAdmin,
     #[error("parts of it could not be read, so it cannot be checked")]
@@ -116,7 +145,7 @@ pub enum SkipReason {
     Guard(String),
     #[error("it changed since the scan")]
     Changed,
-    #[error("the move failed: {0}")]
+    #[error("it failed: {0}")]
     Failed(String),
 }
 
@@ -132,10 +161,21 @@ pub struct CleanReport {
     /// For undoing everything in this report.
     pub run_id: String,
     pub moved: Vec<Moved>,
+    /// Commands that were started, whether they succeeded or not.
+    pub ran: Vec<Ran>,
     /// Includes what the plan skipped already.
     pub skipped: Vec<Skipped>,
     /// Why Sweep stopped before the end of the plan.
     pub stopped: Option<String>,
+}
+
+impl CleanReport {
+    /// Whether nothing went wrong. Being careful is not a failure.
+    pub fn is_ok(&self) -> bool {
+        self.stopped.is_none()
+            && self.ran.iter().all(|ran| ran.error.is_none())
+            && !self.skipped.iter().any(|skipped| skipped.reason.is_failure())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -155,10 +195,12 @@ pub struct Cleaner<'a> {
     pub guard: &'a PathGuard,
     pub probe: &'a dyn InUseProbe,
     pub trash: &'a dyn Trash,
+    pub tools: &'a Tools,
 }
 
-/// Why an item was not moved, or that the journal failed and nothing may go on.
-enum Stop {
+/// Why nothing happened to an item, or that the journal failed and nothing may
+/// go on.
+pub(crate) enum Stop {
     Item(SkipReason),
     Everything(JournalError),
 }
@@ -176,7 +218,8 @@ impl From<JournalError> for Stop {
 }
 
 impl Cleaner<'_> {
-    /// Decides what would move. Reads only.
+    /// Decides what would move and which commands would run. Reads only, but asks
+    /// the tools of selected command rules about their version, folders and size.
     ///
     /// `report` must come from a scan with the whole catalog. A scan with fewer
     /// rules misses those that protect a place from the others.
@@ -184,16 +227,20 @@ impl Cleaner<'_> {
         let mut plan = Plan {
             trash_folder: self.trash.folder().display().to_string(),
             moves: Vec::new(),
+            commands: Vec::new(),
             skipped: Vec::new(),
         };
         let mut activity = Activity::new(self.probe);
         for finding in &report.findings {
+            if finding.action == ActionType::NativeCommand {
+                continue;
+            }
             if let Err(reason) = self.check_finding(finding, selection) {
                 plan.skipped.push(Skipped {
                     rule_id: finding.rule_id.clone(),
                     tier: finding.tier,
                     path: None,
-                    reclaimable_bytes: finding.reclaimable_bytes,
+                    reclaimable_bytes: Some(finding.reclaimable_bytes),
                     reason,
                 });
                 continue;
@@ -205,8 +252,8 @@ impl Cleaner<'_> {
                     item: item.clone(),
                 };
                 let check = if item.complete {
-                    self.rule(&candidate.rule_id)
-                        .and_then(|rule| self.check_idle(rule, item, &mut activity))
+                    self.rule(&candidate.rule_id, ActionType::Trash)
+                        .and_then(|rule| self.check_idle(rule, &[&item.path], &mut activity))
                 } else {
                     Err(SkipReason::Incomplete)
                 };
@@ -216,6 +263,13 @@ impl Cleaner<'_> {
                 }
             }
         }
+        for rule in self.catalog.rules() {
+            match self.plan_command(rule, report, selection, &mut activity) {
+                None => {}
+                Some(Ok(command)) => plan.commands.push(command),
+                Some(Err(skipped)) => plan.skipped.push(skipped),
+            }
+        }
         plan
     }
 
@@ -223,23 +277,26 @@ impl Cleaner<'_> {
         if !finding.tier.is_actionable() {
             return Err(SkipReason::TierNeverCleaned);
         }
-        match PlannedAction::for_finding(finding).as_ref().map(PlannedAction::kind) {
-            Some(ActionKind::MoveToTrash { .. }) => {}
-            Some(ActionKind::RunCommand { command, .. }) => {
-                return Err(SkipReason::NeedsCommand(command.join(" ")));
-            }
-            None => return Err(SkipReason::ReviewOnly),
+        if !matches!(
+            PlannedAction::for_finding(finding).as_ref().map(PlannedAction::kind),
+            Some(ActionKind::MoveToTrash { .. })
+        ) {
+            return Err(SkipReason::ReviewOnly);
         }
-        self.rule(&finding.rule_id)?;
-        if selection.includes(finding) { Ok(()) } else { Err(SkipReason::NotSelected) }
+        self.rule(&finding.rule_id, ActionType::Trash)?;
+        if selection.includes(finding.tier, &finding.rule_id) {
+            Ok(())
+        } else {
+            Err(SkipReason::NotSelected)
+        }
     }
 
-    /// The rule, if it may move files to the Trash at all.
-    fn rule(&self, id: &str) -> Result<&Rule, SkipReason> {
+    /// The rule, if it may do `kind` at all.
+    pub(crate) fn rule(&self, id: &str, kind: ActionType) -> Result<&Rule, SkipReason> {
         let rule = self.catalog.get(id).ok_or(SkipReason::ReviewOnly)?;
         if !rule.effective_tier().is_actionable() {
             Err(SkipReason::TierNeverCleaned)
-        } else if rule.action.kind != ActionType::Trash {
+        } else if rule.action.kind != kind {
             Err(SkipReason::ReviewOnly)
         } else if rule.action.requires_admin {
             Err(SkipReason::NeedsAdmin)
@@ -248,13 +305,14 @@ impl Cleaner<'_> {
         }
     }
 
-    fn check_idle(
+    pub(crate) fn check_idle(
         &self,
         rule: &Rule,
-        item: &Item,
+        paths: &[&GuardedPath],
         activity: &mut Activity,
     ) -> Result<(), SkipReason> {
-        match activity.check(rule, self.guard, item.path.as_path()) {
+        let paths: Vec<&Path> = paths.iter().map(|path| path.as_path()).collect();
+        match activity.check(rule, self.guard, &paths) {
             Ok(InUse::No | InUse::NotApplicable) => Ok(()),
             Ok(InUse::Yes { evidence }) => Err(SkipReason::InUse(evidence)),
             Ok(InUse::Unknown { reason }) => Err(SkipReason::InUseUnknown(reason)),
@@ -262,15 +320,21 @@ impl Cleaner<'_> {
         }
     }
 
-    /// Moves the planned items to the Trash. Items that no longer pass every
-    /// check stay where they are.
+    /// Moves the planned items to the Trash, then runs the planned commands if
+    /// that is allowed. What no longer passes every check stays as it is.
     ///
     /// Finishes the records of an interrupted cleanup first.
-    pub fn run(&self, plan: &Plan, journal: &mut Journal) -> Result<CleanReport, JournalError> {
+    pub fn run(
+        &self,
+        plan: &Plan,
+        journal: &mut Journal,
+        commands: Commands,
+    ) -> Result<CleanReport, JournalError> {
         undo::recover(self.trash, journal)?;
         let mut report = CleanReport {
             run_id: journal.new_run(),
             moved: Vec::new(),
+            ran: Vec::new(),
             skipped: plan.skipped.clone(),
             stopped: None,
         };
@@ -284,7 +348,26 @@ impl Cleaner<'_> {
                     report.stopped = Some(format!(
                         "{e}. If an item was being moved, the next cleanup or undo finds it again"
                     ));
-                    break;
+                    return Ok(report);
+                }
+            }
+        }
+        for planned in &plan.commands {
+            let result = match commands {
+                Commands::Allowed => {
+                    self.run_command(planned, &report.run_id, journal, &mut activity)
+                }
+                Commands::Forbidden => {
+                    Err(SkipReason::CommandNotAllowed(planned.command.join(" ")).into())
+                }
+            };
+            match result {
+                Ok(ran) => report.ran.push(ran),
+                Err(Stop::Item(reason)) => report.skipped.push(planned.skipped(reason)),
+                Err(Stop::Everything(e)) => {
+                    report.stopped =
+                        Some(format!("{e}. '{}' may have run", planned.command.join(" ")));
+                    return Ok(report);
                 }
             }
         }
@@ -300,12 +383,12 @@ impl Cleaner<'_> {
     ) -> Result<Moved, Stop> {
         let item = &planned.item;
         let path = item.path.as_path();
-        let rule = self.rule(&planned.rule_id)?;
+        let rule = self.rule(&planned.rule_id, ActionType::Trash)?;
         self.guard.admit(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
         // Taken before looking inside, so a swap during the look is noticed.
         let id = ItemId::at(path).map_err(|_| SkipReason::Changed)?;
         self.check_unchanged(rule, item)?;
-        self.check_idle(rule, item, activity)?;
+        self.check_idle(rule, &[&item.path], activity)?;
 
         let original_path = path.display().to_string();
         let mut record = |event| journal.append(run_id, &planned.rule_id, planned.tier, event);
@@ -400,7 +483,7 @@ fn skipped(planned: &Move, reason: SkipReason) -> Skipped {
         rule_id: planned.rule_id.clone(),
         tier: planned.tier,
         path: Some(planned.item.path.to_string()),
-        reclaimable_bytes: planned.item.reclaimable_bytes,
+        reclaimable_bytes: Some(planned.item.reclaimable_bytes),
         reason,
     }
 }

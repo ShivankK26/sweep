@@ -10,7 +10,7 @@ use std::{
 };
 
 use serde::Deserialize;
-use sweep_core::{Catalog, InUseProbe, ScanOptions, ScanReport, Tier, scan};
+use sweep_core::{Catalog, InUseProbe, ScanOptions, ScanReport, Tier, rule::SizeMethod, scan};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,7 +91,13 @@ fn every_rule_matches_exactly_what_its_fixture_expects() {
     let catalog = catalog();
     for rule in catalog.rules() {
         let fixture = fixture(&rule.id);
-        assert!(!fixture.expect.items.is_empty(), "{}: expects no items", rule.id);
+        let only_the_tool_knows = rule.size.method == SizeMethod::Command;
+        assert_eq!(
+            fixture.expect.items.is_empty(),
+            only_the_tool_knows,
+            "{}: does it expect items?",
+            rule.id
+        );
         assert!(
             fixture.files.iter().any(|f| !fixture
                 .expect
@@ -109,10 +115,15 @@ fn every_rule_matches_exactly_what_its_fixture_expects() {
 
         let found: BTreeSet<String> = items(&report).into_iter().map(|(path, _)| path).collect();
         assert_eq!(found, fixture.expect.items, "{}", rule.id);
-        assert_eq!(report.findings[0].tier, fixture.expect.tier, "{}", rule.id);
-        assert!(report.findings[0].allocated_bytes > 0, "{}", rule.id);
+        assert_eq!(rule.effective_tier(), fixture.expect.tier, "{}", rule.id);
+        for finding in &report.findings {
+            assert_eq!(finding.tier, fixture.expect.tier, "{}", rule.id);
+            assert!(finding.allocated_bytes > 0, "{}", rule.id);
+        }
         assert_eq!(report.withheld, [], "{}", rule.id);
-        assert_eq!(report.unmeasured, [], "{}", rule.id);
+        if !only_the_tool_knows {
+            assert_eq!(report.unmeasured, [], "{}", rule.id);
+        }
     }
 }
 

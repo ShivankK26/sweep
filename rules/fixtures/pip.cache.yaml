@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/pip/http-v2/a/b/c.body, size: 30000}
+  - {path: Library/Caches/pip-tools/x}
+  - {path: Library/Application Support/pip/pip.conf}
+expect:
+  tier: 2
+  items: [Library/Caches/pip]

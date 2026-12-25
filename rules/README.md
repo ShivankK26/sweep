@@ -33,13 +33,14 @@ expect:
 | Field | Meaning |
 |---|---|
 | `id` | `app.what_it_is`, lower case |
-| `app` | `name`, and optionally `bundle_ids`, `team_id`, and `detect` with `paths_exist` or `commands` (not used yet) |
+| `app` | `name`, and optionally `bundle_ids`, `team_id` |
 | `tier` | `1` safest, `2` check first, `3` personal, `4` keep |
 | `targets` | Where to look, see below |
 | `never_touch` | Globs. An item that matches, is inside, or contains one is never offered |
-| `size` | `upper_bound: true` if the action may free less than measured. `method: command` is reported as unmeasured for now |
+| `size` | `upper_bound: true` if the action may free less than measured. `method: command` asks the owner tool with `command` and reads the answer with `parse` (`docker_build_cache` or `simctl_unavailable`). A scan starts no programs, so there it is unmeasured |
 | `in_use` | `processes` (exact executable names), `lock_files` (globs), `command` (not run yet, so the answer is "unknown") |
 | `action` | `type` is `trash`, `native_command`, `review_only` or `open_ui`. Also `requires_confirmation` (default true), `requires_admin`, `quit_and_relaunch` |
+| `tool` | Only for `native_command`, see below |
 | `rebuild` | `cost` is `none`, `low`, `medium`, `high` or `irreplaceable`. `notes` says what happens |
 | `explanation` | What it is, in plain words |
 | `warning` | What could annoy the user (optional) |
@@ -56,13 +57,43 @@ expect:
 | `include`, `exclude` | Regexes on the path relative to `path`, or on the name for `file` and `glob` |
 | `min_age_days` | Only items with no newer content |
 
+### Owner commands
+
+Some tools clean up best by themselves. Their commands delete immediately and cannot be undone, so they need more:
+
+```yaml
+# catalog/go.build_cache.yaml
+targets:
+  - {path: "~/Library/Caches/go-build", search: file}   # what is measured, and all it may touch
+tool:
+  name: go                              # looked for in $PATH and the usual places
+  version_command: [go, version]
+  versions: ">=1.11, <2"                # versions someone has checked
+  locations:
+    - {command: [go, env, GOCACHE]}     # must be one of the targets, or inside
+action:
+  type: native_command
+  command: [go, clean, -cache]
+  dry_run_command: [go, clean, -n, -cache]   # if the tool has one
+  undoable: false
+```
+
+| Field | Meaning |
+|---|---|
+| `tool.locations` | Each `command` prints the folder the tool works in, `subfolder` is the part it deletes. Needed if the rule has `targets` |
+| `tool.checks` | `command`, a regex `pattern` for its answer, and what it means `otherwise` |
+| `action.dry_run_paths` | A regex for the lines of the dry run, with the path as its only group. The path guard checks each of them |
+| `action.undoable` | Always `false` |
+
+Every command has to be in the list in [`tool.rs`](../core/sweep-core/src/tool.rs), word for word. A new one needs a change there.
+
 ## What the validator refuses
 
 - Unknown fields, so a typo cannot remove a protection
 - Anything the engine's path guard blocks
 - "Everything" in a folder that many apps share, such as `~/Library/Caches`
 - Tier 1 with a high rebuild cost or admin rights, and actions on tier 3 or 4
-- An owner command without a dry run or without confirmation, and shells or tools like `rm` as a command
+- An owner command that is not in the list, does not say `undoable: false`, or does not need confirmation
 
 ## Good to know
 

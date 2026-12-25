@@ -1,0 +1,29 @@
+id: docker.build_cache
+app: {name: Docker}
+tier: 2
+size:
+  method: command
+  command: [docker, system, df, --format, "{{json .}}"]
+  parse: docker_build_cache
+  upper_bound: true
+tool:
+  name: docker
+  # The version of the engine, so this also tells whether it is running.
+  version_command: [docker, version, --format, "{{.Server.Version}}"]
+  versions: ">=20.10, <30"
+  checks:
+    - command: [docker, context, inspect, --format, "{{.Endpoints.docker.Host}}"]
+      pattern: '^unix://'
+      otherwise: "the current Docker context is not an engine on this Mac"
+action:
+  type: native_command
+  # Not `docker system prune`: that also removes stopped containers, which can
+  # hold data. Docker has no dry run for this.
+  command: [docker, builder, prune, --force]
+  undoable: false
+rebuild: {cost: medium, notes: "The next image build runs all of its steps again"}
+explanation: "Results of earlier image builds that nothing refers to any more. Images, containers and volumes are not affected."
+warning: "Docker Desktop may take a while to give the space back to macOS."
+references:
+  - https://docs.docker.com/reference/cli/docker/builder/prune/
+  - https://docs.docker.com/reference/cli/docker/system/df/

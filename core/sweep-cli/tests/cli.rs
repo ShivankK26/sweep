@@ -8,7 +8,39 @@ use std::{
 };
 
 fn sweep(args: &[&str], home: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_sweep")).args(args).env("HOME", home).output().unwrap()
+    // Fake tools come first, so no test talks to a real one.
+    let path = std::env::join_paths([&home.join(".bin"), Path::new("/usr/bin"), Path::new("/bin")]);
+    Command::new(env!("CARGO_BIN_EXE_sweep"))
+        .args(args)
+        .env("HOME", home)
+        .env("PATH", path.unwrap())
+        .output()
+        .unwrap()
+}
+
+/// Installs scripts for the tools that rules without a folder would ask, and a
+/// `brew` that writes down the calls that delete.
+fn add_tools(home: &Path) {
+    let brew = r#"#!/bin/sh
+case "$*" in
+  --version) echo "Homebrew 7.0.22" ;;
+  --cache) echo "$HOME/Library/Caches/Homebrew" ;;
+  "cleanup --prune=all --dry-run") echo "Would remove: $HOME/Library/Caches/Homebrew/x (10KB)" ;;
+  *) echo "$*" >> "$HOME/brew-ran"; rm "$HOME/Library/Caches/Homebrew/x" ;;
+esac
+"#;
+    fs::create_dir_all(home.join(".bin")).unwrap();
+    for (name, script) in
+        [("brew", brew), ("docker", "#!/bin/sh\nexit 1\n"), ("xcrun", "#!/bin/sh\nexit 1\n")]
+    {
+        // Written by another program: a file this one had open for writing could
+        // not be started while another test starts something.
+        let written = Command::new("sh")
+            .args(["-c", r#"printf %s "$1" > "$2" && chmod 755 "$2""#, "sh", script])
+            .arg(home.join(".bin").join(name))
+            .status();
+        assert!(written.unwrap().success());
+    }
 }
 
 fn text(bytes: &[u8]) -> &str {
@@ -27,6 +59,7 @@ fn fake_home() -> tempfile::TempDir {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, vec![0; 10_000]).unwrap();
     }
+    add_tools(home.path());
     home
 }
 
@@ -82,7 +115,7 @@ fn errors_go_to_stderr_with_a_failing_exit_code() {
         (&["clean", "--yes", "--tier", "3"], "never cleaned"),
         (&["clean", "--yes", "--tier", "4"], "never cleaned"),
         (&["clean", "--yes", "--rule", "xcode.archives"], "never cleaned"),
-        (&["clean", "--yes", "--rule", "homebrew.cache"], "not undoable"),
+        (&["clean", "--yes", "--rule", "homebrew.cache"], "Add --allow-commands"),
         (&["clean", "--rule", "nope"], "no rule named 'nope'"),
         (&["undo"], "required"),
         (&["undo", "last"], "nothing to undo"),
@@ -145,15 +178,81 @@ fn clean_only_previews_unless_told_otherwise() {
 
     let out = sweep(&["clean", "--tier", "2"], home.path());
     let stdout = text(&out.stdout);
-    for expected in [
-        "nothing was changed",
-        "homebrew.cache",
-        "'brew cleanup --prune=all', which deletes immediately and is not undoable",
-        "xcode.archives",
-        "Sweep never cleans this tier",
-    ] {
+    for expected in
+        ["nothing was changed", "homebrew.cache", "xcode.archives", "Sweep never cleans this tier"]
+    {
         assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
     }
+}
+
+/// A home where only an owner command has something to do.
+fn home_with_brew() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    let cached = home.path().join("Library/Caches/Homebrew/x");
+    fs::create_dir_all(cached.parent().unwrap()).unwrap();
+    fs::write(cached, vec![1; 10_000]).unwrap();
+    add_tools(home.path());
+    home
+}
+
+#[test]
+fn commands_only_run_with_both_flags() {
+    let home = home_with_brew();
+    for args in [
+        &["clean", "--tier", "2"][..],
+        &["clean", "--rule", "homebrew.cache"],
+        &["clean", "--allow-commands", "--rule", "homebrew.cache"],
+        &["clean", "--dry-run", "--allow-commands", "--tier", "2"],
+        &["clean", "--yes", "--rule", "homebrew.cache"],
+        &["clean", "--yes", "--tier", "2"],
+        // Tier 1 is the default, and no unverified rule is in it.
+        &["clean", "--yes", "--allow-commands"],
+    ] {
+        let out = sweep(args, home.path());
+        assert!(!home.path().join("brew-ran").exists(), "{args:?}");
+        assert!(home.path().join("Library/Caches/Homebrew/x").exists(), "{args:?}");
+        assert!(!text(&out.stdout).contains("Ran "), "{args:?}: {}", text(&out.stdout));
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn commands_are_previewed_run_and_remembered() {
+    let home = home_with_brew();
+    let out = sweep(&["clean", "--rule", "homebrew.cache"], home.path());
+    let preview = text(&out.stdout);
+    for expected in [
+        "Would run 1 command of other tools",
+        "runs brew cleanup --prune=all, not undoable, deletes immediately",
+        "version 7.0.22",
+        "Would remove: ",
+        "--yes --allow-commands",
+    ] {
+        assert!(preview.contains(expected), "missing '{expected}' in:\n{preview}");
+    }
+
+    let args = ["clean", "--yes", "--tier", "2"];
+    let out = sweep(&args, home.path());
+    assert!(text(&out.stdout).contains("That was not allowed"), "{}", text(&out.stdout));
+
+    let args = ["clean", "--yes", "--allow-commands", "--rule", "homebrew.cache"];
+    let out = sweep(&args, home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{stdout}{}", text(&out.stderr));
+    assert!(stdout.contains("Ran 1 command (not undoable)"), "{stdout}");
+    let ran = fs::read_to_string(home.path().join("brew-ran")).unwrap();
+    assert_eq!(ran, "cleanup --prune=all\n");
+
+    let out = sweep(&["undo", "--list"], home.path());
+    let list = text(&out.stdout);
+    assert!(list.contains("nothing to undo") && list.contains("not undoable (1)"), "{list}");
+    assert!(!sweep(&["undo", "last"], home.path()).status.success());
+
+    // A command that fails makes Sweep fail too. This one has nothing to remove.
+    fs::write(home.path().join("Library/Caches/Homebrew/y"), "y").unwrap();
+    let out = sweep(&args, home.path());
+    assert!(!out.status.success());
+    assert!(text(&out.stdout).contains("FAILED"), "{}", text(&out.stdout));
 }
 
 /// Only macOS can tell whether something is in use, so nothing moves elsewhere.
@@ -173,8 +272,8 @@ fn clean_moves_nothing_when_it_cannot_check_for_use() {
 #[cfg(not(target_os = "macos"))]
 fn clean_old_log(home: &Path) -> String {
     use sweep_core::{
-        Catalog, Cleaner, InUseProbe, Journal, OpenPath, PathGuard, ScanOptions, Selection, Tier,
-        scan, system_trash,
+        Catalog, Cleaner, Commands, InUseProbe, Journal, OpenPath, PathGuard, ScanOptions,
+        Selection, Tier, scan, system_trash,
     };
 
     struct Idle;
@@ -192,11 +291,19 @@ fn clean_old_log(home: &Path) -> String {
     let catalog = Catalog::embedded().unwrap();
     let guard = PathGuard::for_home(home).unwrap();
     let trash = system_trash(guard.home());
-    let cleaner = Cleaner { catalog: &catalog, guard: &guard, probe: &Idle, trash: &*trash };
-    let report = scan(&catalog, &ScanOptions::new(home), &Idle).unwrap();
+    let options = ScanOptions::new(home);
+    let cleaner = Cleaner {
+        catalog: &catalog,
+        guard: &guard,
+        probe: &Idle,
+        trash: &*trash,
+        tools: &options.tools,
+    };
+    let report = scan(&catalog, &options, &Idle).unwrap();
     let rules = Some(vec!["user.old_logs".to_string()]);
     let plan = cleaner.plan(&report, &Selection { tiers: Tier::ALL.to_vec(), rules });
-    cleaner.run(&plan, &mut Journal::open(guard.home()).unwrap()).unwrap().run_id
+    let mut journal = Journal::open(guard.home()).unwrap();
+    cleaner.run(&plan, &mut journal, Commands::Forbidden).unwrap().run_id
 }
 
 /// Uses the real Trash of this Mac. The undo below takes the log out again.

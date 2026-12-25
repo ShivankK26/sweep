@@ -59,7 +59,7 @@ pub trait InUseProbe {
 const MAX_AGE: Duration = Duration::from_secs(1);
 
 /// The full check before a cleanup: the rule's processes and lock files, then
-/// open files.
+/// open files. Without a list of open files the answer is always "unknown".
 pub(crate) struct Activity<'a> {
     probe: &'a dyn InUseProbe,
     latest: Option<Snapshot>,
@@ -97,11 +97,12 @@ impl<'a> Activity<'a> {
         Self { probe, latest: None }
     }
 
+    /// Whether anybody uses one of `paths`, or the app that owns them.
     pub fn check(
         &mut self,
         rule: &Rule,
         guard: &PathGuard,
-        path: &Path,
+        paths: &[&Path],
     ) -> Result<InUse, globset::Error> {
         let latest = match self.latest.take() {
             Some(snapshot) if snapshot.taken.elapsed() < MAX_AGE => snapshot,
@@ -117,13 +118,15 @@ impl<'a> Activity<'a> {
             Ok(open) => open,
             Err(e) => return Ok(InUse::Unknown { reason: e.to_string() }),
         };
-        let Ok(key) = path_key(path) else {
-            return Ok(InUse::Unknown { reason: "its path is not valid text".into() });
-        };
-        Ok(match open.iter().find(|(_, used)| used.starts_with(&key)) {
-            Some((process, _)) => InUse::Yes { evidence: format!("{process} is using it") },
-            None => InUse::No,
-        })
+        for path in paths {
+            let Ok(key) = path_key(path) else {
+                return Ok(InUse::Unknown { reason: "its path is not valid text".into() });
+            };
+            if let Some((process, _)) = open.iter().find(|(_, used)| used.starts_with(&key)) {
+                return Ok(InUse::Yes { evidence: format!("{process} is using it") });
+            }
+        }
+        Ok(InUse::No)
     }
 }
 

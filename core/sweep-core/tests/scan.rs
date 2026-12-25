@@ -8,7 +8,7 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, InUse, InUseProbe, PlannedAction, ScanError, ScanOptions, ScanReport, Tier,
+    Catalog, InUse, InUseProbe, PlannedAction, ScanError, ScanOptions, ScanReport, Tier, Tools,
     UnmeasuredReason,
     rule::ActionType,
     scan,
@@ -245,24 +245,31 @@ fn a_cancelled_scan_has_no_report() {
 
 #[test]
 fn a_size_only_the_owner_tool_knows_is_unmeasured() {
-    let yaml = "id: t.cmd\napp: {name: Test}\ntier: 2\n\
-        size: {method: command, command: [xcrun, simctl, list]}\n\
-        action: {type: review_only}\nrebuild: {cost: low}\nexplanation: Test\n";
-    let report = Home::new(&[]).scan(&[("t.cmd.yaml".into(), yaml.into())], &Running(&[]));
-    assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::NeedsCommand);
+    let home = Home::new(&["bin/docker", "elsewhere/x"]);
+    fs::set_permissions(home.path("bin/docker"), fs::Permissions::from_mode(0o755)).unwrap();
+    let catalog = Catalog::embedded().unwrap().filtered(|rule| rule.id == "docker.build_cache");
+    let unmeasured = |dir: &str| {
+        let mut options = ScanOptions::new(home.path(""));
+        options.tools = Tools::in_dirs(&home.path(""), [home.path(dir)]);
+        // The "tool" is not a program, so starting it would be noticed.
+        scan(&catalog, &options, &Running(&[])).unwrap().unmeasured
+    };
+    assert_eq!(unmeasured("bin")[0].reason, UnmeasuredReason::NeedsCommand);
+    assert_eq!(unmeasured("elsewhere"), [], "nothing is missing if the tool is not installed");
 }
 
 #[test]
 fn planned_actions_cover_tiers_1_and_2_and_label_commands_as_not_undoable() {
     let home = Home::new(&["a/x", "b/x", "c/x"]);
-    let command = "id: t.b\napp: {name: Test}\ntier: 2\ntargets: [{path: ~/b}]\n\
-        action: {type: native_command, command: [brew, cleanup], dry_run_command: [brew, cleanup, -n]}\n\
-        rebuild: {cost: low}\nexplanation: Test\n";
-    let rules = [
-        rule("t.a", 1, "[{path: ~/a}]", ""),
-        ("t.b.yaml".into(), command.into()),
-        rule("t.c", 3, "[{path: ~/c}]", ""),
-    ];
+    let tool = "tool: {name: pnpm, version_command: [pnpm, --version], versions: '>=8', \
+         locations: [{command: [pnpm, store, path]}]}\n";
+    let (file, yaml) = rule("t.b", 1, "[{path: ~/b}]", tool);
+    let command = yaml.replace(
+        "{type: trash}",
+        "{type: native_command, command: [pnpm, store, prune], undoable: false}",
+    );
+    let rules =
+        [rule("t.a", 1, "[{path: ~/a}]", ""), (file, command), rule("t.c", 3, "[{path: ~/c}]", "")];
     let report = home.scan(&rules, &Running(&[]));
     let plan = |id: &str| {
         let finding = report.findings.iter().find(|f| f.rule_id == id).unwrap();
@@ -283,6 +290,10 @@ fn planned_actions_cover_tiers_1_and_2_and_label_commands_as_not_undoable() {
         (&command["undoable"], &command["space_returns"]),
         (&false.into(), &"immediately".into())
     );
+
+    let preselected = |id: &str| report.findings.iter().any(|f| f.rule_id == id && f.preselected);
+    assert!(preselected("t.a"));
+    assert!(!preselected("t.b"), "a permanent deletion is never ticked for the user");
 
     assert!(plan("t.c").is_none(), "personal data gets no action");
     assert_eq!(report.findings[2].action, ActionType::ReviewOnly);

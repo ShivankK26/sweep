@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** Sweep can look at your disk and move caches and junk to the Trash from the command line. The app only looks. There is no release to download.
+> **Status: pre-alpha.** Sweep can look at your disk, move caches and junk to the Trash, and run the cleanup commands of tools such as Homebrew, all from the command line. The app only looks. There is no release to download.
 
 ## The safety promise
 
@@ -10,7 +10,7 @@ An open-source cleaner and system utility for macOS. Free, no telemetry, no acco
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
-5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately; Sweep labels them "not undoable" and cannot run them yet.
+5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own.
 
 | Tier | Meaning | Selected for you? |
 |---|---|---|
@@ -45,6 +45,17 @@ The app needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yon
 scripts/build-ffi.sh
 cd app && xcodegen && open Sweep.xcodeproj
 ```
+
+### Commands of other tools
+
+Homebrew, npm, pnpm, pip, Go, Docker and Xcode's simulators have cleanup commands of their own. The preview shows what would run, and what the tool itself says about it. They delete immediately, so `--yes` is not enough:
+
+```sh
+cargo run --release -- clean --rule homebrew.cache                          # preview
+cargo run --release -- clean --rule homebrew.cache --yes --allow-commands   # run it, no undo
+```
+
+Sweep runs a command only if the tool has a version the rule was written for, works in the folder the rule names, and is not in use.
 
 ## What is in here
 

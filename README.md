@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can also show what takes up space, move what you pick to the Trash, uninstall apps, and restore items from past cleanups. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, move what you choose to the Trash, uninstall apps, and restore all of that. There is no release to download.
 
 ## The safety promise
 
@@ -37,7 +37,8 @@ cargo run --release -- lens ~/Library --depth 3  # any folder; --top 20 shows mo
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
 
-cargo run --release -- clean --tier 2         # preview, changes nothing
+cargo run --release -- clean                  # preview of the default selection, changes nothing
+cargo run --release -- clean --tier 2         # preview with tier 2 selected
 cargo run --release -- clean --tier 2 --yes   # move it to the Trash
 cargo run --release -- undo last              # put it all back
 cargo run --release -- undo --list            # what can be put back
@@ -55,7 +56,7 @@ cargo run --release -- audit           # what starts by itself, and who signed i
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 ```
 
-`clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
+`clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
 
 `lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
 

@@ -18,11 +18,14 @@ use std::{
 };
 
 use clap::{Args, Parser, Subcommand};
+use serde::Serialize;
 use sweep_core::{
-    Catalog, Cleaner, Commands, History, Journal, PathGuard, Sampler, ScanOptions, Selection,
-    SystemProbe, Tier, UndoOutcome, UndoTarget, full_disk_access, preview_undo,
+    Catalog, CleanReport, Cleaner, Commands, History, Journal, PathGuard, Plan, Preview, Sampler,
+    ScanOptions, ScanReport, Selection, SmartScan, SystemProbe, Tier, UndoOutcome, UndoTarget,
+    action::SpaceReturns,
+    full_disk_access, preview_undo,
     rule::ActionType,
-    scan, system_trash, undo,
+    system_trash, undo,
     undo::{past_commands, undoable_items},
 };
 
@@ -261,7 +264,7 @@ fn home_guard() -> Result<PathGuard, Box<dyn Error>> {
     Ok(PathGuard::for_home(&home).map_err(|e| format!("cannot use {}: {e}", home.display()))?)
 }
 
-fn json(value: &impl serde::Serialize) -> Result<String, Box<dyn Error>> {
+fn json(value: &impl Serialize) -> Result<String, Box<dyn Error>> {
     Ok(serde_json::to_string_pretty(value)? + "\n")
 }
 
@@ -288,7 +291,7 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
     let selection = Selection {
         tiers: match (args.tiers.is_empty(), args.rules.is_empty()) {
             (false, _) => args.tiers,
-            (true, true) => vec![Tier::Safest],
+            (true, true) => Selection::default_policy().tiers,
             (true, false) => vec![Tier::Safest, Tier::CheckFirst],
         },
         rules: (!args.rules.is_empty()).then_some(args.rules),
@@ -298,7 +301,7 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
     let trash = system_trash(guard.home());
     // Always with every rule: the protective ones limit the selected ones.
     let options = scan_options(guard.home());
-    let report = scan(&catalog, &options, &SystemProbe)?;
+    let scan = SmartScan::run(&catalog, &options, &SystemProbe)?;
     let cleaner = Cleaner {
         catalog: &catalog,
         guard: &guard,
@@ -306,12 +309,14 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
         trash: &*trash,
         tools: &options.tools,
     };
-    let plan = cleaner.plan(&report, &selection);
+    let plan = cleaner.plan(scan.report(), &selection);
     if !args.yes {
+        let mut preview = scan.preview(&cleaner);
+        preview.select(&plan);
         return Ok(if args.json {
-            json(&plan)?
+            json(&PlanOutput { plan: &plan, preview })?
         } else {
-            table::plan(&plan) + &table::skipped_areas(&report.skipped_areas)
+            table::plan(&plan, &preview) + &table::skipped_areas(&scan.report().skipped_areas)
         }
         .into());
     }
@@ -320,11 +325,50 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
     let commands = if args.allow_commands { Commands::Allowed } else { Commands::Forbidden };
     let result = cleaner.run(&plan, &mut journal, commands)?;
     let text = if args.json {
-        json(&result)?
+        json(&CleanOutput::new(&result))?
     } else {
         table::cleaned(&result) + &table::journal_notes(&journal)
     };
     Ok(Output { text, ok: result.is_ok() })
+}
+
+/// `scan --json`. The preview is the same as in `clean --json` and in the app.
+#[derive(Serialize)]
+struct ScanOutput<'a> {
+    #[serde(flatten)]
+    report: &'a ScanReport,
+    /// `None` if only some rules ran: the others may protect what these found.
+    preview: Option<Preview>,
+}
+
+/// `clean --json` without `--yes`.
+#[derive(Serialize)]
+struct PlanOutput<'a> {
+    #[serde(flatten)]
+    plan: &'a Plan,
+    preview: Preview,
+}
+
+/// `clean --json --yes`.
+#[derive(Serialize)]
+struct CleanOutput<'a> {
+    #[serde(flatten)]
+    report: &'a CleanReport,
+    moved_items: usize,
+    moved_bytes: u64,
+    /// When `moved_bytes` are free again.
+    space_returns: SpaceReturns,
+}
+
+impl<'a> CleanOutput<'a> {
+    fn new(report: &'a CleanReport) -> Self {
+        Self {
+            report,
+            moved_items: report.moved.len(),
+            moved_bytes: report.moved_bytes(),
+            space_returns: SpaceReturns::WhenTrashIsEmptied,
+        }
+    }
 }
 
 fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
@@ -375,6 +419,7 @@ fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
 }
 
 fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
+    let all_rules = args.rules.is_none() && args.only.is_empty();
     let mut catalog = load(args.rules)?;
     if !args.only.is_empty() {
         check_rule_ids(&catalog, &args.only)?;
@@ -382,8 +427,27 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
     }
     let root = args.root.or_else(home).ok_or("$HOME is not set, use --root")?;
 
-    let report = scan(&catalog, &scan_options(&root), &SystemProbe)?;
-    Ok(if args.json { json(&report)? } else { table::report(&report, args.items) })
+    let options = scan_options(&root);
+    let scan = SmartScan::run(&catalog, &options, &SystemProbe)?;
+    let report = scan.report();
+    let preview = if all_rules {
+        let guard = PathGuard::for_home(&root)?;
+        let cleaner = Cleaner {
+            catalog: &catalog,
+            guard: &guard,
+            probe: &SystemProbe,
+            trash: &*system_trash(guard.home()),
+            tools: &options.tools,
+        };
+        Some(scan.preview(&cleaner))
+    } else {
+        None
+    };
+    Ok(if args.json {
+        json(&ScanOutput { report, preview })?
+    } else {
+        table::report(report, preview.as_ref(), args.items)
+    })
 }
 
 /// Processor use is measured between two looks, so even a single report needs two.

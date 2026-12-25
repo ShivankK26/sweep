@@ -8,21 +8,18 @@ mod audit;
 mod history;
 mod lens;
 mod memory;
+mod smart_scan;
 mod uninstall;
 
 use std::path::{Path, PathBuf};
 
 use sweep_core::{
-    Catalog, CleanReport, Cleaner, Commands, History, InUse, InUseProbe, Journal, PathGuard, Plan,
-    ScanOptions, Selection, SystemProbe, Tier, Tools, UnmeasuredReason,
+    Catalog, CleanReport, Cleaner, Commands, History, InUseProbe, Journal, PathGuard, Plan, Rule,
+    ScanOptions, Selection, SystemProbe, Tier, Tools,
     rule::{ActionType, Category},
-    scan,
-    scan::TierTotal,
-    system_trash,
+    scan, system_trash,
     undo::past_commands,
 };
-
-use self::access::FullDiskAccess;
 
 uniffi::setup_scaffolding!();
 
@@ -83,115 +80,9 @@ impl From<Category> for CleanupCategory {
     }
 }
 
-#[derive(Clone, Debug, uniffi::Record)]
-pub struct TierSummary {
-    pub tier: SafetyTier,
-    pub items: u64,
-    pub reclaimable_bytes: u64,
-}
-
-impl From<&TierTotal> for TierSummary {
-    fn from(total: &TierTotal) -> Self {
-        Self {
-            tier: total.tier.into(),
-            items: total.items as u64,
-            reclaimable_bytes: total.reclaimable_bytes,
-        }
-    }
-}
-
-#[derive(Clone, Debug, uniffi::Record)]
-pub struct CategorySummary {
-    pub category: CleanupCategory,
-    /// Always all four tiers, in order.
-    pub tiers: Vec<TierSummary>,
-}
-
-#[derive(Clone, Debug, uniffi::Record)]
-pub struct FindingSummary {
-    pub rule_id: String,
-    pub app: String,
-    pub category: CleanupCategory,
-    pub tier: SafetyTier,
-    pub explanation: String,
-    pub warning: Option<String>,
-    pub items: u64,
-    pub reclaimable_bytes: u64,
-    /// The action may free less than `reclaimable_bytes`.
-    pub upper_bound: bool,
-    /// `false` if parts could not be read, so the real size is larger.
-    pub complete: bool,
-    /// `None` when there is nothing to do except look.
-    pub undoable: Option<bool>,
-    /// `None` when Sweep cannot tell.
-    pub in_use: Option<bool>,
-}
-
-#[derive(Clone, Debug, uniffi::Record)]
-pub struct ScanSummary {
-    pub root: String,
-    /// Always all four tiers, in order.
-    pub tiers: Vec<TierSummary>,
-    /// Always all categories, in order.
-    pub categories: Vec<CategorySummary>,
-    pub findings: Vec<FindingSummary>,
-    /// Whether the scan could look everywhere. It may have changed since.
-    pub full_disk_access: FullDiskAccess,
-    /// What the scan skipped because Full Disk Access is missing. Show this; never
-    /// treat it as empty.
-    pub skipped_areas: Vec<String>,
-    /// Places Sweep could not look into for other reasons. Show this too.
-    pub unmeasured_places: u64,
-}
-
 #[uniffi::export]
 pub fn engine_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
-}
-
-/// Runs a read-only scan of a home folder with the built-in rules.
-#[uniffi::export]
-pub fn scan_summary(home: String) -> Result<ScanSummary, EngineError> {
-    let report = scan(&Catalog::embedded()?, &scan_options(Path::new(&home)), &SystemProbe)?;
-    let other_gaps =
-        report.unmeasured.iter().filter(|u| u.reason != UnmeasuredReason::NeedsFullDiskAccess);
-    Ok(ScanSummary {
-        tiers: report.tiers.iter().map(TierSummary::from).collect(),
-        categories: report
-            .categories
-            .iter()
-            .map(|c| CategorySummary {
-                category: c.category.into(),
-                tiers: c.tiers.iter().map(TierSummary::from).collect(),
-            })
-            .collect(),
-        findings: report
-            .findings
-            .iter()
-            .map(|f| FindingSummary {
-                rule_id: f.rule_id.clone(),
-                app: f.app.clone(),
-                category: f.category.into(),
-                tier: f.tier.into(),
-                explanation: f.explanation.clone(),
-                warning: f.warning.clone(),
-                items: f.items.len() as u64,
-                reclaimable_bytes: f.reclaimable_bytes,
-                upper_bound: f.upper_bound,
-                complete: f.items.iter().all(|item| item.complete),
-                undoable: f.undoable,
-                in_use: match f.in_use {
-                    InUse::NotApplicable | InUse::No => Some(false),
-                    InUse::Yes { .. } => Some(true),
-                    InUse::Unknown { .. } => None,
-                },
-            })
-            .collect(),
-        unmeasured_places: other_gaps.count() as u64,
-        full_disk_access: report.full_disk_access.into(),
-        skipped_areas: report.skipped_areas.into_iter().map(|area| area.name).collect(),
-        root: report.root,
-    })
 }
 
 /// Skips what macOS would not let this app read.
@@ -349,40 +240,7 @@ impl<'a> Engine<'a> {
     fn list(&self) -> Result<Vec<OwnerCommand>, EngineError> {
         let plan = self.plan(None, |_, plan| Ok(plan))?;
         let rules = self.catalog.rules().iter();
-        Ok(rules
-            .filter_map(|rule| {
-                let command = rule.action.command.as_ref()?.join(" ");
-                let ready = plan.commands().iter().find(|c| c.rule_id == rule.id);
-                let skipped = plan.skipped.iter().find(|s| s.rule_id == rule.id);
-                let size = match (ready, skipped) {
-                    (Some(ready), _) => ready.reclaimable_bytes,
-                    (None, skipped) => skipped?.reclaimable_bytes,
-                };
-                Some(OwnerCommand {
-                    rule_id: rule.id.clone(),
-                    app: rule.app.name.clone(),
-                    tier: rule.effective_tier().into(),
-                    explanation: rule.explanation.clone(),
-                    warning: rule.warning.clone(),
-                    rebuild_notes: rule.rebuild.notes.clone(),
-                    command,
-                    reclaimable_bytes: size,
-                    upper_bound: rule.size.upper_bound,
-                    undoable: false,
-                    tool_version: ready.map(|ready| ready.version.clone()),
-                    dry_run: ready.and_then(|ready| ready.dry_run.as_ref()).map(|dry_run| {
-                        DryRunOutput {
-                            lines: dry_run.lines.clone(),
-                            more_lines: dry_run.more_lines as u64,
-                        }
-                    }),
-                    blocked: match ready {
-                        Some(_) => None,
-                        None => skipped.map(|skipped| skipped.reason.to_string()),
-                    },
-                })
-            })
-            .collect())
+        Ok(rules.filter_map(|rule| describe(rule, &plan)).collect())
     }
 
     fn run(&self, rule_id: &str, agreed: Commands) -> Result<OwnerCommandResult, EngineError> {
@@ -413,41 +271,44 @@ impl<'a> Engine<'a> {
     }
 }
 
+/// `None` if the rule has no command or the plan does not mention it.
+fn describe(rule: &Rule, plan: &Plan) -> Option<OwnerCommand> {
+    let command = rule.action.command.as_ref()?.join(" ");
+    let ready = plan.commands().iter().find(|c| c.rule_id == rule.id);
+    let skipped = plan.skipped.iter().find(|s| s.rule_id == rule.id);
+    let size = match (ready, skipped) {
+        (Some(ready), _) => ready.reclaimable_bytes,
+        (None, skipped) => skipped?.reclaimable_bytes,
+    };
+    Some(OwnerCommand {
+        rule_id: rule.id.clone(),
+        app: rule.app.name.clone(),
+        tier: rule.effective_tier().into(),
+        explanation: rule.explanation.clone(),
+        warning: rule.warning.clone(),
+        rebuild_notes: rule.rebuild.notes.clone(),
+        command,
+        reclaimable_bytes: size,
+        upper_bound: rule.size.upper_bound,
+        undoable: false,
+        tool_version: ready.map(|ready| ready.version.clone()),
+        dry_run: ready.and_then(|ready| ready.dry_run.as_ref()).map(|dry_run| DryRunOutput {
+            lines: dry_run.lines.clone(),
+            more_lines: dry_run.more_lines as u64,
+        }),
+        blocked: match ready {
+            Some(_) => None,
+            None => skipped.map(|skipped| skipped.reason.to_string()),
+        },
+    })
+}
+
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn summarises_a_scan() {
-        let home = tempfile::tempdir().unwrap();
-        let data = home.path().join("Library/Developer/Xcode/DerivedData/App");
-        std::fs::create_dir_all(&data).unwrap();
-        std::fs::write(data.join("x"), [0; 5000]).unwrap();
-
-        let summary = scan_summary(home.path().display().to_string()).unwrap();
-        assert_eq!(summary.tiers.len(), 4);
-        assert_eq!(summary.findings.len(), 1);
-        assert_eq!(summary.findings[0].undoable, Some(true));
-        assert_eq!(summary.findings[0].category, CleanupCategory::Developer);
-        let bytes: Vec<_> =
-            summary.categories.iter().map(|c| (c.category, c.tiers[1].reclaimable_bytes)).collect();
-        assert_eq!(
-            bytes,
-            [
-                (CleanupCategory::Browsers, 0),
-                (CleanupCategory::Developer, summary.findings[0].reclaimable_bytes),
-                (CleanupCategory::AiModels, 0),
-                (CleanupCategory::System, 0),
-            ]
-        );
-        assert_eq!(summary.tiers[1].reclaimable_bytes, summary.findings[0].reclaimable_bytes);
-        assert_eq!(summary.full_disk_access, access::full_disk_access("/nonexistent".into()));
-        assert_eq!(summary.skipped_areas, [""; 0], "nothing that needs it was there");
-        assert!(scan_summary("/nonexistent".into()).is_err());
-    }
-
-    struct Idle;
+    pub(crate) struct Idle;
 
     impl InUseProbe for Idle {
         fn running_processes(&self) -> std::io::Result<Vec<String>> {
@@ -460,7 +321,7 @@ mod tests {
     }
 
     /// Puts a `go` in place that keeps its cache where the real one does.
-    fn home_with_go() -> tempfile::TempDir {
+    pub(crate) fn home_with_go() -> tempfile::TempDir {
         let home = tempfile::tempdir().unwrap();
         for dir in ["bin", "Library/Caches/go-build/00"] {
             std::fs::create_dir_all(home.path().join(dir)).unwrap();

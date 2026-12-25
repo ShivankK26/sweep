@@ -6,13 +6,14 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, ProtectedArea,
-    ScanReport, Tier, UndoOutcome, UnmeasuredReason,
+    Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, Preview,
+    ProtectedArea, ScanReport, SkipReason, Tier, UndoOutcome, UnmeasuredReason,
     clean::Skipped,
     journal::Event,
     memory::{Pressure, SuspectKind, format_memory},
     rule::{ActionType, Category},
     scan::{Finding, WithheldReason},
+    smart_scan::RuleGroup,
     undo::{PastCommand, UndoableItem, Undone},
 };
 
@@ -44,8 +45,12 @@ pub fn size(bytes: u64) -> String {
 /// "up to" if the action may free less, "at least" if parts were unreadable.
 fn finding_size(finding: &Finding) -> String {
     let complete = finding.items.iter().all(|item| item.complete);
-    let size = size(finding.reclaimable_bytes);
-    match (complete, finding.upper_bound) {
+    hedged_size(finding.reclaimable_bytes, complete, finding.upper_bound)
+}
+
+fn hedged_size(bytes: u64, complete: bool, upper_bound: bool) -> String {
+    let size = size(bytes);
+    match (complete, upper_bound) {
         (true, false) => size,
         (true, true) => format!("≤ {size}"),
         (false, false) => format!("≥ {size}"),
@@ -53,11 +58,11 @@ fn finding_size(finding: &Finding) -> String {
     }
 }
 
-fn action(finding: &Finding) -> &'static str {
-    match finding.action {
+fn action(action: ActionType, tier: Tier) -> &'static str {
+    match action {
         ActionType::Trash => "Trash (undoable)",
         ActionType::NativeCommand => "command (not undoable)",
-        ActionType::ReviewOnly if finding.tier == Tier::Keep => "none, keep",
+        ActionType::ReviewOnly if tier == Tier::Keep => "none, keep",
         ActionType::ReviewOnly => "review only",
         ActionType::OpenUi => "open the app",
     }
@@ -101,7 +106,23 @@ pub fn printable(path: &str) -> String {
     path.chars().map(|c| if hidden(c) { '\u{FFFD}' } else { c }).collect()
 }
 
-pub fn report(report: &ScanReport, show_items: bool) -> String {
+/// How much of what a rule found is selected.
+fn selected(rule: &RuleGroup) -> String {
+    if rule.kept_because == Some(SkipReason::TierNeverCleaned) {
+        return "never".into();
+    }
+    let selected = rule.items.iter().filter(|item| item.selected).count();
+    if rule.command_selected || (selected > 0 && selected == rule.items.len()) {
+        "yes".into()
+    } else if selected > 0 {
+        format!("{selected} of {}", rule.items.len())
+    } else {
+        "no".into()
+    }
+}
+
+/// `preview` is there if every rule ran.
+pub fn report(report: &ScanReport, preview: Option<&Preview>, show_items: bool) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "Sweep looked at {} (read-only)\n", printable(&report.root));
 
@@ -112,8 +133,12 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
             continue;
         }
         let _ = writeln!(out, ": {}", size(total.reclaimable_bytes));
-        let mut rows =
-            vec![["RULE", "SIZE", "ITEMS", "ACTION", "IN USE"].map(String::from).to_vec()];
+        let mut rows = vec![
+            ["RULE", "SIZE", "ITEMS", "ACTION", "IN USE", "SELECTED"].map(String::from).to_vec(),
+        ];
+        if preview.is_none() {
+            rows[0].pop();
+        }
         let findings = || report.findings.iter().filter(|f| f.tier == total.tier);
         let mut category = None;
         for f in findings() {
@@ -129,9 +154,11 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
                 format!("  {}", f.rule_id),
                 finding_size(f),
                 f.items.len().to_string(),
-                action(f).into(),
+                action(f.action, f.tier).into(),
                 in_use(&f.in_use),
             ]);
+            let rule = preview.and_then(|p| p.rules().find(|rule| rule.rule_id == f.rule_id));
+            rows.last_mut().into_iter().for_each(|row| row.extend(rule.map(selected)));
         }
         columns(&mut out, &rows);
         if show_items {
@@ -188,6 +215,14 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
         }),
     );
 
+    if let Some(preview) = preview {
+        let _ = writeln!(
+            out,
+            "Selected unless you choose otherwise: {}, {}. See 'sweep clean'.",
+            count(preview.selected.items),
+            size(preview.selected.reclaimable_bytes)
+        );
+    }
     if report.findings.iter().any(|f| f.tier != f.declared_tier) {
         out.push_str(
             "Rules nobody has measured on a real Mac yet are listed as \"Check first\".\n",
@@ -299,9 +334,44 @@ fn by_category<T>(
     Category::ALL.into_iter().flat_map(move |c| items.iter().filter(move |i| category(i) == c))
 }
 
+/// The tiers that can be cleaned, and what is selected in them.
+fn choices(out: &mut String, preview: &Preview) {
+    for tier in preview.tiers.iter().filter(|tier| tier.actionable && !tier.categories.is_empty()) {
+        let _ = writeln!(
+            out,
+            "Tier {}  {}: {}",
+            tier.tier.number(),
+            tier.label,
+            size(tier.reclaimable_bytes)
+        );
+        let mut rows = vec![["RULE", "SIZE", "SELECTED", "ACTION"].map(String::from).to_vec()];
+        for category in &tier.categories {
+            rows.push(vec![category.label.into(), size(category.reclaimable_bytes)]);
+            for rule in &category.rules {
+                let action = match &rule.command {
+                    Some(command) => format!("runs {}, not undoable", command.join(" ")),
+                    None => action(rule.action, tier.tier).into(),
+                };
+                rows.push(vec![
+                    format!("  {}", rule.rule_id),
+                    match rule.reclaimable_bytes {
+                        Some(bytes) => hedged_size(bytes, rule.complete, rule.upper_bound),
+                        None => "unknown".into(),
+                    },
+                    selected(rule),
+                    action,
+                ]);
+            }
+        }
+        columns(out, &rows);
+        out.push('\n');
+    }
+}
+
 /// The preview of `sweep clean`. Lists every single move and command.
-pub fn plan(plan: &Plan) -> String {
+pub fn plan(plan: &Plan, preview: &Preview) -> String {
     let mut out = String::from("Preview: nothing was changed.\n\n");
+    choices(&mut out, preview);
     let moves = plan.moves();
     let total: u64 = moves.iter().map(|m| m.reclaimable_bytes()).sum();
     if moves.is_empty() {
@@ -343,7 +413,9 @@ pub fn plan(plan: &Plan) -> String {
         }
         out.push('\n');
     }
-    skipped(&mut out, &plan.skipped);
+    // The table above shows what is not selected.
+    let others = plan.skipped.iter().filter(|s| s.reason != SkipReason::NotSelected);
+    skipped(&mut out, others);
     if moves.is_empty() && planned.is_empty() {
         out.push_str("Choose what to clean with --tier 1, --tier 2 or --rule <id>.\n");
     }
@@ -360,11 +432,12 @@ pub fn plan(plan: &Plan) -> String {
     out
 }
 
-fn skipped(out: &mut String, skipped: &[Skipped]) {
+fn skipped<'a>(out: &mut String, skipped: impl IntoIterator<Item = &'a Skipped>) {
+    let skipped: Vec<_> = skipped.into_iter().collect();
     notes(
         out,
         "Staying where it is",
-        skipped.iter().map(|s| {
+        skipped.into_iter().map(|s| {
             let what = s.path.as_deref().map_or_else(|| s.rule_id.clone(), printable);
             let size = s.reclaimable_bytes.map_or_else(|| "size unknown".into(), size);
             format!("{what} ({size}): {}", printable(&s.reason.to_string()))
@@ -374,7 +447,7 @@ fn skipped(out: &mut String, skipped: &[Skipped]) {
 
 pub fn cleaned(report: &CleanReport) -> String {
     let mut out = String::new();
-    let total: u64 = report.moved.iter().map(|m| m.reclaimable_bytes).sum();
+    let total = report.moved_bytes();
     if report.moved.is_empty() {
         out.push_str("Nothing was moved.\n\n");
     } else {

@@ -165,11 +165,14 @@ jobs:
         continue-on-error: true
         working-directory: core
         run: |
-          mkdir -p ~/Library/Logs/SweepDemo
-          for name in build install; do
-            head -c 3000000 /dev/urandom > ~/Library/Logs/SweepDemo/$name.log
-            touch -t 202601011200 ~/Library/Logs/SweepDemo/$name.log
-          done
+          add_logs() {
+            mkdir -p ~/Library/Logs/SweepDemo
+            for name in "$@"; do
+              head -c 3000000 /dev/urandom > ~/Library/Logs/SweepDemo/$name.log
+              touch -t 202601011200 ~/Library/Logs/SweepDemo/$name.log
+            done
+          }
+          add_logs build install
           pip3 download --quiet --no-deps --dest "$RUNNER_TEMP/pip" idna
           sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
           sweep clean --rule user.old_logs --yes
@@ -180,6 +183,8 @@ jobs:
           mkdir -p ~/Library/"Group Containers"/group.com.example.sweep-demo
           /usr/libexec/PlistBuddy ~/Applications/SweepDemo.app/Contents/Info.plist \
             -c "Add CFBundleIdentifier string com.example.sweep-demo"
+          # For Smart Scan in the app.
+          add_logs server client worker
       - name: Make a large folder for Space Lens
         continue-on-error: true
         run: |
@@ -198,8 +203,25 @@ jobs:
           mkdir -p screenshots
           screencapture -x screenshots/start.png
           osascript -e 'tell application "System Events" to keystroke "r" using command down'
-          sleep 8
+          sleep 1
+          screencapture -x screenshots/scanning.png
+          sleep 15
           screencapture -x screenshots/scan.png
+          # Clean something with Smart Scan, like a user would.
+          press() { osascript .github/press.applescript "$1"; }
+          # The "Check…" button of Homebrew.
+          osascript -e 'tell application "System Events" to tell process "Sweep" to click at {918, 285}'
+          sleep 15
+          screencapture -x screenshots/command.png
+          osascript -e 'tell application "System Events" to key code 53' # Escape
+          sleep 1
+          press AXCheckBox && sleep 1 # Logs
+          screencapture -x screenshots/selected.png
+          osascript -e 'tell application "System Events" to key code 36' # Return
+          sleep 2
+          screencapture -x screenshots/confirm.png
+          press AXButton && sleep 5 # Move to Trash
+          screencapture -x screenshots/cleaned.png
           osascript -e 'tell application "System Events" to keystroke "8" using command down'
           sleep 1
           osascript -e 'tell application "System Events" to key code 36'

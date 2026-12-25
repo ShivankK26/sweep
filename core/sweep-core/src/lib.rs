@@ -12,6 +12,8 @@
 //!   scan skips what needs it and says so.
 //! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
 //!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
+//! * [`SmartScan`]: a scan, its preview by tier, and cleaning what the user chose
+//!   from it.
 //! * [`sessions`]: past cleanups and what can still be put back. Read-only.
 //! * [`SizeTree`]: what takes up space in any folder. [`LensTrash`] moves a part of it
 //!   to the Trash, through the same guard and journal.
@@ -42,8 +44,10 @@ mod measure;
 pub mod memory;
 mod mover;
 mod pattern;
+pub mod progress;
 pub mod rule;
 pub mod scan;
+pub mod smart_scan;
 mod tier;
 pub mod tool;
 pub mod trash;
@@ -56,7 +60,7 @@ pub use access::{FullDiskAccess, ProtectedArea, full_disk_access, protected_area
 pub use action::{ActionKind, PlannedAction};
 pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};
 pub use catalog::{Catalog, CatalogError};
-pub use clean::{CleanReport, Cleaner, Commands, Plan, Selection, SkipReason};
+pub use clean::{CleanReport, Cleaner, Commands, Plan, Selection, SkipReason, Watch};
 pub use command::{PlannedCommand, Ran};
 pub use disk::ItemId;
 pub use guard::{DenyReason, GuardedPath, PathGuard};
@@ -65,8 +69,10 @@ pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
 pub use journal::{History, Journal, JournalError};
 pub use lens::{LensError, LensTrash, SizeTree};
 pub use memory::{MemorySnapshot, Sampler};
+pub use progress::StepProgress;
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};
+pub use smart_scan::{Preview, SmartScan, SmartScanError};
 pub use tier::Tier;
 pub use tool::Tools;
 pub use trash::{FolderTrash, Trash, system_trash};

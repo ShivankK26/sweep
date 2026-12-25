@@ -174,6 +174,48 @@ fn scan_json_is_complete_and_honours_root_and_rule() {
     assert_eq!((&finding["tier"], &finding["declared_tier"]), (&2.into(), &1.into()));
     assert!(finding["items"][0]["reclaimable_bytes"].as_u64().unwrap() >= 10_000);
     assert_eq!(report["unmeasured"], serde_json::json!([]));
+    assert_eq!(report["preview"], serde_json::Value::Null, "other rules may protect this");
+}
+
+/// The same groups and the same default in `scan`, `clean` and the app.
+#[test]
+fn scan_and_clean_share_one_preview() {
+    let home = home_with_every_category();
+    let json = |args: &[&str]| -> serde_json::Value {
+        let out = sweep(args, home.path());
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", text(&out.stderr)))
+    };
+    let scan = json(&["scan", "--json"]);
+    let default = json(&["clean", "--json"]);
+    assert_eq!(scan["preview"], default["preview"]);
+    assert_eq!(default["moves"], serde_json::json!([]));
+    let preview = &scan["preview"];
+    assert_eq!(preview["selected"], serde_json::json!({"items": 0, "reclaimable_bytes": 0}));
+    assert_eq!(preview["space_returns"], "when_trash_is_emptied");
+    for (preview, tier) in preview["tiers"].as_array().unwrap().iter().zip(1..) {
+        let total = &scan["tiers"][tier - 1];
+        assert_eq!(preview["tier"], tier);
+        assert_eq!(preview["reclaimable_bytes"], total["reclaimable_bytes"]);
+        assert_eq!(preview["items"], total["items"]);
+    }
+
+    let tier_2 = json(&["clean", "--json", "--tier", "2"]);
+    let moves = tier_2["moves"].as_array().unwrap().len();
+    assert_eq!(tier_2["preview"]["selected"]["items"], moves);
+    if cfg!(target_os = "macos") {
+        assert!(moves > 0, "{tier_2:#}");
+    }
+
+    let out = sweep(&["clean", "--tier", "2"], home.path());
+    let table = text(&out.stdout);
+    for expected in ["Tier 2  Check first: ", "SELECTED", "gradle.caches"] {
+        assert!(table.contains(expected), "missing '{expected}' in:\n{table}");
+    }
+    let out = sweep(&["scan"], home.path());
+    let table = text(&out.stdout);
+    for expected in ["never\n", "Selected unless you choose otherwise: 0 items"] {
+        assert!(table.contains(expected), "missing '{expected}' in:\n{table}");
+    }
 }
 
 #[test]
@@ -431,6 +473,9 @@ fn clean_old_log(home: &Path) -> String {
     assert!(out.status.success(), "{}", text(&out.stderr));
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(report["moved"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["moved_items"], 1);
+    assert_eq!(report["moved_bytes"], report["moved"][0]["reclaimable_bytes"]);
+    assert_eq!(report["space_returns"], "when_trash_is_emptied");
     let trashed = report["moved"][0]["trashed_path"].as_str().unwrap();
     assert!(trashed.contains(".Trash"), "{trashed}");
     report["run_id"].as_str().unwrap().to_string()

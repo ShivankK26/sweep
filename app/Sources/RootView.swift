@@ -33,7 +33,7 @@ struct RootView: View {
                 if access.showsBanner { PartialModeBanner() }
                 Group {
                     switch screen {
-                    case .smartScan: SmartScanView()
+                    case .smartScan: SmartScanView(screen: self.$screen)
                     case .spaceLens: SpaceLensView()
                     case .securityAudit: SecurityAuditView()
                     case .memory: MemoryView()

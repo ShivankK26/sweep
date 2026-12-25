@@ -13,7 +13,7 @@ final class ScreenTests: XCTestCase {
     }
 }
 
-/// The API for the Developer screen, which does not exist yet.
+/// The commands that Smart Scan offers one by one.
 final class OwnerCommandTests: XCTestCase {
     func testCommandsAreListedButNeverRunWithoutAgreement() throws {
         let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -146,56 +146,240 @@ final class AccessModelTests: XCTestCase {
     }
 }
 
-/// Goes through UniFFI into the real Rust engine.
+/// Goes through UniFFI into the real Rust engine, and uses the real Trash.
 @MainActor
 final class ScanModelTests: XCTestCase {
+    private static let cache = "Library/Caches/com.hnc.Discord"
+    private static let log = "Library/Logs/sweep-test-\(UUID().uuidString).log"
+
     private var home: URL!
 
     override func setUp() async throws {
-        home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        let project = home.appending(path: "Library/Developer/Xcode/DerivedData/App")
-        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
-        try Data(count: 10_000).write(to: project.appending(path: "build.o"))
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // The engine answers without links in paths, and /var is one.
+        let real = try XCTUnwrap(realpath(folder.path(percentEncoded: false), nil))
+        defer { free(real) }
+        home = URL(filePath: String(cString: real), directoryHint: .isDirectory)
+        try add("\(Self.cache)/x")
+        try add(Self.log)
+        let old = Date.now.addingTimeInterval(-90 * 24 * 60 * 60)
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: path(Self.log))
+        try add("Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/x")
+        try add("Library/Caches/go-build/00/x")
     }
 
     override func tearDown() async throws {
         try FileManager.default.removeItem(at: home)
     }
 
-    func testAScanReportsTiersAndFindings() async throws {
-        let model = ScanModel()
-        await model.start(home: home)?.value
+    private func add(_ file: String) throws {
+        let url = home.appending(path: file)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(count: 10_000).write(to: url)
+    }
 
-        guard case .finished(let summary) = model.state else {
-            return XCTFail("unexpected state: \(model.state)")
+    private func path(_ relative: String) -> String {
+        home.appending(path: relative).path(percentEncoded: false)
+    }
+
+    private func exists(_ relative: String) -> Bool {
+        FileManager.default.fileExists(atPath: path(relative))
+    }
+
+    private func scanned() async throws -> (ScanModel, CleanupPreview) {
+        let model = ScanModel(home: home)
+        await model.start()?.value
+        guard case .choosing = model.state else {
+            throw UnexpectedState(state: "\(model.state)")
         }
-        XCTAssertEqual(summary.tiers.map(\.tier), [.safest, .checkFirst, .personal, .keep])
-        XCTAssertEqual(summary.findings.map(\.ruleId), ["xcode.derived_data"])
-        XCTAssertGreaterThanOrEqual(summary.findings[0].reclaimableBytes, 10_000)
-        XCTAssertEqual(summary.findings[0].category, .developer)
-        XCTAssertEqual(
-            summary.categories.map(\.category), [.browsers, .developer, .aiModels, .system])
-        XCTAssertNotNil(summary.findings[0].inUse, "process checks work on macOS")
-        XCTAssertNotEqual(summary.fullDiskAccess, .unknown)
+        return (model, try XCTUnwrap(model.preview))
+    }
+
+    private func entry(_ rule: String, in preview: CleanupPreview) throws -> CleanupEntry {
+        let entries = preview.tiers.flatMap(\.groups).flatMap(\.entries)
+        return try XCTUnwrap(entries.first { $0.ruleId == rule }, rule)
+    }
+
+    func testFindingsAreGroupedAndNothingUnverifiedIsSelected() async throws {
+        let (model, preview) = try await scanned()
+        XCTAssertEqual(preview.tiers.map(\.tier), SafetyTier.all)
+        XCTAssertEqual(preview.tiers.map(\.actionable), [true, true, false, false])
+        XCTAssertEqual(Set(preview.tiers[1].groups.map(\.category)), [.developer, .system])
+        XCTAssertEqual(preview.tiers[2].groups.map(\.category), [.developer])
+        XCTAssertTrue(preview.offersSomething)
+        XCTAssertTrue(model.selection.isEmpty, "no rule is verified yet")
+
+        let cache = try entry("user.app_caches", in: preview)
+        XCTAssertEqual(cache.undoable, true)
+        XCTAssertEqual(cache.items.map(\.path), [path(Self.cache)])
+        XCTAssertGreaterThanOrEqual(cache.items[0].reclaimableBytes, 10_000)
+        XCTAssertTrue(cache.items[0].selectable, cache.items[0].keptBecause ?? "")
+        let archive = try entry("xcode.archives", in: preview)
+        XCTAssertNotNil(archive.blockedBecause)
+
+        model.select(archive.items, true)
+        XCTAssertTrue(model.selection.isEmpty, "personal data cannot be selected")
+        await model.askToClean()
+        XCTAssertNil(model.request)
+    }
+
+    func testAnAppThatRunsKeepsItsFiles() async throws {
+        // This test runs in one of the programs that use the folder.
+        try add("Library/Developer/Xcode/DerivedData/App/x")
+        let (model, preview) = try await scanned()
+        let builds = try entry("xcode.derived_data", in: preview)
+        try XCTSkipIf(builds.items[0].selectable, "started by something else than xcodebuild")
+        XCTAssertTrue(try XCTUnwrap(builds.blockedBecause).contains("in use"))
+        model.select(builds.items, true)
+        XCTAssertTrue(model.selection.isEmpty)
+    }
+
+    func testAGroupIsSelectedAsAWhole() async throws {
+        let (model, preview) = try await scanned()
+        let items = preview.tiers[1].groups.flatMap(\.allItems)
+        let cache = try entry("user.app_caches", in: preview).items
+        XCTAssertEqual(model.amountSelected(of: items), .none)
+        model.select(cache, true)
+        XCTAssertEqual(model.amountSelected(of: items), .some)
+        XCTAssertEqual(model.amountSelected(of: cache), .all)
+        XCTAssertEqual(model.selectedBytes, cache[0].reclaimableBytes)
+        model.select(items, true)
+        XCTAssertEqual(model.amountSelected(of: items), .all)
+        XCTAssertEqual(model.selection, [path(Self.cache), path(Self.log)], "no command folders")
+        model.select(items, false)
+        XCTAssertEqual(model.amountSelected(of: items), .none)
+    }
+
+    func testCleaningAsksFirstAndCanBeUndone() async throws {
+        let (model, preview) = try await scanned()
+        let items = preview.tiers[1].groups.flatMap(\.allItems)
+        model.select(items, true)
+        await model.askToClean()
+        let request = try XCTUnwrap(model.request, model.notice ?? "")
+        XCTAssertEqual(Set(request.items.map(\.path)), [path(Self.cache), path(Self.log)])
+        XCTAssertEqual(request.bytes, model.selectedBytes)
+        XCTAssertTrue(exists(Self.cache) && exists(Self.log), "asking changes nothing")
+
+        // One of them changes while the user reads the question.
+        try add("\(Self.cache)/new")
+        await model.clean(request)
+        guard case .finished(let outcome) = model.state else {
+            return XCTFail("unexpected state: \(model.state) \(model.notice ?? "")")
+        }
+        XCTAssertFalse(exists(Self.log))
+        XCTAssertTrue(exists("\(Self.cache)/x"))
+        XCTAssertFalse(outcome.isComplete)
+        XCTAssertEqual(outcome.result.movedItems, 1)
+        XCTAssertEqual(outcome.result.stayed.map(\.path), [path(Self.cache)])
+        XCTAssertTrue(outcome.title.hasSuffix("moved to the Trash"), outcome.title)
+        XCTAssertEqual(outcome.detail, "1 item moved. 1 item stayed in place.")
+
+        let session = try XCTUnwrap(outcome.result.sessionId)
+        let history = try historySessions(home: path(""))
+        XCTAssertEqual(history.sessions.map(\.id), [session])
+        XCTAssertTrue(try restoreSession(home: path(""), id: session).allSatisfy(\.isBack))
+        XCTAssertTrue(exists(Self.log))
+
+        model.finish()
+        guard case .idle = model.state else { return XCTFail("\(model.state)") }
+        XCTAssertNil(model.preview)
+        XCTAssertTrue(model.selection.isEmpty)
+    }
+
+    func testTheEngineRefusesWhatItDidNotOffer() throws {
+        let results = try SmartScan(home: path("")).run()
+        for stranger in ["/etc/hosts", path(".ssh"), path("Library/Caches/go-build")] {
+            let cleanup = SmartCleanup(results: results, paths: [path(Self.log), stranger])
+            XCTAssertThrowsError(try cleanup.run()) { error in
+                guard case SmartScanError.Refused = error else { return XCTFail("\(error)") }
+            }
+        }
+        XCTAssertTrue(exists(Self.log))
+        XCTAssertTrue(try historySessions(home: path("")).sessions.isEmpty)
+    }
+
+    func testACommandIsCheckedFirstAndNeedsAgreement() async throws {
+        let (model, preview) = try await scanned()
+        let go = try entry("go.build_cache", in: preview)
+        XCTAssertEqual(go.command, "go clean -cache")
+        XCTAssertEqual(go.undoable, false)
+        XCTAssertTrue(go.items.allSatisfy { !$0.selectable })
+
+        await model.askToRun(go)
+        XCTAssertNil(model.busyCommand)
+        // Depends on whether this Mac has Go.
+        XCTAssertNotEqual(model.command == nil, model.commandNotes[go.ruleId] == nil)
+        if let command = model.command {
+            await model.run(command, userAgreed: false)
+            XCTAssertNil(model.command)
+            XCTAssertEqual(model.commandNotes[go.ruleId]?.isDone, false)
+        }
+        XCTAssertTrue(exists("Library/Caches/go-build/00/x"))
     }
 
     func testAFailedScanExplainsItself() async throws {
-        let model = ScanModel()
-        await model.start(home: URL(filePath: "/System"))?.value
-
+        let model = ScanModel(home: URL(filePath: "/System"))
+        await model.start()?.value
         guard case .failed(let message) = model.state else {
             return XCTFail("unexpected state: \(model.state)")
         }
         XCTAssertTrue(message.contains("protected"), message)
     }
 
-    func testOnlyOneScanRunsAtATime() async {
-        let model = ScanModel()
-        let first = model.start(home: home)
-        XCTAssertTrue(model.isScanning)
-        XCTAssertNil(model.start(home: home))
+    func testOnlyOneScanRunsAtATimeAndItCanBeCancelled() async {
+        let model = ScanModel(home: home)
+        let first = model.start()
+        XCTAssertTrue(model.isBusy)
+        XCTAssertNil(model.start())
+        model.cancel()
         await first?.value
-        XCTAssertFalse(model.isScanning)
+        XCTAssertFalse(model.isBusy)
+        // Too late to cancel if the scan was quicker.
+        switch model.state {
+        case .idle: XCTAssertNil(model.preview)
+        case .choosing: XCTAssertNotNil(model.preview)
+        default: XCTFail("unexpected state: \(model.state)")
+        }
+    }
+
+    func testProgressGoesFromZeroToOne() {
+        func fraction(_ phase: SmartScanPhase, _ done: UInt64, _ total: UInt64) -> Double {
+            SmartScanProgress(
+                phase: phase, done: done, total: total, reclaimableBytes: 0, current: nil
+            ).fraction
+        }
+        XCTAssertEqual(fraction(.starting, 0, 0), 0)
+        XCTAssertEqual(fraction(.searching, 1, 2), 0.05, accuracy: 0.001)
+        XCTAssertEqual(fraction(.measuring, 0, 0), 0.1, accuracy: 0.001)
+        XCTAssertEqual(fraction(.measuring, 4, 4), 1, accuracy: 0.001)
+        XCTAssertEqual(fraction(.moving, 1, 4), 0.25, accuracy: 0.001)
+    }
+
+    func testAnOutcomeSaysWhatStayed() {
+        let nothing = CleanupOutcome(
+            CleanupResult(
+                sessionId: nil, movedItems: 0, movedBytes: 0, stayed: [], stopped: "you stopped it",
+                notReached: 2))
+        XCTAssertFalse(nothing.movedAnything || nothing.isComplete)
+        XCTAssertEqual(nothing.title, "Nothing was moved")
+        XCTAssertEqual(nothing.detail, "2 items not reached.")
+        let all = CleanupOutcome(
+            CleanupResult(
+                sessionId: "r1", movedItems: 2, movedBytes: 5000, stayed: [], stopped: nil,
+                notReached: 0))
+        XCTAssertTrue(all.isComplete)
+        XCTAssertEqual(all.detail, "2 items moved.")
+        XCTAssertTrue(CleanupOutcome.spaceNote.contains("when the Trash is emptied"))
+    }
+
+    func testSymbolsExist() {
+        let symbols = SafetyTier.all.map(\.symbol) + CleanupCategory.all.map(\.symbol)
+        for symbol in symbols + ["terminal", "stop.circle", "sparkles", "eye.slash"] {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: symbol, accessibilityDescription: nil), symbol)
+        }
     }
 }
 

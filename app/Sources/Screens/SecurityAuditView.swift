@@ -78,8 +78,10 @@ private struct AuditResultsView: View {
                 Section {
                     ForEach(group.items, id: \.id, content: AuditRow.init)
                 } header: {
-                    Text(group.kind.title)
-                    Text(group.kind.detail).font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(group.kind.title)
+                        Text(group.kind.detail).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             if groups.isEmpty {
@@ -99,6 +101,8 @@ private struct AuditResultsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        // The most serious one, because the engine sorts them that way.
+        .onAppear { selection = selection ?? summary.items.first?.id }
     }
 
     @ViewBuilder

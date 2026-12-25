@@ -116,8 +116,6 @@ jobs:
           sleep 1
           osascript -e 'tell application "System Events" to key code 36'
           sleep 8
-          osascript -e 'tell application "System Events" to key code 125'
-          sleep 2
           screencapture -x screenshots/audit.png
       - uses: actions/upload-artifact@v7
         if: always()

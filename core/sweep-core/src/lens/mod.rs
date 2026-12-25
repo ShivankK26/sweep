@@ -60,6 +60,8 @@ pub enum Kept {
     /// A tier 4 rule is about it. Names the app.
     #[error("it is or contains something that Sweep always keeps ({0})")]
     Rule(String),
+    #[error("it is in the Trash already")]
+    InTrash,
     #[error("it needs administrator rights")]
     NeedsAdmin,
     #[error("parts of it could not be read, so it cannot be checked")]

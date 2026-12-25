@@ -199,6 +199,8 @@ fn protected_places_say_why_they_stay() {
         ("Library/Application Support/Google/Chrome/Default/Login Data", 1),
         ("Downloads/a/b.zip", 1),
         ("code/app/target/x", 1),
+        (".Trash/old", 1),
+        (".local/share/Trash/files/old/x", 1),
     ]);
     symlink("/etc", home.path("code/link")).unwrap();
     let tree = home.scan();
@@ -230,6 +232,9 @@ fn protected_places_say_why_they_stay() {
         "Downloads",
     ] {
         assert!(matches!(why(path), Some(Kept::Guard(_))), "{path}: {:?}", why(path));
+    }
+    for path in [".Trash/old", ".local/share/Trash/files", ".local/share/Trash/files/old/x"] {
+        assert_eq!(why(path), Some(Kept::InTrash), "{path}");
     }
     // The guard has nothing against these, but tier 4 rules do.
     for path in [

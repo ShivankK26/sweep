@@ -60,8 +60,18 @@ impl<'a> Limits<'a> {
         if let Some((_, app)) = kept {
             return Err(Kept::Rule(app.clone()));
         }
+        if is_in_trash(&key) {
+            return Err(Kept::InTrash);
+        }
         if needs_admin(path) { Err(Kept::NeedsAdmin) } else { Ok(guarded) }
     }
+}
+
+/// Whether a path (as [`path_key`]) is in the Trash of a user or a disk, on macOS or
+/// Linux. Moving it there again would only confuse the undo.
+fn is_in_trash(key: &[String]) -> bool {
+    key.iter().any(|name| name == ".trash" || name == ".trashes")
+        || key.windows(3).any(|names| names == [".local", "share", "trash"])
 }
 
 /// Whether moving this needs more rights than the user has. A folder that moves has

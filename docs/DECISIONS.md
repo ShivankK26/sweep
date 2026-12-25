@@ -62,3 +62,18 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Other volumes are never entered in a scan.** The engine has an option for it, for Space Lens later, but no rule or command uses it.
 - **A cancelled scan returns nothing.** Half a result would look like a small folder.
 - **The benchmark is a Cargo bench, not a `sweep bench` command.** It has to create 100,000 files, and the shipped program should not contain code for that. [Results](BENCHMARKS.md).
+
+### Security audit (P1-13)
+
+- **No other program is started,** although the plan names `codesign`, `spctl`, `sfltool` and `systemextensionsctl`. Signatures come from the Security framework, and the lists from the files those tools read. So "an audit only reads" stays easy to check, and the ban on starting programs has no exception.
+- **`sfltool dumpbtm` is not used** because it asks for an administrator password. Sweep reads the database behind it, which needs Full Disk Access. The format is undocumented; it was checked against the databases of macOS 15 and 26. Without access the report says so.
+- **System extensions come from `/Library/SystemExtensions/db.plist`.** The CI Macs have no such extension, so this part is tested only with a made-up file.
+- **No network, so "notarized" is yes or unknown, never no.** macOS knows this offline when the proof is attached or was looked up before. Missing proof is mentioned but does not raise the severity.
+- **Only the program is checked against its signature,** not the other files of an app, because reading a large app takes long. A universal program is checked for the processor of this Mac.
+- **Three calm levels.** *Warning* is for what honest software rarely does: a broken or withdrawn signature, a program in a temporary folder, a false `com.apple.` name, injected libraries, or a download from nobody known. *Review* is for what only the user can judge, like unsigned programs, scripts and leftovers. Nothing is called malware.
+- **A shell signed by Apple does not make its script trustworthy.** Interpreters are recognised by name and by signature, so a renamed copy of `zsh` is still a shell. Other macOS programs that are given a file or address, like `open`, need a look too.
+- **A Team ID is shown only when Apple vouches for the certificate.** Anyone can write anything into a signature.
+- **Settings files are treated as hostile.** Size, nesting and expansion are limited, and paths in `/net` and `/Network` are not even looked at. This uses an unstable part of the `plist` crate, so its version is pinned to `~1.11`.
+- **macOS's own items in `/System` are left out.** They are sealed, and hundreds of them would hide the rest.
+- **Browser extensions are listed as not checked.** Reading browser profiles needs its own consent.
+- **Nothing can be turned off yet.** That will go through the privileged helper.

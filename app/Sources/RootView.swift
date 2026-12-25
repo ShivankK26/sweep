@@ -14,6 +14,7 @@ struct RootView: View {
             Group {
                 switch screen {
                 case .smartScan: SmartScanView()
+                case .securityAudit: SecurityAuditView()
                 default: PlaceholderView(screen: screen)
                 }
             }

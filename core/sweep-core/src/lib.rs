@@ -10,11 +10,13 @@
 //!   [`Unmeasured`], never guessed.
 //! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
 //!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
+//! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
 //!
 //! **Nothing here deletes user data.** All changes to the disk are in `disk.rs`
 //! and `trash.rs`; `clippy.toml` bans the calls that could make one elsewhere.
 
 pub mod action;
+pub mod audit;
 pub mod catalog;
 pub mod clean;
 mod disk;
@@ -32,6 +34,7 @@ pub mod validate;
 pub mod walk;
 
 pub use action::{ActionKind, PlannedAction};
+pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};
 pub use catalog::{Catalog, CatalogError};
 pub use clean::{CleanReport, Cleaner, Plan, Selection, SkipReason};
 pub use disk::ItemId;

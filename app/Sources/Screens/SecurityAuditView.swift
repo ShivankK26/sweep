@@ -1,0 +1,236 @@
+import AppKit
+import SweepEngine
+import SwiftUI
+
+struct SecurityAuditView: View {
+    @Environment(AuditModel.self) private var audit
+
+    var body: some View {
+        switch audit.state {
+        case .idle:
+            ContentUnavailableView {
+                Label("Security Audit", systemImage: Screen.securityAudit.symbol)
+            } description: {
+                Text(Screen.securityAudit.plan)
+                Text("Sweep only looks. This is an audit, not a virus scan.")
+            } actions: {
+                Button("Start Audit") { audit.start() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+        case .running:
+            ProgressView("Checking what starts by itself…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .finished(let summary):
+            AuditResultsView(summary: summary)
+                .toolbar {
+                    Button("Audit Again", systemImage: "arrow.clockwise") { audit.start() }
+                }
+        case .failed(let message):
+            ContentUnavailableView {
+                Label("The audit did not finish", systemImage: "exclamationmark.circle")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Try Again") { audit.start() }
+            }
+        }
+    }
+}
+
+private struct AuditResultsView: View {
+    let summary: AuditSummary
+
+    @State private var severity: AuditSeverity?
+    @State private var selection: String?
+
+    private var groups: [AuditGroup] { summary.groups(severity) }
+
+    /// Only what the filter shows, so that the two sides always fit together.
+    private var selected: AuditItem? {
+        groups.lazy.flatMap(\.items).first { $0.id == selection }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Show", selection: $severity) {
+                Text("All (\(summary.items.count))").tag(AuditSeverity?.none)
+                ForEach(AuditSeverity.inOrder, id: \.self) { severity in
+                    Text("\(severity.title) (\(summary.count(severity)))")
+                        .tag(AuditSeverity?.some(severity))
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(12)
+
+            HStack(spacing: 0) {
+                list.frame(minWidth: 260, maxWidth: .infinity)
+                Divider()
+                detail.frame(minWidth: 280, maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private var list: some View {
+        List(selection: $selection) {
+            ForEach(groups, id: \.kind) { group in
+                Section {
+                    ForEach(group.items, id: \.id, content: AuditRow.init)
+                } header: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(group.kind.title)
+                        Text(group.kind.detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if groups.isEmpty {
+                Text("Nothing here").foregroundStyle(.secondary)
+            }
+            if !summary.gaps.isEmpty {
+                Section("Not checked completely") {
+                    ForEach(summary.gaps, id: \.what) { gap in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(gap.what)
+                            Text(gap.problem.revealingHiddenCharacters)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        // The most serious one, because the engine sorts them that way.
+        .onAppear { selection = selection ?? summary.items.first?.id }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let selected {
+            AuditDetailView(item: selected).id(selected.id)
+        } else {
+            ContentUnavailableView(
+                "Select an item", systemImage: Screen.securityAudit.symbol,
+                description: Text("See who signed it and why it is listed."))
+        }
+    }
+}
+
+private struct AuditRow: View {
+    let item: AuditItem
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name.revealingHiddenCharacters).lineLimit(1).truncationMode(.middle)
+                Text(item.signature?.trust ?? "No signature to check")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: item.severity.symbol)
+                .foregroundStyle(item.severity.color)
+                .accessibilityLabel(item.severity.title)
+        }
+        .opacity(item.enabled == false ? 0.6 : 1)
+    }
+}
+
+private struct AuditDetailView: View {
+    let item: AuditItem
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                card {
+                    Label(item.severity.title, systemImage: item.severity.symbol)
+                        .foregroundStyle(item.severity.color)
+                        .font(.headline)
+                    Text(item.name.revealingHiddenCharacters)
+                        .font(.title3.bold())
+                        .textSelection(.enabled)
+                    ForEach(Array(item.reasons.enumerated()), id: \.offset) { _, reason in
+                        Text(reason.text.revealingHiddenCharacters)
+                    }
+                    Text(item.recommendation).foregroundStyle(.secondary)
+                    HStack {
+                        if let path = item.reveal {
+                            Button("Reveal in Finder", systemImage: "folder") { reveal(path) }
+                        }
+                        if let program = item.program, item.programExists == true,
+                            program != item.reveal
+                        {
+                            Button("Reveal Program") { reveal(program) }
+                        }
+                    }
+                }
+                card {
+                    Text("Signature").font(.headline)
+                    if let signature = item.signature {
+                        row("Signed by", signature.trust)
+                        row("Certificate", signature.signer)
+                        row("Team ID", signature.teamId)
+                        row("Identifier", signature.identifier)
+                        if signature.identified, signature.trust != "Apple" {
+                            row(
+                                "Notarized",
+                                signature.notarized == true ? "Yes" : "No proof on this Mac")
+                        }
+                        row("Problem", signature.error)
+                    } else {
+                        Text("There is no program whose signature could be checked.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                card {
+                    Text("Details").font(.headline)
+                    row("Applies to", item.allUsers ? "Everyone on this Mac" : "Only you")
+                    row("State", item.enabled.map { $0 ? "On" : "Off" } ?? "Unknown")
+                    row("Downloaded", item.quarantined.map { $0 ? "Yes" : "Not marked" })
+                    row("Program", item.program)
+                    row("Script", item.script)
+                    if !item.arguments.isEmpty {
+                        row("Arguments", item.arguments.joined(separator: " "))
+                    }
+                    row("Settings file", item.config)
+                }
+            }
+            .padding(16)
+        }
+        .background(item.severity.color.opacity(0.06).gradient)
+    }
+
+    private func card(@ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8, content: content)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .glassCard()
+    }
+
+    @ViewBuilder
+    private func row(_ title: String, _ value: String?) -> some View {
+        if let value {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(value.revealingHiddenCharacters).textSelection(.enabled)
+            }
+        }
+    }
+
+    /// Selects the file in Finder. Never opens it.
+    private func reveal(_ path: String) {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+    }
+}
+
+extension AuditSeverity {
+    fileprivate var color: Color {
+        switch self {
+        case .warning: .orange
+        case .review: .yellow
+        case .info: .green
+        }
+    }
+}

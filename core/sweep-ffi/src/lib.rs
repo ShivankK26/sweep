@@ -3,6 +3,8 @@
 //! Kept small on purpose: it converts engine results into plain records and
 //! adds no logic. Calls block, so the app must not make them on the main thread.
 
+mod audit;
+
 use std::path::PathBuf;
 
 use sweep_core::{Catalog, InUse, ScanOptions, SystemProbe, Tier, scan};
@@ -16,6 +18,8 @@ pub enum EngineError {
     Catalog(#[from] sweep_core::CatalogError),
     #[error(transparent)]
     Scan(#[from] sweep_core::ScanError),
+    #[error(transparent)]
+    Audit(#[from] sweep_core::AuditError),
 }
 
 /// Mirrors [`sweep_core::Tier`].

@@ -10,6 +10,7 @@
 //!   [`Unmeasured`], never guessed.
 //! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
 //!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
+//! * [`sessions`]: past cleanups and what can still be put back. Read-only.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
@@ -26,6 +27,7 @@ pub mod clean;
 pub mod command;
 mod disk;
 pub mod guard;
+pub mod history;
 pub mod in_use;
 pub mod journal;
 mod measure;
@@ -47,6 +49,7 @@ pub use clean::{CleanReport, Cleaner, Commands, Plan, Selection, SkipReason};
 pub use command::{PlannedCommand, Ran};
 pub use disk::ItemId;
 pub use guard::{DenyReason, GuardedPath, PathGuard};
+pub use history::{ItemStatus, Session, session, sessions};
 pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
 pub use journal::{History, Journal, JournalError};
 pub use memory::{MemorySnapshot, Sampler};
@@ -55,5 +58,5 @@ pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason,
 pub use tier::Tier;
 pub use tool::Tools;
 pub use trash::{FolderTrash, Trash, system_trash};
-pub use undo::{UndoError, UndoOutcome, UndoTarget, undo};
+pub use undo::{UndoError, UndoOutcome, UndoTarget, preview_undo, undo};
 pub use walk::{CancelToken, WalkOptions, Walker};

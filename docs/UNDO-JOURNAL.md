@@ -1,6 +1,6 @@
 # Undo journal format (v1)
 
-> Code: [`core/sweep-core/src/journal.rs`](../core/sweep-core/src/journal.rs) (format and file), [`undo.rs`](../core/sweep-core/src/undo.rs) (undo and recovery).
+> Code: [`core/sweep-core/src/journal.rs`](../core/sweep-core/src/journal.rs) (format and file), [`undo.rs`](../core/sweep-core/src/undo.rs) (undo and recovery), [`history.rs`](../core/sweep-core/src/history.rs) (the list of cleanups).
 
 The journal is an append-only [JSON Lines](https://jsonlines.org) file, one event per line: `~/Library/Application Support/Sweep/journal.jsonl`. The path guard protects its folder, so no rule can clean it.
 
@@ -42,9 +42,10 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 
 1. **Announce first.** The intent is appended and synced to the disk before anything moves. If that fails, nothing moves and the cleanup stops.
 2. **Interrupted moves are settled** at the start of the next cleanup or undo. An intent without a matching `trashed` or `trash_failed` means Sweep was interrupted. It looks for the item in its old place, then in the Trash, and records what it finds. If the Trash cannot be read, the intent stays open and the user is told. For an interrupted command nobody knows how far it came, so its `command_ran` says that and has no `freed_bytes`.
-3. **Undo never replaces or guesses.** It needs the same item (see `item`) in the Trash, a free old place, and a path guard that accepts that place. The paths in the journal are not trusted: anyone who can write the file could change them.
-4. **Undo needs no announcement.** If it is interrupted, the item is back in its old place with the same `item`, and the next undo records that.
-5. **Damaged lines are skipped, counted and reported**, never removed. A last line that was cut off is ended before the next entry. A line from a newer format makes Sweep refuse the whole journal.
-6. **One Sweep at a time.** The file is locked during a cleanup or undo.
-7. Freed space only returns once the Trash is emptied. The UI and CLI must say so.
-8. The journal holds file paths, which are private. It stays on the Mac and only the user can read it.
+3. **Looking changes nothing.** `sweep history`, `sweep undo --dry-run` and the app's History screen read the journal without locking or writing it. They run the same checks as an undo. An interrupted move is shown with the id of its `trash_intent`, and an undo accepts that id.
+4. **Undo never replaces or guesses.** It needs the same item (see `item`) in the Trash, a free old place, and a path guard that accepts that place. The paths in the journal are not trusted: anyone who can write the file could change them.
+5. **Undo needs no announcement.** If it is interrupted, the item is back in its old place with the same `item`, and the next undo records that.
+6. **Damaged lines are skipped, counted and reported**, never removed. A last line that was cut off is ended before the next entry. A line from a newer format makes Sweep refuse the whole journal.
+7. **One Sweep at a time.** The file is locked during a cleanup or undo.
+8. Freed space only returns once the Trash is emptied. The UI and CLI must say so.
+9. The journal holds file paths, which are private. It stays on the Mac and only the user can read it.

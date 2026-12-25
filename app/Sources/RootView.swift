@@ -16,6 +16,7 @@ struct RootView: View {
                 case .smartScan: SmartScanView()
                 case .securityAudit: SecurityAuditView()
                 case .memory: MemoryView()
+                case .history: HistoryView()
                 default: PlaceholderView(screen: screen)
                 }
             }

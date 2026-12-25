@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, and list what starts by itself on your Mac. The app only looks. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, and list what starts by itself on your Mac. The app only looks, except that it can restore items from past cleanups. There is no release to download.
 
 ## The safety promise
 
@@ -38,6 +38,10 @@ cargo run --release -- clean --tier 2         # preview, changes nothing
 cargo run --release -- clean --tier 2 --yes   # move it to the Trash
 cargo run --release -- undo last              # put it all back
 cargo run --release -- undo --list            # what can be put back
+
+cargo run --release -- history                # past cleanups, newest first
+cargo run --release -- history <id>           # every item of one, and where it is now
+cargo run --release -- undo <id> <item>...    # put back only some items; --dry-run to look first
 
 cargo run --release -- audit           # what starts by itself, and who signed it
 ```

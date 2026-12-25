@@ -4,6 +4,7 @@
 //! adds no logic. Calls block, so the app must not make them on the main thread.
 
 mod audit;
+mod history;
 mod memory;
 
 use std::path::{Path, PathBuf};

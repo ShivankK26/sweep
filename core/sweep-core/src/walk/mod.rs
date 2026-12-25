@@ -42,6 +42,9 @@ use crate::{
 /// More threads than this mostly wait for the same locks in the kernel.
 const MAX_THREADS: usize = 8;
 
+/// Threads also wait for the disk, so more than one per core pays off.
+const THREADS_PER_CORE: usize = 2;
+
 /// Folders to walk before starting threads. Most items are smaller than this and
 /// done sooner than a thread starts.
 const FOLDERS_BEFORE_THREADS: usize = 32;
@@ -89,10 +92,11 @@ pub struct WalkOptions {
 
 impl Default for WalkOptions {
     fn default() -> Self {
-        let cores = std::thread::available_parallelism().unwrap_or(NonZeroUsize::MIN);
+        let cores = std::thread::available_parallelism().map_or(1, NonZeroUsize::get);
+        let threads = cores.saturating_mul(THREADS_PER_CORE).min(MAX_THREADS);
         Self {
             walker: Walker::default(),
-            threads: cores.min(NonZeroUsize::new(MAX_THREADS).unwrap_or(cores)),
+            threads: NonZeroUsize::new(threads).unwrap_or(NonZeroUsize::MIN),
             cross_volumes: false,
             cancel: CancelToken::default(),
         }
@@ -158,7 +162,7 @@ pub(crate) struct Entry {
     pub changed: (i64, i64),
     /// In the cloud only. Listing such a folder would download it.
     pub cloud_only: bool,
-    /// Another volume or place shows up here, and this is what it covers.
+    /// This is what is under a mount point or firmlink, not what shows up there.
     pub covered: bool,
     /// `None` if the system does not tell.
     pub sharing: Option<Sharing>,
@@ -408,16 +412,15 @@ impl Walk<'_> {
         tally: &mut Tally,
         folders: &mut Vec<Folder>,
     ) {
-        if entry.covered || entry.id.0 != volume {
-            if !self.options.cross_volumes {
-                return tally.gap(path, UnmeasuredReason::OtherVolume);
-            }
-            if entry.covered {
-                entry = match portable::entry_at(&path) {
-                    Ok(entry) => entry,
-                    Err(e) => return tally.gap(path, reason_for(&e)),
-                };
-            }
+        if entry.covered {
+            entry = match portable::entry_at(&path) {
+                Ok(on_top) => Entry { name: entry.name, ..on_top },
+                Err(e) if e.kind() == io::ErrorKind::NotFound => return,
+                Err(e) => return tally.gap(path, reason_for(&e)),
+            };
+        }
+        if entry.id.0 != volume && !self.options.cross_volumes {
+            return tally.gap(path, UnmeasuredReason::OtherVolume);
         }
         if entry.kind == Kind::Folder
             && self.options.cross_volumes

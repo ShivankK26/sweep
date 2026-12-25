@@ -55,7 +55,7 @@ pub fn is_cloud_only(flags: u32) -> bool {
 }
 
 /// A firmlink shows a folder of another volume, like `/Users`.
-pub fn is_firmlink(flags: u32) -> bool {
+fn is_firmlink(flags: u32) -> bool {
     flags & SF_FIRMLINK != 0
 }
 

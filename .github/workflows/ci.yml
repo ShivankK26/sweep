@@ -42,7 +42,7 @@ jobs:
         run: |
           bash probe/run.sh
           cd core
-          for d in /Applications/Xcode.app/Contents/Developer/Platforms /usr/share "$HOME/Library"; do
+          for d in /Applications/Xcode.app/Contents/Developer/Platforms /usr/share; do
             [ -d "$d" ] || continue; du -sk "$d"; cargo bench --locked -p sweep-core --bench scan -- "$d" 2>&1 | grep -v Compiling
           done
       - name: Test

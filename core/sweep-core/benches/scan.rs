@@ -96,7 +96,7 @@ fn main() {
             if let Some(last) = last.filter(|last| *last != size) {
                 // A real folder may change in between.
                 assert!(folder.is_some(), "the walkers disagree: {last:?} and {size:?}");
-                eprintln!("the folder changed, or the walkers disagree");
+                eprintln!("the folder changed, or the walkers disagree: {last:?} and {size:?}");
             }
             last = Some(size);
         }

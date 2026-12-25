@@ -290,6 +290,16 @@ fn other_volumes_are_entered_only_on_request() {
     result.unwrap();
 }
 
+/// The system has a firmlink in there, which the two ways to list a folder see
+/// differently.
+#[cfg(target_os = "macos")]
+#[test]
+fn firmlinks_are_followed_once_like_du_does() {
+    let m = agreed(Path::new("/usr/share"));
+    assert!(m.files > 0);
+    assert!(m.gaps.iter().all(|(_, why)| *why != UnmeasuredReason::OtherVolume), "{:?}", m.gaps);
+}
+
 /// With real APFS clones.
 #[cfg(target_os = "macos")]
 mod clones {

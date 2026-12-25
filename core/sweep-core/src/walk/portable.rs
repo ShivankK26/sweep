@@ -61,13 +61,12 @@ fn entry(dir: BorrowedFd<'_>, name: &OsStr, stat: &Stat) -> Entry {
     };
     let allocated = u64::try_from(stat.st_blocks).unwrap_or(0) * 512;
     #[cfg(target_os = "macos")]
-    let (cloud_only, covered, sharing) = (
+    let (cloud_only, sharing) = (
         super::bulk::is_cloud_only(stat.st_flags),
-        super::bulk::is_firmlink(stat.st_flags),
         (kind == Kind::File && allocated > 0).then(|| super::bulk::sharing_at(dir, name)).flatten(),
     );
     #[cfg(not(target_os = "macos"))]
-    let (cloud_only, covered, sharing) = (false, false, None);
+    let (cloud_only, sharing) = (false, None);
     Entry {
         name: name.to_owned(),
         kind,
@@ -79,7 +78,8 @@ fn entry(dir: BorrowedFd<'_>, name: &OsStr, stat: &Stat) -> Entry {
         modified: (stat.st_mtime as i64, stat.st_mtime_nsec as i64),
         changed: (stat.st_ctime as i64, stat.st_ctime_nsec as i64),
         cloud_only,
-        covered,
+        // `stat` always shows what is on top.
+        covered: false,
         sharing,
     }
 }

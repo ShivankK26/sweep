@@ -29,6 +29,7 @@ mod tier;
 pub mod trash;
 pub mod undo;
 pub mod validate;
+pub mod walk;
 
 pub use action::{ActionKind, PlannedAction};
 pub use catalog::{Catalog, CatalogError};
@@ -42,3 +43,4 @@ pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason,
 pub use tier::Tier;
 pub use trash::{FolderTrash, Trash, system_trash};
 pub use undo::{UndoError, UndoOutcome, UndoTarget, undo};
+pub use walk::{CancelToken, WalkOptions, Walker};

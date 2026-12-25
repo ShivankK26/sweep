@@ -8,7 +8,8 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, InUse, InUseProbe, PlannedAction, ScanOptions, ScanReport, Tier, UnmeasuredReason,
+    Catalog, InUse, InUseProbe, PlannedAction, ScanError, ScanOptions, ScanReport, Tier,
+    UnmeasuredReason,
     rule::ActionType,
     scan,
     scan::{Withheld, WithheldReason},
@@ -214,6 +215,32 @@ fn unreadable_space_is_unmeasured_and_never_preselected() {
     assert_eq!(report.unmeasured.len(), 1);
     assert_eq!(report.unmeasured[0].path.as_deref(), Some(locked.to_str().unwrap()));
     assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::PermissionDenied);
+}
+
+#[test]
+fn hard_links_elsewhere_are_not_promised() {
+    let home = Home::new(&["cache/a", "cache/b", "project/x"]);
+    fs::hard_link(home.path("cache/a"), home.path("project/a")).unwrap();
+    let report = home.scan(&[rule("t.a", 1, "[{path: ~/cache}]", "")], &Running(&[]));
+    let item = &report.findings[0].items[0];
+    assert_eq!((item.files, item.logical_bytes), (2, 10_000));
+    let linked = fs::metadata(home.path("cache/a")).unwrap().blocks() * 512;
+    assert_eq!(item.allocated_bytes - item.reclaimable_bytes, linked);
+    let total = report.tier(Tier::Safest);
+    assert_eq!(
+        (total.logical_bytes, total.allocated_bytes, total.reclaimable_bytes),
+        (item.logical_bytes, item.allocated_bytes, item.reclaimable_bytes)
+    );
+}
+
+#[test]
+fn a_cancelled_scan_has_no_report() {
+    let home = Home::new(&["cache/a"]);
+    let options = ScanOptions::new(home.0.path());
+    options.walk.cancel.cancel();
+    let catalog = catalog(&[rule("t.a", 1, "[{path: ~/cache}]", "")]);
+    let result = scan(&catalog, &options, &Running(&[]));
+    assert!(matches!(result, Err(ScanError::Cancelled)));
 }
 
 #[test]

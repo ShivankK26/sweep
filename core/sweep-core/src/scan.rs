@@ -19,6 +19,7 @@ use crate::{
     measure::{Meter, is_cloud_placeholder, list, reason_for},
     pattern::{self, PathSet},
     rule::{ActionType, RebuildCost, Search, SizeMethod, Target},
+    walk::{CancelToken, Cancelled, WalkOptions},
 };
 
 /// Version of the JSON report. Goes up on incompatible changes.
@@ -30,11 +31,13 @@ pub struct ScanOptions {
     pub root: PathBuf,
     /// "Now" for age limits.
     pub now: SystemTime,
+    /// How to measure what the rules find.
+    pub walk: WalkOptions,
 }
 
 impl ScanOptions {
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into(), now: SystemTime::now() }
+        Self { root: root.into(), now: SystemTime::now(), walk: WalkOptions::default() }
     }
 }
 
@@ -45,6 +48,14 @@ pub enum ScanError {
     /// Only reachable with rules that skipped validation.
     #[error("rule {rule}: {message}")]
     BadRule { rule: String, message: String },
+    #[error("the scan was cancelled")]
+    Cancelled,
+}
+
+impl From<Cancelled> for ScanError {
+    fn from(_: Cancelled) -> Self {
+        Self::Cancelled
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -68,7 +79,8 @@ pub struct ScanReport {
 pub struct Accounting {
     pub method: &'static str,
     pub hard_links_counted_once: bool,
-    /// `false`: files that share storage as APFS clones are counted in full.
+    /// `false`: some files may share storage as APFS clones without Sweep
+    /// knowing, so sizes can be too high.
     pub apfs_clones_detected: bool,
 }
 
@@ -77,6 +89,7 @@ pub struct TierTotal {
     pub tier: Tier,
     pub label: &'static str,
     pub items: usize,
+    pub logical_bytes: u64,
     pub allocated_bytes: u64,
     pub reclaimable_bytes: u64,
 }
@@ -102,6 +115,7 @@ pub struct Finding {
     pub in_use: InUse,
     /// Whether the UI may tick this before the user does.
     pub preselected: bool,
+    pub logical_bytes: u64,
     pub allocated_bytes: u64,
     pub reclaimable_bytes: u64,
     /// The action may free less than `reclaimable_bytes`.
@@ -112,8 +126,12 @@ pub struct Finding {
 #[derive(Clone, Debug, Serialize)]
 pub struct Item {
     pub path: GuardedPath,
+    /// Length of all files, like Finder's "Size". Hard links count once.
+    pub logical_bytes: u64,
+    /// Blocks in use, like `du`. Data shared between clones counts once.
     pub allocated_bytes: u64,
-    /// `allocated_bytes` without data that hard links elsewhere keep alive.
+    /// What removing the item gives back: `allocated_bytes` without data that
+    /// hard links or APFS clones elsewhere, or snapshots, may keep.
     pub reclaimable_bytes: u64,
     pub files: u64,
     /// `false` if parts could not be read, so the real size is larger.
@@ -208,11 +226,21 @@ pub fn scan(
                 reason: UnmeasuredReason::NeedsCommand,
             });
         }
-        let mut matcher = Matcher { guard: &guard, rule, found: Vec::new(), gaps: Vec::new() };
+        let mut matcher = Matcher {
+            guard: &guard,
+            rule,
+            cancel: &options.walk.cancel,
+            found: Vec::new(),
+            gaps: Vec::new(),
+        };
         for target in &rule.targets {
             matcher
                 .run(target)
                 .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
+        }
+        // The matcher just stops, so its result means nothing then.
+        if options.walk.cancel.is_cancelled() {
+            return Err(ScanError::Cancelled);
         }
         candidates.extend(matcher.found.into_iter().map(|(path, min_age)| Candidate {
             rule: index,
@@ -229,7 +257,8 @@ pub fn scan(
 
     let candidates = settle_overlaps(candidates, catalog.rules(), &mut withheld);
     let processes = probe.running_processes();
-    let mut meter = Meter::default();
+    let mut meter = Meter::new(options.walk.clone());
+    let mut clones_detected = cfg!(target_os = "macos");
     let mut findings = Vec::new();
 
     for (index, rule) in catalog.rules().iter().enumerate() {
@@ -259,7 +288,8 @@ pub fn scan(
                     continue;
                 }
             };
-            let m = meter.measure(path, &never_touch);
+            let m = meter.measure(path, &never_touch)?;
+            clones_detected &= m.clones_detected;
             if let Some(inner) = m.forbidden {
                 withhold(WithheldReason::NeverTouch(inner.display().to_string()));
                 continue;
@@ -278,8 +308,9 @@ pub fn scan(
             }
             items.push(Item {
                 path: guarded,
+                logical_bytes: m.logical,
                 allocated_bytes: m.allocated,
-                reclaimable_bytes: m.allocated - m.shared,
+                reclaimable_bytes: m.reclaimable,
                 files: m.files,
                 complete,
                 fingerprint: m.fingerprint,
@@ -292,7 +323,7 @@ pub fn scan(
     }
 
     findings.sort_by(|a, b| {
-        (a.tier, b.allocated_bytes, &a.rule_id).cmp(&(b.tier, a.allocated_bytes, &b.rule_id))
+        (a.tier, b.reclaimable_bytes, &a.rule_id).cmp(&(b.tier, a.reclaimable_bytes, &b.rule_id))
     });
     Ok(ScanReport {
         report_version: REPORT_VERSION,
@@ -301,7 +332,7 @@ pub fn scan(
         accounting: Accounting {
             method: "allocated_blocks",
             hard_links_counted_once: true,
-            apfs_clones_detected: false,
+            apfs_clones_detected: clones_detected,
         },
         tiers: Tier::ALL.map(|tier| total(tier, &findings)).to_vec(),
         findings,
@@ -316,6 +347,7 @@ fn total(tier: Tier, findings: &[Finding]) -> TierTotal {
         tier,
         label: tier.label(),
         items: of_tier().map(|f| f.items.len()).sum(),
+        logical_bytes: of_tier().map(|f| f.logical_bytes).sum(),
         allocated_bytes: of_tier().map(|f| f.allocated_bytes).sum(),
         reclaimable_bytes: of_tier().map(|f| f.reclaimable_bytes).sum(),
     }
@@ -323,8 +355,8 @@ fn total(tier: Tier, findings: &[Finding]) -> TierTotal {
 
 fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
     items.sort_by(|a, b| {
-        b.allocated_bytes
-            .cmp(&a.allocated_bytes)
+        (b.reclaimable_bytes, b.allocated_bytes)
+            .cmp(&(a.reclaimable_bytes, a.allocated_bytes))
             .then_with(|| a.path.as_path().cmp(b.path.as_path()))
     });
     let tier = rule.effective_tier();
@@ -348,6 +380,7 @@ fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
         warning: rule.warning.clone(),
         preselected: tier.may_preselect() && in_use.is_clear() && complete,
         in_use,
+        logical_bytes: items.iter().map(|item| item.logical_bytes).sum(),
         allocated_bytes: items.iter().map(|item| item.allocated_bytes).sum(),
         reclaimable_bytes: items.iter().map(|item| item.reclaimable_bytes).sum(),
         upper_bound: rule.size.upper_bound,
@@ -469,6 +502,7 @@ fn settle_overlaps(
 struct Matcher<'a> {
     guard: &'a PathGuard,
     rule: &'a Rule,
+    cancel: &'a CancelToken,
     found: Vec<(PathBuf, Option<Duration>)>,
     gaps: Vec<(PathBuf, UnmeasuredReason)>,
 }
@@ -530,6 +564,9 @@ impl Matcher<'_> {
         let device = fs::symlink_metadata(base).map(|meta| meta.dev()).ok();
         let mut stack = vec![(base.to_path_buf(), 0)];
         while let Some((dir, depth)) = stack.pop() {
+            if self.cancel.is_cancelled() {
+                return;
+            }
             let Some(children) = self.open(&dir) else { continue };
             for child in children {
                 let is_dir = match fs::symlink_metadata(&child) {

@@ -1,119 +1,261 @@
-//! Measures what a file or folder occupies on disk. Reads metadata only.
+//! Adds up what a file or folder occupies on disk, from what [`walk`] reads.
 //!
-//! * Allocated blocks, like `du`, not logical length.
-//! * Symlinks are never followed and other volumes are never entered.
-//! * Hard links are counted once per scan, and are only "reclaimable" when all
+//! * Logical size is the length of the files. Allocated size is the blocks they
+//!   use, like `du`. Reclaimable size is what removing the item gives back.
+//! * Hard links are counted once per scan, and are only reclaimable when all
 //!   links to the file are inside the measured item.
-//! * APFS clones are not detected yet, so clones can be over-counted.
+//! * The same goes for APFS clones, which share blocks until one is changed. If
+//!   there may be a clone elsewhere, only the blocks a file has for itself are
+//!   reclaimable.
 
 use std::{
-    collections::{HashMap, HashSet, hash_map::DefaultHasher},
+    collections::{HashMap, HashSet},
     fs,
-    hash::{Hash, Hasher},
+    hash::{DefaultHasher, Hash, Hasher},
     io,
-    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
-    time::SystemTime,
+    time::{Duration, SystemTime},
 };
 
-use crate::{pattern::PathSet, scan::UnmeasuredReason};
-
-/// Unique file identity: (device, inode).
-type FileId = (u64, u64);
+use crate::{
+    pattern::PathSet,
+    scan::UnmeasuredReason,
+    walk::{Cancelled, Entry, FileId, Kind, Sharing, WalkOptions, walk},
+};
 
 #[derive(Debug, Default)]
 pub struct Measurement {
+    pub logical: u64,
     pub allocated: u64,
-    /// Part of `allocated` that stays in use through hard links elsewhere.
-    pub shared: u64,
+    /// Never more than `allocated`.
+    pub reclaimable: u64,
+    /// Everything that is not a folder.
     pub files: u64,
+    pub folders: u64,
+    /// `false` if some files may be clones without us knowing.
+    pub clones_detected: bool,
     pub newest: Option<SystemTime>,
+    /// By path.
     pub gaps: Vec<(PathBuf, UnmeasuredReason)>,
-    /// First path found inside that the rule must never touch.
+    /// A path inside that the rule must never touch.
     pub forbidden: Option<PathBuf>,
     /// Changes when anything inside is added, removed, replaced or written to.
     /// Only comparable within one run of the program.
     pub fingerprint: u64,
 }
 
+/// A file that shares data, or whose links are not all found yet.
+#[derive(Clone, Copy, Debug)]
+struct SharedFile {
+    logical: u64,
+    allocated: u64,
+    sharing: Option<Sharing>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct LinkedFile {
+    seen: u64,
+    links: u64,
+    file: SharedFile,
+}
+
+/// Running totals of one thread. The order of files makes no difference.
+#[derive(Debug, Default)]
+pub(crate) struct Tally {
+    files: u64,
+    folders: u64,
+    /// Without the files below.
+    logical: u64,
+    allocated: u64,
+    linked: HashMap<FileId, LinkedFile>,
+    /// Possible clones, with their volume.
+    clones: Vec<(u64, SharedFile)>,
+    unknown_sharing: bool,
+    newest: Option<(i64, i64)>,
+    fingerprint: u64,
+    forbidden: Option<PathBuf>,
+    gaps: Vec<(PathBuf, UnmeasuredReason)>,
+}
+
+impl Tally {
+    /// Counts one file or folder. `parent` is a hasher that knows the folder.
+    pub fn add(&mut self, entry: &Entry, parent: &DefaultHasher) {
+        let is_folder = entry.kind == Kind::Folder;
+        let mut hasher = parent.clone();
+        (&entry.name, entry.kind, entry.id, entry.mode).hash(&mut hasher);
+        // The change time cannot be set by programs, unlike the modification time.
+        (entry.modified, entry.changed).hash(&mut hasher);
+        if !is_folder {
+            entry.logical.hash(&mut hasher);
+        }
+        // A sum, because threads find files in any order.
+        self.fingerprint = self.fingerprint.wrapping_add(hasher.finish());
+        self.newest = self.newest.max(Some(entry.modified));
+
+        if is_folder {
+            self.folders += 1;
+            self.allocated += entry.allocated;
+            return;
+        }
+        self.files += 1;
+        let logical = if entry.kind == Kind::File { entry.logical } else { 0 };
+        self.unknown_sharing |=
+            entry.kind == Kind::File && entry.allocated > 0 && entry.sharing.is_none();
+        let file = SharedFile {
+            logical,
+            allocated: entry.allocated,
+            sharing: entry.sharing.filter(|sharing| sharing.shared),
+        };
+        if entry.links > 1 {
+            self.linked
+                .entry(entry.id)
+                .or_insert(LinkedFile { seen: 0, links: entry.links, file })
+                .seen += 1;
+        } else if file.sharing.is_some() {
+            self.clones.push((entry.id.0, file));
+        } else {
+            self.logical += logical;
+            self.allocated += entry.allocated;
+        }
+    }
+
+    pub fn gap(&mut self, path: PathBuf, reason: UnmeasuredReason) {
+        self.gaps.push((path, reason));
+    }
+
+    pub fn forbid(&mut self, path: PathBuf) {
+        self.forbidden = Some(match self.forbidden.take() {
+            Some(other) => other.min(path),
+            None => path,
+        });
+    }
+
+    pub fn merge(&mut self, other: Tally) {
+        self.files += other.files;
+        self.folders += other.folders;
+        self.logical += other.logical;
+        self.allocated += other.allocated;
+        for (id, theirs) in other.linked {
+            self.linked.entry(id).and_modify(|ours| ours.seen += theirs.seen).or_insert(theirs);
+        }
+        self.clones.extend(other.clones);
+        self.unknown_sharing |= other.unknown_sharing;
+        self.newest = self.newest.max(other.newest);
+        self.fingerprint = self.fingerprint.wrapping_add(other.fingerprint);
+        if let Some(path) = other.forbidden {
+            self.forbid(path);
+        }
+        self.gaps.extend(other.gaps);
+    }
+}
+
+/// Files with the same data. Each entry says whether removing the item removes
+/// the file, which it does not if it has a hard link elsewhere.
+type CloneGroup = Vec<(SharedFile, Sharing, bool)>;
+
 /// Shared by all items of a scan so nothing is counted twice.
 #[derive(Default)]
 pub struct Meter {
+    options: WalkOptions,
     seen: HashSet<FileId>,
+    /// Data of clones counted so far: (volume, clone id).
+    seen_clones: HashSet<(u64, u64)>,
 }
 
 impl Meter {
+    pub fn new(options: WalkOptions) -> Self {
+        Self { options, ..Self::default() }
+    }
+
     /// Measures `root` and everything in it.
-    pub fn measure(&mut self, root: &Path, never_touch: &PathSet) -> Measurement {
-        let mut m = Measurement::default();
-        // Hard-linked files: links seen in this item, links in total, bytes.
-        let mut linked: HashMap<FileId, (u64, u64, u64)> = HashMap::new();
-        // An item that is itself a mount point is on another volume than its parent.
-        let mut device =
-            root.parent().and_then(|p| fs::symlink_metadata(p).ok()).map(|meta| meta.dev());
-        let mut stack = vec![root.to_path_buf()];
-        let mut hasher = DefaultHasher::new();
+    pub fn measure(
+        &mut self,
+        root: &Path,
+        never_touch: &PathSet,
+    ) -> Result<Measurement, Cancelled> {
+        walk(root, never_touch, &self.options).map(|tally| self.settle(tally))
+    }
 
-        while let Some(path) = stack.pop() {
-            if m.forbidden.is_none() && never_touch.matches(&path) {
-                m.forbidden = Some(path.clone());
-            }
-            let meta = match fs::symlink_metadata(&path) {
-                Ok(meta) => meta,
-                // Removed by its owner while we were looking.
-                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                Err(e) => {
-                    m.gaps.push((path, reason_for(&e)));
-                    continue;
-                }
-            };
-            if *device.get_or_insert(meta.dev()) != meta.dev() {
-                m.gaps.push((path, UnmeasuredReason::OtherVolume));
-                continue;
-            }
+    /// Decides what files with several links or clones count for.
+    fn settle(&mut self, mut tally: Tally) -> Measurement {
+        let mut m = Measurement {
+            logical: tally.logical,
+            allocated: tally.allocated,
+            reclaimable: tally.allocated,
+            files: tally.files,
+            folders: tally.folders,
+            clones_detected: cfg!(target_os = "macos") && !tally.unknown_sharing,
+            newest: tally.newest.and_then(system_time),
+            gaps: Vec::new(),
+            forbidden: tally.forbidden,
+            fingerprint: tally.fingerprint,
+        };
+        tally.gaps.sort_by(|a, b| a.0.cmp(&b.0));
+        m.gaps = tally.gaps;
 
-            (&path, meta.dev(), meta.ino(), meta.mode(), meta.len()).hash(&mut hasher);
-            // The change time cannot be set by programs, unlike the modification time.
-            (meta.mtime(), meta.mtime_nsec(), meta.ctime(), meta.ctime_nsec()).hash(&mut hasher);
-
-            let bytes = meta.blocks() * 512;
-            let id = (meta.dev(), meta.ino());
-            if !meta.is_dir() && meta.nlink() > 1 {
-                linked.entry(id).or_insert((0, meta.nlink(), 0)).0 += 1;
-                if self.seen.insert(id) {
-                    m.allocated += bytes;
-                    linked.entry(id).and_modify(|entry| entry.2 = bytes);
+        let mut groups: HashMap<(u64, u64), CloneGroup> = HashMap::new();
+        let mut count = |volume: u64, file: SharedFile, removed: bool| {
+            m.logical += file.logical;
+            match file.sharing {
+                Some(sharing) if sharing.clone_id != 0 => {
+                    let group = groups.entry((volume, sharing.clone_id)).or_default();
+                    group.push((file, sharing, removed));
                 }
-            } else {
-                m.allocated += bytes;
+                _ => {
+                    m.allocated += file.allocated;
+                    if removed {
+                        m.reclaimable += private(&file);
+                    }
+                }
             }
-            if let Ok(modified) = meta.modified() {
-                m.newest = m.newest.max(Some(modified));
-            }
-
-            if meta.is_dir() {
-                if is_cloud_placeholder(&meta) {
-                    m.gaps.push((path, UnmeasuredReason::CloudPlaceholder));
-                    continue;
-                }
-                match list(&path) {
-                    Ok(children) => stack.extend(children),
-                    Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-                    Err(e) => m.gaps.push((path, reason_for(&e))),
-                }
-            } else {
-                m.files += 1;
+        };
+        for (id, linked) in tally.linked {
+            if self.seen.insert(id) {
+                count(id.0, linked.file, linked.seen >= linked.links);
             }
         }
+        for (volume, file) in tally.clones {
+            count(volume, file, true);
+        }
 
-        m.shared = linked
-            .values()
-            .filter(|(seen, total, _)| seen < total)
-            .map(|(_, _, bytes)| bytes)
-            .sum();
-        m.fingerprint = hasher.finish();
+        for (id, group) in groups {
+            let private_sum: u64 = group.iter().map(|(file, ..)| private(file)).sum();
+            // The data they share, once.
+            let common =
+                group.iter().map(|(file, ..)| file.allocated - private(file)).max().unwrap_or(0);
+            m.allocated += private_sum;
+            m.reclaimable +=
+                group.iter().filter(|g| g.2).map(|(file, ..)| private(file)).sum::<u64>();
+            if self.seen_clones.insert(id) {
+                m.allocated += common;
+                let removed = group.iter().filter(|g| g.2).count();
+                // Not knowing how many clones there are means there may be more. A
+                // file without full clones may still share a part with a changed
+                // one, so then its private size is all there is to go by.
+                let all_inside =
+                    |s: &Sharing| s.clones.is_some_and(|n| n >= 2 && removed >= n as usize);
+                if group.iter().all(|(_, sharing, _)| all_inside(sharing)) {
+                    m.reclaimable += common;
+                }
+            }
+        }
         m
     }
+}
+
+/// The part of a file that surely nothing else uses.
+fn private(file: &SharedFile) -> u64 {
+    file.sharing.map_or(file.allocated, |sharing| sharing.private.min(file.allocated))
+}
+
+fn system_time((seconds, nanos): (i64, i64)) -> Option<SystemTime> {
+    let whole = Duration::from_secs(seconds.unsigned_abs());
+    let time = if seconds < 0 {
+        SystemTime::UNIX_EPOCH.checked_sub(whole)
+    } else {
+        SystemTime::UNIX_EPOCH.checked_add(whole)
+    };
+    time?.checked_add(Duration::from_nanos(u64::try_from(nanos).ok()?))
 }
 
 /// Lists a folder in name order. Any unreadable entry fails the whole listing,
@@ -148,12 +290,12 @@ pub fn is_cloud_placeholder(_: &fs::Metadata) -> bool {
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
 mod tests {
-    use std::process::Command;
+    use std::{os::unix::fs::MetadataExt, process::Command};
 
     use super::*;
 
     fn measure(root: &Path) -> Measurement {
-        Meter::default().measure(root, &PathSet::new(&[], root).unwrap())
+        Meter::default().measure(root, &PathSet::default()).unwrap()
     }
 
     #[test]
@@ -187,18 +329,20 @@ mod tests {
 
         fs::hard_link(&file, tmp.path().join("store/again")).unwrap();
         let inside = measure(&tmp.path().join("store"));
-        assert_eq!((inside.shared, inside.files), (0, 2));
+        assert_eq!((inside.reclaimable, inside.files), (inside.allocated, 2));
+        assert_eq!(inside.logical, 64 * 1024, "counted once");
 
         fs::hard_link(&file, tmp.path().join("project/pkg")).unwrap();
-        assert_eq!(measure(&tmp.path().join("store")).shared, size);
+        let shared = measure(&tmp.path().join("store"));
+        assert_eq!(shared.allocated - shared.reclaimable, size);
 
-        let none = PathSet::new(&[], tmp.path()).unwrap();
+        let none = PathSet::default();
         let mut meter = Meter::default();
-        let first = meter.measure(&tmp.path().join("store"), &none);
-        let second = meter.measure(&tmp.path().join("project"), &none);
+        let first = meter.measure(&tmp.path().join("store"), &none).unwrap();
+        let second = meter.measure(&tmp.path().join("project"), &none).unwrap();
         assert!(first.allocated >= size);
         assert!(second.allocated < size, "already counted in the first item");
-        assert_eq!(second.shared, 0);
+        assert_eq!(second.logical, 0);
     }
 
     #[test]
@@ -239,5 +383,75 @@ mod tests {
         std::os::unix::fs::symlink(tmp.path().join("big"), tmp.path().join("item/l")).unwrap();
         std::os::unix::fs::symlink(tmp.path(), tmp.path().join("item/loop")).unwrap();
         assert!(measure(&tmp.path().join("item")).allocated < 1 << 20);
+    }
+
+    const MB: u64 = 1 << 20;
+
+    fn clone_of(id: u64, inode: u64, links: u64, private: u64, clones: Option<u32>) -> Entry {
+        Entry {
+            name: format!("{inode}").into(),
+            kind: Kind::File,
+            id: (1, inode),
+            mode: 0o644,
+            links,
+            logical: 10 * MB,
+            allocated: 10 * MB,
+            modified: (0, 0),
+            changed: (0, 0),
+            cloud_only: false,
+            covered: false,
+            sharing: Some(Sharing { shared: true, private, clone_id: id, clones }),
+        }
+    }
+
+    /// Logical, allocated and reclaimable megabytes.
+    fn sizes(meter: &mut Meter, files: &[Entry]) -> (u64, u64, u64) {
+        // As if every file had been found by another thread.
+        let mut tally = Tally::default();
+        for file in files {
+            let mut part = Tally::default();
+            part.add(file, &DefaultHasher::new());
+            tally.merge(part);
+        }
+        let m = meter.settle(tally);
+        (m.logical / MB, m.allocated / MB, m.reclaimable / MB)
+    }
+
+    #[test]
+    fn clones_are_reclaimable_only_when_all_are_inside() {
+        let clones = |n: u64, total| -> Vec<Entry> {
+            (1..=n).map(|inode| clone_of(7, inode, 1, 0, total)).collect()
+        };
+        let sizes = |files: &[Entry]| sizes(&mut Meter::default(), files);
+        assert_eq!(sizes(&clones(3, Some(3))), (30, 10, 10));
+        assert_eq!(sizes(&clones(2, Some(3))), (20, 10, 0), "one is elsewhere");
+        assert_eq!(sizes(&clones(2, None)), (20, 10, 0), "one may be elsewhere");
+        assert_eq!(sizes(&clones(1, Some(1))), (10, 10, 0), "a changed one is elsewhere");
+    }
+
+    #[test]
+    fn a_changed_clone_gives_back_only_its_own_blocks() {
+        let mut meter = Meter::default();
+        assert_eq!(sizes(&mut meter, &[clone_of(7, 1, 1, 4 * MB, Some(1))]), (10, 10, 4));
+        // Not known to have the same data, so its size on disk is counted in full.
+        assert_eq!(sizes(&mut meter, &[clone_of(8, 2, 1, 4 * MB, None)]), (10, 10, 4));
+        // A private size larger than the file must not count for more than it.
+        assert_eq!(sizes(&mut meter, &[clone_of(9, 3, 1, 99 * MB, None)]), (10, 10, 10));
+    }
+
+    #[test]
+    fn clones_in_two_items_are_counted_in_the_first_and_promised_in_neither() {
+        let mut meter = Meter::default();
+        assert_eq!(sizes(&mut meter, &[clone_of(7, 1, 1, 0, Some(2))]), (10, 10, 0));
+        assert_eq!(sizes(&mut meter, &[clone_of(7, 2, 1, 0, Some(2))]), (10, 0, 0));
+    }
+
+    #[test]
+    fn a_clone_with_a_hard_link_elsewhere_keeps_the_data() {
+        let linked = clone_of(7, 1, 2, 0, Some(2));
+        let other = clone_of(7, 2, 1, 0, Some(2));
+        let sizes = |files: &[Entry]| sizes(&mut Meter::default(), files);
+        assert_eq!(sizes(&[linked.clone(), other.clone()]), (20, 10, 0));
+        assert_eq!(sizes(&[linked.clone(), linked, other]), (20, 10, 10));
     }
 }

@@ -33,7 +33,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Yarn 1's cache goes to the Trash** instead of through `yarn cache clean`, because that keeps it undoable.
 - **iOS DeviceSupport is left out** until Sweep can tell which versions are still in use.
 - **XcodeGen, not a Swift package,** for the app. [Reasons](../app/README.md).
-- **Scanning is single-threaded** and APFS clones are not detected yet. Both belong to the `getattrlistbulk` scanner in Phase 1.
+- **Scanning is single-threaded** and APFS clones are not detected yet. Both belong to the `getattrlistbulk` scanner in Phase 1. *(Done in P1-02, see below.)*
 
 ## Phase 1 decisions
 
@@ -48,3 +48,17 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Not with sudo.** Items would land in root's Trash and the user could not undo. Sweep refuses to clean or undo in a home folder of another user.
 - **No copying between disks.** If the Trash is on another disk the move fails and the item stays.
 - **All code that changes the disk is in `disk.rs`**, plus the one Foundation call in `trash.rs`. Clippy bans such calls elsewhere.
+
+### Scanner (P1-02)
+
+- **Three sizes.** *Logical* is the length of the files. *Allocated* is the blocks they use. *Reclaimable* is what removing the item gives back, and is what `sweep scan`, `sweep clean` and the app show and sort by.
+- **Too low rather than too high.** Data shared by APFS clones is reclaimable only when macOS says how many clones there are and all of them are in the same item. Otherwise only the blocks a file has for itself count. The same goes for hard links.
+- **Where it can still be too high.** macOS does not say when a *changed* clone elsewhere still uses part of the data that two or more unchanged clones share, and local snapshots can keep any file's data until they expire.
+- **Clone details only for files that may be clones.** macOS marks those. Asking for every file made the fast walker about five times slower. [Numbers](BENCHMARKS.md).
+- **Two items that share data promise it in neither**, even if both are cleaned together. The preview is then too low.
+- **A pool of plain threads, not rayon.** Two per core and at most 8, started only for items with more than 32 folders. That is about 100 lines and no new dependency.
+- **A folder that `getattrlistbulk` cannot list is listed with `readdir` and `stat`.** Linux always does that. Both feed the same code, and tests compare their results.
+- **Firmlinks are followed, as `du` does.** They are part of the same volume for every program. Mount points are not.
+- **Other volumes are never entered in a scan.** The engine has an option for it, for Space Lens later, but no rule or command uses it.
+- **A cancelled scan returns nothing.** Half a result would look like a small folder.
+- **The benchmark is a Cargo bench, not a `sweep bench` command.** It has to create 100,000 files, and the shipped program should not contain code for that. [Results](BENCHMARKS.md).

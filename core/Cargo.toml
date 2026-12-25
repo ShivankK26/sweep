@@ -15,7 +15,9 @@ sweep-core = { path = "sweep-core" }
 clap = { version = "4.6", features = ["derive"] }
 globset = "0.4"
 libc = "0.2"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSError", "NSFileManager", "NSString", "NSURL"] }
 regex = "1.13"
+rustix = { version = "1.1", features = ["fs", "process"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_yaml_ng = "0.10"
@@ -27,7 +29,7 @@ uniffi = "0.33"
 unsafe_code = "deny"
 
 [workspace.lints.clippy]
-# See clippy.toml: Phase 0 code must not be able to change a user's disk.
+# See clippy.toml: only one module may change a user's disk.
 disallowed_methods = "deny"
 
 [profile.release]

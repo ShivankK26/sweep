@@ -8,12 +8,16 @@
 //!   scan items and planned actions require one.
 //! * [`scan`]: strictly read-only. What it cannot measure is reported as
 //!   [`Unmeasured`], never guessed.
+//! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
+//!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
 //!
-//! Phase 0 contains **no code that deletes, moves or purges anything**.
-//! `clippy.toml` bans the standard library calls that could.
+//! **Nothing here deletes user data.** All changes to the disk are in `disk.rs`
+//! and `trash.rs`; `clippy.toml` bans the calls that could make one elsewhere.
 
 pub mod action;
 pub mod catalog;
+pub mod clean;
+mod disk;
 pub mod guard;
 pub mod in_use;
 pub mod journal;
@@ -22,12 +26,19 @@ mod pattern;
 pub mod rule;
 pub mod scan;
 mod tier;
+pub mod trash;
+pub mod undo;
 pub mod validate;
 
 pub use action::{ActionKind, PlannedAction};
 pub use catalog::{Catalog, CatalogError};
+pub use clean::{CleanReport, Cleaner, Plan, Selection, SkipReason};
+pub use disk::ItemId;
 pub use guard::{DenyReason, GuardedPath, PathGuard};
-pub use in_use::{InUse, InUseProbe, SystemProbe};
+pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
+pub use journal::{History, Journal, JournalError};
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};
 pub use tier::Tier;
+pub use trash::{FolderTrash, Trash, system_trash};
+pub use undo::{UndoError, UndoOutcome, UndoTarget, undo};

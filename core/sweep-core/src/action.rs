@@ -1,5 +1,5 @@
-//! What Sweep *would* do. Phase 0 can describe actions but not perform them:
-//! there is deliberately no `run` or `execute` here.
+//! What Sweep *would* do. This only describes actions; [`crate::Cleaner`] is what
+//! moves files, and nothing can run commands yet.
 
 use serde::{Serialize, Serializer, ser::SerializeStruct};
 

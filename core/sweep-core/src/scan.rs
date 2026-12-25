@@ -118,6 +118,9 @@ pub struct Item {
     pub files: u64,
     /// `false` if parts could not be read, so the real size is larger.
     pub complete: bool,
+    /// Tells a cleanup whether anything changed since the scan.
+    #[serde(skip)]
+    pub(crate) fingerprint: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -279,6 +282,7 @@ pub fn scan(
                 reclaimable_bytes: m.allocated - m.shared,
                 files: m.files,
                 complete,
+                fingerprint: m.fingerprint,
             });
         }
         if !items.is_empty() {
@@ -357,7 +361,7 @@ fn old_enough(newest: Option<SystemTime>, min_age: Option<Duration>, now: System
     newest.and_then(|newest| now.duration_since(newest).ok()).is_some_and(|age| age >= min_age)
 }
 
-fn check_in_use(
+pub(crate) fn check_in_use(
     rule: &Rule,
     guard: &PathGuard,
     processes: &io::Result<Vec<String>>,

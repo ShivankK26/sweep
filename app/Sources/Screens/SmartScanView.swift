@@ -11,7 +11,7 @@ struct SmartScanView: View {
                 Label("Smart Scan", systemImage: Screen.smartScan.symbol)
             } description: {
                 Text(Screen.smartScan.plan)
-                Text("Sweep only looks. This version cannot delete anything.")
+                Text("Sweep only looks. This app cannot clean anything yet.")
             } actions: {
                 Button("Scan") { scan.start() }
                     .buttonStyle(.borderedProminent)

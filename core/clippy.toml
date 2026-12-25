@@ -1,22 +1,30 @@
-# Sweep's scan is strictly read-only, and Phase 0 ships no cleanup code at all.
 # These methods can change the disk or start another program, so using one is a
-# CI failure. Tests and build scripts opt out explicitly with
+# CI failure. Only `sweep-core/src/disk.rs` opts out, which holds every change
+# Sweep makes. Tests and build scripts opt out explicitly with
 # `#![allow(clippy::disallowed_methods)]`.
 disallowed-methods = [
-  { path = "std::fs::remove_file", reason = "scan is read-only" },
-  { path = "std::fs::remove_dir", reason = "scan is read-only" },
-  { path = "std::fs::remove_dir_all", reason = "scan is read-only" },
-  { path = "std::fs::rename", reason = "scan is read-only" },
-  { path = "std::fs::write", reason = "scan is read-only" },
-  { path = "std::fs::copy", reason = "scan is read-only" },
-  { path = "std::fs::hard_link", reason = "scan is read-only" },
-  { path = "std::fs::create_dir", reason = "scan is read-only" },
-  { path = "std::fs::create_dir_all", reason = "scan is read-only" },
-  { path = "std::fs::set_permissions", reason = "scan is read-only" },
-  { path = "std::fs::File::create", reason = "scan is read-only" },
-  { path = "std::fs::File::create_new", reason = "scan is read-only" },
-  { path = "std::fs::File::options", reason = "scan is read-only" },
-  { path = "std::fs::OpenOptions::new", reason = "scan is read-only" },
-  { path = "std::os::unix::fs::symlink", reason = "scan is read-only" },
-  { path = "std::process::Command::new", reason = "scan never runs other programs" },
+  { path = "std::fs::remove_file", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::remove_dir", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::remove_dir_all", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::rename", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::write", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::copy", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::hard_link", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::create_dir", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::create_dir_all", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::set_permissions", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::File::create", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::File::create_new", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::File::options", reason = "only disk.rs changes the disk" },
+  { path = "std::fs::OpenOptions::new", reason = "only disk.rs changes the disk" },
+  { path = "std::os::unix::fs::symlink", reason = "only disk.rs changes the disk" },
+  { path = "std::process::Command::new", reason = "Sweep does not run other programs yet" },
+  { path = "rustix::fs::open", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::openat", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::mkdirat", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::rename", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::renameat", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::renameat_with", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::unlink", reason = "only disk.rs changes the disk" },
+  { path = "rustix::fs::unlinkat", reason = "only disk.rs changes the disk" },
 ]

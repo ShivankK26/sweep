@@ -42,6 +42,10 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- scan
           cargo run --locked --quiet -p sweep-cli -- scan --json | python3 -m json.tool > /dev/null
+      - name: Preview a cleanup of this machine (read-only)
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
+          cargo run --locked --quiet -p sweep-cli -- undo --list
 
   rules:
     name: Rules

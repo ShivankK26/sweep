@@ -111,6 +111,8 @@ const HOME_TREES: &[&str] = &[
     "Library/Mail",
     "Library/Messages",
     "Library/Safari",
+    // Sweep's undo journal.
+    "Library/Application Support/Sweep",
 ];
 
 /// Folders below the home folder that must survive themselves.
@@ -162,7 +164,7 @@ pub enum DenyReason {
     Unverifiable(io::ErrorKind),
 }
 
-/// A path that [`PathGuard::admit`] accepted. There is no other way to make one.
+/// A path that [`PathGuard`] accepted. There is no other way to make one.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct GuardedPath(PathBuf);
 
@@ -235,8 +237,21 @@ impl PathGuard {
     /// Full check of something on disk: the deny list, then where the path
     /// really leads, then macOS file flags. Only reads metadata.
     pub fn admit(&self, path: &Path) -> Result<GuardedPath, DenyReason> {
-        self.check(path)?;
+        self.check_parent(path)?;
+        deny_restricted(path)?;
+        Ok(GuardedPath(path.to_path_buf()))
+    }
 
+    /// The same check for a place where something is about to be put back. The
+    /// path itself does not exist yet, but its folder must.
+    pub fn admit_destination(&self, path: &Path) -> Result<GuardedPath, DenyReason> {
+        deny_restricted(self.check_parent(path)?)?;
+        Ok(GuardedPath(path.to_path_buf()))
+    }
+
+    /// The deny list, and that no parent folder is a link. Returns the parent.
+    fn check_parent<'a>(&self, path: &'a Path) -> Result<&'a Path, DenyReason> {
+        self.check(path)?;
         // The last component may be a symlink (acting on a link affects only
         // the link), but a linked parent could lead anywhere.
         let parent = path.parent().ok_or(DenyReason::Protected("/".into()))?;
@@ -244,11 +259,7 @@ impl PathGuard {
         if path_key(&real)? != path_key(parent)? {
             return Err(DenyReason::SymlinkedParent);
         }
-        let meta = fs::symlink_metadata(path).map_err(|e| DenyReason::Unverifiable(e.kind()))?;
-        if is_restricted(&meta) {
-            return Err(DenyReason::RestrictedFlag);
-        }
-        Ok(GuardedPath(path.to_path_buf()))
+        Ok(parent)
     }
 }
 
@@ -348,6 +359,11 @@ fn system_denial(key: &[String], home: Option<&[String]>) -> Result<(), DenyReas
         }
     }
     Ok(())
+}
+
+fn deny_restricted(path: &Path) -> Result<(), DenyReason> {
+    let meta = fs::symlink_metadata(path).map_err(|e| DenyReason::Unverifiable(e.kind()))?;
+    if is_restricted(&meta) { Err(DenyReason::RestrictedFlag) } else { Ok(()) }
 }
 
 #[cfg(target_os = "macos")]
@@ -467,6 +483,7 @@ mod tests {
             "/Users/alex/Library/CloudStorage/GoogleDrive-x/file",
             "/Users/alex/Library/Keychains/login.keychain-db",
             "/Users/alex/.ssh/id_ed25519",
+            "/Users/alex/Library/Application Support/Sweep/journal.jsonl",
             "/Users/alex/Documents/taxes.pdf",
             "/Users/alex",
             "/Users/alex/Library",
@@ -591,6 +608,14 @@ mod tests {
             guard.admit(&home.join("real/missing")),
             Err(DenyReason::Unverifiable(io::ErrorKind::NotFound))
         );
+
+        assert!(guard.admit_destination(&home.join("real/missing")).is_ok());
+        assert_eq!(
+            guard.admit_destination(&home.join("link/missing")),
+            Err(DenyReason::SymlinkedParent)
+        );
+        assert!(guard.admit_destination(&home.join("missing/x")).is_err());
+        assert!(guard.admit_destination(&home.join(".ssh/id")).is_err());
     }
 
     #[cfg(target_os = "macos")]

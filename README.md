@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** Sweep can look at your disk but **cannot delete anything yet**. There is no release to download.
+> **Status: pre-alpha.** Sweep can look at your disk and move caches and junk to the Trash from the command line. The app only looks. There is no release to download.
 
 ## The safety promise
 
@@ -10,7 +10,7 @@ An open-source cleaner and system utility for macOS. Free, no telemetry, no acco
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
-5. **Honest about undo.** Files will go to the Trash and can be put back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately, and Sweep labels them "not undoable".
+5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately; Sweep labels them "not undoable" and cannot run them yet.
 
 | Tier | Meaning | Selected for you? |
 |---|---|---|
@@ -30,7 +30,14 @@ cd core
 cargo run --release -- scan            # your home folder
 cargo run --release -- scan --items    # list every item
 cargo run --release -- scan --json     # for scripts
+
+cargo run --release -- clean --tier 2         # preview, changes nothing
+cargo run --release -- clean --tier 2 --yes   # move it to the Trash
+cargo run --release -- undo last              # put it all back
+cargo run --release -- undo --list            # what can be put back
 ```
+
+`clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
 
 The app needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 

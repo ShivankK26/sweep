@@ -1,8 +1,15 @@
-//! In-use checks: is the app that owns this data running right now?
+//! In-use checks: is the app that owns this data running right now, and does any
+//! program have a file in it open?
 
-use std::io;
+use std::{
+    io,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
 
 use serde::Serialize;
+
+use crate::{PathGuard, Rule, guard::path_key, scan::check_in_use};
 
 /// Result of an in-use check. Not knowing is its own answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -26,14 +33,102 @@ impl InUse {
     }
 }
 
+/// A file or folder that a program is using.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenPath {
+    pub process: String,
+    pub path: PathBuf,
+}
+
 /// Lists running programs. A trait so tests can supply their own.
 pub trait InUseProbe {
     /// Executable names of all running processes, without folders.
     fn running_processes(&self) -> io::Result<Vec<String>>;
+
+    /// Everything the user's programs have open, run from or work in.
+    ///
+    /// An error means "unknown", and Sweep cleans nothing it does not know to be
+    /// idle. That is also the answer of a probe that does not implement this.
+    fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
+        Err(io::Error::new(io::ErrorKind::Unsupported, "open files cannot be checked here"))
+    }
+}
+
+/// How long one look at the running programs is used for. Looking is slow enough
+/// to matter when a rule matches hundreds of log files.
+const MAX_AGE: Duration = Duration::from_secs(1);
+
+/// The full check before a cleanup: the rule's processes and lock files, then
+/// open files.
+pub(crate) struct Activity<'a> {
+    probe: &'a dyn InUseProbe,
+    latest: Option<Snapshot>,
+}
+
+struct Snapshot {
+    taken: Instant,
+    processes: io::Result<Vec<String>>,
+    /// Program names with the folded path they use.
+    open: io::Result<Vec<(String, Vec<String>)>>,
+}
+
+impl Snapshot {
+    fn take(probe: &dyn InUseProbe) -> Self {
+        let taken = Instant::now();
+        let open = probe.open_paths().map(|paths| {
+            paths.into_iter().filter_map(|p| Some((p.process, open_key(&p.path)?))).collect()
+        });
+        Self { taken, processes: probe.running_processes(), open }
+    }
+}
+
+/// Like the guard's key, but accepts names that are not valid text: a program may
+/// have such a file open deep inside an item.
+fn open_key(path: &Path) -> Option<Vec<String>> {
+    let mut key = path_key(Path::new(&*path.to_string_lossy())).ok()?;
+    if key.starts_with(&["system", "volumes", "data"].map(String::from)) {
+        key.drain(..3);
+    }
+    Some(key)
+}
+
+impl<'a> Activity<'a> {
+    pub fn new(probe: &'a dyn InUseProbe) -> Self {
+        Self { probe, latest: None }
+    }
+
+    pub fn check(
+        &mut self,
+        rule: &Rule,
+        guard: &PathGuard,
+        path: &Path,
+    ) -> Result<InUse, globset::Error> {
+        let latest = match self.latest.take() {
+            Some(snapshot) if snapshot.taken.elapsed() < MAX_AGE => snapshot,
+            _ => Snapshot::take(self.probe),
+        };
+        let latest = self.latest.insert(latest);
+
+        let by_rule = check_in_use(rule, guard, &latest.processes)?;
+        if !by_rule.is_clear() {
+            return Ok(by_rule);
+        }
+        let open = match &latest.open {
+            Ok(open) => open,
+            Err(e) => return Ok(InUse::Unknown { reason: e.to_string() }),
+        };
+        let Ok(key) = path_key(path) else {
+            return Ok(InUse::Unknown { reason: "its path is not valid text".into() });
+        };
+        Ok(match open.iter().find(|(_, used)| used.starts_with(&key)) {
+            Some((process, _)) => InUse::Yes { evidence: format!("{process} is using it") },
+            None => InUse::No,
+        })
+    }
 }
 
 /// Asks the operating system. Implemented on macOS only for now; elsewhere every
-/// process check comes back as [`InUse::Unknown`].
+/// check comes back as [`InUse::Unknown`].
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SystemProbe;
 
@@ -50,12 +145,24 @@ impl InUseProbe for SystemProbe {
             "process checks are only available on macOS",
         ))
     }
+
+    #[cfg(target_os = "macos")]
+    fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
+        macos::open_paths()
+    }
 }
 
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
 mod macos {
-    use std::{ffi::c_void, io, path::Path};
+    use std::{
+        ffi::{OsStr, c_int, c_void},
+        io,
+        os::unix::ffi::OsStrExt,
+        path::{Path, PathBuf},
+    };
+
+    use super::OpenPath;
 
     pub fn running_processes() -> io::Result<Vec<String>> {
         // SAFETY: a null buffer asks only for the number of processes.
@@ -85,9 +192,163 @@ mod macos {
         let path = std::str::from_utf8(buffer.get(..usize::try_from(len).ok()?)?).ok()?;
         Some(Path::new(path).file_name()?.to_str()?.to_string())
     }
+
+    // From <sys/proc_info.h>; not in the libc crate.
+    const PROC_ALL_PIDS: u32 = 1;
+    const PROC_UID_ONLY: u32 = 4;
+    const PROC_PIDFDVNODEPATHINFO: c_int = 2;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct ProcFileInfo {
+        open_flags: u32,
+        status: u32,
+        offset: libc::off_t,
+        kind: i32,
+        guard_flags: u32,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct VnodeFdInfoWithPath {
+        file: ProcFileInfo,
+        vnode: libc::vnode_info_path,
+    }
+
+    /// What the user's processes have open, run from and work in. Processes of
+    /// other users, including root, can only be seen by root.
+    pub fn open_paths() -> io::Result<Vec<OpenPath>> {
+        let mut out = Vec::new();
+        for pid in own_pids()? {
+            match process_paths(pid) {
+                Ok(paths) => out.extend(paths),
+                // It ended while we were looking.
+                Err(e) if e.raw_os_error() == Some(libc::ESRCH) => {}
+                Err(e) => {
+                    let name = executable_name(pid).unwrap_or_else(|| pid.to_string());
+                    return Err(io::Error::new(
+                        e.kind(),
+                        format!("cannot see the open files of {name}: {e}"),
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn own_pids() -> io::Result<Vec<libc::pid_t>> {
+        let uid = rustix::process::geteuid();
+        let (kind, info) =
+            if uid.is_root() { (PROC_ALL_PIDS, 0) } else { (PROC_UID_ONLY, uid.as_raw()) };
+        list(|buffer, size| {
+            // SAFETY: `list` passes a null buffer of size 0 or a writable one.
+            unsafe { libc::proc_listpids(kind, info, buffer, size) }
+        })
+    }
+
+    /// Runs a libproc call. These return 0 both for "nothing" and for an error,
+    /// so only errno can tell.
+    fn checked(call: impl FnOnce() -> c_int) -> io::Result<usize> {
+        // SAFETY: errno is always valid and belongs to this thread.
+        unsafe { *libc::__error() = 0 };
+        let used = call();
+        let error = io::Error::last_os_error();
+        match usize::try_from(used) {
+            Ok(used) if used > 0 || error.raw_os_error() == Some(0) => Ok(used),
+            _ => Err(error),
+        }
+    }
+
+    /// Calls a libproc function that fills an array and returns the bytes used,
+    /// with a growing buffer until everything fits.
+    fn list<T: Default + Clone>(call: impl Fn(*mut c_void, c_int) -> c_int) -> io::Result<Vec<T>> {
+        let mut len = checked(|| call(std::ptr::null_mut(), 0))? / size_of::<T>() + 32;
+        loop {
+            let mut items = vec![T::default(); len];
+            let size = len * size_of::<T>();
+            let used = checked(|| call(items.as_mut_ptr().cast::<c_void>(), size as c_int))?;
+            // A full buffer may mean that there was more.
+            if used < size {
+                items.truncate(used / size_of::<T>());
+                return Ok(items);
+            }
+            len *= 2;
+        }
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct FdInfo {
+        fd: i32,
+        kind: u32,
+    }
+
+    fn process_paths(pid: libc::pid_t) -> io::Result<Vec<OpenPath>> {
+        let mut paths = Vec::new();
+
+        let mut folders = std::mem::MaybeUninit::<libc::proc_vnodepathinfo>::zeroed();
+        let size = size_of::<libc::proc_vnodepathinfo>() as c_int;
+        let buffer = folders.as_mut_ptr().cast::<c_void>();
+        // SAFETY: `buffer` is valid for writes of `size` bytes.
+        checked(|| unsafe {
+            libc::proc_pidinfo(pid, libc::PROC_PIDVNODEPATHINFO, 0, buffer, size)
+        })?;
+        // SAFETY: zeroed is a valid value, and the call only adds plain data.
+        let folders = unsafe { folders.assume_init() };
+        paths.extend(vnode_path(&folders.pvi_cdir));
+
+        let mut exe = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
+        // SAFETY: `exe` is valid for writes of its full length.
+        let len =
+            unsafe { libc::proc_pidpath(pid, exe.as_mut_ptr().cast::<c_void>(), exe.len() as u32) };
+        if let Some(exe) = usize::try_from(len).ok().and_then(|len| exe.get(..len)) {
+            paths.push(PathBuf::from(OsStr::from_bytes(exe)));
+        }
+
+        for fd in open_files(pid)? {
+            if fd.kind == libc::PROX_FDTYPE_VNODE as u32 {
+                paths.extend(file_path(pid, fd.fd)?);
+            }
+        }
+
+        let process = executable_name(pid).unwrap_or_else(|| format!("process {pid}"));
+        Ok(paths.into_iter().map(|path| OpenPath { process: process.clone(), path }).collect())
+    }
+
+    fn open_files(pid: libc::pid_t) -> io::Result<Vec<FdInfo>> {
+        list(|buffer, size| {
+            // SAFETY: `list` passes a null buffer of size 0 or a writable one.
+            unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDLISTFDS, 0, buffer, size) }
+        })
+    }
+
+    /// `None` if the file was closed in the meantime or no longer has a path.
+    fn file_path(pid: libc::pid_t, fd: i32) -> io::Result<Option<PathBuf>> {
+        let mut info = std::mem::MaybeUninit::<VnodeFdInfoWithPath>::zeroed();
+        let size = size_of::<VnodeFdInfoWithPath>() as c_int;
+        let buffer = info.as_mut_ptr().cast::<c_void>();
+        // SAFETY: `buffer` is valid for writes of `size` bytes.
+        let used = checked(|| unsafe {
+            libc::proc_pidfdinfo(pid, fd, PROC_PIDFDVNODEPATHINFO, buffer, size)
+        });
+        match used {
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(e),
+            Err(_) => return Ok(None),
+            Ok(_) => {}
+        }
+        // SAFETY: zeroed is a valid value, and the call only adds plain data.
+        Ok(vnode_path(&unsafe { info.assume_init() }.vnode))
+    }
+
+    fn vnode_path(info: &libc::vnode_info_path) -> Option<PathBuf> {
+        let bytes: Vec<u8> =
+            info.vip_path.iter().flatten().take_while(|&&c| c != 0).map(|&c| c as u8).collect();
+        (!bytes.is_empty()).then(|| PathBuf::from(OsStr::from_bytes(&bytes)))
+    }
 }
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods)]
 mod tests {
     use super::*;
 
@@ -106,10 +367,39 @@ mod tests {
         assert!(SystemProbe.running_processes().unwrap().contains(&me));
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn finds_open_files_working_folders_and_programs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let file = std::fs::File::create(dir.join("open")).unwrap();
+        let uses = |path: &Path| {
+            let key = open_key(path).unwrap();
+            let open = SystemProbe.open_paths().unwrap();
+            open.iter().any(|p| open_key(&p.path).is_some_and(|used| used == key))
+        };
+        assert!(uses(&dir.join("open")));
+        drop(file);
+        assert!(!uses(&dir.join("open")));
+        assert!(uses(&std::env::current_dir().unwrap()));
+        assert!(uses(&std::env::current_exe().unwrap().canonicalize().unwrap()));
+    }
+
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn is_a_stub_elsewhere() {
-        let error = SystemProbe.running_processes().unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::Unsupported);
+        for error in
+            [SystemProbe.running_processes().unwrap_err(), SystemProbe.open_paths().unwrap_err()]
+        {
+            assert_eq!(error.kind(), io::ErrorKind::Unsupported);
+        }
+    }
+
+    #[test]
+    fn open_paths_are_compared_like_the_guard_does() {
+        let key = |path: &str| open_key(Path::new(path));
+        assert_eq!(key("/System/Volumes/Data/Users/alex/a"), key("/users/Alex/A"));
+        assert_eq!(key("/private/tmp/x"), key("/tmp/x"));
+        assert_eq!(key("socket"), None);
     }
 }

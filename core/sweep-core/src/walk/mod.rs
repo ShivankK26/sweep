@@ -209,9 +209,8 @@ impl RepeatGuard {
 /// A folder to list.
 struct Folder {
     path: PathBuf,
-    /// What has to be at `path`, unless something is mounted there.
-    id: Option<FileId>,
-    volume: u64,
+    /// What has to be at `path`.
+    id: FileId,
 }
 
 struct Walk<'a> {
@@ -387,10 +386,10 @@ impl Walk<'_> {
                 tally.forbid(path());
             }
             // Only build paths where they are needed: most entries are files.
-            if entry.kind == Kind::File && entry.id.0 == folder.volume {
+            if entry.kind == Kind::File && entry.id.0 == folder.id.0 {
                 tally.add(&entry, &hasher);
             } else {
-                self.entry(path(), entry, folder.volume, &hasher, tally, folders);
+                self.entry(path(), entry, folder.id.0, &hasher, tally, folders);
             }
         }
         for (name, error) in listing.failed {
@@ -433,7 +432,7 @@ impl Walk<'_> {
             if entry.cloud_only {
                 tally.gap(path, UnmeasuredReason::CloudPlaceholder);
             } else {
-                folders.push(Folder { path, id: Some(entry.id), volume: entry.id.0 });
+                folders.push(Folder { path, id: entry.id });
             }
         }
     }
@@ -450,7 +449,7 @@ impl Lister {
     fn list(&mut self, folder: &Folder, walker: Walker) -> io::Result<Listing> {
         let dir = disk::open_dir_to_read(&folder.path)?;
         // Someone may have put another folder, or a link to one, in the way.
-        if folder.id.is_some_and(|id| portable::id_of(&dir).ok() != Some(id)) {
+        if portable::id_of(&dir)? != folder.id {
             return Err(io::Error::other("the folder was replaced"));
         }
         match walker {

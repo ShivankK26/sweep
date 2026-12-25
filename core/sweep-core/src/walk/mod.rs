@@ -28,14 +28,14 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex, MutexGuard, PoisonError,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
     },
 };
 
 use crate::{
     access::OffLimits,
     disk,
-    measure::{Meter, Tally, reason_for},
+    measure::{Meter, reason_for},
     pattern::PathSet,
     scan::UnmeasuredReason,
 };
@@ -82,6 +82,34 @@ impl CancelToken {
 #[error("cancelled")]
 pub struct Cancelled;
 
+/// How far a walk is, for another thread to look at. Clones share the same
+/// numbers. They only go up.
+#[derive(Clone, Debug, Default)]
+pub struct Progress(Arc<Counters>);
+
+#[derive(Debug, Default)]
+struct Counters {
+    items: AtomicU64,
+    allocated: AtomicU64,
+}
+
+impl Progress {
+    /// Files and folders seen so far.
+    pub fn items(&self) -> u64 {
+        self.0.items.load(Ordering::Relaxed)
+    }
+
+    /// Their size on the disk. Shared data is counted more than once here.
+    pub fn allocated_bytes(&self) -> u64 {
+        self.0.allocated.load(Ordering::Relaxed)
+    }
+
+    fn add(&self, items: usize, allocated: u64) {
+        self.0.items.fetch_add(items as u64, Ordering::Relaxed);
+        self.0.allocated.fetch_add(allocated, Ordering::Relaxed);
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct WalkOptions {
     pub walker: Walker,
@@ -90,7 +118,11 @@ pub struct WalkOptions {
     pub cross_volumes: bool,
     /// Folders not to enter, because macOS would refuse or ask the user.
     pub off_limits: OffLimits,
+    /// Measure the root even if it is a mount point itself. For a place that the
+    /// user picked, not for one that a rule found.
+    pub mounted_root: bool,
     pub cancel: CancelToken,
+    pub progress: Progress,
 }
 
 impl Default for WalkOptions {
@@ -102,7 +134,9 @@ impl Default for WalkOptions {
             threads: NonZeroUsize::new(threads).unwrap_or(NonZeroUsize::MIN),
             cross_volumes: false,
             off_limits: OffLimits::default(),
+            mounted_root: false,
             cancel: CancelToken::default(),
+            progress: Progress::default(),
         }
     }
 }
@@ -186,10 +220,42 @@ pub(crate) struct Sharing {
     pub clones: Option<u32>,
 }
 
+/// The number of a folder within one walk. The root is 0, every number is used, and
+/// a folder has a higher one than the folder it is in.
+pub(crate) type FolderId = u32;
+
+/// Where the walk found something.
+#[derive(Clone, Copy)]
+pub(crate) struct Place<'a> {
+    /// `None` for the root.
+    pub folder: Option<FolderId>,
+    /// Knows the path of the folder.
+    pub hasher: &'a DefaultHasher,
+}
+
+/// Takes in what a walk finds. Every thread has its own, so the order of calls means
+/// nothing, except that the contents of a folder come together.
+pub(crate) trait Sink: Default + Send {
+    /// A file or folder.
+    fn add(&mut self, entry: &Entry, place: Place);
+
+    /// Follows [`Sink::add`] for a folder.
+    fn enter(&mut self, _id: FolderId, _folder: &Entry, _place: Place) {}
+
+    /// Something that could not be measured. `folder` is the unreadable folder
+    /// itself, or the one that contains `path`.
+    fn gap(&mut self, path: PathBuf, reason: UnmeasuredReason, folder: Option<FolderId>);
+
+    /// A path that the rule must never touch.
+    fn forbid(&mut self, path: PathBuf);
+
+    fn merge(&mut self, other: Self);
+}
+
 /// Contents of a folder. Files that vanished in the meantime are left out.
 #[derive(Default)]
-struct Listing {
-    entries: Vec<Entry>,
+pub(crate) struct Listing {
+    pub entries: Vec<Entry>,
     failed: Vec<(OsString, io::Error)>,
 }
 
@@ -211,10 +277,11 @@ impl RepeatGuard {
 }
 
 /// A folder to list.
-struct Folder {
-    path: PathBuf,
+pub(crate) struct Folder {
+    pub path: PathBuf,
     /// What has to be at `path`.
-    id: FileId,
+    pub id: FileId,
+    pub number: FolderId,
 }
 
 struct Walk<'a> {
@@ -226,6 +293,7 @@ struct Walk<'a> {
     more: Condvar,
     /// Copy of `Queue::waiting` that can be read without the lock.
     hungry: AtomicUsize,
+    next_number: AtomicU32,
     /// Folders entered so far, only kept when crossing volumes: the same volume
     /// can be mounted twice, even inside itself.
     entered: Mutex<HashSet<FileId>>,
@@ -240,12 +308,12 @@ struct Queue {
     done: bool,
 }
 
-/// Walks `root` and adds up what is in it.
-pub(crate) fn walk(
+/// Walks `root` and gives everything in it to a [`Sink`].
+pub(crate) fn walk<S: Sink>(
     root: &Path,
     never_touch: &PathSet,
     options: &WalkOptions,
-) -> Result<Tally, Cancelled> {
+) -> Result<S, Cancelled> {
     let walk = Walk {
         options,
         never_touch,
@@ -253,18 +321,19 @@ pub(crate) fn walk(
         queue: Mutex::default(),
         more: Condvar::new(),
         hungry: AtomicUsize::new(0),
+        next_number: AtomicU32::new(0),
         entered: Mutex::default(),
     };
-    let mut tally = Tally::default();
+    let mut sink = S::default();
     let mut folders = Vec::new();
-    walk.root(root, &mut tally, &mut folders);
+    walk.root(root, &mut sink, &mut folders);
 
     let mut lister = Lister::default();
     let mut listed = 0;
     let threads = options.threads.get();
     while threads == 1 || listed < FOLDERS_BEFORE_THREADS {
         let Some(folder) = folders.pop().filter(|_| !options.cancel.is_cancelled()) else { break };
-        walk.folder(folder, &mut lister, &mut tally, &mut folders);
+        walk.folder(folder, &mut lister, &mut sink, &mut folders);
         listed += 1;
     }
     if !folders.is_empty() && !options.cancel.is_cancelled() {
@@ -273,22 +342,22 @@ pub(crate) fn walk(
             let mut helpers = Vec::new();
             // This thread works too, so everything also gets done without helpers.
             for _ in 1..threads {
-                let work = || walk.work(&mut Lister::default());
+                let work = || walk.work::<S>(&mut Lister::default());
                 match std::thread::Builder::new().spawn_scoped(scope, work) {
                     Ok(helper) => helpers.push(helper),
                     Err(_) => lock(&walk.queue).workers -= 1,
                 }
             }
-            tally.merge(walk.work(&mut lister));
+            sink.merge(walk.work(&mut lister));
             for thread in helpers {
                 match thread.join() {
-                    Ok(part) => tally.merge(part),
+                    Ok(part) => sink.merge(part),
                     Err(panic) => std::panic::resume_unwind(panic),
                 }
             }
         });
     }
-    if options.cancel.is_cancelled() { Err(Cancelled) } else { Ok(tally) }
+    if options.cancel.is_cancelled() { Err(Cancelled) } else { Ok(sink) }
 }
 
 /// A panic elsewhere does not make the data unusable, and it is passed on anyway.
@@ -297,24 +366,26 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Walk<'_> {
-    fn root(&self, path: &Path, tally: &mut Tally, folders: &mut Vec<Folder>) {
+    fn root(&self, path: &Path, sink: &mut impl Sink, folders: &mut Vec<Folder>) {
         if self.never_touch.matches(path) {
-            tally.forbid(path.to_path_buf());
+            sink.forbid(path.to_path_buf());
         }
         let entry = match portable::entry_at(path) {
             Ok(entry) => entry,
             // Removed by its owner while we were looking.
             Err(e) if e.kind() == io::ErrorKind::NotFound => return,
-            Err(e) => return tally.gap(path.to_path_buf(), reason_for(&e)),
+            Err(e) => return sink.gap(path.to_path_buf(), reason_for(&e), None),
         };
         // An item that is itself a mount point is on another volume than its parent.
-        let volume = path.parent().and_then(|p| fs::symlink_metadata(p).ok()).map(|m| m.dev());
+        let parent = path.parent().filter(|_| !self.options.mounted_root);
+        let volume = parent.and_then(|p| fs::symlink_metadata(p).ok()).map(|m| m.dev());
         let volume = volume.unwrap_or(entry.id.0);
-        self.entry(path.to_path_buf(), entry, volume, &DefaultHasher::new(), tally, folders);
+        let place = Place { folder: None, hasher: &DefaultHasher::new() };
+        self.entry(path.to_path_buf(), entry, volume, place, sink, folders);
     }
 
     /// Lists folders until there are none left anywhere.
-    fn work(&self, lister: &mut Lister) -> Tally {
+    fn work<S: Sink>(&self, lister: &mut Lister) -> S {
         /// Lets the others stop too if this thread panics.
         struct StopOnPanic<'a, 'b>(&'a Walk<'b>);
         impl Drop for StopOnPanic<'_, '_> {
@@ -326,7 +397,7 @@ impl Walk<'_> {
         }
         let _guard = StopOnPanic(self);
 
-        let mut tally = Tally::default();
+        let mut sink = S::default();
         // Newest first, so this stays short. The oldest are the biggest subtrees
         // and are what others get.
         let mut own = Vec::new();
@@ -335,14 +406,14 @@ impl Walk<'_> {
                 self.stop();
                 break;
             }
-            self.folder(folder, lister, &mut tally, &mut own);
+            self.folder(folder, lister, &mut sink, &mut own);
             if own.len() > 1 && self.hungry.load(Ordering::Relaxed) > 0 {
                 let half = own.len() / 2;
                 lock(&self.queue).folders.extend(own.drain(..half));
                 self.more.notify_all();
             }
         }
-        tally
+        sink
     }
 
     /// Waits for work. `None` once every thread is waiting for it.
@@ -377,34 +448,37 @@ impl Walk<'_> {
         &self,
         folder: Folder,
         lister: &mut Lister,
-        tally: &mut Tally,
+        sink: &mut impl Sink,
         folders: &mut Vec<Folder>,
     ) {
         let listing = match lister.list(&folder, self.options.walker) {
             Ok(listing) => listing,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return,
-            Err(e) => return tally.gap(folder.path, reason_for(&e)),
+            Err(e) => return sink.gap(folder.path, reason_for(&e), Some(folder.number)),
         };
         let mut hasher = DefaultHasher::new();
         folder.path.hash(&mut hasher);
+        let place = Place { folder: Some(folder.number), hasher: &hasher };
+        let allocated = listing.entries.iter().map(|entry| entry.allocated).sum();
+        self.options.progress.add(listing.entries.len(), allocated);
         for entry in listing.entries {
             let path = || folder.path.join(&entry.name);
             if !self.never_touch.is_empty() && self.never_touch.matches(&path()) {
-                tally.forbid(path());
+                sink.forbid(path());
             }
             // Only build paths where they are needed: most entries are files.
             if entry.kind == Kind::File && entry.id.0 == folder.id.0 {
-                tally.add(&entry, &hasher);
+                sink.add(&entry, place);
             } else {
-                self.entry(path(), entry, folder.id.0, &hasher, tally, folders);
+                self.entry(path(), entry, folder.id.0, place, sink, folders);
             }
         }
         for (name, error) in listing.failed {
             let path = folder.path.join(name);
             if self.never_touch.matches(&path) {
-                tally.forbid(path.clone());
+                sink.forbid(path.clone());
             }
-            tally.gap(path, reason_for(&error));
+            sink.gap(path, reason_for(&error), place.folder);
         }
     }
 
@@ -414,19 +488,19 @@ impl Walk<'_> {
         path: PathBuf,
         mut entry: Entry,
         volume: u64,
-        hasher: &DefaultHasher,
-        tally: &mut Tally,
+        place: Place,
+        sink: &mut impl Sink,
         folders: &mut Vec<Folder>,
     ) {
         if entry.covered {
             entry = match portable::entry_at(&path) {
                 Ok(on_top) => Entry { name: entry.name, ..on_top },
                 Err(e) if e.kind() == io::ErrorKind::NotFound => return,
-                Err(e) => return tally.gap(path, reason_for(&e)),
+                Err(e) => return sink.gap(path, reason_for(&e), place.folder),
             };
         }
         if entry.id.0 != volume && !self.options.cross_volumes {
-            return tally.gap(path, UnmeasuredReason::OtherVolume);
+            return sink.gap(path, UnmeasuredReason::OtherVolume, place.folder);
         }
         if entry.kind == Kind::Folder
             && self.options.cross_volumes
@@ -434,14 +508,16 @@ impl Walk<'_> {
         {
             return;
         }
-        tally.add(&entry, hasher);
+        sink.add(&entry, place);
         if entry.kind == Kind::Folder {
+            let number = self.next_number.fetch_add(1, Ordering::Relaxed);
+            sink.enter(number, &entry, place);
             if self.off_limits.covering(&path).is_some() {
-                tally.gap(path, UnmeasuredReason::NeedsFullDiskAccess);
+                sink.gap(path, UnmeasuredReason::NeedsFullDiskAccess, Some(number));
             } else if entry.cloud_only {
-                tally.gap(path, UnmeasuredReason::CloudPlaceholder);
+                sink.gap(path, UnmeasuredReason::CloudPlaceholder, Some(number));
             } else {
-                folders.push(Folder { path, id: entry.id });
+                folders.push(Folder { path, id: entry.id, number });
             }
         }
     }
@@ -449,13 +525,13 @@ impl Walk<'_> {
 
 /// Lists folders. Each thread has its own, with a buffer to reuse.
 #[derive(Default)]
-struct Lister {
+pub(crate) struct Lister {
     #[cfg(target_os = "macos")]
     bulk: bulk::Buffer,
 }
 
 impl Lister {
-    fn list(&mut self, folder: &Folder, walker: Walker) -> io::Result<Listing> {
+    pub fn list(&mut self, folder: &Folder, walker: Walker) -> io::Result<Listing> {
         let dir = disk::open_dir_to_read(&folder.path)?;
         // Someone may have put another folder, or a link to one, in the way.
         if portable::id_of(&dir)? != folder.id {

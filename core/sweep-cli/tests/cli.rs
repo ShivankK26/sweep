@@ -278,6 +278,8 @@ fn clean_only_previews_unless_told_otherwise() {
         &["undo", "--list"],
         &["history"],
         &["history", "--json"],
+        &["lens"],
+        &["lens", "--json", "--depth", "9"],
     ] {
         let out = sweep(args, home.path());
         assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
@@ -583,4 +585,93 @@ fn mem_json_can_be_watched_line_by_line() {
         text(&out.stdout).lines().map(|line| serde_json::from_str(line).unwrap()).collect();
     assert_eq!(lines.len(), 2);
     assert!(lines[1]["watched_secs"].as_u64() >= Some(1));
+}
+
+/// A home for `sweep lens`. The sizes on the disk depend on the file system, the
+/// others do not.
+fn home_for_lens() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    for (file, size) in [
+        ("code/app/target/debug", 700_000),
+        ("code/app/main.rs", 100_000),
+        ("code/notes", 50_000),
+        ("Documents/taxes.pdf", 400_000),
+        ("Library/Caches/com.example/x", 200_000),
+        ("Library/Caches/ms-playwright/x", 90_000),
+        ("a.zip", 40_000),
+        ("b.zip", 20_000),
+    ] {
+        let path = home.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, vec![1; size]).unwrap();
+        // Before that, macOS does not know the size on the disk.
+        fs::File::open(path).unwrap().sync_all().unwrap();
+    }
+    home
+}
+
+/// If this changes on purpose, copy the new text from the failure, and raise
+/// `report_version` if scripts have to change too.
+#[test]
+fn lens_json_matches_the_snapshot() {
+    let home = home_for_lens();
+    let out = sweep(&["lens", "--json", "--depth", "2", "--top", "3"], home.path());
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let mut report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["apfs_clones_detected"], cfg!(target_os = "macos"));
+
+    /// Replaces what differs between machines, after checking it.
+    fn normalise(node: &mut serde_json::Value, home: &str) {
+        if let Some(path) = node["path"].as_str() {
+            node["path"] = path.replacen(home, "~", 1).into();
+        }
+        let allocated = node["allocated_bytes"].as_u64().unwrap();
+        assert!(allocated >= node["logical_bytes"].as_u64().unwrap(), "{node}");
+        node["allocated_bytes"] = "checked".into();
+        let mut inside = 0;
+        for child in node["children"].as_array_mut().unwrap() {
+            inside += child["allocated_bytes"].as_u64().unwrap();
+            normalise(child, home);
+        }
+        assert!(inside <= allocated, "{node}");
+    }
+    let real = home.path().canonicalize().unwrap();
+    report["tree"]["name"] = "home".into();
+    normalise(&mut report["tree"], real.to_str().unwrap());
+    for key in ["apfs_clones_detected", "full_disk_access"] {
+        report[key] = "checked".into();
+    }
+    let now = serde_json::to_string_pretty(&report).unwrap() + "\n";
+    assert_eq!(now, include_str!("snapshots/lens.json"), "{now}");
+}
+
+#[test]
+fn lens_prints_a_tree() {
+    let home = home_for_lens();
+    let out = sweep(&["lens"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in [
+        "8 files in 9 folders",
+        "%  code/\n",
+        "%    app/\n",
+        "Documents/  [stays: refused by the path guard: ~/Documents is protected]\n",
+        "%    taxes.pdf\n",
+        "Nothing was changed.",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    assert!(!stdout.contains("main.rs"), "too deep:\n{stdout}");
+
+    let folder = home.path().join("Library/Caches");
+    let out = sweep(&["lens", folder.to_str().unwrap(), "--top", "1"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("com.example/\n") && stdout.contains("(1 other)\n"), "{stdout}");
+    let out = sweep(&["lens", folder.to_str().unwrap()], home.path());
+    assert!(text(&out.stdout).contains("ms-playwright/  [stays: "), "{}", text(&out.stdout));
+
+    for args in [&["lens", "/nonexistent"][..], &["lens", "--top", "0"], &["lens", "--depth", "0"]]
+    {
+        assert!(!sweep(args, home.path()).status.success(), "{args:?}");
+    }
 }

@@ -81,7 +81,6 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Ctrl-C stops the tool as well.** The journal says before a command starts that it will, so an interrupted one is on record.
 - **Known gap:** a tool could still do something else than it says. Sweep checks its answers, not its code.
 
-<<<<<<< HEAD
 ### Memory, read-only (P1-11)
 
 - **The same terms and units as Activity Monitor**, so people can compare: app, wired, compressed, cached. A 16 GB Mac has "16 GB", while file sizes stay decimal like in Finder.
@@ -97,7 +96,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Arguments of programs are read only to recognise servers and simulators** and are not kept or shown, because they can contain passwords.
 - **"Free Up Memory" is visible but disabled** until the privileged helper exists.
 - **The two pressure values are undocumented** (`kern.memorystatus_vm_pressure_level` and `kern.memorystatus_level`). If macOS drops them, Sweep shows "unknown".
-=======
+
 ### More rules (P1-04)
 
 - **Every rule names a category:** Browsers, Developer, AI Models or System. It groups the output and says nothing about safety. It is required, so no rule ends up in the wrong group unnoticed.
@@ -112,7 +111,6 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Firefox's `.parentlock` is not used** to see if it runs, because Firefox leaves the file behind.
 - **Caches in simulators: only those of apps,** which iOS may delete at any time too. Whole devices are not listed; `simctl` knows which are unavailable.
 - **All AI models are tier 3.** Sweep cannot tell a downloaded model from one the user made, and tools share files between models. Ollama's models are one item until Sweep can read its lists.
->>>>>>> 3432d6a (Phase 1: rules for browsers, simulators, Gradle, Docker, JetBrains and AI models (P1-04))
 
 ### Full Disk Access and partial mode (P1-05)
 

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use sweep_core::{
     Catalog, History, ItemStatus, Journal, JournalError, PathGuard, Session, UndoError,
-    UndoOutcome, UndoTarget, session, sessions, system_trash, undo,
+    UndoOutcome, UndoTarget, lens, session, sessions, system_trash, undo,
 };
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -246,6 +246,9 @@ impl Apps {
     }
 
     fn name(&self, rule_id: &str) -> String {
+        if rule_id == lens::RULE_ID {
+            return "Space Lens".into();
+        }
         let rule = self.0.as_ref().and_then(|catalog| catalog.get(rule_id));
         rule.map_or_else(|| rule_id.into(), |rule| rule.app.name.clone())
     }

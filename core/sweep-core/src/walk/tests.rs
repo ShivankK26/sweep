@@ -132,7 +132,7 @@ fn a_folder_swapped_for_a_link_is_not_entered() {
     let old = portable::entry_at(&tmp.path().join("old")).unwrap();
     for walker in [Walker::Fast, Walker::Portable] {
         for (name, ok) in [("old", true), ("new", false), ("link", false)] {
-            let folder = Folder { path: tmp.path().join(name), id: old.id };
+            let folder = Folder { path: tmp.path().join(name), id: old.id, number: 0 };
             assert_eq!(Lister::default().list(&folder, walker).is_ok(), ok, "{name}");
         }
     }

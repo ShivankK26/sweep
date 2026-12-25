@@ -581,6 +581,39 @@ fn settle_overlaps(
     candidates
 }
 
+/// What tier 4 rules keep, with the name of the app. For features that act on what
+/// the user picks instead of on rules. Reads only, and measures nothing.
+///
+/// A place that a rule could not look into is included: something in there may have
+/// to stay.
+pub(crate) fn kept_places(
+    catalog: &Catalog,
+    guard: &PathGuard,
+    off_limits: &OffLimits,
+) -> Result<Vec<(PathBuf, String)>, ScanError> {
+    let mut places = Vec::new();
+    for rule in catalog.rules().iter().filter(|rule| rule.effective_tier() == Tier::Keep) {
+        let cancel = CancelToken::default();
+        let mut matcher = Matcher {
+            guard,
+            rule,
+            off_limits,
+            cancel: &cancel,
+            found: Vec::new(),
+            gaps: Vec::new(),
+        };
+        for target in &rule.targets {
+            matcher
+                .run(target)
+                .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
+        }
+        let found = matcher.found.into_iter().map(|(path, _)| path);
+        let gaps = matcher.gaps.into_iter().map(|(path, _)| path);
+        places.extend(found.chain(gaps).map(|path| (path, rule.app.name.clone())));
+    }
+    Ok(places)
+}
+
 /// Finds the paths one rule's targets match.
 struct Matcher<'a> {
     guard: &'a PathGuard,

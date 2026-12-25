@@ -6,6 +6,7 @@
 mod access;
 mod audit;
 mod history;
+mod lens;
 mod memory;
 
 use std::path::{Path, PathBuf};

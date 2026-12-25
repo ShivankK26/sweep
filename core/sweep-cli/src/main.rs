@@ -3,6 +3,7 @@
 mod audit;
 mod doctor;
 mod history;
+mod lens;
 mod table;
 
 use std::{
@@ -42,6 +43,8 @@ enum Command {
     Undo(UndoArgs),
     /// List past cleanups and what can still be put back. Read-only
     History(history::HistoryArgs),
+    /// Show what takes up space in a folder, as a tree. Read-only
+    Lens(lens::LensArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
     /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
@@ -176,6 +179,9 @@ fn main() -> ExitCode {
         Command::History(args) => {
             home_guard().and_then(|guard| history::run(&args, &guard)).map(Output::from)
         }
+        Command::Lens(args) => {
+            home_guard().and_then(|guard| lens::run(args, &guard)).map(Output::from)
+        }
         Command::Audit(args) => home()
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))
@@ -300,7 +306,7 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
         return Ok(if args.json {
             json(&plan)?
         } else {
-            table::plan(&plan) + &table::skipped_areas(&report)
+            table::plan(&plan) + &table::skipped_areas(&report.skipped_areas)
         }
         .into());
     }

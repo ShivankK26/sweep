@@ -132,30 +132,38 @@ private struct Breadcrumb: View {
                 .keyboardShortcut(.upArrow)
                 .disabled(page.trail.count < 2)
                 .help("To the folder that this one is in")
-            ScrollView(.horizontal) {
-                HStack(spacing: 4) {
-                    ForEach(Array(page.trail.enumerated()), id: \.element.folder) { index, crumb in
-                        if index > 0 {
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        let isLast = index == page.trail.count - 1
-                        Button(crumb.name.revealingHiddenCharacters) {
-                            Task { await lens.show(crumb.folder) }
-                        }
-                        .buttonStyle(.plain)
-                        .fontWeight(isLast ? .semibold : .regular)
-                        .foregroundStyle(isLast ? .primary : .secondary)
-                        .disabled(isLast)
-                    }
-                }
+            // Shows the end of a trail that is too long.
+            ViewThatFits(in: .horizontal) {
+                trail
+                ScrollView(.horizontal) { trail }
+                    .scrollIndicators(.never)
+                    .defaultScrollAnchor(.trailing)
             }
-            .scrollIndicators(.never)
-            .defaultScrollAnchor(.trailing)
         }
         .help(page.root.revealingHiddenCharacters)
+    }
+
+    private var trail: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(page.trail.enumerated()), id: \.element.folder) { index, crumb in
+                let name = crumb.name.revealingHiddenCharacters
+                if index > 0 {
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                if index == page.trail.count - 1 {
+                    Text(name).fontWeight(.semibold)
+                } else {
+                    Button(name) { Task { await lens.show(crumb.folder) } }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 

@@ -158,6 +158,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Only folders are kept in memory.** Files are listed again when their folder is shown. If they changed since the scan, the folder keeps its size from the scan.
 - **24 things per folder, four rings.** The rest, and what is smaller than 0.4 % of the shown folder, is one "other" piece that cannot be moved.
 - **The user picks, but the limits stay.** An item has to be in the scan and pass the path guard, and must not be or contain something that a tier 4 rule keeps. Whoever calls the engine cannot get around that: the app passes a number and a name, not a path.
+- **The path guard protects more now:** contacts, notes, reminders, HomeKit, the call history, and what macOS itself learns about the user, such as Siri's suggestions. No rule was ever about those, but a user could pick them.
 - **Everything else works like in a cleanup:** nothing in it may be unreadable, changed since the question, or in use, and not knowing counts as in use. The journal names `space_lens` instead of a rule, and History & Undo puts the item back.
 - **What needs an administrator is marked beforehand,** by asking the system whether the folder can be written to.
 - **Return does not confirm a move.** Sweep does not know what the item is for, so the user has to click.

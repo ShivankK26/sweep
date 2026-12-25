@@ -3,6 +3,8 @@
 //! Kept small on purpose: it converts engine results into plain records and
 //! adds no logic. Calls block, so the app must not make them on the main thread.
 
+mod audit;
+
 use std::path::{Path, PathBuf};
 
 use sweep_core::{
@@ -24,6 +26,8 @@ pub enum EngineError {
     Journal(#[from] sweep_core::JournalError),
     #[error("{0}")]
     Command(String),
+    #[error(transparent)]
+    Audit(#[from] sweep_core::AuditError),
 }
 
 /// Mirrors [`sweep_core::Tier`].

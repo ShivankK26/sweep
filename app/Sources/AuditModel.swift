@@ -1,0 +1,122 @@
+import Foundation
+import Observation
+import SweepEngine
+
+/// The latest security audit.
+@MainActor
+@Observable
+final class AuditModel {
+    enum State {
+        case idle
+        case running
+        case finished(AuditSummary)
+        case failed(String)
+    }
+
+    private(set) var state = State.idle
+
+    var isRunning: Bool {
+        if case .running = state { true } else { false }
+    }
+
+    /// Starts a read-only audit unless one is already running.
+    @discardableResult
+    func start(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> Task<Void, Never>? {
+        guard !isRunning else { return nil }
+        state = .running
+        return Task {
+            // The engine blocks, so it must not run on the main thread.
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { try securityAudit(home: home.path(percentEncoded: false)) }
+            }.value
+            state = switch result {
+            case .success(let summary): .finished(summary)
+            case .failure(EngineError.Audit(let message)): .failed(message)
+            case .failure(let error): .failed(error.localizedDescription)
+            }
+        }
+    }
+}
+
+struct AuditGroup {
+    let kind: AuditKind
+    let items: [AuditItem]
+}
+
+extension AuditSummary {
+    /// The items by kind, without empty groups. `nil` means every severity.
+    func groups(_ severity: AuditSeverity?) -> [AuditGroup] {
+        AuditKind.inOrder.compactMap { kind in
+            let matching = items.filter { item in
+                item.kind == kind && (severity == nil || item.severity == severity)
+            }
+            return matching.isEmpty ? nil : AuditGroup(kind: kind, items: matching)
+        }
+    }
+
+    func count(_ severity: AuditSeverity) -> Int {
+        items.count(where: { $0.severity == severity })
+    }
+}
+
+extension AuditSeverity {
+    static let inOrder: [AuditSeverity] = [.warning, .review, .info]
+
+    var title: String {
+        switch self {
+        case .warning: "Warning"
+        case .review: "Review"
+        case .info: "Info"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .warning: "exclamationmark.triangle.fill"
+        case .review: "eye.fill"
+        case .info: "checkmark.circle.fill"
+        }
+    }
+}
+
+extension AuditKind {
+    static let inOrder: [AuditKind] = [
+        .loginItem, .launchAgent, .launchDaemon, .systemExtension, .kernelExtension,
+    ]
+
+    var title: String {
+        switch self {
+        case .loginItem: "Login Items"
+        case .launchAgent: "Launch Agents"
+        case .launchDaemon: "Launch Daemons"
+        case .systemExtension: "System Extensions"
+        case .kernelExtension: "Kernel Extensions"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .loginItem: "Apps that open when you log in"
+        case .launchAgent: "Run in the background while you are logged in"
+        case .launchDaemon: "Run in the background for the whole Mac"
+        case .systemExtension: "Add network, security or driver features"
+        case .kernelExtension: "Run inside the core of macOS"
+        }
+    }
+}
+
+extension String {
+    /// Other programs choose the names in an audit. This shows characters that are
+    /// invisible or that change the direction of text, so that no name can pose as
+    /// another one.
+    var revealingHiddenCharacters: String {
+        var out = UnicodeScalarView()
+        for scalar in unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator: out.append("\u{FFFD}")
+            default: out.append(scalar)
+            }
+        }
+        return String(out)
+    }
+}

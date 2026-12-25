@@ -12,12 +12,14 @@
 //!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
+//! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
 //!
 //! **Sweep itself never deletes user data.** All its changes to the disk are in
 //! `disk.rs` and `trash.rs`, and only `tool.rs` starts programs. `clippy.toml`
 //! bans the calls that could do either elsewhere.
 
 pub mod action;
+pub mod audit;
 pub mod catalog;
 pub mod clean;
 pub mod command;
@@ -37,6 +39,7 @@ pub mod validate;
 pub mod walk;
 
 pub use action::{ActionKind, PlannedAction};
+pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};
 pub use catalog::{Catalog, CatalogError};
 pub use clean::{CleanReport, Cleaner, Commands, Plan, Selection, SkipReason};
 pub use command::{PlannedCommand, Ran};

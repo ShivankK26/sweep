@@ -84,9 +84,14 @@ fn columns(out: &mut String, rows: &[Vec<String>]) {
     }
 }
 
-/// Control characters in file names must not reach the terminal.
-fn printable(path: &str) -> String {
-    path.chars().map(|c| if c.is_control() { '\u{FFFD}' } else { c }).collect()
+/// Control characters in file names must not reach the terminal, nor those that
+/// change the direction of text and can make a name look like another one.
+pub fn printable(path: &str) -> String {
+    let hidden = |c: char| {
+        c.is_control()
+            || matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+    };
+    path.chars().map(|c| if hidden(c) { '\u{FFFD}' } else { c }).collect()
 }
 
 pub fn report(report: &ScanReport, show_items: bool) -> String {

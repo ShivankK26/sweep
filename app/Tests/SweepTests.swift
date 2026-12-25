@@ -85,3 +85,65 @@ final class ScanModelTests: XCTestCase {
         XCTAssertFalse(model.isScanning)
     }
 }
+
+/// Goes through UniFFI into the real Rust engine, and audits the Mac it runs on.
+@MainActor
+final class AuditModelTests: XCTestCase {
+    private var home: URL!
+
+    override func setUp() async throws {
+        home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let agents = home.appending(path: "Library/LaunchAgents")
+        try FileManager.default.createDirectory(at: agents, withIntermediateDirectories: true)
+        let agent = ["Label": "t.gone", "Program": "/sweep-no-such-program"]
+        try PropertyListEncoder().encode(agent).write(to: agents.appending(path: "t.gone.plist"))
+    }
+
+    override func tearDown() async throws {
+        try FileManager.default.removeItem(at: home)
+    }
+
+    func testAnAuditFindsALaunchAgentWithoutItsProgram() async throws {
+        let model = AuditModel()
+        let task = model.start(home: home)
+        XCTAssertTrue(model.isRunning)
+        XCTAssertNil(model.start(home: home))
+        await task?.value
+
+        guard case .finished(let summary) = model.state else {
+            return XCTFail("unexpected state: \(model.state)")
+        }
+        let item = try XCTUnwrap(summary.items.first { $0.name == "t.gone" })
+        XCTAssertEqual(item.kind, .launchAgent)
+        XCTAssertEqual(item.severity, .review)
+        XCTAssertEqual(item.programExists, false)
+        XCTAssertNotNil(item.reveal)
+
+        let shown = summary.groups(.review).flatMap(\.items)
+        XCTAssertTrue(shown.contains(item))
+        XCTAssertEqual(shown.count, summary.count(.review))
+        XCTAssertFalse(summary.groups(.info).flatMap(\.items).contains(item))
+        XCTAssertEqual(summary.groups(nil).flatMap(\.items).count, summary.items.count)
+    }
+
+    func testAFailedAuditExplainsItself() async {
+        let model = AuditModel()
+        await model.start(home: URL(filePath: "/sweep-no-such-home"))?.value
+        guard case .failed(let message) = model.state else {
+            return XCTFail("unexpected state: \(model.state)")
+        }
+        XCTAssertTrue(message.contains("/sweep-no-such-home"), message)
+    }
+
+    func testHiddenCharactersInNamesAreShown() {
+        XCTAssertEqual("a\u{202E}b\n".revealingHiddenCharacters, "a\u{FFFD}b\u{FFFD}")
+        XCTAssertEqual("Zoë 日本".revealingHiddenCharacters, "Zoë 日本")
+    }
+
+    func testSeveritySymbolsExist() {
+        for severity in AuditSeverity.inOrder {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: severity.symbol, accessibilityDescription: nil))
+        }
+    }
+}

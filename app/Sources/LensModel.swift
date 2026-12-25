@@ -297,7 +297,7 @@ extension Error {
     /// The engine's own words, without the name of the error.
     fileprivate func lensMessage(capitalized: Bool) -> String {
         let message =
-            switch self {
+            switch self as any Error {
             case LensError.Refused(let message), LensError.Gone(let message),
                 LensError.Busy(let message), LensError.Unavailable(let message),
                 LensError.Cancelled(let message), HistoryError.Busy(let message),

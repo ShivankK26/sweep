@@ -44,7 +44,7 @@ enum Screen: String, CaseIterable, Identifiable {
     var plan: String {
         switch self {
         case .smartScan: "See what takes up space, sorted by how safe it is to remove."
-        case .spaceLens: "Explore your disk as a sunburst or treemap."
+        case .spaceLens: "See what takes up space in any folder, as a sunburst."
         case .developer: "Review build caches, simulators and package downloads."
         case .aiModels: "See local AI models with their size and when you last used them."
         case .uninstaller: "Remove apps together with the files they leave behind."

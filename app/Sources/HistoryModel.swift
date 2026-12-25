@@ -135,7 +135,7 @@ final class HistoryModel {
 }
 
 /// The engine blocks, so it must not run on the main thread.
-private func engine<T: Sendable>(
+func engine<T: Sendable>(
     _ work: @escaping @Sendable () throws -> T
 ) async -> Result<T, any Error> {
     await Task.detached(priority: .userInitiated) { Result { try work() } }.value

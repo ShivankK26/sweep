@@ -501,3 +501,221 @@ final class HistoryModelTests: XCTestCase {
         }
     }
 }
+
+final class SunburstTests: XCTestCase {
+    private func node(_ parent: UInt32?, _ bytes: UInt64, _ kind: LensKind = .folder) -> LensNode {
+        LensNode(
+            id: nil, parent: parent, name: "n", path: nil, kind: kind, logicalBytes: bytes,
+            allocatedBytes: bytes, files: 1, items: 1, complete: true, unmeasured: nil,
+            keptBecause: nil)
+    }
+
+    func testPiecesAreInsideTheirFolderAndInProportion() {
+        // The last tenth is the folder's own.
+        let burst = Sunburst([
+            node(nil, 100), node(0, 60), node(1, 30), node(2, 30), node(1, 15), node(0, 30),
+            node(0, 0),
+        ])
+        let arcs = Dictionary(uniqueKeysWithValues: burst.arcs.map { ($0.id, $0) })
+        XCTAssertEqual(arcs.keys.sorted(), [1, 2, 3, 4, 5], "nothing is drawn for no bytes")
+        XCTAssertEqual(burst.arcs.map(\.ring), [1, 2, 3, 2, 1])
+        XCTAssertEqual(burst.arcs.map(\.group), [0, 0, 0, 0, 1])
+        for (id, start, end) in [
+            (1, 0, 0.6), (2, 0, 0.3), (3, 0, 0.3), (4, 0.3, 0.45), (5, 0.6, 0.9),
+        ] {
+            XCTAssertEqual(arcs[id]!.start, start, accuracy: 1e-9)
+            XCTAssertEqual(arcs[id]!.end, end, accuracy: 1e-9)
+        }
+    }
+
+    func testFilesThatGrewDoNotGoAroundTwice() {
+        let burst = Sunburst([node(nil, 100), node(0, 150, .file), node(0, 50, .file)])
+        XCTAssertEqual(burst.arcs.map(\.end), [0.75, 1])
+        XCTAssertTrue(Sunburst([node(nil, 0), node(0, 0)]).arcs.isEmpty)
+    }
+
+    func testPointsFindWhatIsThere() {
+        // Three quarters, and in there a ring that is half as long.
+        let burst = Sunburst([node(nil, 100), node(0, 75), node(1, 50), node(0, 25)])
+        func target(_ x: Double, _ y: Double) -> Sunburst.Target? {
+            burst.target(at: CGPoint(x: 100 + x, y: 100 + y), size: 200)
+        }
+        XCTAssertEqual(target(0, 0), .center)
+        XCTAssertEqual(target(0, 29), .center)
+        let first = Sunburst.radii(ring: 1, radius: 100)
+        let second = Sunburst.radii(ring: 2, radius: 100)
+        XCTAssertEqual(first.outer, second.inner, accuracy: 1e-9)
+        let (near, far) = ((first.inner + first.outer) / 2, (second.inner + second.outer) / 2)
+        XCTAssertEqual(target(near, 0), .node(1), "a quarter turn from the top")
+        XCTAssertEqual(target(0, near), .node(1))
+        XCTAssertEqual(target(-near * 0.7, -near * 0.7), .node(3))
+        XCTAssertEqual(target(far, 0), .node(2))
+        XCTAssertNil(target(-far, 1), "empty")
+        XCTAssertNil(target(99, 99), "outside")
+    }
+}
+
+/// Goes through UniFFI into the real Rust engine.
+@MainActor
+final class LensModelTests: XCTestCase {
+    private var home: URL!
+
+    override func setUp() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // The engine refuses links in paths, and /var is one.
+        let real = try XCTUnwrap(realpath(folder.path(percentEncoded: false), nil))
+        defer { free(real) }
+        home = URL(filePath: String(cString: real), directoryHint: .isDirectory)
+        for (file, size) in [
+            ("code/target/debug", 3_000_000), ("code/main", 1_000_000), ("Documents/a", 2_000_000),
+            ("b", 500_000),
+        ] {
+            let url = home.appending(path: file)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(repeating: 1, count: size).write(to: url)
+            // Before that, macOS does not know the size on the disk.
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.synchronize()
+            try handle.close()
+        }
+    }
+
+    override func tearDown() async throws {
+        try FileManager.default.removeItem(at: home)
+    }
+
+    private func exists(_ relative: String) -> Bool {
+        FileManager.default.fileExists(
+            atPath: home.appending(path: relative).path(percentEncoded: false))
+    }
+
+    private func scanned() async throws -> LensModel {
+        let model = LensModel(home: home)
+        await model.start(home)?.value
+        guard model.page != nil else { throw UnexpectedState(state: "\(model.state)") }
+        return model
+    }
+
+    private func index(_ name: String, in model: LensModel) throws -> Int {
+        try XCTUnwrap(model.page?.nodes.firstIndex { $0.name == name }, name)
+    }
+
+    func testAScanShowsTheLargestFirstAndOpensFolders() async throws {
+        let model = try await scanned()
+        let page = try XCTUnwrap(model.page)
+        XCTAssertEqual(page.direct.map { page.nodes[$0].name }, ["code", "Documents", "b"])
+        XCTAssertEqual(page.folder.files, 4)
+        XCTAssertEqual(page.sunburst.arcs.filter { $0.ring == 1 }.count, 3)
+        XCTAssertEqual(page.sunburst.arcs.map(\.ring).max(), 3)
+        XCTAssertTrue(page.gaps.isEmpty)
+
+        await model.open(try index("target", in: model))
+        XCTAssertEqual(model.page?.trail.map(\.name).dropFirst(), ["code", "target"])
+        await model.open(try index("debug", in: model))
+        XCTAssertEqual(model.selected?.name, "debug", "a file is selected, not opened")
+        await model.goUp()
+        XCTAssertEqual(model.page?.folder.name, "code")
+        XCTAssertNil(model.selected, "the selection was about another page")
+        await model.goUp()
+        await model.goUp()
+        XCTAssertEqual(model.page?.trail.count, 1, "not above the scanned folder")
+
+        // From an outer ring to where the file is.
+        await model.open(try index("debug", in: model))
+        XCTAssertEqual(model.page?.folder.name, "target")
+    }
+
+    func testWhatTheGuardRefusesIsNotEvenAskedFor() async throws {
+        let model = try await scanned()
+        for name in ["Documents", "a"] {
+            let node = try XCTUnwrap(model.page?.nodes[index(name, in: model)])
+            XCTAssertFalse(node.canBeTrashed)
+            XCTAssertTrue(try XCTUnwrap(node.keptBecause).contains("~/Documents is protected"))
+            await model.askToTrash(node)
+            XCTAssertNil(model.request)
+        }
+        // Nor does the engine rely on the app for that.
+        let path = home.path(percentEncoded: false)
+        let tree = try LensScan(home: path, folder: path).run()
+        let id = try XCTUnwrap(tree.view(folder: 0, depth: 1, top: 9, minShare: 0)
+            .first { $0.name == "Documents" }?.id)
+        XCTAssertThrowsError(try tree.planTrash(id: id)) { error in
+            guard case LensError.Refused = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertTrue(exists("Documents/a"))
+    }
+
+    /// Uses the real Trash of this Mac, and takes the item out of it again.
+    func testAMoveNeedsAConfirmationAndCanBeUndone() async throws {
+        let model = try await scanned()
+        let before = try XCTUnwrap(model.page?.folder.allocatedBytes)
+        await model.askToTrash(try XCTUnwrap(model.page?.nodes[index("target", in: model)]))
+        let request = try XCTUnwrap(model.request, model.outcome?.message ?? "no request")
+        XCTAssertEqual(request.name, "target")
+        XCTAssertEqual(request.files, 1)
+        XCTAssertTrue(exists("code/target/debug"), "nothing moves before the user agrees")
+
+        await model.trash(request)
+        XCTAssertNil(model.request)
+        XCTAssertEqual(model.outcome?.isGood, true, model.outcome?.message ?? "")
+        XCTAssertFalse(exists("code/target"))
+        let after = try XCTUnwrap(model.page?.folder.allocatedBytes)
+        XCTAssertLessThanOrEqual(after, before - 3_000_000)
+        XCTAssertFalse(model.page?.nodes.contains { $0.name == "target" } ?? true)
+
+        let history = HistoryModel(home: home)
+        await history.refresh()
+        guard case .loaded(let overview) = history.state else {
+            return XCTFail("unexpected state: \(history.state)")
+        }
+        XCTAssertEqual(overview.sessions.map(\.title), ["Space Lens"])
+
+        await model.undo()
+        XCTAssertTrue(exists("code/target/debug"), model.outcome?.message ?? "")
+        XCTAssertEqual(model.outcome?.isGood, true)
+        XCTAssertEqual(model.page?.folder.allocatedBytes, before)
+    }
+
+    func testAChangeAfterTheQuestionStopsTheMove() async throws {
+        let model = try await scanned()
+        await model.askToTrash(try XCTUnwrap(model.page?.nodes[index("target", in: model)]))
+        let request = try XCTUnwrap(model.request, model.outcome?.message ?? "no request")
+        try Data(count: 10).write(to: home.appending(path: "code/target/new"))
+        await model.trash(request)
+        XCTAssertTrue(exists("code/target/new") && exists("code/target/debug"))
+        XCTAssertEqual(model.outcome?.isGood, false)
+        XCTAssertTrue(try XCTUnwrap(model.outcome?.message).contains("changed"))
+    }
+
+    func testAFailureExplainsItselfAndAScanCanBeCancelled() async throws {
+        let model = LensModel(home: home)
+        await model.start(home.appending(path: "missing"))?.value
+        guard case .failed(let message) = model.state else {
+            return XCTFail("unexpected state: \(model.state)")
+        }
+        XCTAssertTrue(message.contains("missing"), message)
+
+        let task = model.start(home)
+        XCTAssertTrue(model.isScanning)
+        XCTAssertNil(model.start(home), "one at a time")
+        model.cancel()
+        await task?.value
+        XCTAssertFalse(model.isScanning)
+    }
+
+    func testEveryNodeHasARealSymbol() {
+        for kind in [LensKind.folder, .file, .special, .other] {
+            for unmeasured in [nil, "why"] {
+                let node = LensNode(
+                    id: nil, parent: nil, name: "n", path: nil, kind: kind, logicalBytes: 0,
+                    allocatedBytes: 0, files: 0, items: 0, complete: true, unmeasured: unmeasured,
+                    keptBecause: nil)
+                XCTAssertNotNil(
+                    NSImage(systemSymbolName: node.symbol, accessibilityDescription: nil),
+                    node.symbol)
+            }
+        }
+    }
+}

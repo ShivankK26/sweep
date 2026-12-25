@@ -210,3 +210,16 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Files that several of Ollama's models share are promised by none of them,** even if all of these go together. The question is then too low, and the result says what was really freed.
 - **Looking for models reads Ollama's lists.** That is the first file content a search opens. A scan with rules still reads no contents.
 - **Models in other places are missed, not guessed,** as with custom cache folders: `OLLAMA_MODELS`, `HF_HOME`, or another folder in LM Studio.
+
+### Menu bar (P1-12)
+
+- **Only numbers and shortcuts.** The panel opens the main window, the Smart Scan and Memory screens, and the Trash in Finder. Smart Scan is only shown, not started. Nothing in the panel can change a file, and there is no "Empty Trash": Finder has that button, and asks first.
+- **No list of processes.** [`stats`](../core/sweep-core/src/stats/mod.rs) asks the kernel for a few counters, so one look costs next to nothing. The memory numbers come from the same code as the Memory screen.
+- **Every 2 seconds while someone can see it, every 30 seconds otherwise, never if it is turned off.** The 30 seconds keep the curves going and give the panel a number to start with. What counts is whether macOS says that the window is visible, not whether SwiftUI has created it.
+- **Processor and network use are averages since the last look,** so the curves are right at both speeds. The first look has none and says so.
+- **Processor use is a share of the whole processor,** at most 100 %. `sweep mem` and the Memory screen show a process in percent of one core, as Activity Monitor does.
+- **Counters that start again are handled.** The kernel counts processor time in 32 bits. Network counters have 64 bits, but some versions of macOS are said to hand out only the lower half. A step back that is not such an overflow counts as nothing: too low rather than too high.
+- **Only `en…` and `pdp_ip…` count as network.** VPN tunnels and bridges pass on the same bytes, and would count them twice.
+- **Free disk space is what is free now.** Finder adds what macOS could purge. Sweep keeps the two apart, and asks for the second only every 5 minutes, because that takes another process.
+- **With the icon in the menu bar, closing the window does not quit Sweep.** Without it, it does, as before. The icon is on by default. Dragging it out of the menu bar is the same as turning it off.
+- **Not yet:** temperatures, battery, graphics processor, alerts, use per app, a 30-day history, and starting at login. PLAN.md has most of that in Phase 2. "Free Up Memory" follows with the privileged helper.

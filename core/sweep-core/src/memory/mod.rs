@@ -6,7 +6,7 @@
 #[cfg(not(target_os = "macos"))]
 mod linux;
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 mod process;
 mod sampler;
 mod suspects;
@@ -24,6 +24,11 @@ use linux as os;
 use macos as os;
 
 pub use sampler::Sampler;
+
+/// Only the totals, without looking at any process.
+pub fn system_memory() -> std::io::Result<SystemMemory> {
+    os::system()
+}
 
 /// Everything one look at the memory found.
 #[derive(Clone, Debug, PartialEq, Serialize)]

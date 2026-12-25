@@ -70,7 +70,7 @@ private struct MemoryReportView: View {
 }
 
 extension MemoryPressure {
-    fileprivate var color: Color {
+    var color: Color {
         switch self {
         case .normal: .green
         case .warning: .yellow

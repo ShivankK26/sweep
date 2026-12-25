@@ -113,29 +113,34 @@ impl MemoryMonitor {
     }
 }
 
+impl From<memory::SystemMemory> for MemoryTotals {
+    fn from(system: memory::SystemMemory) -> Self {
+        Self {
+            total_bytes: system.total_bytes,
+            used_bytes: system.used_bytes,
+            app_bytes: system.app_bytes,
+            wired_bytes: system.wired_bytes,
+            compressed_bytes: system.compressed_bytes,
+            cached_bytes: system.cached_bytes,
+            free_bytes: system.free_bytes,
+            other_bytes: system.other_bytes,
+            active_bytes: system.active_bytes,
+            inactive_bytes: system.inactive_bytes,
+            pressure: system.pressure.map(|pressure| match pressure {
+                memory::Pressure::Normal => MemoryPressure::Normal,
+                memory::Pressure::Warning => MemoryPressure::Warning,
+                memory::Pressure::Critical => MemoryPressure::Critical,
+            }),
+            available_percent: system.available_percent,
+            swap_used_bytes: system.swap.map(|swap| swap.used_bytes),
+        }
+    }
+}
+
 impl From<MemorySnapshot> for MemoryReport {
     fn from(snapshot: MemorySnapshot) -> Self {
-        let system = snapshot.system;
         Self {
-            totals: MemoryTotals {
-                total_bytes: system.total_bytes,
-                used_bytes: system.used_bytes,
-                app_bytes: system.app_bytes,
-                wired_bytes: system.wired_bytes,
-                compressed_bytes: system.compressed_bytes,
-                cached_bytes: system.cached_bytes,
-                free_bytes: system.free_bytes,
-                other_bytes: system.other_bytes,
-                active_bytes: system.active_bytes,
-                inactive_bytes: system.inactive_bytes,
-                pressure: system.pressure.map(|pressure| match pressure {
-                    memory::Pressure::Normal => MemoryPressure::Normal,
-                    memory::Pressure::Warning => MemoryPressure::Warning,
-                    memory::Pressure::Critical => MemoryPressure::Critical,
-                }),
-                available_percent: system.available_percent,
-                swap_used_bytes: system.swap.map(|swap| swap.used_bytes),
-            },
+            totals: snapshot.system.into(),
             apps: snapshot
                 .apps
                 .into_iter()

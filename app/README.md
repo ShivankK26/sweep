@@ -1,6 +1,6 @@
 # Sweep.app
 
-SwiftUI, macOS 14 or later. Pre-alpha: Smart Scan, Space Lens, Developer, AI Models and Uninstaller move what you choose to the Trash after a confirmation, and History & Undo restores it. Developer and AI Models can also let other tools delete, which nothing can undo. Memory and Security Audit are real and read-only. The other screens are placeholders.
+SwiftUI, macOS 14 or later. Pre-alpha: Smart Scan, Space Lens, Developer, AI Models and Uninstaller move what you choose to the Trash after a confirmation, and History & Undo restores it. Developer and AI Models can also let other tools delete, which nothing can undo. Memory, Menu Bar and Security Audit are real and read-only.
 
 ```sh
 brew install xcodegen

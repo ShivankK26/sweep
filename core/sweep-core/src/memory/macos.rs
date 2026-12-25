@@ -38,19 +38,21 @@ pub fn system() -> io::Result<SystemMemory> {
     Ok(memory)
 }
 
-fn vm_pages() -> io::Result<VmPages> {
-    // Every call to `mach_host_self` adds a reference, so make only one.
+/// Every call to `mach_host_self` adds a reference, so make only one.
+pub(crate) fn host() -> libc::mach_port_t {
     static HOST: OnceLock<libc::mach_port_t> = OnceLock::new();
     #[allow(deprecated)] // libc would rather have us use the `mach2` crate.
     // SAFETY: takes no arguments and cannot fail.
-    let host = *HOST.get_or_init(|| unsafe { libc::mach_host_self() });
+    *HOST.get_or_init(|| unsafe { libc::mach_host_self() })
+}
 
+fn vm_pages() -> io::Result<VmPages> {
     let mut stats = std::mem::MaybeUninit::<libc::vm_statistics64>::zeroed();
     let mut count = libc::HOST_VM_INFO64_COUNT;
     // SAFETY: `stats` is valid for writes of `count` integers.
     let result = unsafe {
         libc::host_statistics64(
-            host,
+            host(),
             libc::HOST_VM_INFO64,
             stats.as_mut_ptr().cast::<libc::integer_t>(),
             &mut count,

@@ -40,7 +40,7 @@ enum Screen: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What the screen will do, shown until it exists.
+    /// What the screen is for, in one sentence.
     var plan: String {
         switch self {
         case .smartScan: "See what takes up space, sorted by how safe it is to remove."

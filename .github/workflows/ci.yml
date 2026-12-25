@@ -62,6 +62,11 @@ jobs:
           grep "Commands that ran, not undoable (2)" list.txt
           sweep history | tee history.txt
           grep "2 commands  not undoable" history.txt
+      - name: Look at the space on this machine (read-only)
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- lens
+          cargo run --locked --quiet -p sweep-cli -- lens /usr/local --depth 1 --top 5
+          cargo run --locked --quiet -p sweep-cli -- lens --json --depth 4 | python3 -m json.tool > /dev/null
       - name: Audit this machine (read-only)
         if: runner.os == 'macOS'
         run: |
@@ -142,6 +147,13 @@ jobs:
           sweep clean --rule user.old_logs --yes
           sweep clean --rule pip.cache --yes --allow-commands
           sweep history
+      - name: Make a large folder for Space Lens
+        continue-on-error: true
+        run: |
+          mkdir -p ~/SweepDemo/{build,downloads,old/logs}
+          mkfile 1500m ~/SweepDemo/build/output.bin
+          mkfile 900m ~/SweepDemo/downloads/image.dmg
+          mkfile 400m ~/SweepDemo/old/logs/2025.log
       - name: Check that the app starts
         run: |
           open app/build/Build/Products/Debug/Sweep.app
@@ -166,6 +178,27 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "9" using command down'
           sleep 3
           screencapture -x screenshots/history.png
+          # Space Lens: scan, look into the largest folder, and ask to move something.
+          osascript -e 'tell application "System Events" to keystroke "2" using command down'
+          sleep 2
+          screencapture -x screenshots/lens-start.png
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 2
+          screencapture -x screenshots/lens-scanning.png
+          sleep 45
+          osascript -e 'tell application "System Events" to key code 125'
+          sleep 1
+          screencapture -x screenshots/lens.png
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 4
+          osascript -e 'tell application "System Events" to key code 125'
+          sleep 1
+          screencapture -x screenshots/lens-folder.png
+          osascript -e 'tell application "System Events" to key code 51 using command down'
+          sleep 6
+          screencapture -x screenshots/lens-confirm.png
+          osascript -e 'tell application "System Events" to key code 53'
+          sleep 1
           # Every program on the runner has Full Disk Access, so the app has to pretend.
           pkill -x Sweep
           sleep 2

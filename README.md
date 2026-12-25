@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, and list what starts by itself on your Mac. The app only looks, except that it can restore items from past cleanups. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, and list what starts by itself on your Mac. The app can also show what takes up space, move what you pick to the Trash, and restore items from past cleanups. There is no release to download.
 
 ## The safety promise
 
@@ -31,6 +31,9 @@ cargo run --release -- scan            # your home folder
 cargo run --release -- scan --items    # list every item
 cargo run --release -- scan --json     # for scripts
 
+cargo run --release -- lens                      # what takes up space, as a tree
+cargo run --release -- lens ~/Library --depth 3  # any folder; --top 20 shows more, --json everything
+
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
 
@@ -48,6 +51,8 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 ```
 
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
+
+`lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
 
 `audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It is not a virus scanner, and it turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
 

@@ -81,7 +81,6 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Ctrl-C stops the tool as well.** The journal says before a command starts that it will, so an interrupted one is on record.
 - **Known gap:** a tool could still do something else than it says. Sweep checks its answers, not its code.
 
-<<<<<<< HEAD
 ### Memory, read-only (P1-11)
 
 - **The same terms and units as Activity Monitor**, so people can compare: app, wired, compressed, cached. A 16 GB Mac has "16 GB", while file sizes stay decimal like in Finder.
@@ -97,7 +96,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Arguments of programs are read only to recognise servers and simulators** and are not kept or shown, because they can contain passwords.
 - **"Free Up Memory" is visible but disabled** until the privileged helper exists.
 - **The two pressure values are undocumented** (`kern.memorystatus_vm_pressure_level` and `kern.memorystatus_level`). If macOS drops them, Sweep shows "unknown".
-=======
+
 ### More rules (P1-04)
 
 - **Every rule names a category:** Browsers, Developer, AI Models or System. It groups the output and says nothing about safety. It is required, so no rule ends up in the wrong group unnoticed.
@@ -112,7 +111,6 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Firefox's `.parentlock` is not used** to see if it runs, because Firefox leaves the file behind.
 - **Caches in simulators: only those of apps,** which iOS may delete at any time too. Whole devices are not listed; `simctl` knows which are unavailable.
 - **All AI models are tier 3.** Sweep cannot tell a downloaded model from one the user made, and tools share files between models. Ollama's models are one item until Sweep can read its lists.
->>>>>>> 3432d6a (Phase 1: rules for browsers, simulators, Gradle, Docker, JetBrains and AI models (P1-04))
 
 ### Full Disk Access and partial mode (P1-05)
 
@@ -152,3 +150,19 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **"No longer in the Trash" does not say why.** Sweep cannot tell an emptied Trash from an item that the user moved elsewhere.
 - **Sizes are what the items used on the disk,** because the journal records only that. `sweep clean` shows what comes back, which can be less.
 - **Owner commands are listed but greyed out.** Nothing in the engine, the command or the app can undo them.
+
+### Space Lens (P1-08)
+
+- **One walker.** The scanner of P1-02 now hands what it finds to a sink: one adds up an item, the other builds the tree. So Space Lens and a cleanup cannot disagree about sizes.
+- **Every byte counts for one place only,** so the parts of a folder add up to it and the sunburst is honest. A file with several hard links, and data that clones share, count where they come first by path. What removing an item gives back can be less. The question before a move measures and says that.
+- **Only folders are kept in memory.** Files are listed again when their folder is shown. If they changed since the scan, the folder keeps its size from the scan.
+- **24 things per folder, four rings.** The rest, and what is smaller than 0.4 % of the shown folder, is one "other" piece that cannot be moved.
+- **The user picks, but the limits stay.** An item has to be in the scan and pass the path guard, and must not be or contain something that a tier 4 rule keeps. Whoever calls the engine cannot get around that: the app passes a number and a name, not a path.
+- **The path guard protects more now:** contacts, notes, reminders, HomeKit, the call history, and what macOS itself learns about the user, such as Siri's suggestions. No rule was ever about those, but a user could pick them.
+- **Everything else works like in a cleanup:** nothing in it may be unreadable, changed since the question, or in use, and not knowing counts as in use. The journal names `space_lens` instead of a rule, and History & Undo puts the item back.
+- **What needs an administrator is marked beforehand,** by asking the system whether the folder can be written to.
+- **Return does not confirm a move.** Sweep does not know what the item is for, so the user has to click.
+- **After a move the item is taken out of the tree** without another scan. A clone or hard link that counted there does not move to its next place until then.
+- **Partial mode is the same as in a scan.** Private places are not entered, not even if the user picks one of them as the folder to look at.
+- **`sweep lens` only looks.** `sweep` moves by rule, and picking single files is for the app and Finder.
+- **No treemap yet.** PLAN.md wants a switch for it. The tree already has what it needs.

@@ -13,6 +13,8 @@
 //! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
 //!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
 //! * [`sessions`]: past cleanups and what can still be put back. Read-only.
+//! * [`SizeTree`]: what takes up space in any folder. [`LensTrash`] moves a part of it
+//!   to the Trash, through the same guard and journal.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
@@ -33,8 +35,10 @@ pub mod guard;
 pub mod history;
 pub mod in_use;
 pub mod journal;
+pub mod lens;
 mod measure;
 pub mod memory;
+mod mover;
 mod pattern;
 pub mod rule;
 pub mod scan;
@@ -56,6 +60,7 @@ pub use guard::{DenyReason, GuardedPath, PathGuard};
 pub use history::{ItemStatus, Session, session, sessions};
 pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
 pub use journal::{History, Journal, JournalError};
+pub use lens::{LensError, LensTrash, SizeTree};
 pub use memory::{MemorySnapshot, Sampler};
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};
@@ -63,4 +68,4 @@ pub use tier::Tier;
 pub use tool::Tools;
 pub use trash::{FolderTrash, Trash, system_trash};
 pub use undo::{UndoError, UndoOutcome, UndoTarget, preview_undo, undo};
-pub use walk::{CancelToken, WalkOptions, Walker};
+pub use walk::{CancelToken, Progress, WalkOptions, Walker};

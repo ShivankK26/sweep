@@ -5,6 +5,7 @@ struct SweepApp: App {
     @State private var screen: Screen? = .smartScan
     @State private var access = AccessModel()
     @State private var scan = ScanModel()
+    @State private var lens = LensModel()
     @State private var audit = AuditModel()
     @State private var memory = MemoryModel()
     @State private var history = HistoryModel()
@@ -14,6 +15,7 @@ struct SweepApp: App {
             RootView(screen: $screen)
                 .environment(access)
                 .environment(scan)
+                .environment(lens)
                 .environment(audit)
                 .environment(memory)
                 .environment(history)

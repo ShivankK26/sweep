@@ -6,8 +6,8 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, ScanReport, Tier,
-    UndoOutcome, UnmeasuredReason,
+    Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, ProtectedArea,
+    ScanReport, Tier, UndoOutcome, UnmeasuredReason,
     clean::Skipped,
     journal::Event,
     memory::{Pressure, SuspectKind, format_memory},
@@ -168,7 +168,7 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
             format!("{what}: {}", u.reason.label())
         }),
     );
-    let skipped = skipped_areas(report);
+    let skipped = skipped_areas(&report.skipped_areas);
     if !skipped.is_empty() {
         out.push_str(&skipped);
         out.push('\n');
@@ -215,8 +215,8 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
 }
 
 /// What a scan in partial mode left out. Empty if it left out nothing.
-pub fn skipped_areas(report: &ScanReport) -> String {
-    let names: Vec<_> = report.skipped_areas.iter().map(|area| printable(&area.name)).collect();
+pub fn skipped_areas(areas: &[ProtectedArea]) -> String {
+    let names: Vec<_> = areas.iter().map(|area| printable(&area.name)).collect();
     if names.is_empty() {
         return String::new();
     }
@@ -227,7 +227,7 @@ pub fn skipped_areas(report: &ScanReport) -> String {
     )
 }
 
-fn notes(out: &mut String, title: &str, lines: impl ExactSizeIterator<Item = String>) {
+pub fn notes(out: &mut String, title: &str, lines: impl ExactSizeIterator<Item = String>) {
     let total = lines.len();
     if total == 0 {
         return;

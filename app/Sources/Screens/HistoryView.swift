@@ -266,7 +266,7 @@ private struct CommandRow: View {
 
 /// The name, then the folder. Other programs choose their names, so hidden
 /// characters are shown.
-private struct PathLabel: View {
+struct PathLabel: View {
     let path: String
     var detail: String?
 
@@ -292,7 +292,7 @@ private struct PathLabel: View {
     }
 }
 
-private struct Badge: View {
+struct Badge: View {
     let title: String
     let symbol: String?
     let color: Color

@@ -1,0 +1,153 @@
+{
+  "apfs_clones_detected": "checked",
+  "full_disk_access": "checked",
+  "report_version": 1,
+  "skipped_areas": [],
+  "tree": {
+    "allocated_bytes": "checked",
+    "children": [
+      {
+        "allocated_bytes": "checked",
+        "children": [
+          {
+            "allocated_bytes": "checked",
+            "children": [],
+            "complete": true,
+            "files": 2,
+            "folders": 1,
+            "items": 2,
+            "kept_because": null,
+            "kind": "folder",
+            "logical_bytes": 800000,
+            "name": "app",
+            "path": "~/code/app",
+            "unmeasured": null
+          },
+          {
+            "allocated_bytes": "checked",
+            "children": [],
+            "complete": true,
+            "files": 1,
+            "folders": 0,
+            "items": 0,
+            "kept_because": null,
+            "kind": "file",
+            "logical_bytes": 50000,
+            "name": "notes",
+            "path": "~/code/notes",
+            "unmeasured": null
+          }
+        ],
+        "complete": true,
+        "files": 3,
+        "folders": 2,
+        "items": 2,
+        "kept_because": null,
+        "kind": "folder",
+        "logical_bytes": 850000,
+        "name": "code",
+        "path": "~/code",
+        "unmeasured": null
+      },
+      {
+        "allocated_bytes": "checked",
+        "children": [
+          {
+            "allocated_bytes": "checked",
+            "children": [],
+            "complete": true,
+            "files": 1,
+            "folders": 0,
+            "items": 0,
+            "kept_because": {
+              "detail": "~/Documents is protected",
+              "reason": "guard"
+            },
+            "kind": "file",
+            "logical_bytes": 400000,
+            "name": "taxes.pdf",
+            "path": "~/Documents/taxes.pdf",
+            "unmeasured": null
+          }
+        ],
+        "complete": true,
+        "files": 1,
+        "folders": 0,
+        "items": 1,
+        "kept_because": {
+          "detail": "~/Documents is protected",
+          "reason": "guard"
+        },
+        "kind": "folder",
+        "logical_bytes": 400000,
+        "name": "Documents",
+        "path": "~/Documents",
+        "unmeasured": null
+      },
+      {
+        "allocated_bytes": "checked",
+        "children": [
+          {
+            "allocated_bytes": "checked",
+            "children": [],
+            "complete": true,
+            "files": 2,
+            "folders": 2,
+            "items": 2,
+            "kept_because": {
+              "detail": "it contains ~/Library/Caches/CloudKit, which is protected",
+              "reason": "guard"
+            },
+            "kind": "folder",
+            "logical_bytes": 290000,
+            "name": "Caches",
+            "path": "~/Library/Caches",
+            "unmeasured": null
+          }
+        ],
+        "complete": true,
+        "files": 2,
+        "folders": 3,
+        "items": 1,
+        "kept_because": {
+          "detail": "it contains ~/Library/Mobile Documents, which is protected",
+          "reason": "guard"
+        },
+        "kind": "folder",
+        "logical_bytes": 290000,
+        "name": "Library",
+        "path": "~/Library",
+        "unmeasured": null
+      },
+      {
+        "allocated_bytes": "checked",
+        "children": [],
+        "complete": true,
+        "files": 0,
+        "folders": 0,
+        "items": 2,
+        "kept_because": {
+          "reason": "several_items"
+        },
+        "kind": "other",
+        "logical_bytes": 60000,
+        "name": "other",
+        "path": null,
+        "unmeasured": null
+      }
+    ],
+    "complete": true,
+    "files": 8,
+    "folders": 8,
+    "items": 5,
+    "kept_because": {
+      "reason": "root"
+    },
+    "kind": "folder",
+    "logical_bytes": 1600000,
+    "name": "home",
+    "path": "~",
+    "unmeasured": null
+  },
+  "unmeasured": []
+}

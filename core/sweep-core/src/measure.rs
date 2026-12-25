@@ -11,7 +11,7 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    hash::{DefaultHasher, Hash, Hasher},
+    hash::{Hash, Hasher},
     io,
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
@@ -21,7 +21,7 @@ use crate::{
     access::is_privacy_refusal,
     pattern::PathSet,
     scan::UnmeasuredReason,
-    walk::{Cancelled, Entry, FileId, Kind, Sharing, WalkOptions, walk},
+    walk::{Cancelled, Entry, FileId, FolderId, Kind, Place, Sharing, Sink, WalkOptions, walk},
 };
 
 #[derive(Debug, Default)]
@@ -47,10 +47,26 @@ pub struct Measurement {
 
 /// A file that shares data, or whose links are not all found yet.
 #[derive(Clone, Copy, Debug)]
-struct SharedFile {
-    logical: u64,
-    allocated: u64,
-    sharing: Option<Sharing>,
+pub(crate) struct SharedFile {
+    pub logical: u64,
+    pub allocated: u64,
+    pub sharing: Option<Sharing>,
+}
+
+impl SharedFile {
+    pub fn new(entry: &Entry) -> Self {
+        Self {
+            // The length of a link or socket means nothing.
+            logical: if entry.kind == Kind::File { entry.logical } else { 0 },
+            allocated: entry.allocated,
+            sharing: entry.sharing.filter(|sharing| sharing.shared),
+        }
+    }
+}
+
+/// Whether the system does not say if this file is a clone.
+pub(crate) fn is_sharing_unknown(entry: &Entry) -> bool {
+    entry.kind == Kind::File && entry.allocated > 0 && entry.sharing.is_none()
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -78,11 +94,10 @@ pub(crate) struct Tally {
     gaps: Vec<(PathBuf, UnmeasuredReason)>,
 }
 
-impl Tally {
-    /// Counts one file or folder. `parent` is a hasher that knows the folder.
-    pub fn add(&mut self, entry: &Entry, parent: &DefaultHasher) {
+impl Sink for Tally {
+    fn add(&mut self, entry: &Entry, place: Place) {
         let is_folder = entry.kind == Kind::Folder;
-        let mut hasher = parent.clone();
+        let mut hasher = place.hasher.clone();
         (&entry.name, entry.kind, entry.id, entry.mode).hash(&mut hasher);
         // The change time cannot be set by programs, unlike the modification time.
         (entry.modified, entry.changed).hash(&mut hasher);
@@ -99,14 +114,8 @@ impl Tally {
             return;
         }
         self.files += 1;
-        let logical = if entry.kind == Kind::File { entry.logical } else { 0 };
-        self.unknown_sharing |=
-            entry.kind == Kind::File && entry.allocated > 0 && entry.sharing.is_none();
-        let file = SharedFile {
-            logical,
-            allocated: entry.allocated,
-            sharing: entry.sharing.filter(|sharing| sharing.shared),
-        };
+        self.unknown_sharing |= is_sharing_unknown(entry);
+        let file = SharedFile::new(entry);
         if entry.links > 1 {
             self.linked
                 .entry(entry.id)
@@ -115,23 +124,23 @@ impl Tally {
         } else if file.sharing.is_some() {
             self.clones.push((entry.id.0, file));
         } else {
-            self.logical += logical;
+            self.logical += file.logical;
             self.allocated += entry.allocated;
         }
     }
 
-    pub fn gap(&mut self, path: PathBuf, reason: UnmeasuredReason) {
+    fn gap(&mut self, path: PathBuf, reason: UnmeasuredReason, _folder: Option<FolderId>) {
         self.gaps.push((path, reason));
     }
 
-    pub fn forbid(&mut self, path: PathBuf) {
+    fn forbid(&mut self, path: PathBuf) {
         self.forbidden = Some(match self.forbidden.take() {
             Some(other) => other.min(path),
             None => path,
         });
     }
 
-    pub fn merge(&mut self, other: Tally) {
+    fn merge(&mut self, other: Tally) {
         self.files += other.files;
         self.folders += other.folders;
         self.logical += other.logical;
@@ -245,7 +254,7 @@ impl Meter {
 }
 
 /// The part of a file that surely nothing else uses.
-fn private(file: &SharedFile) -> u64 {
+pub(crate) fn private(file: &SharedFile) -> u64 {
     file.sharing.map_or(file.allocated, |sharing| sharing.private.min(file.allocated))
 }
 
@@ -292,7 +301,7 @@ pub fn is_cloud_placeholder(_: &fs::Metadata) -> bool {
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
 mod tests {
-    use std::{os::unix::fs::MetadataExt, process::Command};
+    use std::{hash::DefaultHasher, os::unix::fs::MetadataExt, process::Command};
 
     use super::*;
 
@@ -424,7 +433,7 @@ mod tests {
         let mut tally = Tally::default();
         for file in files {
             let mut part = Tally::default();
-            part.add(file, &DefaultHasher::new());
+            part.add(file, Place { folder: None, hasher: &DefaultHasher::new() });
             tally.merge(part);
         }
         let m = meter.settle(tally);

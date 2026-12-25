@@ -22,11 +22,12 @@ use serde::Serialize;
 use crate::{
     Cleaner, GuardedPath, Rule, ScanReport, Selection, SkipReason, Tier,
     action::SpaceReturns,
-    clean::{Skipped, Stop},
+    clean::Skipped,
     guard::path_key,
     in_use::Activity,
     journal::{Event, Journal},
     measure::Meter,
+    mover::Stop,
     pattern::PathSet,
     rule::{ActionType, Category, Location, SizeMethod, SizeParser, Tool},
     tool::{Version, VersionRange},

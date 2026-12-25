@@ -34,6 +34,7 @@ struct RootView: View {
                 Group {
                     switch screen {
                     case .smartScan: SmartScanView()
+                    case .spaceLens: SpaceLensView()
                     case .securityAudit: SecurityAuditView()
                     case .memory: MemoryView()
                     case .history: HistoryView()

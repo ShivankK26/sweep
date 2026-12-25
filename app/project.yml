@@ -64,6 +64,8 @@ targets:
       - Sources/Screen.swift
       - Sources/AccessModel.swift
       - Sources/ScanModel.swift
+      - Sources/LensModel.swift
+      - Sources/Sunburst.swift
       - Sources/AuditModel.swift
       - Sources/MemoryModel.swift
       - Sources/HistoryModel.swift

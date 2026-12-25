@@ -52,6 +52,12 @@ pub trait InUseProbe {
     fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "open files cannot be checked here"))
     }
+
+    /// The programs that run now, with folders. Of all users, as far as the
+    /// system shows them.
+    fn running_programs(&self) -> io::Result<Vec<PathBuf>> {
+        Err(io::Error::new(io::ErrorKind::Unsupported, "running programs cannot be checked here"))
+    }
 }
 
 /// How long one look at the running programs is used for. Looking is slow enough
@@ -104,29 +110,33 @@ impl<'a> Activity<'a> {
         guard: &PathGuard,
         paths: &[&Path],
     ) -> Result<InUse, globset::Error> {
+        let by_rule = check_in_use(rule, guard, &OffLimits::default(), &self.latest().processes)?;
+        Ok(if by_rule.is_clear() { self.check_open(paths) } else { by_rule })
+    }
+
+    /// Whether anybody uses one of `paths`.
+    pub fn check_open(&mut self, paths: &[&Path]) -> InUse {
+        let open = match &self.latest().open {
+            Ok(open) => open,
+            Err(e) => return InUse::Unknown { reason: e.to_string() },
+        };
+        for path in paths {
+            let Ok(key) = path_key(path) else {
+                return InUse::Unknown { reason: "its path is not valid text".into() };
+            };
+            if let Some((process, _)) = open.iter().find(|(_, used)| used.starts_with(&key)) {
+                return InUse::Yes { evidence: format!("{process} is using it") };
+            }
+        }
+        InUse::No
+    }
+
+    fn latest(&mut self) -> &Snapshot {
         let latest = match self.latest.take() {
             Some(snapshot) if snapshot.taken.elapsed() < MAX_AGE => snapshot,
             _ => Snapshot::take(self.probe),
         };
-        let latest = self.latest.insert(latest);
-
-        let by_rule = check_in_use(rule, guard, &OffLimits::default(), &latest.processes)?;
-        if !by_rule.is_clear() {
-            return Ok(by_rule);
-        }
-        let open = match &latest.open {
-            Ok(open) => open,
-            Err(e) => return Ok(InUse::Unknown { reason: e.to_string() }),
-        };
-        for path in paths {
-            let Ok(key) = path_key(path) else {
-                return Ok(InUse::Unknown { reason: "its path is not valid text".into() });
-            };
-            if let Some((process, _)) = open.iter().find(|(_, used)| used.starts_with(&key)) {
-                return Ok(InUse::Yes { evidence: format!("{process} is using it") });
-            }
-        }
-        Ok(InUse::No)
+        self.latest.insert(latest)
     }
 }
 
@@ -152,6 +162,11 @@ impl InUseProbe for SystemProbe {
     #[cfg(target_os = "macos")]
     fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
         macos::open_paths()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn running_programs(&self) -> io::Result<Vec<PathBuf>> {
+        Ok(macos::all_pids()?.into_iter().filter_map(macos::executable_path).collect())
     }
 }
 
@@ -373,6 +388,8 @@ mod tests {
         let me = std::env::current_exe().unwrap();
         let me = me.file_name().unwrap().to_str().unwrap().to_string();
         assert!(SystemProbe.running_processes().unwrap().contains(&me));
+        let programs = SystemProbe.running_programs().unwrap();
+        assert!(programs.iter().any(|path| path.ends_with(&me)));
     }
 
     #[cfg(target_os = "macos")]
@@ -396,9 +413,11 @@ mod tests {
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn is_a_stub_elsewhere() {
-        for error in
-            [SystemProbe.running_processes().unwrap_err(), SystemProbe.open_paths().unwrap_err()]
-        {
+        for error in [
+            SystemProbe.running_processes().unwrap_err(),
+            SystemProbe.open_paths().unwrap_err(),
+            SystemProbe.running_programs().unwrap_err(),
+        ] {
             assert_eq!(error.kind(), io::ErrorKind::Unsupported);
         }
     }

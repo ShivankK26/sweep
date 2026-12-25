@@ -1,0 +1,167 @@
+//! Runs every rule in `rules/catalog` against a fake home folder described by
+//! the fixture of the same name in `rules/fixtures`.
+#![allow(clippy::disallowed_methods)]
+
+use std::{
+    collections::BTreeSet,
+    fs, io,
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime},
+};
+
+use serde::Deserialize;
+use sweep_core::{Catalog, InUseProbe, ScanOptions, ScanReport, Tier, scan};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Fixture {
+    files: Vec<File>,
+    expect: Expect,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    path: String,
+    #[serde(default = "one_kilobyte")]
+    size: usize,
+    #[serde(default)]
+    age_days: u64,
+}
+
+fn one_kilobyte() -> usize {
+    1000
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Expect {
+    /// The tier Sweep acts on, after unverified rules are lowered.
+    tier: Tier,
+    /// Exactly the items that must match. Everything else must not.
+    items: BTreeSet<String>,
+}
+
+struct NothingRuns;
+
+impl InUseProbe for NothingRuns {
+    fn running_processes(&self) -> io::Result<Vec<String>> {
+        Ok(vec![])
+    }
+}
+
+fn rules_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rules")
+}
+
+fn catalog() -> Catalog {
+    Catalog::from_dir(&rules_dir().join("catalog")).unwrap()
+}
+
+fn fixture(id: &str) -> Fixture {
+    let path = rules_dir().join(format!("fixtures/{id}.yaml"));
+    let text = fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("rule '{id}' needs a fixture at {}: {e}", path.display()));
+    serde_yaml_ng::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+fn build(home: &Path, fixture: &Fixture) {
+    for file in &fixture.files {
+        let path = home.join(&file.path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, vec![b'x'; file.size]).unwrap();
+        let modified = SystemTime::now() - Duration::from_secs(file.age_days * 86_400);
+        fs::File::options().write(true).open(&path).unwrap().set_modified(modified).unwrap();
+    }
+}
+
+/// Paths of all items, relative to home, with their tier.
+fn items(report: &ScanReport) -> Vec<(String, Tier)> {
+    let root = Path::new(&report.root);
+    let relative = |p: &Path| p.strip_prefix(root).unwrap().to_str().unwrap().to_string();
+    report
+        .findings
+        .iter()
+        .flat_map(|f| f.items.iter().map(move |i| (relative(i.path.as_path()), f.tier)))
+        .collect()
+}
+
+#[test]
+fn every_rule_matches_exactly_what_its_fixture_expects() {
+    let catalog = catalog();
+    for rule in catalog.rules() {
+        let fixture = fixture(&rule.id);
+        assert!(!fixture.expect.items.is_empty(), "{}: expects no items", rule.id);
+        assert!(
+            fixture.files.iter().any(|f| !fixture
+                .expect
+                .items
+                .iter()
+                .any(|i| Path::new(&f.path).starts_with(i))),
+            "{}: add at least one file that must not match",
+            rule.id
+        );
+        let home = tempfile::tempdir().unwrap();
+        build(home.path(), &fixture);
+
+        let only = catalog.clone().filtered(|r| r.id == rule.id);
+        let report = scan(&only, &ScanOptions::new(home.path()), &NothingRuns).unwrap();
+
+        let found: BTreeSet<String> = items(&report).into_iter().map(|(path, _)| path).collect();
+        assert_eq!(found, fixture.expect.items, "{}", rule.id);
+        assert_eq!(report.findings[0].tier, fixture.expect.tier, "{}", rule.id);
+        assert!(report.findings[0].allocated_bytes > 0, "{}", rule.id);
+        assert_eq!(report.withheld, [], "{}", rule.id);
+        assert_eq!(report.unmeasured, [], "{}", rule.id);
+    }
+}
+
+#[test]
+fn every_fixture_belongs_to_a_rule() {
+    let catalog = catalog();
+    for entry in fs::read_dir(rules_dir().join("fixtures")).unwrap() {
+        let path = entry.unwrap().path();
+        let id = path.file_stem().unwrap().to_str().unwrap();
+        assert!(catalog.get(id).is_some(), "no rule for {}", path.display());
+    }
+}
+
+/// All rules together on a home that contains every fixture.
+#[test]
+fn rules_never_offer_what_another_rule_protects() {
+    let catalog = catalog();
+    let home = tempfile::tempdir().unwrap();
+    let mut keep = BTreeSet::new();
+    for rule in catalog.rules() {
+        let fixture = fixture(&rule.id);
+        build(home.path(), &fixture);
+        if fixture.expect.tier == Tier::Keep {
+            keep.extend(fixture.expect.items);
+        }
+    }
+    let report = scan(&catalog, &ScanOptions::new(home.path()), &NothingRuns).unwrap();
+    let items = items(&report);
+
+    assert!(!keep.is_empty());
+    for (i, (path, tier)) in items.iter().enumerate() {
+        for (other, _) in &items[i + 1..] {
+            let (a, b) = (Path::new(path), Path::new(other));
+            assert!(!a.starts_with(b) && !b.starts_with(a), "{path} and {other} overlap");
+        }
+        if *tier != Tier::Keep {
+            for kept in &keep {
+                let (a, b) = (Path::new(path), Path::new(kept));
+                assert!(!a.starts_with(b) && !b.starts_with(a), "{path} touches {kept}");
+            }
+        }
+    }
+    let kept: BTreeSet<String> =
+        items.into_iter().filter(|(_, t)| *t == Tier::Keep).map(|(p, _)| p).collect();
+    assert_eq!(kept, keep);
+}
+
+#[test]
+fn the_embedded_catalog_is_the_one_in_the_repository() {
+    let ids = |c: &Catalog| c.rules().iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&Catalog::embedded().unwrap()), ids(&catalog()));
+}

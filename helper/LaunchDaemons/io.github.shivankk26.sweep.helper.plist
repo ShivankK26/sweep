@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Draft for SMAppService. Nothing installs or registers this yet. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.shivankk26.sweep.helper</string>
+	<key>BundleProgram</key>
+	<string>Contents/Resources/SweepHelper</string>
+	<key>MachServices</key>
+	<dict>
+		<key>io.github.shivankk26.sweep.helper</key>
+		<true/>
+	</dict>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>io.github.shivankk26.sweep</string>
+	</array>
+</dict>
+</plist>

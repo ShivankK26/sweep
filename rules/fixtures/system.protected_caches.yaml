@@ -1,0 +1,21 @@
+files:
+  - {path: Library/Caches/ms-playwright/chromium-1/chrome}
+  - {path: Library/Caches/ms-playwright-go/1/driver}
+  - {path: Library/Caches/Cypress/13/Cypress.app/x}
+  - {path: Library/Caches/com.apple.Safari/x}
+  - {path: Library/Caches/com.apple.Safari.SafeBrowsing/x}
+  - {path: Library/Caches/com.apple.LaunchServices-1234.csstore}
+  - {path: Library/Caches/Metadata/x}
+  - {path: .cache/puppeteer/chrome/x}
+  - {path: Library/Caches/com.example/x}
+expect:
+  tier: 4
+  items:
+    - .cache/puppeteer
+    - Library/Caches/Cypress
+    - Library/Caches/Metadata
+    - Library/Caches/com.apple.LaunchServices-1234.csstore
+    - Library/Caches/com.apple.Safari
+    - Library/Caches/com.apple.Safari.SafeBrowsing
+    - Library/Caches/ms-playwright
+    - Library/Caches/ms-playwright-go

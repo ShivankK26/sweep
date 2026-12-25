@@ -1,0 +1,31 @@
+import SwiftUI
+
+@main
+struct SweepApp: App {
+    @State private var screen: Screen? = .smartScan
+    @State private var scan = ScanModel()
+
+    var body: some Scene {
+        Window("Sweep", id: "main") {
+            RootView(screen: $screen)
+                .environment(scan)
+                .preferredColorScheme(.dark)
+        }
+        .defaultSize(width: 980, height: 640)
+        .commands {
+            CommandMenu("Go") {
+                ForEach(Array(Screen.allCases.enumerated()), id: \.element) { index, item in
+                    Button(item.title) { screen = item }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                }
+                Divider()
+                Button("Scan Now") {
+                    screen = .smartScan
+                    scan.start()
+                }
+                .keyboardShortcut("r")
+                .disabled(scan.isScanning)
+            }
+        }
+    }
+}

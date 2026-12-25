@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/Homebrew/downloads/abc--wget.tar.gz, size: 50000}
+  - {path: Library/Caches/Homebrew/api/formula.jws.json}
+  - {path: Library/Logs/Homebrew/wget/01.configure}
+  - {path: Library/Caches/HomebrewOther/x}
+expect:
+  tier: 2
+  items: [Library/Caches/Homebrew]

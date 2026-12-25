@@ -1,0 +1,17 @@
+id: cargo.registry
+app: {name: Cargo (Rust)}
+tier: 1
+targets:
+  - {path: "~/.cargo/registry/{cache,src}", search: file}
+  - {path: "~/.cargo/git/{db,checkouts}", search: file}
+never_touch:
+  - "~/.cargo/bin"
+  - "~/.cargo/config*"
+  - "~/.cargo/credentials*"
+in_use: {processes: [cargo, rustc, rust-analyzer]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Crates are downloaded again on the next build"}
+explanation: "Source code of Rust packages Cargo has downloaded. Installed tools and settings are not affected."
+warning: "Offline builds stop working until the crates are downloaded again."
+references:
+  - https://doc.rust-lang.org/cargo/guide/cargo-home.html

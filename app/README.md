@@ -1,0 +1,13 @@
+# Sweep.app
+
+SwiftUI, macOS 14 or later. Pre-alpha: Smart Scan runs a real read-only scan, the other eight screens are placeholders.
+
+```sh
+brew install xcodegen
+scripts/build-ffi.sh        # from the repository root
+cd app && xcodegen && open Sweep.xcodeproj
+```
+
+**Why XcodeGen and not a Swift package?** Sweep needs a real app bundle: an `Info.plist`, entitlements, code signing, and later a privileged helper with its launchd plist inside `Contents/Library/LaunchDaemons` for `SMAppService`. A Swift package cannot produce that. XcodeGen keeps the project as one readable `project.yml`, so there are no `.pbxproj` merge conflicts.
+
+**How the engine gets in.** `scripts/build-ffi.sh` compiles `core/sweep-ffi` to a static library, generates its Swift code with UniFFI, and puts both in `app/Generated` (not committed). The `SweepEngine` target wraps them. Engine calls block, so call them off the main thread as `ScanModel` does.

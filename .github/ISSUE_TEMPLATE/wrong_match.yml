@@ -1,0 +1,25 @@
+name: Unsafe or wrong rule
+description: Sweep offers something it should not, or puts it in the wrong tier
+labels: [bug]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The id, for example `npm.cache`
+    validations:
+      required: true
+  - type: textarea
+    id: path
+    attributes:
+      label: What did it match?
+      description: The path, without private names
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is that wrong?
+      description: What breaks or gets lost if it is removed?
+    validations:
+      required: true

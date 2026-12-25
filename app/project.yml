@@ -1,0 +1,77 @@
+# XcodeGen project. Run `xcodegen` in this folder after scripts/build-ffi.sh.
+# The .xcodeproj is generated and not committed.
+name: Sweep
+options:
+  bundleIdPrefix: io.github.shivankk26
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    ENABLE_HARDENED_RUNTIME: YES
+    # Runs locally without an Apple Developer account. Releases will use a
+    # Developer ID.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+
+targets:
+  Sweep:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    dependencies:
+      - target: SweepEngine
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Sweep
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shivankk26.sweep
+    scheme:
+      testTargets: [SweepTests]
+
+  # UniFFI's generated Swift, kept apart so our own code can use Swift 6 mode
+  # and warnings as errors.
+  SweepEngine:
+    type: library.static
+    platform: macOS
+    sources: [Generated/Sources]
+    dependencies:
+      - framework: Generated/SweepFFI.xcframework
+        embed: false
+        # Off by default for static libraries, and then Xcode never unpacks it.
+        link: true
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+
+  SweepTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+      - Sources/Screen.swift
+      - Sources/ScanModel.swift
+    dependencies:
+      - target: SweepEngine
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+  # Placeholder. Not embedded in the app and never registered, see helper/README.md.
+  SweepHelper:
+    type: tool
+    platform: macOS
+    sources: [../helper/Sources]
+    scheme: {}

@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/Yarn/v6/npm-left-pad/package.json}
+  - {path: .yarn/berry/cache/left-pad.zip}
+  - {path: .yarnrc}
+expect:
+  tier: 2
+  items: [Library/Caches/Yarn]

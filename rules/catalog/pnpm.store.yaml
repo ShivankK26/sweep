@@ -1,0 +1,16 @@
+id: pnpm.store
+app:
+  name: pnpm
+  detect: {commands: [[pnpm, --version]]}
+tier: 2
+targets:
+  - {path: "~/Library/pnpm/store", search: file}
+size: {method: du_allocated, upper_bound: true}
+in_use: {processes: [node, pnpm]}
+# `pnpm store prune` is the right tool but has no dry run, so Sweep cannot
+# preview it. Review only until that is solved.
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
+explanation: "The shared package store. Projects link to these files, so only packages no project uses take up extra space. 'pnpm store prune' removes those."
+references:
+  - https://pnpm.io/cli/store

@@ -1,0 +1,23 @@
+id: user.app_caches
+app:
+  name: App caches
+  bundle_ids: [com.tinyspeck.slackmacgap, com.hnc.Discord, us.zoom.xos, notion.id, com.postmanlabs.mac]
+tier: 1
+targets:
+  # Only apps known to rebuild this folder. Never "everything in Caches": some
+  # tools run from there. Add an app here together with a fixture entry.
+  - path: "~/Library/Caches"
+    search: children
+    include:
+      - '^com\.tinyspeck\.slackmacgap$'
+      - '^com\.hnc\.Discord$'
+      - '^us\.zoom\.xos$'
+      - '^notion\.id$'
+      - '^com\.postmanlabs\.mac$'
+in_use:
+  processes: [Slack, Discord, zoom.us, Notion, Postman]
+action: {type: trash}
+rebuild: {cost: low, notes: "The apps download images and web content again when needed"}
+explanation: "Temporary files that Slack, Discord, Zoom, Notion and Postman keep to start faster. The apps recreate them."
+references:
+  - https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html

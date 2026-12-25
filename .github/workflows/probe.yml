@@ -1,0 +1,11 @@
+name: probe
+on: {push: {branches: [p1-02-parallel-scanner]}}
+permissions: {contents: read}
+jobs:
+  probe:
+    strategy: {fail-fast: false, matrix: {os: [macos-latest, macos-14]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash probe/run.sh

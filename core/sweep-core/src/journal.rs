@@ -8,6 +8,7 @@ use std::{
     fs::File,
     io::{self, Read, Write},
     ops::Deref,
+    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -136,6 +137,8 @@ pub enum JournalError {
     NewerVersion(u64),
     #[error("another Sweep is cleaning or undoing right now")]
     Busy,
+    #[error("{} belongs to another user. Run Sweep as that user, without sudo", .0.display())]
+    OtherUser(PathBuf),
 }
 
 /// What the journal says happened.
@@ -258,6 +261,13 @@ impl Journal {
     pub fn open(home: &Path) -> Result<Self, JournalError> {
         let folder = home.join(FOLDER);
         let path = folder.join(FILE);
+        // With sudo, items would land in root's Trash and the journal would
+        // belong to root, so the user could neither undo nor clean again.
+        match std::fs::metadata(home) {
+            Ok(meta) if meta.uid() == rustix::process::geteuid().as_raw() => {}
+            Ok(_) => return Err(JournalError::OtherUser(home.into())),
+            Err(source) => return Err(JournalError::Io { path: home.into(), source }),
+        }
         let read = || -> io::Result<(File, Vec<u8>)> {
             let mut file = disk::open_journal(&folder, FILE)?;
             let mut bytes = Vec::new();
@@ -465,6 +475,14 @@ mod tests {
         std::fs::write(home.join(FOLDER).join(FILE), "{\"v\":2,\"new\":true}\n").unwrap();
         assert!(matches!(Journal::open(&home), Err(JournalError::NewerVersion(2))));
         assert!(matches!(History::read(&home), Err(JournalError::NewerVersion(2))));
+    }
+
+    #[test]
+    fn another_users_home_is_refused() {
+        if !rustix::process::geteuid().is_root() {
+            let error = Journal::open(Path::new("/usr")).unwrap_err();
+            assert!(matches!(error, JournalError::OtherUser(_)), "{error}");
+        }
     }
 
     #[test]

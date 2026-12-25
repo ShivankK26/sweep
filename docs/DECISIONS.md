@@ -45,5 +45,6 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **"Unknown" means skip, for every tier.** Linux cannot check for open files, so the CLI cleans nothing there. Tests use a made-up answer.
 - **Only the user's own processes are checked for open files.** macOS hides those of root and other users.
 - **An item that changed in any way since the scan is skipped**, even if only a file time changed. So is one that could not be read completely.
+- **Not with sudo.** Items would land in root's Trash and the user could not undo. Sweep refuses to clean or undo in a home folder of another user.
 - **No copying between disks.** If the Trash is on another disk the move fails and the item stays.
 - **All code that changes the disk is in `disk.rs`**, plus the one Foundation call in `trash.rs`. Clippy bans such calls elsewhere.

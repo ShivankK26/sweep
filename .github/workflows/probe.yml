@@ -3,13 +3,16 @@ on: {push: {branches: [p1-02-parallel-scanner]}}
 permissions: {contents: read}
 jobs:
   probe:
-    strategy: {fail-fast: false, matrix: {os: [macos-latest, macos-15]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-15-intel]}}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: bash probe/run.sh
-      - run: |
+      - run: cd core && cargo test --locked -p sweep-core -p sweep-cli --no-fail-fast
+      - if: always()
+        run: |
+          (cd core && cargo bench --locked -p sweep-core --bench scan 2>&1 | grep -v Compiling)
           cd core
           for d in /Applications/Xcode.app/Contents/Developer/Platforms /usr/share "$HOME/Library"; do
             [ -d "$d" ] || continue; du -sk "$d"; cargo bench --locked -p sweep-core --bench scan -- "$d" 2>&1 | grep -v Compiling

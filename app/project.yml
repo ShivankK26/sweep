@@ -63,6 +63,7 @@ targets:
       - Tests
       - Sources/Screen.swift
       - Sources/ScanModel.swift
+      - Sources/AuditModel.swift
     dependencies:
       - target: SweepEngine
     settings:

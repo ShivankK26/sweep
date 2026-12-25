@@ -1,5 +1,6 @@
 //! `sweep`: the command line version of Sweep.
 
+mod audit;
 mod table;
 
 use std::{
@@ -32,6 +33,8 @@ enum Command {
     Clean(CleanArgs),
     /// Put things back that 'clean' moved to the Trash
     Undo(UndoArgs),
+    /// List what starts by itself and who signed it. Read-only.
+    Audit(audit::AuditArgs),
     /// Work with the cleanup rules.
     #[command(subcommand)]
     Rules(RulesCommand),
@@ -128,6 +131,10 @@ fn main() -> ExitCode {
         Command::Scan(args) => run_scan(args).map(Output::from),
         Command::Clean(args) => run_clean(args),
         Command::Undo(args) => run_undo(args),
+        Command::Audit(args) => home()
+            .ok_or_else(|| "$HOME is not set".into())
+            .and_then(|home| audit::run(&args, home))
+            .map(Output::from),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
             format!(

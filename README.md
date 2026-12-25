@@ -2,11 +2,11 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** Sweep can look at your disk and move caches and junk to the Trash from the command line. The app only looks. There is no release to download.
+> **Status: pre-alpha.** Sweep can look at your disk and move caches and junk to the Trash from the command line, and list what starts by itself on your Mac. The app only looks. There is no release to download.
 
 ## The safety promise
 
-1. **A scan only reads.** It never changes, moves or deletes anything, and never starts another program.
+1. **A scan or audit only reads.** It never changes, moves or deletes anything, and never starts another program.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
@@ -35,9 +35,13 @@ cargo run --release -- clean --tier 2         # preview, changes nothing
 cargo run --release -- clean --tier 2 --yes   # move it to the Trash
 cargo run --release -- undo last              # put it all back
 cargo run --release -- undo --list            # what can be put back
+
+cargo run --release -- audit           # what starts by itself, and who signed it
 ```
 
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
+
+`audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It is not a virus scanner, and it turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
 
 The app needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
@@ -56,7 +60,7 @@ cd app && xcodegen && open Sweep.xcodeproj
 | [`rules/`](rules) | What can be cleaned, as YAML files anyone can add to |
 | [`docs/`](docs) | Plan, decisions and formats |
 
-The engine builds and tests on Linux too. Only the app and the process checks need macOS.
+The engine builds and tests on Linux too. Only the app, the process checks and the audit need macOS.
 
 ## Contributing
 

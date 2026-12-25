@@ -235,3 +235,34 @@ fn undo_lists_and_puts_back_what_was_cleaned() {
         assert_eq!(fs::read_to_string(&log).unwrap(), "old");
     }
 }
+
+#[test]
+fn audit_lists_launch_agents_on_a_mac_and_says_so_elsewhere() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = home.path().join("Library/LaunchAgents");
+    fs::create_dir_all(&folder).unwrap();
+    let agent = "<plist version=\"1.0\"><dict><key>Label</key><string>t.gone</string>\
+         <key>Program</key><string>/sweep-no-such-program</string></dict></plist>";
+    fs::write(folder.join("t.gone.plist"), agent).unwrap();
+
+    let out = sweep(&["audit"], home.path());
+    if !cfg!(target_os = "macos") {
+        assert!(!out.status.success());
+        assert!(text(&out.stderr).contains("needs a Mac"));
+        return;
+    }
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in
+        ["t.gone", "launch agent", "is gone", "Browser extensions", "Nothing was changed"]
+    {
+        assert!(text(&out.stdout).contains(expected), "{}", text(&out.stdout));
+    }
+
+    let out = sweep(&["audit", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let findings = report["findings"].as_array().unwrap();
+    let gone = findings.iter().find(|f| f["name"] == "t.gone").unwrap();
+    assert_eq!(gone["severity"], "review");
+    assert_eq!(gone["reasons"][0]["code"], "program_missing");
+    assert_eq!(gone["program"]["exists"], false);
+}

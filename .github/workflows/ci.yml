@@ -46,6 +46,11 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
           cargo run --locked --quiet -p sweep-cli -- undo --list
+      - name: Audit this machine (read-only)
+        if: runner.os == 'macOS'
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- audit
+          cargo run --locked --quiet -p sweep-cli -- audit --json | python3 -m json.tool > /dev/null
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts
@@ -107,6 +112,13 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "r" using command down'
           sleep 8
           screencapture -x screenshots/scan.png
+          osascript -e 'tell application "System Events" to keystroke "8" using command down'
+          sleep 1
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 8
+          osascript -e 'tell application "System Events" to key code 125'
+          sleep 2
+          screencapture -x screenshots/audit.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -462,6 +462,10 @@ fn a_dry_run_that_lists_a_protected_path_is_refused() {
         }
     }
 
+    let home = with_brew("echo Will delete /opt/homebrew/Cellar/x");
+    let refusal = home.refusal(BREW).to_string();
+    assert!(refusal.contains("cannot tell what this means"), "{refusal}");
+
     // The list may be different by the time the command would run.
     let refusal =
         home.refusal_after(BREW, || brew(&home, r#"echo "Would remove: $HOME/Desktop/a (1B)""#));

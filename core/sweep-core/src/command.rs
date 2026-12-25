@@ -363,6 +363,12 @@ impl Cleaner<'_> {
             }
             for line in answer.stdout.lines() {
                 let Some(path) = pattern.captures(line).and_then(|found| found.get(1)) else {
+                    // The tool may have changed its wording since the rule was
+                    // written, so a path that nobody checked is a no.
+                    if line.split_whitespace().any(|word| word.starts_with('/')) {
+                        let why = format!("cannot tell what this means: {}", line.trim());
+                        return Err(SkipReason::ToolCheck(why));
+                    }
                     continue;
                 };
                 self.check_reach(Path::new(path.as_str()), &never_touch)?;

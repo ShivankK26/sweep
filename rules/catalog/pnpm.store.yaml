@@ -18,6 +18,6 @@ action:
   undoable: false
 rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
 explanation: "The shared package store. Projects link to these files, so only packages no project uses take up extra space. pnpm removes those."
-warning: "Projects on other disks do not count as using a package."
+warning: "pnpm also removes expired copies of programs that were started with 'pnpm dlx'."
 references:
   - https://pnpm.io/cli/store

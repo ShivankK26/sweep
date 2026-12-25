@@ -18,25 +18,24 @@ CI runs this for every pull request and shows the table in the job summary. Ther
 
 ### macOS
 
-GitHub's `macos-latest`: a virtual Apple M1 with 3 cores, macOS 26.7.3, APFS. Two runs of the test tree:
+GitHub's `macos-latest`: a virtual Apple M1 with 3 cores, macOS 26, APFS. The test tree:
 
-| Walker | Threads | Run 1 | Run 2 | Files and folders per second |
-|---|---:|---:|---:|---:|
-| Portable | 1 | 2305 ms | 3902 ms | 27,000 to 46,000 |
-| Portable | 4 | 1084 ms | 1107 ms | 95,000 to 97,000 |
-| Portable | 8 | 708 ms | 888 ms | 118,000 to 148,000 |
-| Fast | 1 | 1648 ms | 2568 ms | 41,000 to 64,000 |
-| Fast | 4 | 882 ms | 701 ms | 119,000 to 150,000 |
-| Fast | 8 | 595 ms | 696 ms | 151,000 to 177,000 |
-
-Real folders on the same kind of machine, 8 threads, two runs each:
-
-| Folder | Files and folders | Portable | Fast |
+| Walker | Threads | Time | Files and folders per second |
 |---|---:|---:|---:|
-| `Xcode.app/Contents/Developer/Platforms` | 128,533 | 1594 / 2225 ms | 911 / 1666 ms |
-| `/usr/share` | 20,180 | 139 / 196 ms | 39 / 73 ms |
+| Portable | 1 | 3816 ms | 28,000 |
+| Portable | 2 | 1745 ms | 60,000 |
+| Portable | 4 | 696 ms | 151,000 |
+| Portable | 6 (default here) | 557 ms | 189,000 |
+| Portable | 8 | 671 ms | 156,000 |
+| Fast | 1 | 346 ms | 303,000 |
+| Fast | 2 | 196 ms | 535,000 |
+| Fast | 4 | 127 ms | 826,000 |
+| Fast | 6 (default here) | 134 ms | 785,000 |
+| Fast | 8 | 135 ms | 778,000 |
 
-These were measured before the fast walker stopped asking for clone details of files that cannot be clones, so it should be faster now.
+This is one run. In two earlier runs the portable walker took 2305 and 3902 ms with 1 thread, and 708 and 888 ms with 8.
+
+Most of the difference comes from asking for clone details only for files that may be clones. When the fast walker asked for every file, it took 1648 and 2568 ms with 1 thread. The portable walker still does. A folder full of clones is therefore slower than this tree, which has none.
 
 ### Linux
 

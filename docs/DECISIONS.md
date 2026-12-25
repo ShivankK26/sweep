@@ -54,7 +54,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Three sizes.** *Logical* is the length of the files. *Allocated* is the blocks they use. *Reclaimable* is what removing the item gives back, and is what `sweep scan`, `sweep clean` and the app show and sort by.
 - **Too low rather than too high.** Data shared by APFS clones is reclaimable only when macOS says how many clones there are and all of them are in the same item. Otherwise only the blocks a file has for itself count. The same goes for hard links.
 - **Where it can still be too high.** macOS does not say when a *changed* clone elsewhere still uses part of the data that two or more unchanged clones share, and local snapshots can keep any file's data until they expire.
-- **Clone details only for files that may be clones.** macOS marks those. Working out the private size of every file nearly doubled the time of a scan.
+- **Clone details only for files that may be clones.** macOS marks those. Asking for every file made the fast walker about five times slower. [Numbers](BENCHMARKS.md).
 - **Two items that share data promise it in neither**, even if both are cleaned together. The preview is then too low.
 - **A pool of plain threads, not rayon.** Two per core and at most 8, started only for items with more than 32 folders. That is about 100 lines and no new dependency.
 - **A folder that `getattrlistbulk` cannot list is listed with `readdir` and `stat`.** Linux always does that. Both feed the same code, and tests compare their results.

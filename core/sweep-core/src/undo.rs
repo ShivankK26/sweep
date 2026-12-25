@@ -145,8 +145,10 @@ fn select<'a>(history: &'a History, target: &UndoTarget) -> Result<Vec<&'a Entry
         None => Err(UndoError::NothingToUndo),
     };
     let (run, ids) = match target {
-        UndoTarget::Last => return choose(history, last()?, |e, id| e.run_id == id),
-        UndoTarget::Id(id) => return choose(history, id, |e, id| e.run_id == id || is_item(e, id)),
+        UndoTarget::Last => return choose(history, &undoable, last()?, |e, id| e.run_id == id),
+        UndoTarget::Id(id) => {
+            return choose(history, &undoable, id, |e, id| e.run_id == id || is_item(e, id));
+        }
         UndoTarget::Items { session: None, ids } => (last()?, ids),
         UndoTarget::Items { session: Some(run), ids } => (run.as_str(), ids),
     };
@@ -158,9 +160,11 @@ fn select<'a>(history: &'a History, target: &UndoTarget) -> Result<Vec<&'a Entry
         return Err(UndoError::NothingToUndo);
     }
     for id in ids {
-        choose(history, id, |e, id| e.run_id == run && is_item(e, id)).map_err(|e| match e {
-            UndoError::UnknownId(id) => UndoError::NotInSession { session: run.into(), id },
-            other => other,
+        choose(history, &undoable, id, |e, id| e.run_id == run && is_item(e, id)).map_err(|e| {
+            match e {
+                UndoError::UnknownId(id) => UndoError::NotInSession { session: run.into(), id },
+                other => other,
+            }
         })?;
     }
     let chosen = |e: &&Entry| e.run_id == run && ids.iter().any(|id| is_item(e, id));
@@ -169,11 +173,12 @@ fn select<'a>(history: &'a History, target: &UndoTarget) -> Result<Vec<&'a Entry
 
 /// The entries that match `id` and can be undone, or why there are none.
 fn choose<'a>(
-    history: &'a History,
+    history: &History,
+    undoable: &[&'a Entry],
     id: &str,
     matches: impl Fn(&Entry, &str) -> bool,
 ) -> Result<Vec<&'a Entry>, UndoError> {
-    let chosen: Vec<&Entry> = history.undoable().into_iter().filter(|e| matches(e, id)).collect();
+    let chosen: Vec<&Entry> = undoable.iter().copied().filter(|e| matches(e, id)).collect();
     let mut known = history.entries().iter().filter(|e| matches(e, id)).peekable();
     if !chosen.is_empty() {
         Ok(chosen)

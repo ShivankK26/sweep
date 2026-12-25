@@ -1,0 +1,16 @@
+files:
+  - {path: .gradle/wrapper/dists/gradle-8.10-bin/abc/gradle-8.10/bin/gradle, size: 20000}
+  - {path: .gradle/wrapper/dists/gradle-7.6-all/def/gradle-7.6-all.zip}
+  - {path: .gradle/wrapper/dists/CACHEDIR.TAG}
+  - {path: .gradle/gradle.properties}
+  - {path: .gradle/init.d/mirror.gradle}
+  - {path: code/app/gradle/wrapper/gradle-wrapper.jar}
+expect:
+  tier: 2
+  items:
+    - .gradle/wrapper/dists/gradle-7.6-all
+    - .gradle/wrapper/dists/gradle-8.10-bin
+  denied:
+    - .gradle
+    - .gradle/gradle.properties
+    - .gradle/init.d/mirror.gradle

@@ -1,8 +1,10 @@
 id: system.protected_caches
 app: {name: Not really caches}
+category: system
 tier: 4
 targets:
-  - {path: "~/Library/Caches/{ms-playwright*,Cypress,Metadata,com.apple.Safari*,com.apple.LaunchServices-*}", search: glob}
+  # Safari's own cache is in browser.safari.cache, which cannot clean it either.
+  - {path: "~/Library/Caches/{ms-playwright*,Cypress,Metadata,com.apple.Safari*,com.apple.LaunchServices-*}", search: glob, exclude: ['^com\.apple\.Safari$']}
   - {path: "~/.cache/puppeteer", search: file}
 action: {type: review_only}
 rebuild: {cost: high, notes: "Tools stop working until they are reinstalled"}

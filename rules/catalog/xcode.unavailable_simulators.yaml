@@ -1,5 +1,6 @@
 id: xcode.unavailable_simulators
 app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+category: developer
 tier: 2
 size:
   method: command

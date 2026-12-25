@@ -29,7 +29,7 @@ use crate::{
     journal::{Event, Journal, JournalError},
     measure::Meter,
     pattern::PathSet,
-    rule::ActionType,
+    rule::{ActionType, Category},
     scan::{Finding, Item},
     trash::Trash,
     undo,
@@ -82,6 +82,7 @@ impl Plan {
 #[derive(Clone, Debug, Serialize)]
 pub struct Move {
     pub rule_id: String,
+    pub category: Category,
     pub tier: Tier,
     #[serde(flatten)]
     item: Item,
@@ -248,6 +249,7 @@ impl Cleaner<'_> {
             for item in &finding.items {
                 let candidate = Move {
                     rule_id: finding.rule_id.clone(),
+                    category: finding.category,
                     tier: finding.tier,
                     item: item.clone(),
                 };

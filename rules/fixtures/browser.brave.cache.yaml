@@ -1,0 +1,30 @@
+files:
+  - {path: Library/Caches/BraveSoftware/Brave-Browser/Default/Cache/Cache_Data/f_000001, size: 20000}
+  - {path: Library/Caches/BraveSoftware/Brave-Browser/Default/Code Cache/js/index}
+  - {path: Library/Caches/BraveSoftware/Brave-Browser/Profile 1/Cache/Cache_Data/data_0}
+  - {path: Library/Caches/BraveSoftware/Brave-Browser/Default/Something Else/x}
+  - {path: Library/Caches/BraveSoftware/Brave-Browser/Backup of Default/Cache/x}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Local State}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Default/Bookmarks}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Default/Extensions/abc/1.0/manifest.json}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Default/GPUCache/data_0}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Default/History}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Default/Login Data}
+  - {path: Library/Application Support/BraveSoftware/Brave-Browser/Profile 1/Service Worker/CacheStorage/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/BraveSoftware/Brave-Browser/Default/Cache
+    - Library/Caches/BraveSoftware/Brave-Browser/Default/Code Cache
+    - Library/Caches/BraveSoftware/Brave-Browser/Profile 1/Cache
+  denied:
+    - Library/Application Support/BraveSoftware/Brave-Browser/Local State
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default/Bookmarks
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default/Extensions
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default/GPUCache
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default/History
+    - Library/Application Support/BraveSoftware/Brave-Browser/Default/Login Data
+    - Library/Application Support/BraveSoftware/Brave-Browser/Profile 1/Service Worker

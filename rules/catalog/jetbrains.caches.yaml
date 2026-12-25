@@ -1,0 +1,19 @@
+id: jetbrains.caches
+app: {name: JetBrains IDEs}
+category: developer
+tier: 1
+targets:
+  # Not the whole folder: it also holds Local History, the IDE's own record of
+  # your changes. The `caches` folder next to it belongs to that record.
+  - {path: "~/Library/Caches/JetBrains/*20[0-9][0-9].[0-9]/{index,vcs-log}", search: glob}
+never_touch:
+  - "~/Library/Application Support/JetBrains"
+  - "~/Library/Caches/JetBrains/*/{LocalHistory,caches}"
+in_use:
+  processes: [idea, pycharm, webstorm, phpstorm, goland, clion, rider, rubymine, rustrover, datagrip, dataspell, aqua, appcode, jetbrains_client]
+action: {type: trash}
+rebuild: {cost: medium, notes: "The IDE indexes each project again when you open it, which can take minutes"}
+explanation: "Search indexes that IntelliJ IDEA, PyCharm, WebStorm and other JetBrains IDEs build from your projects. Settings, plugins and Local History are not affected."
+references:
+  - https://www.jetbrains.com/help/idea/directories-used-by-the-ide-to-store-settings-caches-plugins-and-logs.html
+  - https://www.jetbrains.com/help/idea/invalidate-caches.html

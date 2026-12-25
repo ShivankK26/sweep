@@ -1,0 +1,24 @@
+files:
+  - {path: Library/Caches/Firefox/Profiles/ab12.default-release/cache2/entries/0A1B, size: 20000}
+  - {path: Library/Caches/Firefox/Profiles/ab12.default-release/startupCache/startupCache.8.little}
+  - {path: Library/Caches/Firefox/Profiles/ab12.default-release/safebrowsing/x.vlpset}
+  - {path: Library/Caches/Firefox/Profiles/profile-notes.txt}
+  - {path: Library/Application Support/Firefox/profiles.ini}
+  - {path: Library/Application Support/Firefox/Profiles/ab12.default-release/cookies.sqlite}
+  - {path: Library/Application Support/Firefox/Profiles/ab12.default-release/extensions/x.xpi}
+  - {path: Library/Application Support/Firefox/Profiles/ab12.default-release/key4.db}
+  - {path: Library/Application Support/Firefox/Profiles/ab12.default-release/logins.json}
+  - {path: Library/Application Support/Firefox/Profiles/ab12.default-release/places.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Firefox/Profiles/ab12.default-release/cache2
+    - Library/Caches/Firefox/Profiles/ab12.default-release/startupCache
+  denied:
+    - Library/Application Support/Firefox/profiles.ini
+    - Library/Application Support/Firefox/Profiles/ab12.default-release
+    - Library/Application Support/Firefox/Profiles/ab12.default-release/cookies.sqlite
+    - Library/Application Support/Firefox/Profiles/ab12.default-release/extensions
+    - Library/Application Support/Firefox/Profiles/ab12.default-release/key4.db
+    - Library/Application Support/Firefox/Profiles/ab12.default-release/logins.json
+    - Library/Application Support/Firefox/Profiles/ab12.default-release/places.sqlite

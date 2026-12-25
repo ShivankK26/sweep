@@ -1,0 +1,16 @@
+id: docker.desktop_cache
+app: {name: Docker, bundle_ids: [com.docker.docker]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.docker.docker", search: file}
+  - {path: "~/Library/Application Support/Docker Desktop/{Cache,Code Cache,GPUCache}", search: file}
+never_touch:
+  - "~/Library/Containers/com.docker.docker/Data"
+  - "~/Library/Application Support/Docker Desktop/{Cookies,Local Storage,Session Storage}*"
+in_use: {processes: [Docker Desktop, com.docker.backend, com.docker.virtualization]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The window of Docker Desktop opens a little slower the next time"}
+explanation: "Temporary files of Docker Desktop's window. Images, containers and volumes are not affected."
+references:
+  - https://www.electronjs.org/docs/latest/api/app#appgetpathname

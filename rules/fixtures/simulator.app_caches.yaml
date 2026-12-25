@@ -1,0 +1,16 @@
+files:
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Caches/com.example.app/Cache.db, size: 20000}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/tmp/upload.part}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Documents/notes.sqlite}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Application Support/store.sqlite}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Preferences/com.example.app.plist}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Library/Caches/com.apple.mobile/x}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Library/Keychains/keychain-2-debug.db}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Media/DCIM/100APPLE/IMG_0001.HEIC}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/device.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Caches/com.example.app
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/tmp/upload.part
+  denied: [Library/Developer/CoreSimulator/Devices]

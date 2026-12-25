@@ -25,7 +25,7 @@
 | Target | Path / how to measure | Safe action | T | Rebuild cost | In-use check |
 |---|---|---|---|---|---|
 | Per-app user caches | `~/Library/Caches/<bundle>` | Trash children of known-regenerable bundles only, never blanket `*` | 1 | Low | Process for that bundle ID |
-| Excluded from Caches | `ms-playwright`, `com.apple.Safari*`, `Metadata`, `com.apple.LaunchServices-*`, model stores | — | 4 | — | — |
+| Excluded from Caches | `ms-playwright`, `com.apple.Safari.*`, `Metadata`, `com.apple.LaunchServices-*`, model stores | — | 4 | — | — |
 | User logs / crash reports | `~/Library/Logs/*`, `~/Library/Logs/DiagnosticReports` | Trash files older than N days | 1 | None | — |
 | System logs | `/Library/Logs/DiagnosticReports`, `/private/var/log/*.log` (admin) | Same | 2 | None | — |
 | Unified log, `/private/var/folders`, `/System/Library/Caches` | `getconf DARWIN_USER_CACHE_DIR` | Keep, macOS manages them | 4 | — | — |
@@ -48,16 +48,17 @@
 | Gradle / Maven | `~/.gradle/caches`, `~/.gradle/wrapper/dists`, `~/.m2/repository` | `gradle --stop`, then Trash old versions | 2 | Slow, large | Gradle daemon |
 | Android SDK / AVDs | `sdkmanager --list_installed`, `~/.android/avd` | `sdkmanager --uninstall`, `avdmanager delete avd` | 2/3 | Re-download / state lost | `qemu-system*` |
 | CocoaPods / SPM / Carthage | `~/Library/Caches/{CocoaPods,org.swift.swiftpm,org.carthage.CarthageKit}` | `pod cache clean --all`; Trash others | 1 | Re-fetch | — |
-| Docker / OrbStack / Colima / Podman | `docker system df -v` | `docker builder prune`, `docker image prune` (T2). **Never volumes by default. Never VM disk files** | 2 | Rebuild images | Local engine; `docker ps` |
-| JetBrains | `~/Library/Caches/JetBrains/<Product><ver>` | Current version T1; versions with no installed IDE = review row | 1/2 | Re-index | IDE processes |
+| Docker / OrbStack / Colima / Podman | `docker system df -v` | `docker builder prune`, `docker image prune` (T2). **Never volumes by default. Never VM disk files** (T4). Logs and window cache of Docker Desktop: Trash (T1) | 1/2/4 | Rebuild images | Local engine; `docker ps` |
+| JetBrains | `~/Library/Caches/JetBrains/<Product><ver>/{index,vcs-log}`, `~/Library/Logs/JetBrains`; settings and Local History of versions unused for 180 days | Trash indexes and logs; old versions review. Never `LocalHistory` or `caches` | 1/3 | Re-index | IDE processes |
 | VS Code / Cursor caches | `…/{Code,Cursor}/{Cache,CachedData,CachedExtensionVSIXs,Code Cache,GPUCache,logs}` | Trash | 1 | Low | `Code Helper`, `Cursor` |
 | VS Code workspaceStorage, extensions | same root | Keep / review | 3 | — | — |
-| Browser caches | Chromium `Cache`, `Code Cache`, `GPUCache` per profile; Firefox `cache2`; Arc `~/Library/Caches/Arc` | Trash with browser closed | 1 | Low | `SingletonLock`, `.parentlock` |
-| Browser profile data | `History`, `Cookies`, `Login Data`, `IndexedDB`, `Local Storage` | Review only; passwords T4 | 3/4 | Irreplaceable | — |
+| Browser caches | In `~/Library/Caches`: Chromium `Cache`, `Code Cache` per profile (Chrome, Brave, Edge, Arc); Firefox `cache2`, `startupCache` | Trash with browser closed | 1 | Low | Process, `SingletonLock` (Firefox leaves `.parentlock` behind) |
+| Safari cache | `~/Library/Caches/com.apple.Safari` | Open Safari → Develop → Empty Caches | 3 | Low | `Safari` |
+| Browser profile data | `History`, `Cookies`, `Login Data`, `IndexedDB`, `Local Storage` | Keep, blocked by the path guard since P1-04 | 4 | Irreplaceable | — |
 | Electron chat apps (Slack, Discord, Teams, Zoom) | `{Cache,Code Cache,GPUCache,Service Worker/CacheStorage}` | Trash | 1 | Low | App process |
 | Spotify | Streaming cache (T1); offline `PersistentCache` (T3) | Streaming cache only | 1/3 | — | `Spotify` |
-| Hugging Face | `hf cache ls` | `hf cache prune` / `hf cache rm` (raw deletion breaks shared Xet blobs) | 2 | Large | Python using it |
-| Ollama / LM Studio / Whisper / Draw Things | `ollama list`, `~/.lmstudio/models`, `~/.cache/whisper`, Draw Things container Models | `ollama rm <m>`; others review. Fine-tuned models irreplaceable | 2 | GBs | `ollama serve`, LM Studio |
+| Hugging Face | `~/.cache/huggingface/hub`, `hf cache ls` | Review; `hf cache prune` / `hf cache rm` (raw deletion breaks shared Xet blobs) | 3 | Large | Python using it |
+| Ollama / LM Studio / Whisper / Draw Things | `ollama list`, `~/.lmstudio/models`, `~/.cache/whisper`, Draw Things container Models | Review; `ollama rm <m>`. Fine-tuned models irreplaceable | 3 | GBs | `ollama serve`, LM Studio |
 | AI agent clutter (Claude, Codex, Gemini, Cursor) | caches/logs vs transcripts vs credentials | Caches T1, transcripts T3, credentials T4 | 1/3/4 | — | Agent process |
 | Adobe media cache | `~/Library/Application Support/Adobe/Common/Media Cache Files` | Trash, app closed | 1 | Re-conform | Adobe processes |
 | Final Cut render/proxy | inside `*.fcpbundle` | Open FCP → "Delete Generated Library Files". Never touch bundle | 2 | Re-render | FCP |
@@ -74,6 +75,7 @@
 ```yaml
 id: string                # dotted: xcode.derived_data
 app: {name, bundle_ids: [], team_id?}
+category: browsers|developer|ai_models|system
 tier: 1|2|3|4             # 3-4 never auto-selected; 4 shown as protected
 targets:
   - path: "~/Library/..."  # ~, $ENV, ${cmd:go env GOCACHE}
@@ -107,6 +109,7 @@ verified: {macos: ">=14", app_version, measured_bytes, date}
 ```yaml
 id: xcode.derived_data
 app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
 tier: 1
 targets: [{path: "~/Library/Developer/Xcode/DerivedData", search: children}]
 never_touch: ["~/Library/Developer/Xcode/Archives"]
@@ -121,6 +124,7 @@ explanation: "Intermediate build output and indexes. Safe to delete while Xcode 
 ```yaml
 id: xcode.unavailable_simulators
 app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+category: developer
 tier: 2
 size:
   method: command
@@ -147,19 +151,21 @@ references:
   - https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components
 ```
 
-### Example 3: Chrome site data (tier 3, review only)
+### Example 3: Hugging Face cache (tier 3, review only)
 ```yaml
-id: browser.chrome.site_data
-app: {name: Google Chrome, bundle_ids: [com.google.Chrome]}
+id: huggingface.hub
+app: {name: Hugging Face}
+category: ai_models
 tier: 3
 targets:
-  - {path: "~/Library/Application Support/Google/Chrome/{Default,Profile *}/{IndexedDB,Local Storage,Service Worker}", search: glob}
-never_touch: ["**/Login Data*", "**/Cookies", "**/Bookmarks", "**/History"]
-size: {method: du_allocated}
-in_use: {processes: ["Google Chrome"], lock_files: ["~/Library/Application Support/Google/Chrome/SingletonLock"]}
+  - {path: "~/.cache/huggingface/hub/{models,datasets,spaces}--*", search: glob}
+in_use: {processes: [Python, python, python3]}
 action: {type: review_only}
-rebuild: {cost: irreplaceable, notes: "Offline site data and sign-ins"}
-warning: "Deleting this signs you out of sites and removes offline data."
+rebuild: {cost: high, notes: "Downloaded again when a program needs them, often several GB each"}
+explanation: "Models and datasets that Python tools such as Transformers have downloaded from Hugging Face. See them with 'hf cache ls' and remove one with 'hf cache rm <name>'."
+warning: "Some models need an account or your consent, and authors can take them offline."
+references:
+  - https://huggingface.co/docs/huggingface_hub/guides/manage-cache
 ```
 
 ## Open checks

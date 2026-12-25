@@ -1,5 +1,6 @@
 id: yarn.cache
 app: {name: Yarn}
+category: developer
 tier: 1
 targets:
   - {path: "~/Library/Caches/Yarn", search: file}

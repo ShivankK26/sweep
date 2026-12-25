@@ -1,0 +1,12 @@
+id: gradle.daemon_logs
+app: {name: Gradle}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.gradle/daemon/*/daemon-*.log", search: glob}
+in_use: {processes: [java]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of Gradle's background process. Gradle deletes them itself after 14 days."
+references:
+  - https://docs.gradle.org/current/userguide/directory_layout.html

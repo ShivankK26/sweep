@@ -1,0 +1,14 @@
+id: gradle.wrapper_dists
+app: {name: Gradle}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.gradle/wrapper/dists/gradle-*", search: glob}
+in_use: {processes: [java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "A project downloads its Gradle version again on the next build, often more than 100 MB each"}
+explanation: "Versions of Gradle that your projects downloaded for themselves. Old ones stay until no project has used them for a while."
+warning: "Offline builds stop working for projects that need one of these versions."
+references:
+  - https://docs.gradle.org/current/userguide/directory_layout.html
+  - https://docs.gradle.org/current/userguide/gradle_wrapper.html

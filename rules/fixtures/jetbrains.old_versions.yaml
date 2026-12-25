@@ -1,0 +1,16 @@
+files:
+  - {path: Library/Application Support/JetBrains/PyCharm2022.3/options/editor.xml, size: 20000, age_days: 400}
+  - {path: Library/Caches/JetBrains/PyCharm2022.3/LocalHistory/changes.storageData, age_days: 400}
+  - {path: Library/Caches/JetBrains/PyCharm2022.3/caches/content.dat, age_days: 400}
+  - {path: Library/Application Support/JetBrains/WebStorm2025.3/options/editor.xml, age_days: 170}
+  - {path: Library/Application Support/JetBrains/WebStorm2025.3/plugins/x.jar, age_days: 400}
+  - {path: Library/Caches/JetBrains/WebStorm2025.3/LocalHistory/changes.storageData, age_days: 1}
+  - {path: Library/Application Support/JetBrains/Toolbox/state.json, age_days: 400}
+  - {path: Library/Application Support/JetBrains/consentOptions/accepted, age_days: 400}
+expect:
+  tier: 3
+  items:
+    - Library/Application Support/JetBrains/PyCharm2022.3
+    - Library/Caches/JetBrains/PyCharm2022.3/LocalHistory
+    - Library/Caches/JetBrains/PyCharm2022.3/caches
+  denied: [Library/Caches/JetBrains, Library/Application Support/JetBrains]

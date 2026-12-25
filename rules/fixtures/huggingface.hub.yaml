@@ -1,0 +1,13 @@
+files:
+  - {path: .cache/huggingface/hub/models--example--tiny/blobs/abc, size: 20000}
+  - {path: .cache/huggingface/hub/datasets--example--words/blobs/def}
+  - {path: .cache/huggingface/hub/version.txt}
+  - {path: .cache/huggingface/hub/.locks/models--example--tiny/abc.lock}
+  - {path: .cache/huggingface/stored_tokens}
+  - {path: .cache/huggingface/token}
+expect:
+  tier: 3
+  items:
+    - .cache/huggingface/hub/datasets--example--words
+    - .cache/huggingface/hub/models--example--tiny
+  denied: [.cache/huggingface, .cache/huggingface/stored_tokens, .cache/huggingface/token]

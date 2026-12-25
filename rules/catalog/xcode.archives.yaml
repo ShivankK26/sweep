@@ -1,5 +1,6 @@
 id: xcode.archives
 app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
 tier: 3
 targets:
   - {path: "~/Library/Developer/Xcode/Archives/*/*.xcarchive", search: glob}

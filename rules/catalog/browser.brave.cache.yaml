@@ -1,0 +1,18 @@
+id: browser.brave.cache
+app: {name: Brave, bundle_ids: [com.brave.Browser]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/BraveSoftware/Brave-Browser/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+# Profiles are in Application Support. The small caches in there are left alone.
+never_touch:
+  - "~/Library/Application Support/BraveSoftware"
+  - "**/{Bookmarks,Cookies,Extensions,History,Login Data,Web Data}*"
+in_use:
+  processes: [Brave Browser]
+  lock_files: ["~/Library/Application Support/BraveSoftware/Brave-Browser/SingletonLock"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Brave keeps to load sites faster. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md

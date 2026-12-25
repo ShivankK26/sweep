@@ -1,0 +1,14 @@
+files:
+  - {path: .gradle/caches/modules-2/files-2.1/com.example/lib/1.0/ab/lib-1.0.jar, size: 20000}
+  - {path: .gradle/caches/8.10/kotlin-dsl/x}
+  - {path: .gradle/gradle.properties}
+  - {path: .gradle/init.d/mirror.gradle}
+  - {path: .gradle/jdks/temurin-17/bin/java}
+  - {path: .m2/repository/com/example/mine/1.0/mine-1.0.jar}
+expect:
+  tier: 2
+  items: [.gradle/caches]
+  denied:
+    - .gradle
+    - .gradle/gradle.properties
+    - .gradle/init.d/mirror.gradle

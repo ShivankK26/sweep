@@ -1,0 +1,18 @@
+id: browser.chrome.cache
+app: {name: Google Chrome, bundle_ids: [com.google.Chrome]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Google/Chrome/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+# Profiles are in Application Support. The small caches in there are left alone.
+never_touch:
+  - "~/Library/Application Support/Google/Chrome"
+  - "**/{Bookmarks,Cookies,Extensions,History,Login Data,Web Data}*"
+in_use:
+  processes: [Google Chrome]
+  lock_files: ["~/Library/Application Support/Google/Chrome/SingletonLock"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Google Chrome keeps to load sites faster. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md

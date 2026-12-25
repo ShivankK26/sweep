@@ -81,6 +81,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Ctrl-C stops the tool as well.** The journal says before a command starts that it will, so an interrupted one is on record.
 - **Known gap:** a tool could still do something else than it says. Sweep checks its answers, not its code.
 
+<<<<<<< HEAD
 ### Memory, read-only (P1-11)
 
 - **The same terms and units as Activity Monitor**, so people can compare: app, wired, compressed, cached. A 16 GB Mac has "16 GB", while file sizes stay decimal like in Finder.
@@ -96,6 +97,22 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Arguments of programs are read only to recognise servers and simulators** and are not kept or shown, because they can contain passwords.
 - **"Free Up Memory" is visible but disabled** until the privileged helper exists.
 - **The two pressure values are undocumented** (`kern.memorystatus_vm_pressure_level` and `kern.memorystatus_level`). If macOS drops them, Sweep shows "unknown".
+=======
+### More rules (P1-04)
+
+- **Every rule names a category:** Browsers, Developer, AI Models or System. It groups the output and says nothing about safety. It is required, so no rule ends up in the wrong group unnoticed.
+- **Categories group within a tier.** Safety stays the first thing people see. Totals per category are split by tier too, because space that has to stay is not space to gain.
+- **Browser profiles are on the deny list,** as `~/Library/Safari` already was. So are Safari's container, chats in LM Studio, and the keys and tokens of Docker, Gradle, Hugging Face and Ollama. The browser breakdown of Phase 2 therefore needs its own, read-only way to look at profiles. `GPUCache` and similar small caches inside a profile stay.
+- **Safari is for review only.** Its cache was in the tier 4 rule. It is now tier 3 in Browsers, which Sweep never cleans either, and tells the user how Safari empties it.
+- **Safari's container is not looked at.** Recent versions may keep their cache there. That needs a check on a Mac (P1-16) and the user's consent.
+- **Docker Desktop's logs are in `~/Library/Containers`,** the first place there that a scan reads. macOS may ask the user for permission once. Only people with Docker can see that.
+- **Docker's virtual disk is tier 4.** It is shown with its size, because it is often the largest file on the disk, and nothing else may touch it.
+- **JetBrains: only `index` and `vcs-log`.** Local History is in the same cache folder. According to JetBrains the file system cache (`caches`) can only be cleared together with it, so both stay.
+- **JetBrains leftovers are recognised by age,** 180 days without a change, because a scan does not know which versions are installed. They hold settings and Local History, so they are tier 3.
+- **Firefox's `.parentlock` is not used** to see if it runs, because Firefox leaves the file behind.
+- **Caches in simulators: only those of apps,** which iOS may delete at any time too. Whole devices are not listed; `simctl` knows which are unavailable.
+- **All AI models are tier 3.** Sweep cannot tell a downloaded model from one the user made, and tools share files between models. Ollama's models are one item until Sweep can read its lists.
+>>>>>>> 3432d6a (Phase 1: rules for browsers, simulators, Gradle, Docker, JetBrains and AI models (P1-04))
 
 ### Security audit (P1-13)
 

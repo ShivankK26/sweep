@@ -1,0 +1,17 @@
+files:
+  - {path: .lmstudio/models/example-org/Example-7B-GGUF/example-7b-q4.gguf, size: 20000}
+  - {path: .lmstudio/models/example-org/.DS_Store}
+  - {path: .lmstudio/models/.DS_Store}
+  - {path: .cache/lm-studio/models/me/my-finetune/model.gguf}
+  - {path: .lmstudio/conversations/1.conversation.json}
+  - {path: .cache/lm-studio/conversations/1.conversation.json}
+expect:
+  tier: 3
+  items:
+    - .cache/lm-studio/models/me/my-finetune
+    - .lmstudio/models/example-org/Example-7B-GGUF
+  denied:
+    - .cache/lm-studio
+    - .cache/lm-studio/conversations/1.conversation.json
+    - .lmstudio
+    - .lmstudio/conversations/1.conversation.json

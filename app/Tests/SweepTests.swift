@@ -63,6 +63,9 @@ final class ScanModelTests: XCTestCase {
         XCTAssertEqual(summary.tiers.map(\.tier), [.safest, .checkFirst, .personal, .keep])
         XCTAssertEqual(summary.findings.map(\.ruleId), ["xcode.derived_data"])
         XCTAssertGreaterThanOrEqual(summary.findings[0].reclaimableBytes, 10_000)
+        XCTAssertEqual(summary.findings[0].category, .developer)
+        XCTAssertEqual(
+            summary.categories.map(\.category), [.browsers, .developer, .aiModels, .system])
         XCTAssertNotNil(summary.findings[0].inUse, "process checks work on macOS")
     }
 

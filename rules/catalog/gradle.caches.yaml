@@ -1,0 +1,15 @@
+id: gradle.caches
+app: {name: Gradle}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.gradle/caches", search: file}
+never_touch: ["~/.gradle/{gradle.properties,init.d,init.gradle,jdks}"]
+# Gradle, its background daemon and its workers all run as java.
+in_use: {processes: [java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next build of each project downloads its dependencies again and runs every step"}
+explanation: "Libraries Gradle has downloaded, and results of earlier builds. Your projects, settings and passwords for Gradle are not affected."
+warning: "Offline builds stop working until the libraries are downloaded again."
+references:
+  - https://docs.gradle.org/current/userguide/directory_layout.html

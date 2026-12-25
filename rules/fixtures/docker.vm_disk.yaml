@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw, size: 20000}
+  - {path: Library/Containers/com.docker.docker/Data/log/vm/dockerd.log}
+expect:
+  tier: 4
+  items: [Library/Containers/com.docker.docker/Data/vms]

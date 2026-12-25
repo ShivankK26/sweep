@@ -15,7 +15,6 @@ expect:
     - Library/Caches/Cypress
     - Library/Caches/Metadata
     - Library/Caches/com.apple.LaunchServices-1234.csstore
-    - Library/Caches/com.apple.Safari
     - Library/Caches/com.apple.Safari.SafeBrowsing
     - Library/Caches/ms-playwright
     - Library/Caches/ms-playwright-go

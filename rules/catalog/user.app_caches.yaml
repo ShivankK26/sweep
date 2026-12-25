@@ -2,6 +2,7 @@ id: user.app_caches
 app:
   name: App caches
   bundle_ids: [com.tinyspeck.slackmacgap, com.hnc.Discord, us.zoom.xos, notion.id, com.postmanlabs.mac]
+category: system
 tier: 1
 targets:
   # Only apps known to rebuild this folder. Never "everything in Caches": some

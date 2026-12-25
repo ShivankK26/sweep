@@ -1,0 +1,13 @@
+id: ollama.models
+app: {name: Ollama, bundle_ids: [com.electron.ollama]}
+category: ai_models
+tier: 3
+targets:
+  # One item: models share files in here, so only Ollama can take one out.
+  - {path: "~/.ollama/models", search: file}
+in_use: {processes: [ollama, Ollama]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Models from the library are downloaded again, often several GB each. Models you made yourself are gone"}
+explanation: "Language models that Ollama has downloaded or that you made with it. See them with 'ollama list' and remove one with 'ollama rm <model>'."
+references:
+  - https://docs.ollama.com/faq

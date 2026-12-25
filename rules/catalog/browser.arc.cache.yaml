@@ -1,0 +1,18 @@
+id: browser.arc.cache
+app: {name: Arc, bundle_ids: [company.thebrowser.Browser]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Arc/User Data/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+# Profiles are in Application Support. The small caches in there are left alone.
+never_touch:
+  - "~/Library/Application Support/Arc"
+  - "**/{Bookmarks,Cookies,Extensions,History,Login Data,Web Data}*"
+in_use:
+  processes: [Arc]
+  lock_files: ["~/Library/Application Support/Arc/User Data/SingletonLock"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Arc keeps to load sites faster. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md

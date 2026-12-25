@@ -5,6 +5,7 @@ use sweep_core::{Catalog, Tier};
 const GOOD: &str = r#"
 id: test.rule
 app: {name: Test}
+category: system
 tier: 1
 targets: [{path: "~/Library/Caches/com.example", search: children}]
 in_use: {processes: [Example]}
@@ -46,6 +47,9 @@ fn targets_the_guard_would_refuse_are_refused_up_front() {
         "~/Library/Mobile Documents/x",
         "~/Library/CloudStorage",
         "~/.ssh",
+        "~/.ollama/id_ed25519",
+        "~/Library/Application Support/Google/Chrome/*/GPUCache",
+        "~/Library/Application Support/Firefox/Profiles/*/storage",
         "~/Documents/*/build",
         "/Users/alex/Library/Caches/x",
         "~/{Library/Caches/ok,Documents}",
@@ -107,6 +111,7 @@ fn tiers_and_actions_must_fit() {
 const COMMAND: &str = r#"
 id: test.rule
 app: {name: Test}
+category: system
 tier: 1
 targets: [{path: "~/Library/Caches/go-build"}]
 size: {method: du_allocated}
@@ -193,6 +198,8 @@ fn typos_and_bad_metadata_are_refused() {
     assert!(
         with("verified: {macos: '15', measured_bytes: 9, date: 'today'}").contains("YYYY-MM-DD")
     );
+    refuses("category", "", "missing field `category`");
+    refuses("category", "category: games", "unknown variant");
     refuses("id", "id: Test Rule", "must look like");
     refuses("id", "id: other.rule", "must be named");
     refuses("explanation", "explanation: ' '", "explanation is empty");
@@ -209,8 +216,7 @@ fn every_problem_is_reported_and_duplicates_are_caught() {
     assert!(Catalog::from_sources(twice).unwrap_err().to_string().contains("duplicate id"));
 }
 
-/// The three worked examples from docs/RULES-CATALOG.md load. The third one there
-/// lacks the required `explanation`, so the test adds it.
+/// The three worked examples from docs/RULES-CATALOG.md load.
 #[test]
 fn the_documented_examples_are_valid() {
     let doc = include_str!("../../../docs/RULES-CATALOG.md");
@@ -220,8 +226,7 @@ fn the_documented_examples_are_valid() {
         .map(|block| {
             let yaml = block.split("```").next().unwrap();
             let id = yaml.lines().next().unwrap().trim_start_matches("id: ");
-            let missing = if yaml.contains("explanation:") { "" } else { "explanation: Site data" };
-            (format!("{id}.yaml"), format!("{yaml}{missing}\n"))
+            (format!("{id}.yaml"), yaml.to_string())
         })
         .collect();
     assert_eq!(examples.len(), 3);
@@ -232,7 +237,7 @@ fn the_documented_examples_are_valid() {
     assert_eq!(
         tiers,
         [
-            ("browser.chrome.site_data", Tier::Personal),
+            ("huggingface.hub", Tier::Personal),
             ("xcode.derived_data", Tier::Safest),
             ("xcode.unavailable_simulators", Tier::CheckFirst),
         ]

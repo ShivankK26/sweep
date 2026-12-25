@@ -1,0 +1,15 @@
+id: lm_studio.models
+app: {name: LM Studio, bundle_ids: [ai.elementlabs.lmstudio]}
+category: ai_models
+tier: 3
+targets:
+  # One item per model, in a folder for its publisher. Older versions of
+  # LM Studio used the second place.
+  - {path: "~/.lmstudio/models/*/*", search: glob, exclude: ['^\.']}
+  - {path: "~/.cache/lm-studio/models/*/*", search: glob, exclude: ['^\.']}
+in_use: {processes: [LM Studio, llmster]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Models from the catalog are downloaded again, often several GB each. Models you added yourself are gone"}
+explanation: "Language models in LM Studio. Remove the ones you do not need under My Models in the app."
+references:
+  - https://lmstudio.ai/docs/app/advanced/import-model

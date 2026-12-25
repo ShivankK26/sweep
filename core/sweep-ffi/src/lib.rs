@@ -10,7 +10,11 @@ use std::path::{Path, PathBuf};
 
 use sweep_core::{
     Catalog, CleanReport, Cleaner, Commands, History, InUse, InUseProbe, Journal, PathGuard, Plan,
-    ScanOptions, Selection, SystemProbe, Tier, Tools, rule::ActionType, scan, system_trash,
+    ScanOptions, Selection, SystemProbe, Tier, Tools,
+    rule::{ActionType, Category},
+    scan,
+    scan::TierTotal,
+    system_trash,
     undo::past_commands,
 };
 
@@ -53,6 +57,26 @@ impl From<Tier> for SafetyTier {
     }
 }
 
+/// Mirrors [`sweep_core::rule::Category`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum CleanupCategory {
+    Browsers,
+    Developer,
+    AiModels,
+    System,
+}
+
+impl From<Category> for CleanupCategory {
+    fn from(category: Category) -> Self {
+        match category {
+            Category::Browsers => Self::Browsers,
+            Category::Developer => Self::Developer,
+            Category::AiModels => Self::AiModels,
+            Category::System => Self::System,
+        }
+    }
+}
+
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct TierSummary {
     pub tier: SafetyTier,
@@ -60,10 +84,28 @@ pub struct TierSummary {
     pub reclaimable_bytes: u64,
 }
 
+impl From<&TierTotal> for TierSummary {
+    fn from(total: &TierTotal) -> Self {
+        Self {
+            tier: total.tier.into(),
+            items: total.items as u64,
+            reclaimable_bytes: total.reclaimable_bytes,
+        }
+    }
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct CategorySummary {
+    pub category: CleanupCategory,
+    /// Always all four tiers, in order.
+    pub tiers: Vec<TierSummary>,
+}
+
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct FindingSummary {
     pub rule_id: String,
     pub app: String,
+    pub category: CleanupCategory,
     pub tier: SafetyTier,
     pub explanation: String,
     pub warning: Option<String>,
@@ -84,6 +126,8 @@ pub struct ScanSummary {
     pub root: String,
     /// Always all four tiers, in order.
     pub tiers: Vec<TierSummary>,
+    /// Always all categories, in order.
+    pub categories: Vec<CategorySummary>,
     pub findings: Vec<FindingSummary>,
     /// Places Sweep could not look into. Show this; never treat it as empty.
     pub unmeasured_places: u64,
@@ -99,13 +143,13 @@ pub fn engine_version() -> String {
 pub fn scan_summary(home: String) -> Result<ScanSummary, EngineError> {
     let report = scan(&Catalog::embedded()?, &ScanOptions::new(PathBuf::from(home)), &SystemProbe)?;
     Ok(ScanSummary {
-        tiers: report
-            .tiers
+        tiers: report.tiers.iter().map(TierSummary::from).collect(),
+        categories: report
+            .categories
             .iter()
-            .map(|t| TierSummary {
-                tier: t.tier.into(),
-                items: t.items as u64,
-                reclaimable_bytes: t.reclaimable_bytes,
+            .map(|c| CategorySummary {
+                category: c.category.into(),
+                tiers: c.tiers.iter().map(TierSummary::from).collect(),
             })
             .collect(),
         findings: report
@@ -114,6 +158,7 @@ pub fn scan_summary(home: String) -> Result<ScanSummary, EngineError> {
             .map(|f| FindingSummary {
                 rule_id: f.rule_id.clone(),
                 app: f.app.clone(),
+                category: f.category.into(),
                 tier: f.tier.into(),
                 explanation: f.explanation.clone(),
                 warning: f.warning.clone(),
@@ -362,6 +407,18 @@ mod tests {
         assert_eq!(summary.tiers.len(), 4);
         assert_eq!(summary.findings.len(), 1);
         assert_eq!(summary.findings[0].undoable, Some(true));
+        assert_eq!(summary.findings[0].category, CleanupCategory::Developer);
+        let bytes: Vec<_> =
+            summary.categories.iter().map(|c| (c.category, c.tiers[1].reclaimable_bytes)).collect();
+        assert_eq!(
+            bytes,
+            [
+                (CleanupCategory::Browsers, 0),
+                (CleanupCategory::Developer, summary.findings[0].reclaimable_bytes),
+                (CleanupCategory::AiModels, 0),
+                (CleanupCategory::System, 0),
+            ]
+        );
         assert_eq!(summary.tiers[1].reclaimable_bytes, summary.findings[0].reclaimable_bytes);
         assert!(scan_summary("/nonexistent".into()).is_err());
     }

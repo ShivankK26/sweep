@@ -1,0 +1,17 @@
+files:
+  - {path: Library/Caches/com.docker.docker/Cache.db, size: 20000}
+  - {path: Library/Application Support/Docker Desktop/Cache/Cache_Data/f_000001}
+  - {path: Library/Application Support/Docker Desktop/Code Cache/js/index}
+  - {path: Library/Application Support/Docker Desktop/GPUCache/data_0}
+  - {path: Library/Application Support/Docker Desktop/Cookies}
+  - {path: Library/Application Support/Docker Desktop/Local Storage/leveldb/x}
+  - {path: Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw}
+  - {path: .docker/config.json}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.docker.docker
+    - Library/Application Support/Docker Desktop/Cache
+    - Library/Application Support/Docker Desktop/Code Cache
+    - Library/Application Support/Docker Desktop/GPUCache
+  denied: [.docker/config.json]

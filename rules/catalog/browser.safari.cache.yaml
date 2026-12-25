@@ -1,0 +1,14 @@
+id: browser.safari.cache
+app: {name: Safari, bundle_ids: [com.apple.Safari]}
+category: browsers
+# Not a cleanup: other parts of macOS use this folder too, so Safari has to
+# empty it. The other com.apple.Safari* folders are in system.protected_caches.
+tier: 3
+targets:
+  - {path: "~/Library/Caches/com.apple.Safari", search: file}
+in_use: {processes: [Safari]}
+action: {type: open_ui}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Safari keeps. To empty it, turn on the Develop menu in Safari's Advanced settings and choose Develop > Empty Caches."
+references:
+  - https://support.apple.com/guide/safari/use-the-developer-tools-in-the-develop-menu-sfri20948/mac

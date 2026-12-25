@@ -8,7 +8,7 @@ An open-source cleaner and system utility for macOS. Free, no telemetry, no acco
 
 1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, and never starts another program.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
-3. **Some places are off limits, always.** System files, credentials, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
+3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
 5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own.
 

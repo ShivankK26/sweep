@@ -1,5 +1,6 @@
 id: cargo.registry
 app: {name: Cargo (Rust)}
+category: developer
 tier: 1
 targets:
   - {path: "~/.cargo/registry/{cache,src}", search: file}

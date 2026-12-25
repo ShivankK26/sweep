@@ -1,0 +1,11 @@
+id: docker.vm_disk
+app: {name: Docker, bundle_ids: [com.docker.docker]}
+category: developer
+tier: 4
+targets:
+  - {path: "~/Library/Containers/com.docker.docker/Data/vms", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Every image, container and volume is lost, including databases in volumes"}
+explanation: "The disk of Docker Desktop's virtual machine. It holds all of your images, containers and volumes, so Sweep never touches it. To make it smaller, remove what you do not need in Docker Desktop."
+references:
+  - https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/

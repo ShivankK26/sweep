@@ -1,0 +1,30 @@
+files:
+  - {path: Library/Caches/Microsoft Edge/Default/Cache/Cache_Data/f_000001, size: 20000}
+  - {path: Library/Caches/Microsoft Edge/Default/Code Cache/js/index}
+  - {path: Library/Caches/Microsoft Edge/Profile 1/Cache/Cache_Data/data_0}
+  - {path: Library/Caches/Microsoft Edge/Default/Something Else/x}
+  - {path: Library/Caches/Microsoft Edge/Backup of Default/Cache/x}
+  - {path: Library/Application Support/Microsoft Edge/Local State}
+  - {path: Library/Application Support/Microsoft Edge/Default/Bookmarks}
+  - {path: Library/Application Support/Microsoft Edge/Default/Cookies}
+  - {path: Library/Application Support/Microsoft Edge/Default/Extensions/abc/1.0/manifest.json}
+  - {path: Library/Application Support/Microsoft Edge/Default/GPUCache/data_0}
+  - {path: Library/Application Support/Microsoft Edge/Default/History}
+  - {path: Library/Application Support/Microsoft Edge/Default/Login Data}
+  - {path: Library/Application Support/Microsoft Edge/Profile 1/Service Worker/CacheStorage/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Microsoft Edge/Default/Cache
+    - Library/Caches/Microsoft Edge/Default/Code Cache
+    - Library/Caches/Microsoft Edge/Profile 1/Cache
+  denied:
+    - Library/Application Support/Microsoft Edge/Local State
+    - Library/Application Support/Microsoft Edge/Default
+    - Library/Application Support/Microsoft Edge/Default/Bookmarks
+    - Library/Application Support/Microsoft Edge/Default/Cookies
+    - Library/Application Support/Microsoft Edge/Default/Extensions
+    - Library/Application Support/Microsoft Edge/Default/GPUCache
+    - Library/Application Support/Microsoft Edge/Default/History
+    - Library/Application Support/Microsoft Edge/Default/Login Data
+    - Library/Application Support/Microsoft Edge/Profile 1/Service Worker

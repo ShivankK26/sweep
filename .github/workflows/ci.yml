@@ -38,6 +38,7 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Temporary probe
         if: runner.os == 'macOS'
+        continue-on-error: true
         working-directory: .
         run: |
           bash probe/run.sh

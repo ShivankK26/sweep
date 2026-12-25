@@ -59,7 +59,12 @@ fn is_firmlink(flags: u32) -> bool {
     flags & SF_FIRMLINK != 0
 }
 
-fn request(common: attrgroup_t, folder: attrgroup_t, file: attrgroup_t) -> attrlist {
+fn request(
+    common: attrgroup_t,
+    folder: attrgroup_t,
+    file: attrgroup_t,
+    more: attrgroup_t,
+) -> attrlist {
     attrlist {
         bitmapcount: libc::ATTR_BIT_MAP_COUNT,
         reserved: 0,
@@ -68,7 +73,7 @@ fn request(common: attrgroup_t, folder: attrgroup_t, file: attrgroup_t) -> attrl
         dirattr: folder,
         fileattr: file,
         // Means "more common attributes" with FSOPT_ATTR_CMN_EXTENDED.
-        forkattr: SHARING,
+        forkattr: more,
     }
 }
 
@@ -96,7 +101,14 @@ impl Buffer {
                 let (name, entry) = parse(record)?;
                 repeats.check(&name)?;
                 match entry {
-                    Ok(entry) => listing.entries.push(Entry { name, ..entry }),
+                    Ok(mut entry) => {
+                        // Working this out takes macOS longer than everything else
+                        // together, so only ask about files that may be clones.
+                        if let Some(sharing) = entry.sharing.as_mut().filter(|s| s.shared) {
+                            *sharing = sharing_at(dir, &name).unwrap_or(*sharing);
+                        }
+                        listing.entries.push(Entry { name, ..entry });
+                    }
                     // Removed by its owner while we were looking.
                     Err(e) if e.kind() == io::ErrorKind::NotFound => {}
                     Err(e) => listing.failed.push((name, e)),
@@ -108,7 +120,8 @@ impl Buffer {
     /// Gets the next records and returns how many. 0 is the end.
     #[allow(unsafe_code)]
     fn fill(&mut self, dir: BorrowedFd<'_>) -> io::Result<usize> {
-        let mut request = request(COMMON | ATTR_CMN_ERROR, FOLDER, FILE);
+        let mut request =
+            request(COMMON | ATTR_CMN_ERROR, FOLDER, FILE, libc::ATTR_CMNEXT_EXT_FLAGS);
         loop {
             // SAFETY: `request` has the type the call expects, and the buffer is
             // writable for the given length.
@@ -138,7 +151,7 @@ impl Buffer {
 #[allow(unsafe_code)]
 pub fn sharing_at(dir: BorrowedFd<'_>, name: &OsStr) -> Option<Sharing> {
     let name = CString::new(name.as_bytes()).ok()?;
-    let mut request = request(0, 0, 0);
+    let mut request = request(0, 0, 0, SHARING);
     let mut buffer = [0u8; 256];
     // SAFETY: `name` ends with a NUL, `request` has the type the call expects,
     // and the buffer is writable for the given length.
@@ -160,6 +173,10 @@ pub fn sharing_at(dir: BorrowedFd<'_>, name: &OsStr) -> Option<Sharing> {
     fields = Fields(buffer.get(size_of::<u32>()..length)?);
     let returned = fields.returned().ok()?;
     fields.sharing(returned.more).ok()?
+}
+
+fn may_share(flags: u64) -> bool {
+    flags & (EF_MAY_SHARE_BLOCKS | EF_SHARES_ALL_BLOCKS) != 0
 }
 
 fn malformed() -> io::Error {
@@ -210,7 +227,7 @@ impl Fields<'_> {
         let flags = has(libc::ATTR_CMNEXT_EXT_FLAGS).then(|| self.u64()).transpose()?;
         let clones = has(ATTR_CMNEXT_CLONE_REFCNT).then(|| self.u32()).transpose()?;
         Ok(private.zip(flags).map(|(private, flags)| Sharing {
-            shared: flags & (EF_MAY_SHARE_BLOCKS | EF_SHARES_ALL_BLOCKS) != 0,
+            shared: may_share(flags),
             private,
             clone_id: clone_id.unwrap_or(0),
             clones,
@@ -218,8 +235,8 @@ impl Fields<'_> {
     }
 }
 
-/// Reads one record: a name, and either its metadata (still without the name) or
-/// why there is none.
+/// Reads one record: a name, and either its metadata (still without the name and
+/// details about clones) or why there is none.
 fn parse(record: &[u8]) -> io::Result<(OsString, io::Result<Entry>)> {
     let mut fields = Fields(record);
     let _length = fields.u32()?;
@@ -289,8 +306,17 @@ fn parse(record: &[u8]) -> io::Result<(OsString, io::Result<Entry>)> {
         // Whole blocks, like stat.
         entry.allocated = fields.u64()?.div_ceil(512).saturating_mul(512);
         entry.logical = fields.u64()?;
-        let sharing = fields.sharing(returned.more)?;
-        entry.sharing = sharing.filter(|_| kind == Kind::File && entry.allocated > 0);
+        if returned.more & libc::ATTR_CMNEXT_EXT_FLAGS != 0 {
+            let shared = may_share(fields.u64()?);
+            // If it shares data, nothing more is known here, so assume all of it.
+            let private = if shared { 0 } else { entry.allocated };
+            entry.sharing = (kind == Kind::File && entry.allocated > 0).then_some(Sharing {
+                shared,
+                private,
+                clone_id: 0,
+                clones: None,
+            });
+        }
     }
     Ok((name, Ok(entry)))
 }

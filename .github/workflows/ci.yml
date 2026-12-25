@@ -36,16 +36,6 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-      - name: Temporary probe
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        working-directory: .
-        run: |
-          bash probe/run.sh
-          cd core
-          for d in /Applications/Xcode.app/Contents/Developer/Platforms /usr/share; do
-            [ -d "$d" ] || continue; du -sk "$d"; cargo bench --locked -p sweep-core --bench scan -- "$d" 2>&1 | grep -v Compiling
-          done
       - name: Test
         run: cargo test --locked --workspace
       - name: Scan this machine (read-only)
@@ -58,6 +48,7 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- undo --list
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
+        shell: bash # so that a failure before the pipe counts
         run: cargo bench --locked -p sweep-core --bench scan | tee -a "$GITHUB_STEP_SUMMARY"
 
   rules:

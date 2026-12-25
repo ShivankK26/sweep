@@ -195,6 +195,10 @@ fn errors_go_to_stderr_with_a_failing_exit_code() {
         (&["undo"], "required"),
         (&["undo", "last"], "nothing to undo"),
         (&["undo", "nope"], "no entry 'nope'"),
+        (&["undo", "nope", "a"], "no entry 'nope'"),
+        (&["undo", "--dry-run", "last"], "nothing to undo"),
+        (&["undo", "--dry-run", "--list"], "cannot be used with"),
+        (&["history", "nope"], "no cleanup named 'nope'"),
     ] {
         let out = sweep(args, home.path());
         assert!(!out.status.success(), "{args:?}");
@@ -245,6 +249,8 @@ fn clean_only_previews_unless_told_otherwise() {
         &["clean", "--dry-run", "--tier", "1", "--tier", "2"],
         &["clean", "--json", "--tier", "2"],
         &["undo", "--list"],
+        &["history"],
+        &["history", "--json"],
     ] {
         let out = sweep(args, home.path());
         assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
@@ -322,6 +328,9 @@ fn commands_are_previewed_run_and_remembered() {
     let list = text(&out.stdout);
     assert!(list.contains("nothing to undo") && list.contains("not undoable (1)"), "{list}");
     assert!(!sweep(&["undo", "last"], home.path()).status.success());
+    let out = sweep(&["history"], home.path());
+    let history = text(&out.stdout);
+    assert!(history.contains("1 command") && history.contains("not undoable"), "{history}");
 
     // A command that fails makes Sweep fail too. This one has nothing to remove.
     fs::write(home.path().join("Library/Caches/Homebrew/y"), "y").unwrap();
@@ -416,6 +425,71 @@ fn undo_lists_and_puts_back_what_was_cleaned() {
         assert!(text(&out.stdout).contains("Put back 1 of 1 item"));
         assert_eq!(fs::read_to_string(&log).unwrap(), "old");
     }
+}
+
+#[test]
+fn history_shows_a_cleanup_and_undo_takes_single_items() {
+    let home = fake_home();
+    let out = sweep(&["history"], home.path());
+    assert!(text(&out.stdout).contains("not cleaned anything yet"), "{}", text(&out.stdout));
+
+    let log = add_old_log(home.path());
+    let run = clean_old_log(home.path());
+    let history = || -> serde_json::Value {
+        let out = sweep(&["history", "--json"], home.path());
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let report = history();
+    assert_eq!((&report["report_version"], &report["damaged_lines"]), (&1.into(), &0.into()));
+    let session = &report["sessions"][0];
+    assert_eq!((&session["id"], &session["restorable_items"]), (&run.as_str().into(), &1.into()));
+    let item = &session["items"][0];
+    assert_eq!((&item["status"], &item["rule_id"]), (&"in_trash".into(), &"user.old_logs".into()));
+    let id = item["id"].as_str().unwrap();
+
+    let out = sweep(&["history"], home.path());
+    for expected in [&run, "1 item", "all", "user.old_logs", "once you empty the Trash"] {
+        assert!(text(&out.stdout).contains(expected), "{expected}: {}", text(&out.stdout));
+    }
+    let out = sweep(&["history", &run], home.path());
+    for expected in [id, "sweep-test-old.log", "in the Trash", "<item id>"] {
+        assert!(text(&out.stdout).contains(expected), "{expected}: {}", text(&out.stdout));
+    }
+
+    let before = snapshot(home.path());
+    for args in [
+        &["undo", "--dry-run", "last"][..],
+        &["undo", "--dry-run", &run],
+        &["undo", "--dry-run", &run, id],
+        &["undo", "--dry-run", "last", id],
+    ] {
+        let out = sweep(args, home.path());
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        assert!(text(&out.stdout).contains("Would put back 1 of 1 item"), "{args:?}");
+        assert_eq!(snapshot(home.path()), before, "{args:?}");
+    }
+    let out = sweep(&["undo", "--dry-run", "--json", &run], home.path());
+    let preview: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(preview[0]["outcome"], "ready");
+    let out = sweep(&["undo", &run, id, "nope"], home.path());
+    assert!(text(&out.stderr).contains("has no item 'nope'"), "{}", text(&out.stderr));
+    assert!(!log.exists());
+
+    // Never over a newer file.
+    fs::write(&log, "newer").unwrap();
+    for args in [&["undo", "--dry-run", &run, id][..], &["undo", &run, id]] {
+        let out = sweep(args, home.path());
+        assert!(!out.status.success(), "{args:?}");
+        assert!(text(&out.stdout).contains("something else is in its old place"), "{args:?}");
+        assert_eq!(fs::read_to_string(&log).unwrap(), "newer");
+    }
+    assert_eq!(history()["sessions"][0]["items"][0]["status"], "blocked");
+    fs::remove_file(&log).unwrap();
+
+    let out = sweep(&["undo", &run, id], home.path());
+    assert!(out.status.success(), "{}{}", text(&out.stdout), text(&out.stderr));
+    assert_eq!(fs::read_to_string(&log).unwrap(), "old");
+    assert_eq!(history()["sessions"][0]["items"][0]["status"], "restored");
 }
 
 #[test]

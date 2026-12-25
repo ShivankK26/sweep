@@ -16,7 +16,12 @@ use sweep_core::{
     undo::{PastCommand, UndoableItem, Undone},
 };
 
-const SPACE_NOTE: &str = "The space returns once you empty the Trash, not before.\n";
+pub const SPACE_NOTE: &str = "The space returns once you empty the Trash, not before.\n";
+
+/// For when macOS did not let Sweep look or move something.
+pub const TRASH_ACCESS_NOTE: &str = "\nmacOS may be keeping Sweep out of the Trash. Allow Full \
+     Disk Access for your terminal in System Settings, or drag the item out of the Trash in \
+     Finder.\n";
 
 const MAX_NOTES: usize = 10;
 
@@ -24,7 +29,7 @@ const MAX_NOTES: usize = 10;
 const MAX_DRY_RUN: usize = 5;
 
 /// Decimal units, like Finder.
-fn size(bytes: u64) -> String {
+pub fn size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["bytes", "kB", "MB", "GB", "TB"];
     let mut value = bytes as f64;
     let mut unit = 0;
@@ -68,7 +73,7 @@ fn in_use(state: &InUse) -> String {
 }
 
 /// Lays out rows in columns; the second column is right-aligned.
-fn columns(out: &mut String, rows: &[Vec<String>]) {
+pub fn columns(out: &mut String, rows: &[Vec<String>]) {
     let count = rows.iter().map(Vec::len).max().unwrap_or(0);
     let width = |c: usize| {
         rows.iter().filter_map(|r| r.get(c)).map(|s| s.chars().count()).max().unwrap_or(0)
@@ -216,11 +221,11 @@ fn notes(out: &mut String, title: &str, lines: impl ExactSizeIterator<Item = Str
     out.push('\n');
 }
 
-fn count(n: usize) -> String {
+pub fn count(n: usize) -> String {
     if n == 1 { "1 item".into() } else { format!("{n} items") }
 }
 
-fn commands(n: usize) -> String {
+pub fn commands(n: usize) -> String {
     if n == 1 { "1 command".into() } else { format!("{n} commands") }
 }
 
@@ -389,7 +394,7 @@ pub fn cleaned(report: &CleanReport) -> String {
     out
 }
 
-fn outcome(freed_bytes: Option<u64>, error: Option<&str>) -> String {
+pub fn outcome(freed_bytes: Option<u64>, error: Option<&str>) -> String {
     let freed = match freed_bytes {
         Some(bytes) => format!("freed {}", size(bytes)),
         None => "freed space unknown".into(),
@@ -403,13 +408,12 @@ fn outcome(freed_bytes: Option<u64>, error: Option<&str>) -> String {
 /// Reminds that commands ran which no undo brings back. Newest first.
 pub fn past_commands(past: &[PastCommand]) -> String {
     let mut out = String::new();
-    let now = now_unix_ms();
     notes(
         &mut out,
         "\nCommands that ran, not undoable",
         past.iter().rev().map(|c| {
             let command = printable(&c.command.join(" "));
-            let when = ago(now.saturating_sub(c.at_unix_ms));
+            let when = ago(c.at_unix_ms);
             format!("{command}, {when}, {}", outcome(c.freed_bytes, c.error.as_deref()))
         }),
     );
@@ -434,9 +438,24 @@ pub fn undone(items: &[Undone]) -> String {
     if cfg!(target_os = "macos")
         && items.iter().any(|i| matches!(i.outcome, UndoOutcome::Failed(_)))
     {
-        out.push_str(
-            "\nmacOS may be keeping Sweep out of the Trash. Allow Full Disk Access for your \
-             terminal in System Settings, or drag the item out of the Trash in Finder.\n",
+        out.push_str(TRASH_ACCESS_NOTE);
+    }
+    out
+}
+
+/// The preview of `sweep undo`.
+pub fn undo_preview(items: &[Undone]) -> String {
+    let mut out = String::from("Preview: nothing was changed.\n\n");
+    let ready = items.iter().filter(|i| i.outcome == UndoOutcome::Ready).count();
+    let _ = writeln!(out, "Would put back {ready} of {}:\n", count(items.len()));
+    for item in items {
+        let _ = writeln!(
+            out,
+            "  {}  {:>10}  {}\n    {}",
+            printable(&item.id),
+            size(item.allocated_bytes),
+            printable(&item.original_path),
+            printable(&item.outcome.to_string())
         );
     }
     out
@@ -446,14 +465,13 @@ pub fn undoable(items: &[UndoableItem]) -> String {
     if items.is_empty() {
         return "There is nothing to undo.\n".into();
     }
-    let now = now_unix_ms();
     let mut out = String::new();
     let mut run = "";
     // Newest first, like 'undo last'.
     for item in items.iter().rev() {
         if item.run_id != run {
             run = &item.run_id;
-            let _ = writeln!(out, "Cleanup {run}, {}", ago(now.saturating_sub(item.at_unix_ms)));
+            let _ = writeln!(out, "Cleanup {run}, {}", ago(item.at_unix_ms));
         }
         let missing = if item.in_trash { "" } else { "  (no longer in the Trash)" };
         let _ = writeln!(
@@ -472,7 +490,12 @@ fn now_unix_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
-fn ago(ms: u64) -> String {
+/// How long ago a moment in milliseconds since 1970 was.
+pub fn ago(at_unix_ms: u64) -> String {
+    age(now_unix_ms().saturating_sub(at_unix_ms))
+}
+
+fn age(ms: u64) -> String {
     match ms / 60_000 {
         0 => "just now".into(),
         m @ 1..60 => format!("{m} min ago"),
@@ -659,7 +682,7 @@ mod tests {
     #[test]
     fn ages_are_rounded_down() {
         let minute = 60_000;
-        let ages = [0, 59 * minute, 60 * minute, 47 * 60 * minute, 48 * 60 * minute].map(ago);
+        let ages = [0, 59 * minute, 60 * minute, 47 * 60 * minute, 48 * 60 * minute].map(age);
         assert_eq!(ages, ["just now", "59 min ago", "1 h ago", "47 h ago", "2 days ago"]);
     }
 

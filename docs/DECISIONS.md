@@ -128,3 +128,14 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **macOS's own items in `/System` are left out.** They are sealed, and hundreds of them would hide the rest.
 - **Browser extensions are listed as not checked.** Reading browser profiles needs its own consent.
 - **Nothing can be turned off yet.** That will go through the privileged helper.
+
+### History and undo screen (P1-07)
+
+- **The journal format did not change.** The history is worked out from it each time. Where an item is now is looked up on the disk, never stored.
+- **The list and the undo share one check.** An item is shown as restorable only if the undo's own check, including the path guard, says so. The undo runs it again right before the move.
+- **Skip, not rename.** If something else is in the old place, the item stays in the Trash and Sweep says why. A renamed cache would be of no use to its app and only take up space.
+- **All or nothing for the ids, item by item for the disk.** One unknown or already restored id stops the undo before anything moves. After that, an item that cannot go back does not keep the others from it. An empty selection is an error, never "everything".
+- **The app restores exactly the items its confirmation listed,** also for a whole cleanup.
+- **"No longer in the Trash" does not say why.** Sweep cannot tell an emptied Trash from an item that the user moved elsewhere.
+- **Sizes are what the items used on the disk,** because the journal records only that. `sweep clean` shows what comes back, which can be less.
+- **Owner commands are listed but greyed out.** Nothing in the engine, the command or the app can undo them.

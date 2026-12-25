@@ -153,7 +153,7 @@ pub enum JournalError {
 }
 
 /// What the journal says happened.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct History {
     entries: Vec<Entry>,
     damaged: usize,
@@ -224,16 +224,31 @@ impl History {
             .collect()
     }
 
-    /// Items that were moved to the Trash and not put back by Sweep, oldest first.
-    pub fn undoable(&self) -> Vec<&Entry> {
-        let restored: HashSet<&str> = self
-            .entries
+    /// The ids of the `trashed` entries that Sweep put back.
+    pub(crate) fn restored(&self) -> HashSet<&str> {
+        self.entries
             .iter()
             .filter_map(|e| match &e.event {
                 Event::Restored { trashed_id } => Some(trashed_id.as_str()),
                 _ => None,
             })
-            .collect();
+            .collect()
+    }
+
+    /// Only what belongs to one cleanup.
+    pub(crate) fn of_run(&self, run_id: &str) -> History {
+        let entries = self.entries.iter().filter(|e| e.run_id == run_id).cloned().collect();
+        History { entries, damaged: self.damaged }
+    }
+
+    /// Adds an entry in memory only, for looking ahead. Nothing is written.
+    pub(crate) fn assume(&mut self, entry: Entry) {
+        self.entries.push(entry);
+    }
+
+    /// Items that were moved to the Trash and not put back by Sweep, oldest first.
+    pub fn undoable(&self) -> Vec<&Entry> {
+        let restored = self.restored();
         self.entries
             .iter()
             .filter(|e| e.event.undoable() && !restored.contains(e.id.as_str()))

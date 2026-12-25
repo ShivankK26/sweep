@@ -69,17 +69,6 @@ private struct MemoryReportView: View {
     }
 }
 
-private struct Card<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .glassCard()
-    }
-}
-
 extension MemoryPressure {
     fileprivate var color: Color {
         switch self {

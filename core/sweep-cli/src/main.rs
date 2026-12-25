@@ -1,6 +1,7 @@
 //! `sweep`: the command line version of Sweep.
 
 mod audit;
+mod history;
 mod table;
 
 use std::{
@@ -16,7 +17,7 @@ use std::{
 use clap::{Args, Parser, Subcommand};
 use sweep_core::{
     Catalog, Cleaner, Commands, History, Journal, PathGuard, Sampler, ScanOptions, Selection,
-    SystemProbe, Tier, UndoTarget,
+    SystemProbe, Tier, UndoOutcome, UndoTarget, preview_undo,
     rule::ActionType,
     scan, system_trash, undo,
     undo::{past_commands, undoable_items},
@@ -38,6 +39,8 @@ enum Command {
     Clean(CleanArgs),
     /// Put things back that 'clean' moved to the Trash
     Undo(UndoArgs),
+    /// List past cleanups and what can still be put back. Read-only
+    History(history::HistoryArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
     /// Show what uses the memory and what may be wasting it. Read-only
@@ -94,6 +97,12 @@ struct UndoArgs {
     /// Id of a cleanup or of a single item, or 'last' for the latest cleanup
     #[arg(required_unless_present = "list")]
     id: Option<String>,
+    /// Only put back these items of the cleanup, see 'sweep history <id>'
+    #[arg(value_name = "ITEM")]
+    items: Vec<String>,
+    /// Only show what would happen
+    #[arg(long, conflicts_with = "list")]
+    dry_run: bool,
     /// List what can be put back
     #[arg(long, conflicts_with = "id")]
     list: bool,
@@ -161,6 +170,9 @@ fn main() -> ExitCode {
         Command::Scan(args) => run_scan(args).map(Output::from),
         Command::Clean(args) => run_clean(args),
         Command::Undo(args) => run_undo(args),
+        Command::History(args) => {
+            home_guard().and_then(|guard| history::run(&args, &guard)).map(Output::from)
+        }
         Command::Audit(args) => home()
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))
@@ -299,7 +311,23 @@ fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
         }
         .into());
     };
-    let target = if id == "last" { UndoTarget::Last } else { UndoTarget::Id(id) };
+    let target = match (id.as_str(), args.items) {
+        ("last", items) if items.is_empty() => UndoTarget::Last,
+        ("last", ids) => UndoTarget::Items { session: None, ids },
+        (_, items) if items.is_empty() => UndoTarget::Id(id),
+        (_, ids) => UndoTarget::Items { session: Some(id), ids },
+    };
+    if args.dry_run {
+        let history = History::read(guard.home())?;
+        let planned = preview_undo(&guard, &*system_trash(guard.home()), &history, &target)?;
+        let ok = planned.iter().all(|i| i.outcome == UndoOutcome::Ready || i.outcome.is_back());
+        let text = if args.json {
+            json(&planned)?
+        } else {
+            table::undo_preview(&planned) + &table::journal_notes(&history)
+        };
+        return Ok(Output { text, ok });
+    }
     let mut journal = Journal::open(guard.home())?;
     let done = undo(&guard, &*system_trash(guard.home()), &mut journal, &target)?;
     // Not everything may be back: commands of that cleanup, or a later one.

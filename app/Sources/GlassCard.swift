@@ -16,3 +16,15 @@ extension View {
         #endif
     }
 }
+
+/// Stacks its content on a full-width card.
+struct Card<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .glassCard()
+    }
+}

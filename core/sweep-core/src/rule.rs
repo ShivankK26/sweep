@@ -22,6 +22,8 @@ pub struct Rule {
     pub size: Size,
     #[serde(default)]
     pub in_use: InUseCheck,
+    /// Only for `native_command`: the program that does the work.
+    pub tool: Option<Tool>,
     pub action: Action,
     pub rebuild: Rebuild,
     pub explanation: String,
@@ -50,19 +52,44 @@ pub struct App {
     #[serde(default)]
     pub bundle_ids: Vec<String>,
     pub team_id: Option<String>,
-    #[serde(default)]
-    pub detect: Detect,
 }
 
-/// How to tell that the owning tool is installed. Needed before an owner
-/// command may run, so nothing evaluates it yet.
-#[derive(Clone, Debug, Default, Deserialize)]
+/// The owner tool of a `native_command`. All commands here only ask it
+/// something; `crate::tool` lists the ones that are allowed.
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Detect {
+pub struct Tool {
+    /// The program to look for, e.g. `brew`.
+    pub name: String,
+    /// Prints the version. This is also how Sweep knows that the tool works.
+    pub version_command: Vec<String>,
+    /// Versions the rule was written for, e.g. `>=4, <8`.
+    pub versions: String,
+    /// Where the tool says it will delete. Has to be inside the rule's items.
     #[serde(default)]
-    pub paths_exist: Vec<String>,
+    pub locations: Vec<Location>,
+    /// What else has to be true.
     #[serde(default)]
-    pub commands: Vec<Vec<String>>,
+    pub checks: Vec<ToolCheck>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Location {
+    /// Prints one folder.
+    pub command: Vec<String>,
+    /// The part of that folder which the tool deletes.
+    pub subfolder: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolCheck {
+    pub command: Vec<String>,
+    /// Regex that the answer, without spaces around it, has to match.
+    pub pattern: String,
+    /// What it means if it does not.
+    pub otherwise: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -105,7 +132,8 @@ pub struct Size {
     #[serde(default)]
     pub method: SizeMethod,
     pub command: Option<Vec<String>>,
-    pub parse: Option<String>,
+    /// How to read what `command` prints.
+    pub parse: Option<SizeParser>,
     /// The action may free less than the measured size, e.g. because the owner
     /// tool decides what to remove. Shown as "up to".
     #[serde(default)]
@@ -118,8 +146,18 @@ pub enum SizeMethod {
     /// Allocated blocks, like `du`.
     #[default]
     DuAllocated,
-    /// Ask the owner tool. Reported as unmeasured until commands may run.
+    /// Ask the owner tool. A scan starts no programs, so there it is unmeasured.
     Command,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SizeParser {
+    /// The reclaimable build cache in the JSON lines of `docker system df`.
+    DockerBuildCache,
+    /// The unavailable devices in the JSON of `simctl list`. Sweep measures
+    /// their folders itself.
+    SimctlUnavailable,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -153,7 +191,13 @@ pub struct Action {
     #[serde(rename = "type")]
     pub kind: ActionType,
     pub command: Option<Vec<String>>,
+    /// Prints what `command` would do. Not every tool can.
     pub dry_run_command: Option<Vec<String>>,
+    /// Finds the paths in the output of `dry_run_command`: a regex for a line,
+    /// with the path as its only group. The path guard checks each of them.
+    pub dry_run_paths: Option<String>,
+    /// `native_command` has to say `false`, so that nobody misses it.
+    pub undoable: Option<bool>,
     #[serde(default = "yes")]
     pub requires_confirmation: bool,
     #[serde(default)]

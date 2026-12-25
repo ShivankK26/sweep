@@ -1,0 +1,6 @@
+# Only simctl knows which simulators are unavailable, so no file may match.
+files:
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/x}
+expect:
+  tier: 2
+  items: []

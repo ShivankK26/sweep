@@ -13,6 +13,30 @@ final class ScreenTests: XCTestCase {
     }
 }
 
+/// The API for the Developer screen, which does not exist yet.
+final class OwnerCommandTests: XCTestCase {
+    func testCommandsAreListedButNeverRunWithoutAgreement() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let cache = home.appending(path: "Library/Caches/go-build")
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        try Data(count: 10_000).write(to: cache.appending(path: "a"))
+        defer { try? FileManager.default.removeItem(at: home) }
+        let path = home.path(percentEncoded: false)
+
+        let commands = try ownerCommands(home: path)
+        let go = try XCTUnwrap(commands.first { $0.ruleId == "go.build_cache" })
+        XCTAssertEqual(go.command, "go clean -cache")
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(go.reclaimableBytes), 10_000)
+        XCTAssertTrue(commands.allSatisfy { !$0.undoable })
+
+        XCTAssertThrowsError(
+            try runOwnerCommand(
+                home: path, ruleId: "go.build_cache", userAgreedToPermanentDeletion: false))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: cache.appending(path: "a").path))
+        XCTAssertTrue(try ownerCommandHistory(home: path).isEmpty)
+    }
+}
+
 /// Goes through UniFFI into the real Rust engine.
 @MainActor
 final class ScanModelTests: XCTestCase {

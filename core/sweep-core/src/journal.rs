@@ -61,11 +61,22 @@ pub enum Event {
         intent_id: String,
         error: String,
     },
-    /// An owner command ran. Never undoable.
-    CommandRan {
+    /// Written *before* an owner command starts.
+    CommandIntent {
         command: Vec<String>,
+        program: String,
+        version: String,
+    },
+    /// An owner command ended, or could not be started. Never undoable.
+    CommandRan {
+        intent_id: String,
+        command: Vec<String>,
+        /// `None` if it did not end by itself.
         exit_code: Option<i32>,
+        /// `None` if unknown.
         freed_bytes: Option<u64>,
+        /// Why it did not succeed.
+        error: Option<String>,
     },
     /// A `trashed` entry was put back.
     Restored {
@@ -192,22 +203,23 @@ impl History {
         self.damaged
     }
 
-    /// Moves without a recorded result: Sweep was interrupted.
+    /// Moves and commands without a recorded result: Sweep was interrupted.
     pub fn open_intents(&self) -> Vec<&Entry> {
         let closed: HashSet<&str> = self
             .entries
             .iter()
             .filter_map(|e| match &e.event {
-                Event::Trashed { intent_id, .. } | Event::TrashFailed { intent_id, .. } => {
-                    Some(intent_id.as_str())
-                }
+                Event::Trashed { intent_id, .. }
+                | Event::TrashFailed { intent_id, .. }
+                | Event::CommandRan { intent_id, .. } => Some(intent_id.as_str()),
                 _ => None,
             })
             .collect();
         self.entries
             .iter()
             .filter(|e| {
-                matches!(e.event, Event::TrashIntent { .. }) && !closed.contains(e.id.as_str())
+                matches!(e.event, Event::TrashIntent { .. } | Event::CommandIntent { .. })
+                    && !closed.contains(e.id.as_str())
             })
             .collect()
     }
@@ -394,12 +406,15 @@ mod tests {
     #[test]
     fn a_command_is_never_undoable() {
         let command = entry(Event::CommandRan {
-            command: vec!["brew".into(), "cleanup".into()],
+            intent_id: "e1".into(),
+            command: vec!["go".into(), "clean".into(), "-cache".into()],
             exit_code: Some(0),
-            freed_bytes: None,
+            freed_bytes: Some(4096),
+            error: None,
         });
         let line = serde_json::to_string(&command).unwrap();
         assert!(line.contains(r#""undoable":false"#));
+        assert!(include_str!("../../../docs/UNDO-JOURNAL.md").contains(&line), "{line}");
         let forged = line.replace(r#""undoable":false"#, r#""undoable":true"#);
         assert!(serde_json::from_str::<Entry>(&forged).is_err());
     }

@@ -9,9 +9,9 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, CleanReport, Cleaner, FolderTrash, GuardedPath, History, InUseProbe, ItemId, Journal,
-    OpenPath, PathGuard, Plan, ScanOptions, Selection, SkipReason, Tier, Trash, UndoError,
-    UndoOutcome, UndoTarget,
+    Catalog, CleanReport, Cleaner, Commands, FolderTrash, GuardedPath, History, InUseProbe, ItemId,
+    Journal, OpenPath, PathGuard, Plan, ScanOptions, Selection, SkipReason, Tier, Tools, Trash,
+    UndoError, UndoOutcome, UndoTarget,
     journal::Event,
     scan,
     undo::{Undone, undoable_items},
@@ -63,6 +63,7 @@ struct Home {
     _tmp: tempfile::TempDir,
     guard: PathGuard,
     trash: FolderTrash,
+    tools: Tools,
     outside: PathBuf,
 }
 
@@ -75,6 +76,7 @@ impl Home {
         let guard = PathGuard::for_home(&tmp.path().join("home")).unwrap();
         let home = Self {
             trash: FolderTrash::new(guard.home()),
+            tools: Tools::in_dirs(guard.home(), []),
             outside: tmp.path().canonicalize().unwrap().join("outside"),
             guard,
             _tmp: tmp,
@@ -114,11 +116,13 @@ impl Home {
         probe: &'a dyn InUseProbe,
         trash: &'a dyn Trash,
     ) -> Cleaner<'a> {
-        Cleaner { catalog, guard: &self.guard, probe, trash }
+        Cleaner { catalog, guard: &self.guard, probe, trash, tools: &self.tools }
     }
 
     fn run(&self, catalog: &Catalog, plan: &Plan, machine: &Machine) -> CleanReport {
-        self.cleaner(catalog, machine, &self.trash).run(plan, &mut self.journal()).unwrap()
+        self.cleaner(catalog, machine, &self.trash)
+            .run(plan, &mut self.journal(), Commands::Allowed)
+            .unwrap()
     }
 
     /// Scan, plan and run in one go.
@@ -219,11 +223,7 @@ fn single_items_and_older_cleanups_can_be_undone() {
 
 #[test]
 fn only_selected_trash_rules_of_tiers_1_and_2_are_planned() {
-    let home = Home::new(&["one/x", "two/x", "personal/x", "keep/x", "tool/x", "admin/x"]);
-    let command = rule("t.tool", 2, "[{path: ~/tool}]", "").replace(
-        "{type: trash}",
-        "{type: native_command, command: [brew, cleanup], dry_run_command: [brew, cleanup, -n]}",
-    );
+    let home = Home::new(&["one/x", "two/x", "personal/x", "keep/x", "admin/x"]);
     let admin = rule("t.admin", 2, "[{path: ~/admin}]", "")
         .replace("{type: trash}", "{type: trash, requires_admin: true}");
     let catalog = catalog(&[
@@ -231,7 +231,6 @@ fn only_selected_trash_rules_of_tiers_1_and_2_are_planned() {
         rule("t.two", 2, "[{path: ~/two}]", ""),
         rule("t.personal", 3, "[{path: ~/personal}]", ""),
         rule("t.keep", 4, "[{path: ~/keep}]", ""),
-        command,
         admin,
     ]);
     let machine = Machine::default();
@@ -242,8 +241,6 @@ fn only_selected_trash_rules_of_tiers_1_and_2_are_planned() {
     assert_eq!(why("t.personal"), &SkipReason::TierNeverCleaned);
     assert_eq!(why("t.keep"), &SkipReason::TierNeverCleaned);
     assert_eq!(why("t.admin"), &SkipReason::NeedsAdmin);
-    assert_eq!(why("t.tool"), &SkipReason::NeedsCommand("brew cleanup".into()));
-    assert!(why("t.tool").to_string().contains("not undoable"));
 
     let report = scan(&catalog, &ScanOptions::new(home.guard.home()), &machine).unwrap();
     let plan = |tiers: &[Tier], rules: Option<&str>| {
@@ -399,7 +396,10 @@ fn an_item_swapped_during_the_move_goes_back() {
     };
     let trash = Sabotaged { inner: &home.trash, before: &swap, error: None };
     let mut journal = home.journal();
-    let report = home.cleaner(&catalog, &machine, &trash).run(&plan, &mut journal).unwrap();
+    let report = home
+        .cleaner(&catalog, &machine, &trash)
+        .run(&plan, &mut journal, Commands::Allowed)
+        .unwrap();
     assert_eq!((report.moved.len(), &report.skipped[0].reason), (0, &SkipReason::Changed));
     assert_eq!(fs::read_to_string(home.path("cache/item")).unwrap(), "precious");
     assert!(home.trashed().is_empty() && journal.undoable().is_empty());
@@ -414,7 +414,10 @@ fn a_move_that_claims_to_have_failed_is_still_undoable() {
     let plan = home.plan(&catalog, &machine);
     let trash = Sabotaged { inner: &home.trash, before: &|_| {}, error: Some("odd") };
     let mut journal = home.journal();
-    let report = home.cleaner(&catalog, &machine, &trash).run(&plan, &mut journal).unwrap();
+    let report = home
+        .cleaner(&catalog, &machine, &trash)
+        .run(&plan, &mut journal, Commands::Allowed)
+        .unwrap();
     assert!(report.skipped[0].reason.is_failure());
     assert_eq!(journal.open_intents().len(), 1);
     drop(journal);
@@ -632,6 +635,8 @@ fn nothing_moves_while_the_journal_is_unusable() {
             Event::TrashIntent { original_path, .. } if Path::new(original_path) == item));
     };
     let trash = Sabotaged { inner: &home.trash, before: &look, error: None };
-    home.cleaner(&catalog, &machine, &trash).run(&plan, &mut home.journal()).unwrap();
+    home.cleaner(&catalog, &machine, &trash)
+        .run(&plan, &mut home.journal(), Commands::Allowed)
+        .unwrap();
     assert!(announced.get());
 }

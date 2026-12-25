@@ -11,6 +11,7 @@ use crate::{
     DenyReason, PathGuard, Tier,
     pattern::{self, PathSet},
     rule::{ActionType, RebuildCost, Rule, Search, SizeMethod, Target},
+    tool::{self, VersionRange},
 };
 
 /// Folders shared by many apps. A rule has to say what it wants from them.
@@ -32,37 +33,6 @@ const SHARED_FOLDERS: &[&str] = &[
     "/Library/Application Support",
     "/Library/Caches",
     "/Library/Logs",
-];
-
-/// Programs that would turn an owner command into "run anything".
-const FORBIDDEN_PROGRAMS: &[&str] = &[
-    "bash",
-    "cp",
-    "csh",
-    "dash",
-    "dd",
-    "diskutil",
-    "env",
-    "eval",
-    "exec",
-    "find",
-    "fish",
-    "ksh",
-    "mv",
-    "node",
-    "osascript",
-    "perl",
-    "python",
-    "python3",
-    "rm",
-    "rmdir",
-    "ruby",
-    "sh",
-    "sudo",
-    "tcsh",
-    "unlink",
-    "xargs",
-    "zsh",
 ];
 
 static ID: LazyLock<Regex> =
@@ -96,6 +66,7 @@ pub fn rule(file: &str, rule: &Rule) -> Vec<Problem> {
     identity(file, rule, &mut messages);
     tier(rule, &mut messages);
     action(rule, &mut messages);
+    tool(rule, &mut messages);
     size(rule, &mut messages);
     for target in &rule.targets {
         if let Err(message) = check_target(rule, target) {
@@ -161,39 +132,82 @@ fn tier(rule: &Rule, out: &mut Vec<String>) {
 fn action(rule: &Rule, out: &mut Vec<String>) {
     let action = &rule.action;
     if action.kind == ActionType::NativeCommand {
-        match (&action.command, &action.dry_run_command) {
-            (Some(run), Some(dry)) if run == dry => {
-                out.push("dry_run_command must differ from command".into());
-            }
-            (Some(_), Some(_)) => {}
-            _ => out.push("native_command needs both command and dry_run_command".into()),
+        if action.undoable != Some(false) {
+            out.push("native_command deletes immediately, so it must say undoable: false".into());
         }
         if !action.requires_confirmation {
             out.push("native_command cannot be undone, so it must require confirmation".into());
         }
-    } else if action.command.is_some() || action.dry_run_command.is_some() {
-        out.push("only native_command may have a command".into());
+        match &action.command {
+            Some(argv) if tool::is_cleanup(argv) => {}
+            Some(argv) => out.push(format!("command {argv:?}: not in the list of known cleanups")),
+            None => out.push("native_command needs a command".into()),
+        }
+        if rule.tool.is_none() {
+            out.push("native_command needs a tool".into());
+        }
+    } else {
+        if action.command.is_some() || action.dry_run_command.is_some() || rule.tool.is_some() {
+            out.push("only native_command may have a command or a tool".into());
+        }
+        if action.kind == ActionType::Trash && action.undoable == Some(false) {
+            out.push("trash is undoable".into());
+        }
+    }
+    match (&action.dry_run_paths, &action.dry_run_command) {
+        (Some(_), None) => out.push("dry_run_paths needs dry_run_command".into()),
+        (Some(regex), Some(_)) => match Regex::new(regex) {
+            Ok(regex) if regex.captures_len() == 2 => {}
+            Ok(_) => out.push("dry_run_paths needs exactly one group".into()),
+            Err(e) => out.push(format!("bad regex '{regex}': {e}")),
+        },
+        (None, _) => {}
     }
     if action.quit_and_relaunch && rule.in_use.processes.is_empty() {
         out.push("quit_and_relaunch needs in_use.processes".into());
     }
-    let commands = [&action.command, &action.dry_run_command, &rule.size.command];
-    for argv in commands.into_iter().flatten().chain(&rule.app.detect.commands) {
-        if let Err(message) = check_command(argv) {
-            out.push(format!("command {argv:?}: {message}"));
-        }
-    }
 }
 
-fn check_command(argv: &[String]) -> Result<(), String> {
-    let program = argv.first().ok_or("is empty")?;
-    if program.contains('/') || program.trim().is_empty() {
-        return Err("name the program without a path".into());
+/// Everything that runs before the user agreed must only ask questions.
+fn tool(rule: &Rule, out: &mut Vec<String>) {
+    let mut questions: Vec<&Vec<String>> = Vec::new();
+    questions.extend(&rule.action.dry_run_command);
+    questions.extend(&rule.size.command);
+    if let Some(tool) = &rule.tool {
+        questions.push(&tool.version_command);
+        questions.extend(tool.locations.iter().map(|location| &location.command));
+        questions.extend(tool.checks.iter().map(|check| &check.command));
+
+        if VersionRange::parse(&tool.versions).is_none() {
+            out.push(format!("tool.versions '{}' must look like '>=4, <8'", tool.versions));
+        }
+        // Without this, nothing ties what the tool deletes to what was checked.
+        if rule.targets.is_empty() != tool.locations.is_empty() {
+            let one = "a tool needs locations if the rule has targets, and only then";
+            out.push(one.into());
+        }
+        for location in &tool.locations {
+            let plain =
+                |name: &String| !matches!(name.as_str(), "" | "." | "..") && !name.contains('/');
+            if !location.subfolder.as_ref().is_none_or(plain) {
+                out.push("tool.locations: subfolder must be the name of one folder".into());
+            }
+        }
+        for check in &tool.checks {
+            if let Err(e) = Regex::new(&check.pattern) {
+                out.push(format!("bad regex '{}': {e}", check.pattern));
+            }
+        }
+        let others = questions.iter().copied().chain(&rule.action.command);
+        if others.into_iter().any(|argv| argv.first() != Some(&tool.name)) {
+            out.push(format!("every command must run the tool '{}'", tool.name));
+        }
     }
-    if FORBIDDEN_PROGRAMS.contains(&program.to_lowercase().as_str()) {
-        return Err(format!("'{program}' is not an owner tool"));
+    for argv in questions {
+        if !tool::is_question(argv) {
+            out.push(format!("command {argv:?}: not in the list of known questions"));
+        }
     }
-    Ok(())
 }
 
 fn size(rule: &Rule, out: &mut Vec<String>) {
@@ -201,8 +215,16 @@ fn size(rule: &Rule, out: &mut Vec<String>) {
         SizeMethod::Command if rule.size.command.is_none() => {
             out.push("size.method 'command' needs size.command".into());
         }
-        SizeMethod::DuAllocated if rule.size.command.is_some() => {
-            out.push("size.command needs size.method 'command'".into());
+        SizeMethod::Command if rule.size.parse.is_none() => {
+            out.push("size.command needs size.parse".into());
+        }
+        SizeMethod::Command
+            if rule.action.kind != ActionType::NativeCommand || !rule.targets.is_empty() =>
+        {
+            out.push("size.method 'command' is for native_command without targets".into());
+        }
+        SizeMethod::DuAllocated if rule.size.command.is_some() || rule.size.parse.is_some() => {
+            out.push("size.command and size.parse need size.method 'command'".into());
         }
         SizeMethod::DuAllocated if rule.targets.is_empty() => {
             out.push("at least one target is needed".into());

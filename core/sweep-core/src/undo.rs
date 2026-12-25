@@ -177,11 +177,23 @@ fn put_back(
 }
 
 /// Finds out how interrupted moves ended and completes their records. Returns
-/// how many could not be settled.
+/// how many could not be settled. How far an interrupted command came can no
+/// longer be known, so that is what its record says.
 pub fn recover(trash: &dyn Trash, journal: &mut Journal) -> Result<usize, JournalError> {
     let open: Vec<Entry> = journal.open_intents().into_iter().cloned().collect();
     let mut unsettled = 0;
     for entry in open {
+        if let Event::CommandIntent { command, .. } = entry.event {
+            let event = Event::CommandRan {
+                intent_id: entry.id,
+                command,
+                exit_code: None,
+                freed_bytes: None,
+                error: Some("interrupted; it may have deleted some or all of it".into()),
+            };
+            journal.append(&entry.run_id, &entry.rule_id, entry.tier, event)?;
+            continue;
+        }
         let Event::TrashIntent { original_path, allocated_bytes, item } = entry.event else {
             continue;
         };
@@ -230,6 +242,44 @@ pub struct UndoableItem {
     /// `false` if the item is not where Sweep put it, e.g. because the Trash was
     /// emptied or it was put back in Finder.
     pub in_trash: bool,
+}
+
+/// An owner command that ran, for the history.
+#[derive(Clone, Debug, Serialize)]
+pub struct PastCommand {
+    pub id: String,
+    pub run_id: String,
+    pub at_unix_ms: u64,
+    pub rule_id: String,
+    pub tier: Tier,
+    pub command: Vec<String>,
+    /// `None` if unknown.
+    pub freed_bytes: Option<u64>,
+    /// Why it did not succeed.
+    pub error: Option<String>,
+}
+
+/// The owner commands that ran, oldest first. None of them can be undone.
+pub fn past_commands(history: &History) -> Vec<PastCommand> {
+    history
+        .entries()
+        .iter()
+        .filter_map(|entry| {
+            let Event::CommandRan { command, freed_bytes, error, .. } = &entry.event else {
+                return None;
+            };
+            Some(PastCommand {
+                id: entry.id.clone(),
+                run_id: entry.run_id.clone(),
+                at_unix_ms: entry.at_unix_ms,
+                rule_id: entry.rule_id.clone(),
+                tier: entry.tier,
+                command: command.clone(),
+                freed_bytes: *freed_bytes,
+                error: error.clone(),
+            })
+        })
+        .collect()
 }
 
 /// Everything Sweep moved and did not put back, oldest first. Reads only.

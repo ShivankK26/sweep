@@ -1,19 +1,23 @@
 id: npm.cache
-app:
-  name: npm
-  detect: {commands: [[npm, --version]]}
+app: {name: npm}
 tier: 1
 targets:
   - {path: "~/.npm/_cacache", search: file}
 in_use: {processes: [node, npm]}
+tool:
+  name: npm
+  version_command: [npm, --version]
+  versions: ">=7, <13"
+  locations:
+    - {command: [npm, config, get, cache], subfolder: _cacache}
 action:
   type: native_command
   command: [npm, cache, clean, --force]
   # Lists every entry that `clean` removes; npm has no --dry-run for it.
   dry_run_command: [npm, cache, ls]
-  requires_confirmation: true
+  undoable: false
 rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
 explanation: "Copies of packages npm has downloaded. Installed node_modules folders are not affected."
-warning: "Not undoable. Offline installs stop working until the cache fills again."
+warning: "Offline installs stop working until the cache fills again."
 references:
   - https://docs.npmjs.com/cli/commands/npm-cache

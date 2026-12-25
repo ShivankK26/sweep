@@ -1,0 +1,21 @@
+id: go.build_cache
+app: {name: Go}
+tier: 1
+targets:
+  - {path: "~/Library/Caches/go-build", search: file}
+in_use: {processes: [go, gopls]}
+tool:
+  name: go
+  version_command: [go, version]
+  versions: ">=1.11, <2"
+  locations:
+    - {command: [go, env, GOCACHE]}
+action:
+  type: native_command
+  command: [go, clean, -cache]
+  dry_run_command: [go, clean, -n, -cache]
+  undoable: false
+rebuild: {cost: low, notes: "The next build of each project compiles everything again"}
+explanation: "Compiled packages the Go tools keep to build faster. Downloaded modules and installed programs are not affected."
+references:
+  - https://pkg.go.dev/cmd/go#hdr-Build_and_test_caching

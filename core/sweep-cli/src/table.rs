@@ -6,16 +6,20 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, CleanReport, History, InUse, Plan, ScanReport, Tier, UndoOutcome,
+    Catalog, CleanReport, History, InUse, Plan, PlannedCommand, ScanReport, Tier, UndoOutcome,
     clean::Skipped,
+    journal::Event,
     rule::ActionType,
     scan::{Finding, WithheldReason},
-    undo::{UndoableItem, Undone},
+    undo::{PastCommand, UndoableItem, Undone},
 };
 
 const SPACE_NOTE: &str = "The space returns once you empty the Trash, not before.\n";
 
 const MAX_NOTES: usize = 10;
+
+/// Lines of a tool's own dry run in the preview.
+const MAX_DRY_RUN: usize = 5;
 
 /// Decimal units, like Finder.
 fn size(bytes: u64) -> String {
@@ -205,7 +209,52 @@ fn count(n: usize) -> String {
     if n == 1 { "1 item".into() } else { format!("{n} items") }
 }
 
-/// The preview of `sweep clean`. Lists every single move.
+fn commands(n: usize) -> String {
+    if n == 1 { "1 command".into() } else { format!("{n} commands") }
+}
+
+fn planned_command(out: &mut String, planned: &PlannedCommand) {
+    let size = match (planned.reclaimable_bytes, planned.upper_bound) {
+        (None, _) => "size unknown".into(),
+        (Some(bytes), false) => size(bytes),
+        (Some(bytes), true) => format!("≤ {}", size(bytes)),
+    };
+    let _ = writeln!(
+        out,
+        "\n  {} (tier {}, {})  {size}",
+        planned.rule_id,
+        planned.tier.number(),
+        planned.tier
+    );
+    let _ =
+        writeln!(out, "    runs {}, not undoable, deletes immediately", planned.command.join(" "));
+    let program = printable(&planned.program.to_string_lossy());
+    let _ = writeln!(out, "    {program}, version {}", printable(&planned.version));
+    for path in &planned.paths {
+        let _ = writeln!(out, "    works in {}", printable(&path.to_string()));
+    }
+    let _ = writeln!(out, "    afterwards: {}", planned.rebuild_notes);
+    if let Some(warning) = &planned.warning {
+        let _ = writeln!(out, "    note: {warning}");
+    }
+    let Some(dry_run) = &planned.dry_run else {
+        out.push_str("    this tool cannot say in advance what exactly it will delete\n");
+        return;
+    };
+    let _ = writeln!(out, "    {} says:", dry_run.command.join(" "));
+    if dry_run.lines.is_empty() {
+        out.push_str("      (nothing)\n");
+    }
+    for line in dry_run.lines.iter().take(MAX_DRY_RUN) {
+        let _ = writeln!(out, "      {}", printable(line));
+    }
+    let more = dry_run.lines.len().saturating_sub(MAX_DRY_RUN) + dry_run.more_lines;
+    if more > 0 {
+        let _ = writeln!(out, "      … and {more} more lines");
+    }
+}
+
+/// The preview of `sweep clean`. Lists every single move and command.
 pub fn plan(plan: &Plan) -> String {
     let mut out = String::from("Preview: nothing was changed.\n\n");
     let moves = plan.moves();
@@ -233,13 +282,27 @@ pub fn plan(plan: &Plan) -> String {
         }
         out.push('\n');
     }
+    let planned = plan.commands();
+    if !planned.is_empty() {
+        let _ = writeln!(out, "Would run {} of other tools:", commands(planned.len()));
+        for command in planned {
+            planned_command(&mut out, command);
+        }
+        out.push('\n');
+    }
     skipped(&mut out, &plan.skipped);
-    if moves.is_empty() {
+    if moves.is_empty() && planned.is_empty() {
         out.push_str("Choose what to clean with --tier 1, --tier 2 or --rule <id>.\n");
-    } else {
+    }
+    if !moves.is_empty() {
         out.push_str("If a name is taken in the Trash, the item gets a slightly different one.\n");
         out.push_str(SPACE_NOTE);
-        out.push_str("Add --yes to do it. 'sweep undo last' puts everything back.\n");
+        out.push_str("Add --yes to move the items. 'sweep undo last' puts them back.\n");
+    }
+    if !planned.is_empty() {
+        out.push_str(
+            "Add --yes --allow-commands to also run the commands. Nothing can undo those.\n",
+        );
     }
     out
 }
@@ -250,7 +313,8 @@ fn skipped(out: &mut String, skipped: &[Skipped]) {
         "Staying where it is",
         skipped.iter().map(|s| {
             let what = s.path.as_deref().map_or_else(|| s.rule_id.clone(), printable);
-            format!("{what} ({}): {}", size(s.reclaimable_bytes), printable(&s.reason.to_string()))
+            let size = s.reclaimable_bytes.map_or_else(|| "size unknown".into(), size);
+            format!("{what} ({size}): {}", printable(&s.reason.to_string()))
         }),
     );
 }
@@ -274,14 +338,54 @@ pub fn cleaned(report: &CleanReport) -> String {
         }
         out.push('\n');
     }
+    if !report.ran.is_empty() {
+        let _ = writeln!(out, "Ran {} (not undoable):\n", commands(report.ran.len()));
+        for ran in &report.ran {
+            let _ = writeln!(
+                out,
+                "  {}  {}  {}",
+                ran.id,
+                ran.command.join(" "),
+                outcome(ran.freed_bytes, ran.error.as_deref())
+            );
+        }
+        out.push('\n');
+    }
     skipped(&mut out, &report.skipped);
     if let Some(why) = &report.stopped {
         let _ = writeln!(out, "Stopped early: {}.\n", printable(why));
     }
     if !report.moved.is_empty() {
         out.push_str(SPACE_NOTE);
-        let _ = writeln!(out, "Put everything back with: sweep undo {}", report.run_id);
+        let _ = writeln!(out, "Put these items back with: sweep undo {}", report.run_id);
     }
+    out
+}
+
+fn outcome(freed_bytes: Option<u64>, error: Option<&str>) -> String {
+    let freed = match freed_bytes {
+        Some(bytes) => format!("freed {}", size(bytes)),
+        None => "freed space unknown".into(),
+    };
+    match error {
+        Some(error) => format!("FAILED, {freed}: {}", printable(error)),
+        None => freed,
+    }
+}
+
+/// Reminds that commands ran which no undo brings back. Newest first.
+pub fn past_commands(past: &[PastCommand]) -> String {
+    let mut out = String::new();
+    let now = now_unix_ms();
+    notes(
+        &mut out,
+        "\nCommands that ran, not undoable",
+        past.iter().rev().map(|c| {
+            let command = printable(&c.command.join(" "));
+            let when = ago(now.saturating_sub(c.at_unix_ms));
+            format!("{command}, {when}, {}", outcome(c.freed_bytes, c.error.as_deref()))
+        }),
+    );
     out
 }
 
@@ -315,7 +419,7 @@ pub fn undoable(items: &[UndoableItem]) -> String {
     if items.is_empty() {
         return "There is nothing to undo.\n".into();
     }
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+    let now = now_unix_ms();
     let mut out = String::new();
     let mut run = "";
     // Newest first, like 'undo last'.
@@ -335,6 +439,10 @@ pub fn undoable(items: &[UndoableItem]) -> String {
     }
     out.push_str("\nPut something back with: sweep undo <id>\n");
     out
+}
+
+fn now_unix_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
 fn ago(ms: u64) -> String {
@@ -358,13 +466,19 @@ pub fn journal_notes(history: &History) -> String {
         );
     }
     for entry in history.open_intents() {
-        if let sweep_core::journal::Event::TrashIntent { original_path, .. } = &entry.event {
-            let _ = writeln!(
+        let _ = match &entry.event {
+            Event::TrashIntent { original_path, .. } => writeln!(
                 out,
                 "\nNote: Sweep was interrupted while moving {}. Look for it in the Trash.",
                 printable(original_path)
-            );
-        }
+            ),
+            Event::CommandIntent { command, .. } => writeln!(
+                out,
+                "\nNote: Sweep was interrupted while '{}' ran. It may have deleted something.",
+                printable(&command.join(" "))
+            ),
+            _ => Ok(()),
+        };
     }
     out
 }

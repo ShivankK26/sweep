@@ -14,7 +14,7 @@ use regex::Regex;
 use serde::Serialize;
 
 use crate::{
-    Catalog, GuardedPath, InUse, InUseProbe, PathGuard, Rule, Tier,
+    Catalog, GuardedPath, InUse, InUseProbe, PathGuard, Rule, Tier, Tools,
     guard::path_key,
     measure::{Meter, is_cloud_placeholder, list, reason_for},
     pattern::{self, PathSet},
@@ -33,11 +33,19 @@ pub struct ScanOptions {
     pub now: SystemTime,
     /// How to measure what the rules find.
     pub walk: WalkOptions,
+    /// Where to look for owner tools. A scan does not start them.
+    pub tools: Tools,
 }
 
 impl ScanOptions {
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into(), now: SystemTime::now(), walk: WalkOptions::default() }
+        let root = root.into();
+        Self {
+            tools: Tools::system(&root),
+            root,
+            now: SystemTime::now(),
+            walk: WalkOptions::default(),
+        }
     }
 }
 
@@ -106,8 +114,9 @@ pub struct Finding {
     pub action: ActionType,
     /// `None` when there is no action to undo.
     pub undoable: Option<bool>,
+    /// What to run, and how to preview it.
     #[serde(skip)]
-    pub(crate) command: Option<(Vec<String>, Vec<String>)>,
+    pub(crate) command: Option<(Vec<String>, Option<Vec<String>>)>,
     pub rebuild_cost: RebuildCost,
     pub rebuild_notes: String,
     pub explanation: String,
@@ -179,7 +188,8 @@ pub enum UnmeasuredReason {
     SymbolicLink,
     /// In the cloud; looking inside would download it.
     CloudPlaceholder,
-    /// Only the owner tool knows, and Sweep does not run commands yet.
+    /// Only the owner tool knows, and a scan does not start programs. Not
+    /// reported if the tool is not installed.
     NeedsCommand,
 }
 
@@ -219,7 +229,10 @@ pub fn scan(
     let mut unmeasured = Vec::new();
     let mut candidates = Vec::new();
     for (index, rule) in catalog.rules().iter().enumerate() {
-        if rule.size.method == SizeMethod::Command {
+        let installed = |rule: &Rule| {
+            rule.tool.as_ref().is_some_and(|tool| !options.tools.find(&tool.name).is_empty())
+        };
+        if rule.size.method == SizeMethod::Command && installed(rule) {
             unmeasured.push(Unmeasured {
                 rule_id: rule.id.clone(),
                 path: None,
@@ -373,12 +386,16 @@ fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
             ActionType::NativeCommand => Some(false),
             ActionType::ReviewOnly | ActionType::OpenUi => None,
         },
-        command: rule.action.command.clone().zip(rule.action.dry_run_command.clone()),
+        command: rule.action.command.clone().map(|run| (run, rule.action.dry_run_command.clone())),
         rebuild_cost: rule.rebuild.cost,
         rebuild_notes: rule.rebuild.notes.clone(),
         explanation: rule.explanation.clone(),
         warning: rule.warning.clone(),
-        preselected: tier.may_preselect() && in_use.is_clear() && complete,
+        // What cannot be undone is always the user's own choice.
+        preselected: tier.may_preselect()
+            && rule.action.kind == ActionType::Trash
+            && in_use.is_clear()
+            && complete,
         in_use,
         logical_bytes: items.iter().map(|item| item.logical_bytes).sum(),
         allocated_bytes: items.iter().map(|item| item.allocated_bytes).sum(),

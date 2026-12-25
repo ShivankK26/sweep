@@ -1,0 +1,7 @@
+# Only Docker knows where its build cache is, so no file may match.
+files:
+  - {path: Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw}
+  - {path: .docker/config.json}
+expect:
+  tier: 2
+  items: []

@@ -1,0 +1,26 @@
+id: xcode.unavailable_simulators
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+tier: 2
+size:
+  method: command
+  command: [xcrun, simctl, list, -j, devices]
+  parse: simctl_unavailable
+in_use: {processes: [Simulator, Xcode, xcodebuild]}
+tool:
+  name: xcrun
+  version_command: [xcrun, --version]
+  versions: ">=60"
+  checks:
+    - command: [xcrun, --find, simctl]
+      pattern: '^/.+/simctl$'
+      otherwise: "the selected developer tools do not include simulators"
+action:
+  type: native_command
+  command: [xcrun, simctl, delete, unavailable]
+  dry_run_command: [xcrun, simctl, list, devices, unavailable]
+  undoable: false
+rebuild: {cost: medium, notes: "Create the simulators again in Xcode. Apps and data in them are lost"}
+explanation: "Simulators for iOS and other versions that are no longer installed. They cannot start."
+warning: "They would work again, with their apps and data, if you installed that version again."
+references:
+  - https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components

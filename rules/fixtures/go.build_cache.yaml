@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/go-build/0a/0a1b-d, size: 40000}
+  - {path: Library/Caches/golangci-lint/x}
+  - {path: go/pkg/mod/example.com/m@v1.0.0/go.mod}
+  - {path: go/bin/tool}
+expect:
+  tier: 2
+  items: [Library/Caches/go-build]

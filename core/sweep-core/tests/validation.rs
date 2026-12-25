@@ -100,23 +100,84 @@ fn tiers_and_actions_must_fit() {
     refuses("rebuild", "rebuild: {cost: high}", "tier 1 needs");
     refuses("rebuild", "rebuild: {cost: irreplaceable}", "irreplaceable");
     refuses("action", "action: {type: trash, requires_admin: true}", "admin");
-    refuses("action", "action: {type: trash, command: [brew, x]}", "only native_command");
+    refuses("action", "action: {type: trash, command: [go, clean, -cache]}", "only native_command");
+}
+
+/// A valid rule with an owner command, like `rules/catalog/go.build_cache.yaml`.
+const COMMAND: &str = r#"
+id: test.rule
+app: {name: Test}
+tier: 1
+targets: [{path: "~/Library/Caches/go-build"}]
+size: {method: du_allocated}
+tool: {name: go, version_command: [go, version], versions: ">=1.11, <2", locations: [{command: [go, env, GOCACHE]}]}
+action: {type: native_command, command: [go, clean, -cache], dry_run_command: [go, clean, -n, -cache], undoable: false}
+rebuild: {cost: low}
+explanation: A test rule.
+"#;
+
+#[track_caller]
+fn refuses_command(from: &str, to: &str, message: &str) {
+    assert!(COMMAND.contains(from), "no '{from}'");
+    let error = load(&COMMAND.replace(from, to)).expect_err(to);
+    assert!(error.contains(message), "{to}: expected '{message}' in: {error}");
 }
 
 #[test]
-fn owner_commands_need_a_preview_and_confirmation() {
-    let native = |rest: &str| format!("action: {{type: native_command, {rest}}}");
-    refuses("action", &native("command: [brew, cleanup]"), "dry_run_command");
-    refuses("action", &native("command: [brew, x], dry_run_command: [brew, x]"), "must differ");
-    refuses(
-        "action",
-        &native("command: [brew, x], dry_run_command: [brew, y], requires_confirmation: false"),
+fn owner_commands_must_be_labelled_and_complete() {
+    assert_eq!(load(COMMAND).unwrap().rules().len(), 1);
+    refuses_command(", undoable: false", "", "undoable: false");
+    refuses_command("undoable: false", "undoable: true", "undoable: false");
+    refuses_command(
+        "undoable: false",
+        "undoable: false, requires_confirmation: false",
         "confirmation",
     );
-    for program in ["sh", "sudo", "rm", "/bin/ls", "osascript", ""] {
-        let action = native(&format!("command: ['{program}', x], dry_run_command: [brew, y]"));
-        refuses("action", &action, "command [");
+    refuses_command("command: [go, clean, -cache], ", "", "needs a command");
+    refuses_command("tool: {", "#", "needs a tool");
+    refuses_command("action: {type: native_command", "action: {type: trash", "only native_command");
+    refuses_command(", locations: [{command: [go, env, GOCACHE]}]", "", "needs locations");
+    refuses_command("GOCACHE]}", "GOCACHE], subfolder: ../..}", "name of one folder");
+    refuses_command(">=1.11, <2", "any", "must look like");
+    refuses_command("undoable: false", "undoable: false, dry_run_paths: '^rm'", "one group");
+    refuses_command("undoable: false", "undoable: false, dry_run_paths: '('", "bad regex");
+    refuses_command("{method: du_allocated}", "{method: command}", "needs size.command");
+    refuses_command("{method: du_allocated}", "{parse: docker_build_cache}", "size.method");
+    refuses_command("{method: du_allocated}", "{parse: guess}", "unknown variant");
+}
+
+#[test]
+fn a_rule_cannot_bring_its_own_command() {
+    for command in [
+        "[go, clean, -modcache]",
+        "[go, clean, -cache, ./...]",
+        "[/usr/local/go/bin/go, clean, -cache]",
+        "[go, clean, -n, -cache]",
+        "[npm, cache, clean, --force]",
+        "[sh, -c, 'go clean -cache']",
+        "[sudo, go, clean, -cache]",
+        "[rm, -rf, /]",
+        "['']",
+        "[]",
+    ] {
+        let to = format!("command: {command}, dry");
+        refuses_command("command: [go, clean, -cache], dry", &to, "command");
     }
+}
+
+/// Everything but `action.command` runs for a preview, before the user agreed.
+#[test]
+fn a_cleanup_cannot_pose_as_a_question() {
+    let known = "not in the list of known questions";
+    let cleanup = "[go, clean, -cache]";
+    refuses_command("[go, version]", cleanup, known);
+    refuses_command("[go, env, GOCACHE]", cleanup, known);
+    refuses_command("[go, clean, -n, -cache]", cleanup, known);
+    let check =
+        format!("versions: '>=1', checks: [{{command: {cleanup}, pattern: x, otherwise: y}}]");
+    refuses_command("versions: \">=1.11, <2\"", &check, known);
+    let size = format!("{{method: command, command: {cleanup}, parse: docker_build_cache}}");
+    refuses_command("{method: du_allocated}", &size, known);
 }
 
 #[test]
@@ -173,7 +234,7 @@ fn the_documented_examples_are_valid() {
         [
             ("browser.chrome.site_data", Tier::Personal),
             ("xcode.derived_data", Tier::Safest),
-            ("xcode.simctl_unavailable", Tier::CheckFirst),
+            ("xcode.unavailable_simulators", Tier::CheckFirst),
         ]
     );
 }

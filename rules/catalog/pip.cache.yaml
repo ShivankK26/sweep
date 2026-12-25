@@ -1,0 +1,24 @@
+id: pip.cache
+app: {name: pip (Python)}
+tier: 1
+targets:
+  - {path: "~/Library/Caches/pip", search: file}
+# pip runs as Python, so nothing tells it apart from other Python programs.
+in_use: {processes: [Python, python, python3]}
+tool:
+  name: pip3
+  version_command: [pip3, --version]
+  versions: ">=20.1, <27"
+  locations:
+    - {command: [pip3, cache, dir]}
+action:
+  type: native_command
+  # pip has no dry run for this.
+  command: [pip3, cache, purge]
+  undoable: false
+rebuild: {cost: medium, notes: "Packages are downloaded, and some compiled, again when installed"}
+explanation: "Python packages pip has downloaded or built. Installed packages and virtual environments are not affected."
+warning: "Offline installs stop working until the cache fills again."
+references:
+  - https://pip.pypa.io/en/stable/cli/pip_cache/
+  - https://pip.pypa.io/en/stable/topics/caching/

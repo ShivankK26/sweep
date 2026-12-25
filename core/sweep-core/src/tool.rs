@@ -1,0 +1,575 @@
+//! Running owner tools such as `brew`. The only module that starts programs.
+//! Keep it small: like `disk.rs`, this is code to audit.
+//!
+//! * Only the exact commands in [`QUESTIONS`] and [`CLEANUPS`] can run. A rule
+//!   picks from them; it cannot bring its own.
+//! * There is no shell. Arguments go to the program one by one, as written here.
+//! * Programs get a fresh environment, so variables such as `GOCACHE` cannot
+//!   point them somewhere else, and `HOME` is the home folder Sweep checked.
+//! * Every run has a time limit and a limit on how much output is kept.
+
+use std::{
+    env,
+    ffi::OsString,
+    fmt, fs, io,
+    io::Read,
+    os::unix::{
+        fs::PermissionsExt,
+        process::{CommandExt, ExitStatusExt},
+    },
+    path::{Path, PathBuf},
+    process::{Child, Command, ExitStatus, Stdio},
+    sync::mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    thread,
+    time::{Duration, Instant},
+};
+
+use rustix::process::{Pid, Signal, kill_process, kill_process_group};
+
+/// Commands that only report something. These also run for a preview.
+const QUESTIONS: &[&[&str]] = &[
+    &["brew", "--version"],
+    &["brew", "--cache"],
+    &["brew", "cleanup", "--prune=all", "--dry-run"],
+    &["docker", "version", "--format", "{{.Server.Version}}"],
+    &["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+    &["docker", "system", "df", "--format", "{{json .}}"],
+    &["go", "version"],
+    &["go", "env", "GOCACHE"],
+    &["go", "clean", "-n", "-cache"],
+    &["npm", "--version"],
+    &["npm", "config", "get", "cache"],
+    &["npm", "cache", "ls"],
+    &["pip3", "--version"],
+    &["pip3", "cache", "dir"],
+    &["pnpm", "--version"],
+    &["pnpm", "store", "path"],
+    &["xcrun", "--version"],
+    &["xcrun", "--find", "simctl"],
+    &["xcrun", "simctl", "list", "-j", "devices"],
+    &["xcrun", "simctl", "list", "devices", "unavailable"],
+];
+
+/// Commands that delete, immediately and for good.
+const CLEANUPS: &[&[&str]] = &[
+    &["brew", "cleanup", "--prune=all"],
+    &["docker", "builder", "prune", "--force"],
+    &["go", "clean", "-cache"],
+    &["npm", "cache", "clean", "--force"],
+    &["pip3", "cache", "purge"],
+    &["pnpm", "store", "prune"],
+    &["xcrun", "simctl", "delete", "unavailable"],
+];
+
+/// The environment of every program, besides `HOME`, `PATH` and [`KEPT_ENV`].
+const FIXED_ENV: &[(&str, &str)] = &[
+    ("LANG", "en_US.UTF-8"),
+    ("NO_COLOR", "1"),
+    ("TERM", "dumb"),
+    // `brew cleanup` would also uninstall packages it thinks nobody needs.
+    ("HOMEBREW_NO_AUTOREMOVE", "1"),
+    ("HOMEBREW_NO_AUTO_UPDATE", "1"),
+    ("HOMEBREW_NO_ANALYTICS", "1"),
+    ("HOMEBREW_NO_ENV_HINTS", "1"),
+    // The engine's own builder, never a remote one the user switched to.
+    ("BUILDX_BUILDER", "default"),
+    ("DOCKER_CLI_HINTS", "false"),
+    // No log files, update checks or downloads just for a question.
+    ("npm_config_logs_max", "0"),
+    ("npm_config_update_notifier", "false"),
+    ("COREPACK_ENABLE_NETWORK", "0"),
+    ("GOTOOLCHAIN", "local"),
+    ("PIP_DISABLE_PIP_VERSION_CHECK", "1"),
+    ("MISE_AUTO_INSTALL", "false"),
+    ("MISE_NOT_FOUND_AUTO_INSTALL", "false"),
+];
+
+/// Passed on if set. The last one lists packages the user wants `brew cleanup`
+/// to leave alone.
+const KEPT_ENV: &[&str] = &["USER", "LOGNAME", "TMPDIR", "HOMEBREW_NO_CLEANUP_FORMULAE"];
+
+const SYSTEM_DIRS: &[&str] = &["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+
+/// On macOS the developer tools in `/usr/bin` are stand-ins. Without one of
+/// these, starting one opens a window that offers to install Xcode's tools.
+const DEVELOPER_DIRS: &[&str] = &[
+    "/var/db/xcode_select_link",
+    "/Library/Developer/CommandLineTools",
+    "/Applications/Xcode.app",
+];
+
+/// Output beyond this is thrown away.
+const MAX_OUTPUT: usize = 8 * 1024 * 1024;
+
+const POLL: Duration = Duration::from_millis(20);
+
+/// Between asking a program to stop and forcing it to.
+const GRACE: Duration = Duration::from_secs(3);
+
+fn is_listed(list: &[&[&str]], argv: &[String]) -> bool {
+    list.iter().any(|known| argv == *known)
+}
+
+/// Whether `argv` is a command that only reports something.
+pub(crate) fn is_question(argv: &[String]) -> bool {
+    is_listed(QUESTIONS, argv)
+}
+
+/// Whether `argv` is a command that deletes.
+pub(crate) fn is_cleanup(argv: &[String]) -> bool {
+    is_listed(CLEANUPS, argv)
+}
+
+/// Numbers separated by dots. Missing ones count as 0, so 4 is 4.0.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Version(Vec<u64>);
+
+impl Version {
+    /// Reads "4.6" but not "v4.6" or "4.6-beta".
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut parts: Vec<u64> =
+            text.split('.').map(|part| part.parse().ok()).collect::<Option<_>>()?;
+        while parts.last() == Some(&0) {
+            parts.pop();
+        }
+        Some(Self(parts))
+    }
+
+    /// The first version number in what a tool printed, with its text.
+    pub fn find(output: &str) -> Option<(Self, &str)> {
+        let start = output.find(|c: char| c.is_ascii_digit())?;
+        let rest = &output[start..];
+        let end = rest.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(rest.len());
+        let text = rest[..end].trim_end_matches('.');
+        Some((Self::parse(text)?, text))
+    }
+}
+
+/// Versions a rule was written for: `>=4` or `>=4, <8`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VersionRange {
+    from: Version,
+    below: Option<Version>,
+    text: String,
+}
+
+impl VersionRange {
+    pub fn parse(text: &str) -> Option<Self> {
+        let (from, below) = match text.split_once(',') {
+            Some((from, below)) => (from, Some(below.trim().strip_prefix('<')?)),
+            None => (text, None),
+        };
+        let from = Version::parse(from.trim().strip_prefix(">=")?.trim())?;
+        let below = below.map(|text| Version::parse(text.trim()).ok_or(())).transpose().ok()?;
+        if below.as_ref().is_some_and(|below| *below <= from) {
+            return None;
+        }
+        Some(Self { from, below, text: text.into() })
+    }
+
+    pub fn contains(&self, version: &Version) -> bool {
+        *version >= self.from && self.below.as_ref().is_none_or(|below| version < below)
+    }
+}
+
+impl fmt::Display for VersionRange {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+/// What a program did.
+#[derive(Debug)]
+pub(crate) struct Finished {
+    pub stdout: String,
+    /// `None` if a signal ended it.
+    pub exit_code: Option<i32>,
+    /// Some of the output is missing.
+    pub truncated: bool,
+    /// Why it did not succeed.
+    pub problem: Option<String>,
+}
+
+/// Where owner tools are, and how long they may take.
+#[derive(Clone, Debug)]
+pub struct Tools {
+    home: PathBuf,
+    dirs: Vec<PathBuf>,
+    /// For each question.
+    pub question_timeout: Duration,
+    /// For each cleanup.
+    pub cleanup_timeout: Duration,
+}
+
+impl Tools {
+    /// Looks in `$PATH` and then where package and version managers put tools.
+    /// An app started from the Dock does not get the `$PATH` of a terminal.
+    pub fn system(home: &Path) -> Self {
+        let path = env::var_os("PATH").unwrap_or_default();
+        let mut dirs: Vec<PathBuf> = env::split_paths(&path).collect();
+        dirs.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
+        dirs.extend([".local/share/mise/shims", ".asdf/shims"].map(|dir| home.join(dir)));
+        dirs.extend(nvm_dirs(home));
+        dirs.extend(
+            ["Library/pnpm", ".local/share/pnpm", ".docker/bin", ".orbstack/bin"]
+                .map(|dir| home.join(dir)),
+        );
+        dirs.extend(
+            ["/usr/local/go/bin", "/Applications/Docker.app/Contents/Resources/bin"]
+                .map(PathBuf::from),
+        );
+        dirs.extend(SYSTEM_DIRS.iter().map(PathBuf::from));
+        Self::in_dirs(home, dirs)
+    }
+
+    /// Looks only in these folders. `home` must be free of symbolic links, like
+    /// [`crate::PathGuard::home`].
+    pub fn in_dirs(home: &Path, dirs: impl IntoIterator<Item = PathBuf>) -> Self {
+        let mut safe: Vec<PathBuf> = Vec::new();
+        for dir in dirs {
+            // A relative folder means a different one in every place.
+            if dir.is_absolute() && !safe.contains(&dir) && is_safe(&dir, true) {
+                safe.push(dir);
+            }
+        }
+        Self {
+            home: home.into(),
+            dirs: safe,
+            question_timeout: Duration::from_secs(120),
+            cleanup_timeout: Duration::from_secs(30 * 60),
+        }
+    }
+
+    /// Every program with this name, in search order. Starts nothing.
+    pub fn find(&self, name: &str) -> Vec<PathBuf> {
+        if name.is_empty() || name.contains('/') {
+            return Vec::new();
+        }
+        self.dirs
+            .iter()
+            .filter(|dir| !is_stand_in(dir))
+            // Not resolved further: many tools look at the name they were
+            // started with.
+            .map(|dir| dir.join(name))
+            .filter(|path| is_safe(path, false))
+            .collect()
+    }
+
+    /// Runs a command that only reports something.
+    pub(crate) fn ask(&self, program: &Path, argv: &[String]) -> Result<Finished, String> {
+        if !is_question(argv) {
+            return Err(format!("'{}' is not a known question", argv.join(" ")));
+        }
+        let finished = self.run(program, argv, self.question_timeout, true)?;
+        match finished.problem {
+            Some(problem) => Err(problem),
+            None => Ok(finished),
+        }
+    }
+
+    /// Runs a command that deletes. `Err` means that it did not start.
+    pub(crate) fn clean(&self, program: &Path, argv: &[String]) -> Result<Finished, String> {
+        if !is_cleanup(argv) {
+            return Err(format!("'{}' is not a known cleanup", argv.join(" ")));
+        }
+        // Not in a group of its own: Ctrl-C has to stop the tool as well.
+        self.run(program, argv, self.cleanup_timeout, false)
+    }
+
+    fn run(
+        &self,
+        program: &Path,
+        argv: &[String],
+        timeout: Duration,
+        own_group: bool,
+    ) -> Result<Finished, String> {
+        let shown = argv.join(" ");
+        let child = self
+            .start(program, &argv[1..], own_group)
+            .map_err(|e| format!("'{shown}' could not be started: {e}"))?;
+        let mut run = Running::new(child, own_group);
+        let ended = run.wait(timeout);
+        let stdout = String::from_utf8_lossy(&run.stdout).into_owned();
+        let stderr = String::from_utf8_lossy(&run.stderr);
+        let problem = match &ended {
+            // It did start, so this must not look as if nothing happened.
+            Err(e) => Some(format!("lost track of '{shown}': {e}")),
+            Ok((_, true)) => {
+                Some(format!("'{shown}' was stopped after {} seconds", timeout.as_secs_f32()))
+            }
+            Ok((status, _)) if status.success() => None,
+            Ok((status, _)) => {
+                let how = match status.signal() {
+                    Some(signal) => format!("by signal {signal}"),
+                    None => format!("with exit code {}", status.code().unwrap_or(-1)),
+                };
+                let why = reason(&stderr).or_else(|| reason(&stdout));
+                Some(format!("'{shown}' ended {how}{}", why.unwrap_or_default()))
+            }
+        };
+        Ok(Finished {
+            exit_code: ended.ok().and_then(|(status, _)| status.code()),
+            truncated: run.truncated,
+            problem,
+            stdout,
+        })
+    }
+
+    #[allow(clippy::disallowed_methods)]
+    fn start(&self, program: &Path, args: &[String], own_group: bool) -> io::Result<Child> {
+        // Scripts look for their interpreter next to themselves, e.g. npm for node.
+        let own_dir = program.parent().map(Path::to_path_buf);
+        let system = SYSTEM_DIRS.iter().map(PathBuf::from);
+        let path: OsString =
+            env::join_paths(own_dir.into_iter().chain(self.dirs.clone()).chain(system))
+                .map_err(io::Error::other)?;
+        let kept = KEPT_ENV.iter().filter_map(|name| Some((name, env::var_os(name)?)));
+
+        let mut command = Command::new(program);
+        command
+            .args(args)
+            .env_clear()
+            .envs(kept)
+            .envs(FIXED_ENV.iter().copied())
+            .env("HOME", &self.home)
+            .env("PATH", path)
+            // Always the same, so a project's settings do not apply.
+            .current_dir(&self.home)
+            // Nobody is there to answer a question.
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if own_group {
+            command.process_group(0);
+        }
+        command.spawn()
+    }
+}
+
+/// The newest first.
+fn nvm_dirs(home: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(home.join(".nvm/versions/node")) else { return Vec::new() };
+    let mut versions: Vec<(Version, PathBuf)> = entries
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            let name = entry.file_name();
+            let version = Version::parse(name.to_str()?.strip_prefix('v')?)?;
+            Some((version, entry.path().join("bin")))
+        })
+        .collect();
+    versions.sort_by(|a, b| b.cmp(a));
+    versions.into_iter().map(|(_, dir)| dir).collect()
+}
+
+/// Whether this is a folder, or a program, that not just anybody can change.
+fn is_safe(path: &Path, folder: bool) -> bool {
+    fs::metadata(path).is_ok_and(|meta| {
+        let mode = meta.permissions().mode();
+        let fits = if folder { meta.is_dir() } else { meta.is_file() && mode & 0o111 != 0 };
+        fits && mode & 0o002 == 0
+    })
+}
+
+fn is_stand_in(dir: &Path) -> bool {
+    cfg!(target_os = "macos")
+        && dir == Path::new("/usr/bin")
+        && !DEVELOPER_DIRS.iter().any(|dir| Path::new(dir).exists())
+}
+
+/// The line that most likely says what went wrong. Tools may print warnings
+/// before it and hints after it.
+fn reason(output: &str) -> Option<String> {
+    let lines = || output.lines().map(str::trim).filter(|line| !line.is_empty());
+    let line = lines().find(|line| line.to_lowercase().contains("error")).or(lines().next())?;
+    Some(format!(": {}", line.chars().take(200).collect::<String>()))
+}
+
+enum Pipe {
+    Out,
+    Err,
+}
+
+/// A started program whose output is being collected.
+struct Running {
+    child: Child,
+    own_group: bool,
+    chunks: Receiver<(Pipe, Vec<u8>)>,
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    truncated: bool,
+}
+
+impl Running {
+    fn new(mut child: Child, own_group: bool) -> Self {
+        let (sender, chunks) = mpsc::channel();
+        if let Some(pipe) = child.stdout.take() {
+            forward(pipe, || Pipe::Out, sender.clone());
+        }
+        if let Some(pipe) = child.stderr.take() {
+            forward(pipe, || Pipe::Err, sender);
+        }
+        let (stdout, stderr) = (Vec::new(), Vec::new());
+        Self { child, own_group, chunks, stdout, stderr, truncated: false }
+    }
+
+    /// Waits for the end, or enforces it. Also says whether time ran out.
+    fn wait(&mut self, timeout: Duration) -> io::Result<(ExitStatus, bool)> {
+        let started = Instant::now();
+        if let Some(status) = self.wait_until(started.checked_add(timeout))? {
+            return Ok((status, false));
+        }
+        self.signal(Signal::TERM);
+        if let Some(status) = self.wait_until(Instant::now().checked_add(GRACE))? {
+            // What it started may not have listened.
+            if self.own_group {
+                self.signal(Signal::KILL);
+            }
+            return Ok((status, true));
+        }
+        self.signal(Signal::KILL);
+        Ok((self.child.wait()?, true))
+    }
+
+    fn wait_until(&mut self, deadline: Option<Instant>) -> io::Result<Option<ExitStatus>> {
+        loop {
+            if self.receive() {
+                // Both pipes are closed; it is ending or has nothing to say.
+                thread::sleep(POLL);
+            }
+            if let Some(status) = self.child.try_wait()? {
+                // Something it left running may keep the pipes open for good.
+                let patience = Instant::now() + Duration::from_secs(1);
+                while !self.receive() {
+                    if Instant::now() >= patience {
+                        self.truncated = true;
+                        break;
+                    }
+                }
+                return Ok(Some(status));
+            }
+            if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                return Ok(None);
+            }
+        }
+    }
+
+    /// Takes the next piece of output. Returns `true` once there is no more.
+    fn receive(&mut self) -> bool {
+        match self.chunks.recv_timeout(POLL) {
+            Ok((pipe, chunk)) => {
+                let kept = match pipe {
+                    Pipe::Out => &mut self.stdout,
+                    Pipe::Err => &mut self.stderr,
+                };
+                let room = MAX_OUTPUT - kept.len();
+                kept.extend(&chunk[..chunk.len().min(room)]);
+                self.truncated |= chunk.len() > room;
+                false
+            }
+            Err(RecvTimeoutError::Timeout) => false,
+            Err(RecvTimeoutError::Disconnected) => true,
+        }
+    }
+
+    fn signal(&self, signal: Signal) {
+        // It may have ended just now, so failing is fine.
+        let pid = Pid::from_child(&self.child);
+        let _ = if self.own_group {
+            kill_process_group(pid, signal)
+        } else {
+            kill_process(pid, signal)
+        };
+    }
+}
+
+fn forward(
+    mut pipe: impl Read + Send + 'static,
+    label: impl Fn() -> Pipe + Send + 'static,
+    to: Sender<(Pipe, Vec<u8>)>,
+) {
+    thread::spawn(move || {
+        let mut buffer = [0; 16 * 1024];
+        loop {
+            match pipe.read(&mut buffer) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    if to.send((label(), buffer[..n].to_vec())).is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn version(text: &str) -> Version {
+        Version::parse(text).unwrap()
+    }
+
+    #[test]
+    fn versions_are_found_in_what_tools_print() {
+        for (output, expected) in [
+            ("Homebrew 4.6.1-34-gabcdef\nHomebrew/core N/A", "4.6.1"),
+            ("10.9.2\n", "10.9.2"),
+            ("go version go1.27.5 darwin/arm64", "1.27.5"),
+            ("pip 26.3.1 from /opt/homebrew/lib/python3.14/site-packages/pip", "26.3.1"),
+            ("xcrun version 72.", "72"),
+            ("29.0.0-rc.1", "29.0.0"),
+        ] {
+            assert_eq!(Version::find(output), Some((version(expected), expected)));
+        }
+        for output in ["", "command not found", "99999999999999999999999"] {
+            assert_eq!(Version::find(output), None, "{output}");
+        }
+    }
+
+    #[test]
+    fn a_range_includes_its_start_but_not_its_end() {
+        let range = VersionRange::parse(">=4.2, <8").unwrap();
+        for (text, inside) in [
+            ("4.1.9", false),
+            ("4.2", true),
+            ("4.2.0", true),
+            ("4.10", true),
+            ("7.99.99", true),
+            ("8", false),
+            ("8.0.0", false),
+            ("10", false),
+        ] {
+            assert_eq!(range.contains(&version(text)), inside, "{text}");
+        }
+        assert!(VersionRange::parse(">=60").unwrap().contains(&version("1000")));
+        for broken in
+            ["", "4", ">4", ">=4 <8", ">=4, 8", ">=8, <4", ">=4, <4.0", ">=a", ">=4, <8, <9"]
+        {
+            assert_eq!(VersionRange::parse(broken), None, "{broken}");
+        }
+    }
+
+    #[test]
+    fn no_command_is_both_a_question_and_a_cleanup() {
+        let argv = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for cleanup in CLEANUPS {
+            assert!(is_cleanup(&argv(cleanup)) && !is_question(&argv(cleanup)));
+            // Each needs a way to be recognised first.
+            assert!(QUESTIONS.iter().any(|question| question[0] == cleanup[0]));
+        }
+        let tools = Tools::in_dirs(Path::new("/"), []);
+        let sh = Path::new("/bin/sh");
+        assert!(tools.ask(sh, &argv(CLEANUPS[0])).unwrap_err().contains("not a known question"));
+        assert!(tools.clean(sh, &argv(QUESTIONS[0])).unwrap_err().contains("not a known cleanup"));
+        assert!(tools.clean(sh, &argv(&["rm", "-rf", "/"])).is_err());
+    }
+
+    #[test]
+    fn the_most_telling_line_explains_a_failure() {
+        assert_eq!(reason("warning: x\n\n  npm error y\nhint"), Some(": npm error y".into()));
+        assert_eq!(reason("\nfirst\nsecond"), Some(": first".into()));
+        assert_eq!(reason(" \n"), None);
+    }
+}

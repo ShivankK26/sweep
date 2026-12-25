@@ -46,6 +46,19 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
           cargo run --locked --quiet -p sweep-cli -- undo --list
+      # With the real tools. The machine is thrown away afterwards.
+      - name: Run owner commands
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          pip3 download --quiet --no-deps --dest "$RUNNER_TEMP/pip" idna
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          rules=(--rule pip.cache --rule homebrew.cache)
+          sweep clean "${rules[@]}" --yes --allow-commands | tee result.txt
+          grep "pip3 cache purge  freed" result.txt
+          grep "brew cleanup --prune=all  freed" result.txt
+          sweep undo --list | tee list.txt
+          grep "Commands that ran, not undoable (2)" list.txt
       - name: Audit this machine (read-only)
         if: runner.os == 'macOS'
         run: |

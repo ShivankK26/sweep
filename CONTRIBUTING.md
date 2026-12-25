@@ -33,7 +33,8 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 ```
 
-- **The scan is read-only.** `core/clippy.toml` bans calls that write files or start programs. Only `core/sweep-core/src/disk.rs`, which holds every change Sweep makes to the disk, may use them. Do not allow them anywhere else outside tests and benchmarks.
+- **The scan is read-only.** `core/clippy.toml` bans calls that write files or start programs. Only `disk.rs` in `core/sweep-core/src`, which holds every change Sweep makes to the disk, and `tool.rs`, which starts owner tools, may use them. Do not allow them anywhere else outside tests and benchmarks.
+- **Owner commands are listed in `tool.rs`.** A new one needs a review of everything it can delete, and of the settings that could send it somewhere else. Never add one that takes a path.
 - **The deny list only grows.** Removing an entry from `guard.rs` needs a very good reason and its own pull request.
 - Put macOS-only code behind `cfg(target_os = "macos")` so the engine keeps building on Linux.
 - For the app, see [`app/README.md`](app/README.md).

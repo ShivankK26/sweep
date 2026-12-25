@@ -18,6 +18,7 @@ use std::{
 };
 
 use crate::{
+    access::is_privacy_refusal,
     pattern::PathSet,
     scan::UnmeasuredReason,
     walk::{Cancelled, Entry, FileId, Kind, Sharing, WalkOptions, walk},
@@ -269,6 +270,7 @@ pub fn list(dir: &Path) -> io::Result<Vec<PathBuf>> {
 
 pub fn reason_for(error: &io::Error) -> UnmeasuredReason {
     match error.kind() {
+        _ if is_privacy_refusal(error) => UnmeasuredReason::NeedsFullDiskAccess,
         io::ErrorKind::PermissionDenied => UnmeasuredReason::PermissionDenied,
         _ => UnmeasuredReason::ReadError,
     }
@@ -383,6 +385,18 @@ mod tests {
         std::os::unix::fs::symlink(tmp.path().join("big"), tmp.path().join("item/l")).unwrap();
         std::os::unix::fs::symlink(tmp.path(), tmp.path().join("item/loop")).unwrap();
         assert!(measure(&tmp.path().join("item")).allocated < 1 << 20);
+    }
+
+    #[test]
+    fn only_a_refusal_for_privacy_is_about_full_disk_access() {
+        use rustix::io::Errno;
+        for (errno, reason) in [
+            (Errno::PERM, UnmeasuredReason::NeedsFullDiskAccess),
+            (Errno::ACCESS, UnmeasuredReason::PermissionDenied),
+            (Errno::IO, UnmeasuredReason::ReadError),
+        ] {
+            assert_eq!(reason_for(&errno.into()), reason);
+        }
     }
 
     const MB: u64 = 1 << 20;

@@ -67,6 +67,13 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- audit
           cargo run --locked --quiet -p sweep-cli -- audit --json | python3 -m json.tool > /dev/null
+      # Today's runners let every program read everything, so this says "granted".
+      - name: Check Full Disk Access (read-only)
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before the pipe counts
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- doctor | tee doctor.txt
+          grep -E "^Full Disk Access: (not )?granted$" doctor.txt
       - name: Look at the memory of this machine (read-only)
         run: |
           cargo run --locked --quiet -p sweep-cli -- mem
@@ -159,6 +166,20 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "9" using command down'
           sleep 3
           screencapture -x screenshots/history.png
+          # Every program on the runner has Full Disk Access, so the app has to pretend.
+          pkill -x Sweep
+          sleep 2
+          defaults delete io.github.shivankk26.sweep accessOnboardingDone || true
+          open --env SWEEP_PRETEND_NO_ACCESS=1 app/build/Build/Products/Debug/Sweep.app
+          sleep 8
+          screencapture -x screenshots/onboarding.png
+          # Escape: continue in partial mode.
+          osascript -e 'tell application "System Events" to key code 53'
+          sleep 2
+          screencapture -x screenshots/partial.png
+          osascript -e 'tell application "System Events" to keystroke "r" using command down'
+          sleep 8
+          screencapture -x screenshots/partial-scan.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:

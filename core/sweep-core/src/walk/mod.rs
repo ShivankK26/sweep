@@ -33,6 +33,7 @@ use std::{
 };
 
 use crate::{
+    access::OffLimits,
     disk,
     measure::{Meter, Tally, reason_for},
     pattern::PathSet,
@@ -87,6 +88,8 @@ pub struct WalkOptions {
     pub threads: NonZeroUsize,
     /// Also measure other volumes that are mounted inside.
     pub cross_volumes: bool,
+    /// Folders not to enter, because macOS would refuse or ask the user.
+    pub off_limits: OffLimits,
     pub cancel: CancelToken,
 }
 
@@ -98,6 +101,7 @@ impl Default for WalkOptions {
             walker: Walker::default(),
             threads: NonZeroUsize::new(threads).unwrap_or(NonZeroUsize::MIN),
             cross_volumes: false,
+            off_limits: OffLimits::default(),
             cancel: CancelToken::default(),
         }
     }
@@ -216,6 +220,8 @@ struct Folder {
 struct Walk<'a> {
     options: &'a WalkOptions,
     never_touch: &'a PathSet,
+    /// Those that can come up in this walk.
+    off_limits: OffLimits,
     queue: Mutex<Queue>,
     more: Condvar,
     /// Copy of `Queue::waiting` that can be read without the lock.
@@ -243,6 +249,7 @@ pub(crate) fn walk(
     let walk = Walk {
         options,
         never_touch,
+        off_limits: options.off_limits.within(root),
         queue: Mutex::default(),
         more: Condvar::new(),
         hungry: AtomicUsize::new(0),
@@ -429,7 +436,9 @@ impl Walk<'_> {
         }
         tally.add(&entry, hasher);
         if entry.kind == Kind::Folder {
-            if entry.cloud_only {
+            if self.off_limits.covering(&path).is_some() {
+                tally.gap(path, UnmeasuredReason::NeedsFullDiskAccess);
+            } else if entry.cloud_only {
                 tally.gap(path, UnmeasuredReason::CloudPlaceholder);
             } else {
                 folders.push(Folder { path, id: entry.id });

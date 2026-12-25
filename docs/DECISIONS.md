@@ -114,6 +114,19 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **All AI models are tier 3.** Sweep cannot tell a downloaded model from one the user made, and tools share files between models. Ollama's models are one item until Sweep can read its lists.
 >>>>>>> 3432d6a (Phase 1: rules for browsers, simulators, Gradle, Docker, JetBrains and AI models (P1-04))
 
+### Full Disk Access and partial mode (P1-05)
+
+- **The check opens the permission database (`TCC.db`) read-only,** reads nothing from it and closes it. macOS has no function for this. The check never causes a prompt.
+- **"Operation not permitted" means the privacy permission is missing, "permission denied" means file permissions.** Only the first is reported as "needs Full Disk Access", because only there it helps.
+- **Without access, known protected places are not even tried.** Looking into other apps' data makes macOS ask once per app. The list is in [`access.rs`](../core/sweep-core/src/access.rs), and what macOS refuses elsewhere is added to the report.
+- **A skipped place is reported as a whole,** for example `~/Library/Containers`, because even whether something exists in there is unknown. That can include apps the user does not have.
+- **Desktop, Documents and Downloads are not on the list.** macOS asks for each of them by name, and a user may allow only one.
+- **An item that contains a skipped place is incomplete,** so it is never cleaned. Partial mode can hide things but never makes more cleanable. The path guard does not know about Full Disk Access at all.
+- **If the answer is unclear, Sweep tries everything** and says that it does not know. It never claims access.
+- **The onboarding shows once.** After that only the banner stays, with a button that leads back. Allowing access ends it. The app stores one setting for this, in its own preferences.
+- **CI cannot test a real refusal.** The runners have System Integrity Protection off, and every program there can read everything. Tests make up the refusal, and debug builds can pretend with `SWEEP_PRETEND_NO_ACCESS=1`, for screenshots.
+- **In a terminal the permission of the terminal app counts,** so `sweep doctor` and the app can give different answers.
+
 ### Security audit (P1-13)
 
 - **No other program is started,** although the plan names `codesign`, `spctl`, `sfltool` and `systemextensionsctl`. Signatures come from the Security framework, and the lists from the files those tools read. So "an audit only reads" stays easy to check, and the ban on starting programs has no exception.

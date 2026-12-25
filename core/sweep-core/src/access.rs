@@ -1,0 +1,359 @@
+//! Full Disk Access: whether macOS lets this program read everything, and what a
+//! scan leaves alone when it does not.
+//!
+//! macOS has no function that answers the first question. Sweep opens a file that
+//! only programs with this permission may open, reads nothing from it and closes
+//! it again. This never shows a permission prompt.
+//!
+//! Without the permission a scan does not try its luck. Looking into the data of
+//! other apps makes macOS ask the user, once for every app. So the places below
+//! are skipped and reported instead: that is *partial mode*.
+//!
+//! This decides what is *read*. What may be cleaned is up to [`crate::PathGuard`],
+//! with or without the permission.
+
+use std::{
+    fs::{self, File},
+    io,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use rustix::io::Errno;
+use serde::Serialize;
+
+use crate::{
+    guard::path_key,
+    scan::{Unmeasured, UnmeasuredReason},
+};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FullDiskAccess {
+    Granted,
+    NotGranted,
+    /// Sweep could not tell, or this is not a Mac. A scan then tries everything
+    /// and reports what it could not read.
+    #[default]
+    Unknown,
+}
+
+/// macOS keeps the permissions themselves here, for the whole Mac and per user.
+/// Every user may read the first one as far as file permissions go.
+const PROBES: [&str; 3] = [
+    "/Library/Application Support/com.apple.TCC/TCC.db",
+    "Library/Application Support/com.apple.TCC/TCC.db",
+    "Library/Safari",
+];
+
+/// Asks macOS whether this program has Full Disk Access. `home` is the folder of
+/// the user who runs it. In a terminal, the permission of the terminal app counts.
+pub fn full_disk_access(home: &Path) -> FullDiskAccess {
+    if !cfg!(target_os = "macos") {
+        return FullDiskAccess::Unknown;
+    }
+    // `File::open` is read-only and creates nothing.
+    probe(PROBES.iter().map(|place| home.join(place)), |path| File::open(path).map(drop))
+}
+
+/// The first place that gives a clear answer decides.
+fn probe(
+    places: impl IntoIterator<Item = PathBuf>,
+    open: impl Fn(&Path) -> io::Result<()>,
+) -> FullDiskAccess {
+    for place in places {
+        match open(&place) {
+            Ok(()) => return FullDiskAccess::Granted,
+            Err(e) if is_privacy_refusal(&e) => return FullDiskAccess::NotGranted,
+            // Missing, or ordinary file permissions, which say nothing about this.
+            Err(_) => {}
+        }
+    }
+    FullDiskAccess::Unknown
+}
+
+/// macOS refuses with "operation not permitted" when a privacy permission is
+/// missing, and with "permission denied" when file permissions are the reason.
+/// Full Disk Access only helps with the first.
+pub(crate) fn is_privacy_refusal(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(Errno::PERM.raw_os_error())
+}
+
+/// Places that need Full Disk Access, by whose data they hold. Relative ones are in
+/// the home folder. Desktop, Documents and Downloads are not listed: macOS asks for
+/// those by name, and the user may allow just one of them.
+const AREAS: &[(&str, &[&str])] = &[
+    (
+        "Data of sandboxed apps",
+        &["Library/Containers", "Library/Group Containers", "Library/Daemon Containers"],
+    ),
+    (
+        "Safari",
+        &[
+            "Library/Safari",
+            "Library/Cookies",
+            "Library/Caches/com.apple.Safari",
+            "Library/Caches/com.apple.Safari.SafeBrowsing",
+        ],
+    ),
+    ("Mail", &["Library/Mail"]),
+    (
+        "Messages and calls",
+        &[
+            "Library/Messages",
+            "Library/Application Support/CallHistoryDB",
+            "Library/Application Support/CallHistoryTransactions",
+            "Library/Application Support/FaceTime",
+        ],
+    ),
+    (
+        "Contacts, calendars and reminders",
+        &["Library/Application Support/AddressBook", "Library/Calendars", "Library/Reminders"],
+    ),
+    ("iPhone and iPad backups", &["Library/Application Support/MobileSync"]),
+    (
+        "iCloud sync data",
+        &[
+            "Library/Application Support/CloudDocs",
+            "Library/Application Support/FileProvider",
+            "Library/Caches/CloudKit",
+        ],
+    ),
+    (
+        "Siri, Home and other macOS data",
+        &[
+            "Library/Application Support/Knowledge",
+            "Library/Application Support/com.apple.TCC",
+            "Library/Application Support/com.apple.sharedfilelist",
+            "Library/Caches/FamilyCircle",
+            "Library/Caches/com.apple.HomeKit",
+            "Library/Caches/com.apple.homed",
+            "Library/HomeKit",
+            "Library/IdentityServices",
+            "Library/Metadata/CoreSpotlight",
+            "Library/PersonalizationPortrait",
+            "Library/Suggestions",
+        ],
+    ),
+    ("Trash", &[".Trash"]),
+    // Only the audit reads this.
+    ("Login items", &["/private/var/db/com.apple.backgroundtaskmanagement"]),
+];
+
+/// Something Sweep cannot look at without Full Disk Access.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ProtectedArea {
+    pub name: String,
+    pub paths: Vec<String>,
+}
+
+/// Everything Sweep skips without Full Disk Access.
+pub fn protected_areas(home: &Path) -> Vec<ProtectedArea> {
+    AREAS
+        .iter()
+        .map(|(name, places)| ProtectedArea {
+            name: (*name).into(),
+            paths: places.iter().map(|place| home.join(place).display().to_string()).collect(),
+        })
+        .collect()
+}
+
+/// Groups what a scan could not look at for lack of Full Disk Access.
+pub(crate) fn skipped_areas(home: &Path, unmeasured: &[Unmeasured]) -> Vec<ProtectedArea> {
+    let mut areas = protected_areas(home);
+    for area in &mut areas {
+        area.paths.clear();
+    }
+    let skipped = unmeasured.iter().filter(|u| u.reason == UnmeasuredReason::NeedsFullDiskAccess);
+    for path in skipped.filter_map(|u| u.path.as_ref()) {
+        let known = AREAS.iter().position(|(_, places)| {
+            places.iter().any(|place| is_or_contains(&home.join(place), Path::new(path)))
+        });
+        let known = known.or_else(|| areas.iter().position(|area| area.name == *path));
+        let index = known.unwrap_or_else(|| {
+            // macOS refused somewhere else.
+            areas.push(ProtectedArea { name: path.clone(), paths: Vec::new() });
+            areas.len() - 1
+        });
+        if !areas[index].paths.contains(path) {
+            areas[index].paths.push(path.clone());
+        }
+    }
+    areas.retain(|area| !area.paths.is_empty());
+    areas
+}
+
+fn is_or_contains(place: &Path, path: &Path) -> bool {
+    match (path_key(place), path_key(path)) {
+        (Ok(place), Ok(path)) => path.starts_with(&place),
+        _ => false,
+    }
+}
+
+/// Places the scanner does not enter, not even to see what exists there.
+#[derive(Clone, Debug, Default)]
+pub struct OffLimits(Arc<[(Vec<String>, PathBuf)]>);
+
+impl OffLimits {
+    /// What to skip in `home` with this access. Nothing unless it is known to be
+    /// missing.
+    pub fn new(access: FullDiskAccess, home: &Path) -> Self {
+        if access != FullDiskAccess::NotGranted {
+            return Self::default();
+        }
+        let places = AREAS.iter().flat_map(|(_, places)| *places).map(|place| home.join(place));
+        Self(places.filter_map(|place| Some((path_key(&place).ok()?, place))).collect())
+    }
+
+    /// The place that is, or contains, `path`.
+    pub(crate) fn covering(&self, path: &Path) -> Option<&Path> {
+        if self.0.is_empty() {
+            return None;
+        }
+        let key = path_key(path).ok()?;
+        self.0.iter().find(|(place, _)| key.starts_with(place)).map(|(_, path)| path.as_path())
+    }
+
+    /// Only the places that matter to someone who walks `root`. Mostly none, and
+    /// then checking folders costs nothing.
+    pub(crate) fn within(&self, root: &Path) -> Self {
+        if self.0.is_empty() {
+            return Self::default();
+        }
+        // A path without a key is refused by the guard. Keep all to be safe.
+        let Ok(root) = path_key(root) else { return self.clone() };
+        let related = |place: &[String]| place.starts_with(&root) || root.starts_with(place);
+        Self(self.0.iter().filter(|(place, _)| related(place)).cloned().collect())
+    }
+}
+
+/// What to report instead of a path that is inside `place`. It names the whole
+/// place, because even whether the path exists is not known. `None` if there is no
+/// such place on this Mac.
+pub(crate) fn skipped(place: &Path) -> Option<(PathBuf, UnmeasuredReason)> {
+    // macOS allows this much for the places themselves.
+    match fs::symlink_metadata(place) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        _ => Some((place.to_path_buf(), UnmeasuredReason::NeedsFullDiskAccess)),
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::disallowed_methods)]
+mod tests {
+    use std::{cell::RefCell, collections::HashSet};
+
+    use super::*;
+
+    /// Answers of a pretend macOS, in the order of the places.
+    fn answer(results: &[Result<(), Errno>]) -> (FullDiskAccess, usize) {
+        let asked = RefCell::new(0);
+        let places = (0..results.len()).map(|i| PathBuf::from(i.to_string()));
+        let access = probe(places, |path| {
+            *asked.borrow_mut() += 1;
+            let index: usize = path.to_str().unwrap().parse().unwrap();
+            results[index].map_err(io::Error::from)
+        });
+        (access, asked.into_inner())
+    }
+
+    #[test]
+    fn the_first_clear_answer_decides() {
+        use FullDiskAccess::{Granted, NotGranted, Unknown};
+        for (results, expected) in [
+            (&[Ok(()), Err(Errno::PERM)][..], (Granted, 1)),
+            (&[Err(Errno::PERM), Ok(())], (NotGranted, 1)),
+            (&[Err(Errno::NOENT), Err(Errno::PERM)], (NotGranted, 2)),
+            (&[Err(Errno::ACCESS), Ok(())], (Granted, 2)),
+            // File permissions are not about Full Disk Access.
+            (&[Err(Errno::ACCESS), Err(Errno::NOENT)], (Unknown, 2)),
+            (&[Err(Errno::IO)], (Unknown, 1)),
+            (&[], (Unknown, 0)),
+        ] {
+            assert_eq!(answer(results), expected, "{results:?}");
+        }
+    }
+
+    #[test]
+    fn folders_locked_by_file_permissions_are_not_an_answer() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let locked = tmp.path().join("locked");
+        fs::create_dir(&locked).unwrap();
+        fs::write(locked.join("TCC.db"), "").unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let open = |path: &Path| File::open(path).map(drop);
+        let is_root = open(&locked).is_ok();
+        let access = probe([locked.clone(), locked.join("TCC.db")], open);
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        if !is_root {
+            assert_eq!(access, FullDiskAccess::Unknown);
+        }
+        assert_eq!(probe([locked.join("TCC.db")], open), FullDiskAccess::Granted);
+    }
+
+    /// Whichever it is, a Mac always has the first file.
+    #[test]
+    fn a_mac_gives_a_clear_answer_and_others_do_not() {
+        let access = full_disk_access(Path::new("/nonexistent"));
+        assert_eq!(access == FullDiskAccess::Unknown, !cfg!(target_os = "macos"));
+    }
+
+    #[test]
+    fn off_limits_only_without_access_and_however_it_is_written() {
+        let home = Path::new("/Users/alex");
+        for access in [FullDiskAccess::Granted, FullDiskAccess::Unknown] {
+            let none = OffLimits::new(access, home);
+            assert_eq!(none.covering(&home.join("Library/Safari")), None);
+        }
+        let off = OffLimits::new(FullDiskAccess::NotGranted, home);
+        let covering = |path: &str| off.covering(&home.join(path)).map(Path::to_path_buf);
+        assert_eq!(covering("Library/Safari"), Some(home.join("Library/Safari")));
+        assert_eq!(covering("library/containers/x/Data"), Some(home.join("Library/Containers")));
+        assert!(covering("/var/db/com.apple.backgroundtaskmanagement/x").is_some());
+        for allowed in ["", "Library", "Library/Caches/x", "Library/Safari2", "Downloads/x"] {
+            assert_eq!(covering(allowed), None, "{allowed}");
+        }
+
+        assert!(off.within(&home.join("Library/Caches/x")).0.is_empty());
+        assert_eq!(off.within(&home.join("Library/Mail/V10")).0.len(), 1);
+        assert!(off.within(&home.join("Library/Caches")).0.len() > 3);
+    }
+
+    #[test]
+    fn areas_have_distinct_names_and_places() {
+        let areas = protected_areas(Path::new("/Users/alex"));
+        let names: HashSet<_> = areas.iter().map(|area| &area.name).collect();
+        assert_eq!(names.len(), areas.len());
+        let paths: Vec<_> = areas.iter().flat_map(|area| &area.paths).collect();
+        assert_eq!(paths.iter().collect::<HashSet<_>>().len(), paths.len());
+        assert!(paths.iter().all(|path| path.starts_with('/')));
+    }
+
+    #[test]
+    fn what_was_skipped_is_grouped_and_nothing_is_lost() {
+        let home = Path::new("/Users/alex");
+        let gap = |path: &str, reason| Unmeasured {
+            rule_id: "t".into(),
+            path: Some(home.join(path).display().to_string()),
+            reason,
+        };
+        use UnmeasuredReason::{NeedsFullDiskAccess, PermissionDenied};
+        let areas = skipped_areas(
+            home,
+            &[
+                gap("odd/place", NeedsFullDiskAccess),
+                gap("Library/Cookies", NeedsFullDiskAccess),
+                gap("Library/Containers", NeedsFullDiskAccess),
+                gap("Library/Containers", NeedsFullDiskAccess),
+                gap("odd/place", NeedsFullDiskAccess),
+                gap("Library/Safari", NeedsFullDiskAccess),
+                gap("Library/Mail", PermissionDenied),
+            ],
+        );
+        let names: Vec<_> = areas.iter().map(|a| (a.name.as_str(), a.paths.len())).collect();
+        let odd = "/Users/alex/odd/place";
+        assert_eq!(names, [("Data of sandboxed apps", 1), ("Safari", 2), (odd, 1)]);
+        assert_eq!(skipped_areas(home, &[]), []);
+    }
+}

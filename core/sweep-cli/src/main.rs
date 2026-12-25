@@ -1,6 +1,7 @@
 //! `sweep`: the command line version of Sweep.
 
 mod audit;
+mod doctor;
 mod history;
 mod table;
 
@@ -8,7 +9,7 @@ use std::{
     env,
     error::Error,
     io::{self, IsTerminal, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitCode,
     thread,
     time::Duration,
@@ -17,7 +18,7 @@ use std::{
 use clap::{Args, Parser, Subcommand};
 use sweep_core::{
     Catalog, Cleaner, Commands, History, Journal, PathGuard, Sampler, ScanOptions, Selection,
-    SystemProbe, Tier, UndoOutcome, UndoTarget, preview_undo,
+    SystemProbe, Tier, UndoOutcome, UndoTarget, full_disk_access, preview_undo,
     rule::ActionType,
     scan, system_trash, undo,
     undo::{past_commands, undoable_items},
@@ -43,6 +44,8 @@ enum Command {
     History(history::HistoryArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
+    /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
+    Doctor(doctor::DoctorArgs),
     /// Show what uses the memory and what may be wasting it. Read-only
     Mem(MemArgs),
     /// Work with the cleanup rules.
@@ -177,6 +180,10 @@ fn main() -> ExitCode {
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))
             .map(Output::from),
+        Command::Doctor(args) => home()
+            .ok_or_else(|| "$HOME is not set".into())
+            .and_then(|home| doctor::run(&args, &home))
+            .map(Output::from),
         Command::Mem(args) => run_mem(args).map(Output::from),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
@@ -230,6 +237,13 @@ fn home() -> Option<PathBuf> {
     env::var_os("HOME").filter(|home| !home.is_empty()).map(PathBuf::from)
 }
 
+/// Skips what macOS would not let this program read.
+fn scan_options(root: &Path) -> ScanOptions {
+    let mut options = ScanOptions::new(root);
+    options.full_disk_access = full_disk_access(root);
+    options
+}
+
 /// The guard for `$HOME`, for commands that may change something.
 fn home_guard() -> Result<PathGuard, Box<dyn Error>> {
     let home = home().ok_or("$HOME is not set")?;
@@ -272,7 +286,7 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
     let guard = home_guard()?;
     let trash = system_trash(guard.home());
     // Always with every rule: the protective ones limit the selected ones.
-    let options = ScanOptions::new(guard.home());
+    let options = scan_options(guard.home());
     let report = scan(&catalog, &options, &SystemProbe)?;
     let cleaner = Cleaner {
         catalog: &catalog,
@@ -283,7 +297,12 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
     };
     let plan = cleaner.plan(&report, &selection);
     if !args.yes {
-        return Ok(if args.json { json(&plan)? } else { table::plan(&plan) }.into());
+        return Ok(if args.json {
+            json(&plan)?
+        } else {
+            table::plan(&plan) + &table::skipped_areas(&report)
+        }
+        .into());
     }
 
     let mut journal = Journal::open(guard.home())?;
@@ -352,7 +371,7 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
     }
     let root = args.root.or_else(home).ok_or("$HOME is not set, use --root")?;
 
-    let report = scan(&catalog, &ScanOptions::new(root), &SystemProbe)?;
+    let report = scan(&catalog, &scan_options(&root), &SystemProbe)?;
     Ok(if args.json { json(&report)? } else { table::report(&report, args.items) })
 }
 

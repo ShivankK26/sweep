@@ -62,6 +62,7 @@ targets:
     sources:
       - Tests
       - Sources/Screen.swift
+      - Sources/AccessModel.swift
       - Sources/ScanModel.swift
       - Sources/AuditModel.swift
       - Sources/MemoryModel.swift

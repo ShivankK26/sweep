@@ -8,6 +8,8 @@
 //!   scan items and planned actions require one.
 //! * [`scan`]: strictly read-only. What it cannot measure is reported as
 //!   [`Unmeasured`], never guessed.
+//! * [`full_disk_access()`]: whether macOS lets a scan see everything. If not, the
+//!   scan skips what needs it and says so.
 //! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
 //!   again, and records it in the [`Journal`] so that [`undo()`] can put it back.
 //! * [`sessions`]: past cleanups and what can still be put back. Read-only.
@@ -20,6 +22,7 @@
 //! `disk.rs` and `trash.rs`, and only `tool.rs` starts programs. `clippy.toml`
 //! bans the calls that could do either elsewhere.
 
+pub mod access;
 pub mod action;
 pub mod audit;
 pub mod catalog;
@@ -42,6 +45,7 @@ pub mod undo;
 pub mod validate;
 pub mod walk;
 
+pub use access::{FullDiskAccess, ProtectedArea, full_disk_access, protected_areas};
 pub use action::{ActionKind, PlannedAction};
 pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};
 pub use catalog::{Catalog, CatalogError};

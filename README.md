@@ -44,11 +44,14 @@ cargo run --release -- history <id>           # every item of one, and where it 
 cargo run --release -- undo <id> <item>...    # put back only some items; --dry-run to look first
 
 cargo run --release -- audit           # what starts by itself, and who signed it
+cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 ```
 
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
 
 `audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It is not a virus scanner, and it turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
+
+Without Full Disk Access, Sweep works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Sweep look. What it may clean stays the same.
 
 The app needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 

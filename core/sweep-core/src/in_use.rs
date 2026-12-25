@@ -9,7 +9,7 @@ use std::{
 
 use serde::Serialize;
 
-use crate::{PathGuard, Rule, guard::path_key, scan::check_in_use};
+use crate::{PathGuard, Rule, access::OffLimits, guard::path_key, scan::check_in_use};
 
 /// Result of an in-use check. Not knowing is its own answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -110,7 +110,7 @@ impl<'a> Activity<'a> {
         };
         let latest = self.latest.insert(latest);
 
-        let by_rule = check_in_use(rule, guard, &latest.processes)?;
+        let by_rule = check_in_use(rule, guard, &OffLimits::default(), &latest.processes)?;
         if !by_rule.is_clear() {
             return Ok(by_rule);
         }

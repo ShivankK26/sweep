@@ -3,6 +3,7 @@
 //! Kept small on purpose: it converts engine results into plain records and
 //! adds no logic. Calls block, so the app must not make them on the main thread.
 
+mod access;
 mod audit;
 mod history;
 mod memory;
@@ -11,13 +12,15 @@ use std::path::{Path, PathBuf};
 
 use sweep_core::{
     Catalog, CleanReport, Cleaner, Commands, History, InUse, InUseProbe, Journal, PathGuard, Plan,
-    ScanOptions, Selection, SystemProbe, Tier, Tools,
+    ScanOptions, Selection, SystemProbe, Tier, Tools, UnmeasuredReason,
     rule::{ActionType, Category},
     scan,
     scan::TierTotal,
     system_trash,
     undo::past_commands,
 };
+
+use self::access::FullDiskAccess;
 
 uniffi::setup_scaffolding!();
 
@@ -130,7 +133,12 @@ pub struct ScanSummary {
     /// Always all categories, in order.
     pub categories: Vec<CategorySummary>,
     pub findings: Vec<FindingSummary>,
-    /// Places Sweep could not look into. Show this; never treat it as empty.
+    /// Whether the scan could look everywhere. It may have changed since.
+    pub full_disk_access: FullDiskAccess,
+    /// What the scan skipped because Full Disk Access is missing. Show this; never
+    /// treat it as empty.
+    pub skipped_areas: Vec<String>,
+    /// Places Sweep could not look into for other reasons. Show this too.
     pub unmeasured_places: u64,
 }
 
@@ -142,7 +150,9 @@ pub fn engine_version() -> String {
 /// Runs a read-only scan of a home folder with the built-in rules.
 #[uniffi::export]
 pub fn scan_summary(home: String) -> Result<ScanSummary, EngineError> {
-    let report = scan(&Catalog::embedded()?, &ScanOptions::new(PathBuf::from(home)), &SystemProbe)?;
+    let report = scan(&Catalog::embedded()?, &scan_options(Path::new(&home)), &SystemProbe)?;
+    let other_gaps =
+        report.unmeasured.iter().filter(|u| u.reason != UnmeasuredReason::NeedsFullDiskAccess);
     Ok(ScanSummary {
         tiers: report.tiers.iter().map(TierSummary::from).collect(),
         categories: report
@@ -175,9 +185,18 @@ pub fn scan_summary(home: String) -> Result<ScanSummary, EngineError> {
                 },
             })
             .collect(),
-        unmeasured_places: report.unmeasured.len() as u64,
+        unmeasured_places: other_gaps.count() as u64,
+        full_disk_access: report.full_disk_access.into(),
+        skipped_areas: report.skipped_areas.into_iter().map(|area| area.name).collect(),
         root: report.root,
     })
+}
+
+/// Skips what macOS would not let this app read.
+fn scan_options(home: &Path) -> ScanOptions {
+    let mut options = ScanOptions::new(home);
+    options.full_disk_access = sweep_core::full_disk_access(home);
+    options
 }
 
 /// A cleanup that an owner tool such as Homebrew does. Always deletes
@@ -299,7 +318,7 @@ impl<'a> Engine<'a> {
         only: Option<&str>,
         then: impl FnOnce(&Cleaner, Plan) -> Result<T, EngineError>,
     ) -> Result<T, EngineError> {
-        let mut options = ScanOptions::new(self.guard.home());
+        let mut options = scan_options(self.guard.home());
         options.tools = self.tools.clone();
         // With every rule, because the protective ones limit the others.
         let report = scan(&self.catalog, &options, self.probe)?;
@@ -421,6 +440,8 @@ mod tests {
             ]
         );
         assert_eq!(summary.tiers[1].reclaimable_bytes, summary.findings[0].reclaimable_bytes);
+        assert_eq!(summary.full_disk_access, access::full_disk_access("/nonexistent".into()));
+        assert_eq!(summary.skipped_areas, [""; 0], "nothing that needs it was there");
         assert!(scan_summary("/nonexistent".into()).is_err());
     }
 

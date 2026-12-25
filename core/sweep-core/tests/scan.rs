@@ -8,11 +8,12 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, InUse, InUseProbe, PlannedAction, ScanError, ScanOptions, ScanReport, Tier, Tools,
-    UnmeasuredReason,
+    Catalog, Cleaner, FullDiskAccess, InUse, InUseProbe, PathGuard, PlannedAction, ScanError,
+    ScanOptions, ScanReport, Selection, SkipReason, Tier, Tools, Unmeasured, UnmeasuredReason,
     rule::ActionType,
     scan,
     scan::{Withheld, WithheldReason},
+    system_trash,
 };
 
 struct Running(&'static [&'static str]);
@@ -254,6 +255,122 @@ fn unreadable_space_is_unmeasured_and_never_preselected() {
     assert_eq!(report.unmeasured.len(), 1);
     assert_eq!(report.unmeasured[0].path.as_deref(), Some(locked.to_str().unwrap()));
     assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::PermissionDenied);
+}
+
+/// File modes stand in for macOS here: without skipping, the locked folders would be
+/// reported as "permission denied".
+#[test]
+fn without_full_disk_access_protected_places_are_skipped_and_reported() {
+    let home = Home::new(&[
+        "Library/Caches/com.example/x",
+        "Library/Caches/com.apple.Safari/x",
+        "Library/Containers/com.example/Data/Library/Caches/x",
+        "Library/Mail/x",
+        "Library/Calendars/x",
+    ]);
+    let rules = [
+        rule(
+            "t.caches",
+            2,
+            "[{path: ~/Library/Caches, search: children, include: ['^com\\.']}]",
+            "",
+        ),
+        rule(
+            "t.inside",
+            2,
+            "[{path: '~/Library/Containers/com.ex*/Data/Library/Caches', search: glob}, \
+              {path: ~/Library/Containers/com.other/Data/tmp}]",
+            "",
+        ),
+        // Protective rules in there do not get lost: nothing in there is offered.
+        rule("t.keep", 4, "[{path: ~/Library/Mail}]", ""),
+        // There is no such place.
+        rule("t.none", 2, "[{path: ~/Library/Group Containers/com.example/Cache}]", ""),
+    ];
+    let locked = [home.path("Library/Containers"), home.path("Library/Mail")];
+    let chmod = |mode| {
+        for path in &locked {
+            fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+        }
+    };
+    let scan_with = |access| {
+        let mut options = ScanOptions::new(home.path(""));
+        options.full_disk_access = access;
+        chmod(0o000);
+        let report = scan(&catalog(&rules), &options, &Running(&[])).unwrap();
+        chmod(0o755);
+        report
+    };
+
+    let report = scan_with(FullDiskAccess::NotGranted);
+    assert_eq!(home.items(&report), ["Library/Caches/com.example"]);
+    assert!(report.findings[0].items[0].complete);
+    assert_eq!(report.full_disk_access, FullDiskAccess::NotGranted);
+    let gaps: Vec<_> =
+        report.unmeasured.iter().map(|u| (u.rule_id.as_str(), u.path.clone(), u.reason)).collect();
+    let gap = |rule, path: &str| {
+        let path = home.path(path).display().to_string();
+        (rule, Some(path), UnmeasuredReason::NeedsFullDiskAccess)
+    };
+    assert_eq!(
+        gaps,
+        [
+            gap("t.caches", "Library/Caches/com.apple.Safari"),
+            gap("t.inside", "Library/Containers"),
+            gap("t.keep", "Library/Mail"),
+        ]
+    );
+    let areas: Vec<_> = report.skipped_areas.iter().map(|area| area.name.as_str()).collect();
+    assert_eq!(areas, ["Data of sandboxed apps", "Safari", "Mail"]);
+
+    // Otherwise everything is tried, and file permissions are only that.
+    for access in [FullDiskAccess::Granted, FullDiskAccess::Unknown] {
+        let report = scan_with(access);
+        assert!(home.items(&report).contains(&"Library/Caches/com.apple.Safari".to_string()));
+        assert_eq!(report.skipped_areas, []);
+        let denied = |u: &Unmeasured| u.reason == UnmeasuredReason::PermissionDenied;
+        assert!(report.unmeasured.iter().all(denied), "{:?}", report.unmeasured);
+    }
+}
+
+#[test]
+fn an_item_around_a_protected_place_is_incomplete_and_never_cleaned() {
+    let home = Home::new(&["Library/Metadata/x", "Library/Metadata/CoreSpotlight/deep/x"]);
+    let rules = [rule("t.a", 1, "[{path: ~/Library/Metadata}]", "")];
+    let catalog = catalog(&rules);
+    let mut options = ScanOptions::new(home.path(""));
+    options.full_disk_access = FullDiskAccess::NotGranted;
+    let report = scan(&catalog, &options, &Running(&[])).unwrap();
+
+    let item = &report.findings[0].items[0];
+    assert_eq!((item.files, item.complete), (1, false));
+    assert!(!report.findings[0].preselected);
+    assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::NeedsFullDiskAccess);
+    assert_eq!(report.skipped_areas.len(), 1);
+
+    let guard = PathGuard::for_home(&home.path("")).unwrap();
+    let cleaner = Cleaner {
+        catalog: &catalog,
+        guard: &guard,
+        probe: &Running(&[]),
+        trash: &*system_trash(guard.home()),
+        tools: &options.tools,
+    };
+    let plan = cleaner.plan(&report, &Selection { tiers: Tier::ALL.to_vec(), rules: None });
+    assert!(plan.moves().is_empty());
+    assert_eq!(plan.skipped[0].reason, SkipReason::Incomplete);
+}
+
+#[test]
+fn a_lock_file_in_a_skipped_place_means_unknown() {
+    let home = Home::new(&["cache/a", "Library/Containers/x/lock"]);
+    let lock = "in_use: {lock_files: [~/Library/Containers/x/lock]}\n";
+    let mut options = ScanOptions::new(home.path(""));
+    options.full_disk_access = FullDiskAccess::NotGranted;
+    let catalog = catalog(&[rule("t.a", 1, "[{path: ~/cache}]", lock)]);
+    let report = scan(&catalog, &options, &Running(&[])).unwrap();
+    assert!(matches!(report.findings[0].in_use, InUse::Unknown { .. }));
+    assert!(!report.findings[0].preselected);
 }
 
 #[test]

@@ -38,6 +38,7 @@ struct RootView: View {
                     case .securityAudit: SecurityAuditView()
                     case .memory: MemoryView()
                     case .history: HistoryView()
+                    case .uninstaller: UninstallerView()
                     default: PlaceholderView(screen: screen)
                     }
                 }

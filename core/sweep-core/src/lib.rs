@@ -15,6 +15,8 @@
 //! * [`sessions`]: past cleanups and what can still be put back. Read-only.
 //! * [`SizeTree`]: what takes up space in any folder. [`LensTrash`] moves a part of it
 //!   to the Trash, through the same guard and journal.
+//! * [`Uninstaller`]: finds what belongs to an app and moves it to the Trash in
+//!   the same way.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
@@ -46,6 +48,7 @@ mod tier;
 pub mod tool;
 pub mod trash;
 pub mod undo;
+pub mod uninstall;
 pub mod validate;
 pub mod walk;
 
@@ -68,4 +71,5 @@ pub use tier::Tier;
 pub use tool::Tools;
 pub use trash::{FolderTrash, Trash, system_trash};
 pub use undo::{UndoError, UndoOutcome, UndoTarget, preview_undo, undo};
+pub use uninstall::{UninstallError, Uninstaller};
 pub use walk::{CancelToken, Progress, WalkOptions, Walker};

@@ -166,3 +166,19 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Partial mode is the same as in a scan.** Private places are not entered, not even if the user picks one of them as the folder to look at.
 - **`sweep lens` only looks.** `sweep` moves by rule, and picking single files is for the app and Finder.
 - **No treemap yet.** PLAN.md wants a switch for it. The tree already has what it needs.
+
+### Uninstaller (P1-10)
+
+- **Three levels, and only the first is selected for the user.** *Exact*: the exact bundle id of the app or of a helper inside it, or a launch agent that starts a program inside the app. *Related*: the Team ID, a group container, or a longer id such as `com.example.app.updater`. *Name only*: the same name. Group containers are never exact, because apps of one developer share them.
+- **A file belongs to the app that fits best.** If another installed app fits better, the file is not listed. If it fits equally well, it is listed with that app's name and not selected. The same goes for a second copy of the app.
+- **A helper counts only if its id begins with the app's id.** Many apps contain the same updater, and its files are not theirs.
+- **Anything with `com.apple` in its id is left out,** and so are the names macOS uses for its own folders, such as `MobileSync`, where iPhone backups are. An app does not get around that by taking such a name. Apps made by Apple are listed but cannot be uninstalled, not even Xcode.
+- **The path guard wins.** Browser profiles and `~/Library/Cookies` are shown as leftovers that stay. So does what a tier 4 rule protects: Docker's container with its virtual disk stays when Docker goes. These are the same limits as in Space Lens, in the same code, and they are checked again right before each move.
+- **Apps the user may not move are refused.** Those from the App Store and many installers belong to root. Finder can move them; after that, Sweep finds what they left. Removing them here needs the privileged helper (P1-14). Until then, `/Library/LaunchAgents` and `/Library/LaunchDaemons` are only listed.
+- **The app goes first. If it stays, everything stays.** One uninstall is one run in the journal, so one undo puts all of it back. The journal format did not change: `rule_id` is `uninstall:` and the bundle id.
+- **Any running program inside a bundle of the same name counts as the app,** wherever it is. macOS starts downloaded apps from a temporary folder, and a second copy uses the same files. Not knowing means no, so nothing is uninstalled on Linux.
+- **The app never says "remove this path".** The engine looks for the leftovers again and accepts only paths that it found itself. One wrong path stops everything.
+- **Leftovers of removed apps: only by bundle id, never selected.** Launch Services is asked too, so files of an app in Downloads or on another disk are not leftovers. A launch agent is one only if its program is gone. They can still belong to a command line tool, and Sweep says so.
+- **Without Full Disk Access, containers and cookies are skipped and reported,** as in a scan. The rest of an app can still be uninstalled.
+- **Launch agents are not unloaded,** because Sweep starts no programs for it. One whose program is gone stops working, and macOS forgets it at the next login.
+- **Known gaps:** folders that a developer nests (`Application Support/Maker/App`), containers named with a UUID, iPhone apps, receipts, login items, and helpers in `/Library/PrivilegedHelperTools`. They are missed, not guessed.

@@ -10,8 +10,8 @@
 mod assess;
 mod btm;
 mod extensions;
-mod launchd;
-mod plist;
+pub(crate) mod launchd;
+pub(crate) mod plist;
 mod signature;
 
 use std::{
@@ -23,8 +23,9 @@ use std::{
 
 use serde::Serialize;
 
+pub(crate) use self::assess::is_on_network;
 use self::{
-    assess::{Assessor, Subject, is_on_network},
+    assess::{Assessor, Subject},
     plist::{MAX_CONFIG, ReadError},
 };
 pub use signature::{Signature, SignatureProbe, SystemSignatures, Trust};

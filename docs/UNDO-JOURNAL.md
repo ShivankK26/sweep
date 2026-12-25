@@ -10,9 +10,9 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 |---|---|
 | `v` | Format version, currently `1`. A reader refuses versions it does not know. |
 | `id` | Unique id of this entry. |
-| `run_id` | Shared by everything that belongs to one cleanup, including later undos of it. Starts with `r`. |
+| `run_id` | Shared by everything that belongs to one cleanup or uninstall, including later undos of it. Starts with `r`. |
 | `at_unix_ms` | Time in milliseconds since 1970 (UTC). |
-| `rule_id` | The rule that led to the action. `space_lens` if the user picked the item in Space Lens. |
+| `rule_id` | The rule that led to the action. `space_lens` if the user picked the item in Space Lens. For an uninstall `uninstall:` and the app's bundle id, or its name if it has none. |
 | `tier` | The tier the item had at that time (1–4). |
 | `undoable` | Derived from the event. A reader refuses an entry where it does not match. |
 | `event` | What happened, see below. |

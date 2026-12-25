@@ -165,7 +165,18 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
             "Space from items moved to the Trash returns only once you empty the Trash.\n",
         );
     }
-    out.push_str("APFS clones are not detected yet, so some sizes may be too high.\n");
+    let shared: u64 =
+        report.tiers.iter().map(|t| t.allocated_bytes.saturating_sub(t.reclaimable_bytes)).sum();
+    if shared > 0 {
+        let _ = writeln!(
+            out,
+            "Sizes are what you would get back. Another {} is shared with other files and would stay.",
+            size(shared)
+        );
+    }
+    if !report.accounting.apfs_clones_detected {
+        out.push_str("APFS clones could not be detected, so some sizes may be too high.\n");
+    }
     out.push_str("Nothing was changed.\n");
     out
 }

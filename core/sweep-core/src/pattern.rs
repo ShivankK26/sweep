@@ -47,7 +47,7 @@ pub fn component_glob(component: &str) -> Result<GlobMatcher, globset::Error> {
 }
 
 /// A set of whole-path globs such as a rule's `never_touch`.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct PathSet(GlobSet);
 
 impl PathSet {
@@ -64,6 +64,10 @@ impl PathSet {
             );
         }
         Ok(Self(set.build()?))
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
 
     pub fn matches(&self, path: &Path) -> bool {

@@ -3,9 +3,14 @@ on: {push: {branches: [p1-02-parallel-scanner]}}
 permissions: {contents: read}
 jobs:
   probe:
-    strategy: {fail-fast: false, matrix: {os: [macos-latest, macos-14]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-latest, macos-15]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - run: bash probe/run.sh
+      - run: |
+          cd core
+          for d in /Applications/Xcode.app/Contents/Developer/Platforms /usr/share "$HOME/Library"; do
+            [ -d "$d" ] || continue; du -sk "$d"; cargo bench --locked -p sweep-core --bench scan -- "$d" 2>&1 | grep -v Compiling
+          done

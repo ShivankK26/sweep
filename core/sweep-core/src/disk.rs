@@ -97,6 +97,14 @@ pub fn open_real_dir(path: &Path, create: bool) -> io::Result<OwnedFd> {
     Ok(dir)
 }
 
+/// Opens a folder so that its contents can be listed, for the scanner. Cannot
+/// change anything: the access is read-only and nothing is created. Fails if
+/// `path` itself is a symbolic link.
+pub fn open_dir_to_read(path: &Path) -> io::Result<OwnedFd> {
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    Ok(rustix::fs::open(path, flags, Mode::empty())?)
+}
+
 /// Splits a path into its parent, opened with [`open_real_dir`], and its name.
 fn open_parent(path: &Path) -> io::Result<(OwnedFd, &std::ffi::OsStr)> {
     match (path.parent(), path.file_name()) {

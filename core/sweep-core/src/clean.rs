@@ -28,6 +28,7 @@ use crate::{
     scan::{Finding, Item},
     trash::Trash,
     undo,
+    walk::Cancelled,
 };
 
 /// What the user asked to clean.
@@ -351,7 +352,9 @@ impl Cleaner<'_> {
         if never_touch.covers(path) {
             return Err(SkipReason::NeverTouch(item.path.to_string()));
         }
-        let now = Meter::default().measure(path, &never_touch);
+        let now = Meter::default()
+            .measure(path, &never_touch)
+            .map_err(|Cancelled| SkipReason::Incomplete)?;
         if let Some(inner) = now.forbidden {
             Err(SkipReason::NeverTouch(inner.display().to_string()))
         } else if !item.complete || !now.gaps.is_empty() {

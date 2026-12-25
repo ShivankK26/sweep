@@ -6,7 +6,7 @@ use std::{
     collections::HashMap,
     fs::{self, File},
     io::{self, Read},
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 use super::{
@@ -14,23 +14,46 @@ use super::{
     SignatureProbe, Trust,
     launchd::{Code, interpreted},
 };
+use crate::guard::path_key;
 
 /// Where launchd looks for a program given without a folder.
 const DEFAULT_PATH: [&str; 4] = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
 
 /// Anyone can write here and macOS empties these folders, so no honest installer
 /// leaves a program in them.
-const TEMPORARY: [&str; 6] = [
-    "/tmp",
-    "/private/tmp",
-    "/var/tmp",
-    "/private/var/tmp",
-    "/var/folders",
-    "/private/var/folders",
-];
+const TEMPORARY: [&str; 3] = ["/tmp", "/var/tmp", "/var/folders"];
 
 /// Looking at a path here could make macOS connect to a server.
 const NETWORK: [&str; 2] = ["/net", "/Network"];
+
+/// Only macOS itself has files here.
+const SYSTEM: [&str; 5] = ["/System", "/bin", "/sbin", "/usr", "/dev"];
+
+/// Whether `path` is in one of these folders, however it is spelled.
+fn is_in(path: &Path, folders: &[&str]) -> bool {
+    let mut plain = PathBuf::from("/");
+    for component in path.components() {
+        match component {
+            Component::Normal(name) => plain.push(name.to_string_lossy().as_ref()),
+            Component::ParentDir => {
+                plain.pop();
+            }
+            _ => {}
+        }
+    }
+    let mut key = path_key(&plain).unwrap_or_default();
+    if key.starts_with(&["system", "volumes", "data"].map(String::from)) {
+        // Another name for `/`, where `/private` can follow again.
+        let rest: PathBuf = key.drain(3..).collect();
+        key = path_key(&Path::new("/").join(rest)).unwrap_or_default();
+    }
+    folders.iter().any(|folder| path_key(Path::new(folder)).is_ok_and(|f| key.starts_with(&f)))
+}
+
+/// Sweep must not look at such a path, not even whether it exists.
+pub fn is_on_network(path: &Path) -> bool {
+    is_in(path, &NETWORK)
+}
 
 /// Something that starts by itself or is loaded by macOS.
 #[derive(Clone, Debug)]
@@ -200,7 +223,22 @@ impl<'a> Assessor<'a> {
         let found = look_at(&path);
         explain_place(&path, found, "program", reasons);
 
-        let code = interpreted(written, &arguments);
+        let signature = match found {
+            Found::Bundle | Found::Binary => Some(self.signature(&path)),
+            _ => None,
+        };
+        let trust = signature.as_ref().map(|s| s.trust);
+        // A shell stays a shell when it is copied or linked to under another name.
+        let apple_name = signature
+            .as_ref()
+            .filter(|s| s.trust == Trust::Apple)
+            .and_then(|s| s.identifier.as_deref()?.strip_prefix("com.apple."));
+        let code = interpreted(written, &arguments)
+            .or_else(|| interpreted(apple_name.unwrap_or_default(), &arguments));
+        // Like `open` or `nohup`, which start whatever they are given.
+        let given = (code.is_none() && trust == Some(Trust::Apple))
+            .then(|| arguments.iter().find(|a| is_foreign(a)))
+            .flatten();
         let script = match code {
             Some(Code::Script(script)) => {
                 reasons.review(
@@ -231,38 +269,44 @@ impl<'a> Assessor<'a> {
             explain_place(script, look_at(script), "script", reasons);
         }
 
+        if let Some(given) = given {
+            reasons.review(
+                ReasonCode::PassesFile,
+                format!(
+                    "It starts {}, which is part of macOS, but gives it {}. Nothing vouches for \
+                     what happens with that.",
+                    file_name(written),
+                    file_name(given)
+                ),
+            );
+        }
+
         let quarantined = is_quarantined(&path);
-        let mut signature = None;
-        match found {
-            Found::Bundle | Found::Binary => {
-                let checked = self.signature(&path);
-                // That Apple made the shell is no reason to trust the script.
-                if code.is_none() || checked.trust != Trust::Apple {
-                    explain_signature(&checked, reasons);
-                }
-                if quarantined == Some(true)
-                    && !checked.trust.is_identified()
-                    && checked.trust != Trust::Unknown
-                {
-                    reasons.warn(
-                        ReasonCode::DownloadedUnidentified,
-                        "It was downloaded from the internet, and Apple does not know who made it.",
-                    );
-                }
-                signature = Some(checked);
+        if let Some(signature) = &signature {
+            // That Apple made the shell is no reason to trust the script.
+            if signature.trust != Trust::Apple || (code.is_none() && given.is_none()) {
+                explain_signature(signature, reasons);
             }
-            Found::Text => reasons.review(
+            if quarantined == Some(true)
+                && !signature.trust.is_identified()
+                && signature.trust != Trust::Unknown
+            {
+                reasons.warn(
+                    ReasonCode::DownloadedUnidentified,
+                    "It was downloaded from the internet, and Apple does not know who made it.",
+                );
+            }
+        } else if found == Found::Text {
+            reasons.review(
                 ReasonCode::Script,
                 "It starts a script. Scripts are normally not signed, so nothing says who wrote \
                  it or whether it was changed.",
-            ),
-            _ => {}
+            );
         }
 
         // Apple's own items are in /System, where nobody else can add any.
-        let trust = signature.as_ref().map(|s| s.trust);
         let not_apple = match trust {
-            Some(Trust::Apple) => code.is_some(),
+            Some(Trust::Apple) => code.is_some() || given.is_some(),
             Some(Trust::Unknown) => false,
             Some(_) => true,
             None => found == Found::Text,
@@ -284,6 +328,13 @@ impl<'a> Assessor<'a> {
     }
 }
 
+/// Whether an argument names a file outside of macOS, or an address.
+fn is_foreign(argument: &str) -> bool {
+    argument.contains("://")
+        || argument.starts_with('/')
+            && (!is_in(Path::new(argument), &SYSTEM) || is_in(Path::new(argument), &["/usr/local"]))
+}
+
 /// The program launchd would start. `None` if that cannot be known.
 fn resolve(written: &str) -> Option<PathBuf> {
     if written.starts_with('/') {
@@ -296,7 +347,7 @@ fn resolve(written: &str) -> Option<PathBuf> {
 }
 
 fn look_at(path: &Path) -> Found {
-    if NETWORK.iter().any(|dir| path.starts_with(dir)) {
+    if is_on_network(path) {
         return Found::OnNetwork;
     }
     let meta = match fs::metadata(path) {
@@ -335,7 +386,7 @@ fn disk_is_missing(path: &Path) -> bool {
 
 /// Whether the file is marked as downloaded. `None` if that cannot be read.
 fn is_quarantined(path: &Path) -> Option<bool> {
-    if !cfg!(target_os = "macos") || NETWORK.iter().any(|dir| path.starts_with(dir)) {
+    if !cfg!(target_os = "macos") || is_on_network(path) {
         return None;
     }
     let mut value = [0u8; 1024];
@@ -349,7 +400,9 @@ fn is_quarantined(path: &Path) -> Option<bool> {
 }
 
 fn explain_place(path: &Path, found: Found, what: &str, reasons: &mut Reasons) {
-    if TEMPORARY.iter().any(|dir| path.starts_with(dir)) {
+    // A link must not hide where the file really is.
+    let real = if found.exists() == Some(true) { fs::canonicalize(path).ok() } else { None };
+    if is_in(path, &TEMPORARY) || real.is_some_and(|real| is_in(&real, &TEMPORARY)) {
         reasons.warn(
             ReasonCode::TemporaryPlace,
             format!(
@@ -469,6 +522,33 @@ mod tests {
         assert_eq!(look_at(Path::new("/net/example.com/x")), Found::OnNetwork);
         assert_eq!(look_at(Path::new("/Volumes/sweep-no-such-disk/x")), Found::DiskNotConnected);
         assert_eq!(look_at(Path::new("/sweep-no-such-file")), Found::Missing);
+    }
+
+    #[test]
+    fn places_are_recognised_however_they_are_spelled() {
+        for path in [
+            "/net/x",
+            "//NET/x",
+            "/Users/../net/x",
+            "/../network/x",
+            "/System/Volumes/Data/Network/x",
+        ] {
+            assert!(is_on_network(Path::new(path)), "{path}");
+        }
+        assert!(!is_on_network(Path::new("/network-tools/x")));
+        for path in ["/private/tmp/x", "/TMP/x", "/System/Volumes/Data/private/var/tmp/x"] {
+            assert!(is_in(Path::new(path), &TEMPORARY), "{path}");
+        }
+    }
+
+    #[test]
+    fn knows_which_arguments_are_not_part_of_macos() {
+        for yes in ["/Applications/A.app", "https://example.com", "/usr/local/x", "/bin/../a"] {
+            assert!(is_foreign(yes), "{yes}");
+        }
+        for no in ["-w", "en_US", "/System/Library/LaunchDaemons/ssh.plist", "/dev/null"] {
+            assert!(!is_foreign(no), "{no}");
+        }
     }
 
     #[test]

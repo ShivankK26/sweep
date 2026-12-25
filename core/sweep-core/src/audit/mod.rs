@@ -24,7 +24,7 @@ use std::{
 use serde::Serialize;
 
 use self::{
-    assess::{Assessor, Subject},
+    assess::{Assessor, Subject, is_on_network},
     plist::{MAX_CONFIG, ReadError},
 };
 pub use signature::{Signature, SignatureProbe, SystemSignatures, Trust};
@@ -128,6 +128,7 @@ pub enum ReasonCode {
     TemporaryPlace,
     Script,
     InlineCommand,
+    PassesFile,
     ProgramMissing,
     RelativePath,
     NoProgram,
@@ -269,6 +270,8 @@ pub fn audit(
     }
     // Not the user who runs this, which is root with sudo.
     let uid = home.uid();
+    // So that its files are recognised in macOS's own list.
+    let home = fs::canonicalize(&places.home).map_err(home_error)?;
 
     let library = places.system.join("Library");
     let mut run = Audit {
@@ -279,7 +282,7 @@ pub fn audit(
     };
     run.launch_folder(
         "Launch agents of this user",
-        &places.home.join("Library/LaunchAgents"),
+        &home.join("Library/LaunchAgents"),
         Kind::LaunchAgent,
         Scope::User,
     );
@@ -412,8 +415,8 @@ impl Audit {
     /// that live inside apps. Also learns what is turned off.
     fn background_items(&mut self, folder: &Path, uid: u32) {
         let what = "Login items and background items";
-        let entries = match btm::load(folder) {
-            Ok(entries) => entries,
+        let (entries, skipped) = match btm::load(folder) {
+            Ok(loaded) => loaded,
             Err(ReadError::NoAccess) => {
                 self.coverage.push(Coverage {
                     what: what.into(),
@@ -435,23 +438,35 @@ impl Audit {
             }
             self.background_item(entry, &entries, system);
         }
-        self.cover(what, Ok(()));
+        let result = match skipped {
+            0 => Ok(()),
+            n => Err(ReadError::Partly(n)),
+        };
+        self.cover(what, result);
     }
 
     fn background_item(&mut self, entry: &btm::Entry, all: &[btm::Entry], system: bool) {
         let scope = if system { Scope::AllUsers } else { Scope::User };
         let path = entry.path(all);
         if entry.is_agent() || entry.is_daemon() {
-            let Some(path) = path else { return };
+            let kind = if entry.is_daemon() { Kind::LaunchDaemon } else { Kind::LaunchAgent };
+            let Some(path) = path else {
+                // Its app is gone from the list. Show what is left to see.
+                let name = entry.name.as_ref().unwrap_or(&entry.identifier);
+                let mut subject = Subject::new(kind, scope, name);
+                subject.program = entry.executable.clone();
+                subject.enabled = Some(entry.is_on());
+                self.subjects.push(subject);
+                return;
+            };
             if self.seen.contains(&path) {
                 return self.note_state(&path, entry.is_on());
             }
             let app = entry.app(all);
             // macOS keeps entries for a while after their file is gone.
-            if app.is_none() && !path.exists() {
+            if app.is_none() && !is_on_network(&path) && !path.exists() {
                 return;
             }
-            let kind = if entry.is_daemon() { Kind::LaunchDaemon } else { Kind::LaunchAgent };
             let program = entry.executable.as_deref().map(|program| match &app {
                 Some(app) => app.join(program),
                 None => PathBuf::from(program),

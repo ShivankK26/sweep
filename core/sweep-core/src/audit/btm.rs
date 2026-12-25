@@ -107,7 +107,8 @@ fn percent_decode(text: &str) -> Option<String> {
 }
 
 /// Reads the newest `BackgroundItems-v*.btm` in `folder`.
-pub fn load(folder: &Path) -> Result<Vec<Entry>, ReadError> {
+/// Also says how many entries it could not make sense of.
+pub fn load(folder: &Path) -> Result<(Vec<Entry>, usize), ReadError> {
     let mut newest = None;
     for entry in fs::read_dir(folder)? {
         let path = entry?.path();
@@ -125,20 +126,23 @@ pub fn load(folder: &Path) -> Result<Vec<Entry>, ReadError> {
         .ok_or_else(|| ReadError::Malformed("not a list of background items".into()))
 }
 
-pub fn parse(value: &Value) -> Option<Vec<Entry>> {
+pub fn parse(value: &Value) -> Option<(Vec<Entry>, usize)> {
     let archive = Archive::new(value)?;
     let store = archive.dict(value.as_dictionary()?.get("$top")?.as_dictionary()?.get("store")?)?;
     let users = archive.dict(store.get("itemsByUserIdentifier")?)?;
     let mut entries = Vec::new();
+    let mut skipped = 0;
     let ids = users.get("NS.keys")?.as_array()?;
     for (user, items) in ids.iter().zip(users.get("NS.objects")?.as_array()?) {
         let user = archive.text(user)?;
         for item in archive.list(items)? {
-            // An entry that makes no sense must not hide the others.
-            entries.extend(archive.dict(item).and_then(|item| archive.entry(&user, item)));
+            match archive.dict(item).and_then(|item| archive.entry(&user, item)) {
+                Some(entry) => entries.push(entry),
+                None => skipped += 1,
+            }
         }
     }
-    Some(entries)
+    Some((entries, skipped))
 }
 
 /// `NSKeyedArchiver` stores a flat list of objects that refer to each other by

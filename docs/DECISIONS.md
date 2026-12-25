@@ -71,9 +71,9 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **No network, so "notarized" is yes or unknown, never no.** macOS knows this offline when the proof is attached or was looked up before. Missing proof is mentioned but does not raise the severity.
 - **Only the program is checked against its signature,** not the other files of an app, because reading a large app takes long. A universal program is checked for the processor of this Mac.
 - **Three calm levels.** *Warning* is for what honest software rarely does: a broken or withdrawn signature, a program in a temporary folder, a false `com.apple.` name, injected libraries, or a download from nobody known. *Review* is for what only the user can judge, like unsigned programs, scripts and leftovers. Nothing is called malware.
-- **A shell signed by Apple does not make its script trustworthy.** Interpreters are recognised, and the script or command is what counts.
+- **A shell signed by Apple does not make its script trustworthy.** Interpreters are recognised by name and by signature, so a renamed copy of `zsh` is still a shell. Other macOS programs that are given a file or address, like `open`, need a look too.
 - **A Team ID is shown only when Apple vouches for the certificate.** Anyone can write anything into a signature.
-- **Settings files are treated as hostile.** Size, nesting and expansion are limited, and paths on servers are not even looked at. This uses an unstable part of the `plist` crate, so its version is pinned to `~1.11`.
+- **Settings files are treated as hostile.** Size, nesting and expansion are limited, and paths in `/net` and `/Network` are not even looked at. This uses an unstable part of the `plist` crate, so its version is pinned to `~1.11`.
 - **macOS's own items in `/System` are left out.** They are sealed, and hundreds of them would hide the rest.
 - **Browser extensions are listed as not checked.** Reading browser profiles needs its own consent.
 - **Nothing can be turned off yet.** That will go through the privileged helper.

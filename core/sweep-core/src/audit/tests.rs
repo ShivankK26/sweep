@@ -11,7 +11,7 @@ impl SignatureProbe for FakeSignatures {
     fn check(&self, path: &Path) -> Signature {
         let name = path.file_stem().unwrap().to_str().unwrap();
         let trust = match name {
-            "apple" | "sh" => Trust::Apple,
+            "apple" | "sh" | "renamed" => Trust::Apple,
             "known" | "Known" => Trust::DeveloperId,
             "adhoc" => Trust::AdHoc,
             "broken" => Trust::Broken,
@@ -19,6 +19,7 @@ impl SignatureProbe for FakeSignatures {
             _ => Trust::Unknown,
         };
         Signature {
+            identifier: (name == "renamed").then(|| "com.apple.zsh".into()),
             signer: Some("Developer ID Application: Example Inc. (ABCDE12345)".into()),
             ..Signature::new(trust)
         }
@@ -38,7 +39,7 @@ impl Mac {
         fs::create_dir_all(&base).unwrap();
         let base = base.canonicalize().unwrap();
         let mac = Self { dir: tempfile::tempdir_in(base).unwrap() };
-        for program in ["sh", "apple", "known", "adhoc", "broken", "unsigned", "other"] {
+        for program in ["sh", "renamed", "apple", "known", "adhoc", "broken", "unsigned", "other"] {
             mac.write(&format!("bin/{program}"), MACH_O);
         }
         mac.write("bin/script", b"#!/bin/sh\n");
@@ -101,7 +102,7 @@ fn every_kind_of_program_gets_the_right_reason() {
     use ReasonCode::*;
     use Severity::*;
     let mac = Mac::new();
-    let cases: [(&str, String, Severity, &[ReasonCode]); 20] = [
+    let cases: [(&str, String, Severity, &[ReasonCode]); 23] = [
         ("t.apple", program("$BIN/apple"), Info, &[Apple]),
         ("t.known", arguments(&["$BIN/known", "-x"]), Info, &[DeveloperId]),
         ("t.both", program("$BIN/known") + &arguments(&["$BIN/gone"]), Info, &[DeveloperId]),
@@ -121,6 +122,9 @@ fn every_kind_of_program_gets_the_right_reason() {
             Warning,
             &[PretendsToBeApple, InlineCommand],
         ),
+        ("t.renamed", arguments(&["$BIN/renamed", "-c", "x"]), Review, &[InlineCommand]),
+        ("t.open", arguments(&["$BIN/apple", "/a.app"]), Review, &[PassesFile]),
+        ("t.system", arguments(&["$BIN/apple", "load", "/System/x"]), Info, &[Apple]),
         ("t.nothing", String::new(), Review, &[NoProgram]),
         ("t.bad", "<key>Program</key><true/>".into(), Review, &[BadSettings]),
         ("com.apple.fake", program("$BIN/known"), Warning, &[PretendsToBeApple, DeveloperId]),
@@ -324,6 +328,7 @@ fn database(mac: &Mac) -> Vec<u8> {
         ),
         db.item(0x10008, 0x1, "8.t.agent", Some(&agent_url), Some("/x"), None),
         db.item(0x10010, 0x3, "16.t.stale", Some("file:///sweep-gone.plist"), Some("/x"), None),
+        db.item(0x8, 0x3, "8.t.lost", Some("Contents/x.plist"), Some("/sweep-gone"), None),
         Value::Boolean(true),
     ];
     db.finish(DAEMONS, items)
@@ -343,7 +348,10 @@ fn login_items_and_parts_of_apps_come_from_the_database_of_macos() {
     mac.write(DATABASE, &database(&mac));
 
     let report = mac.audit();
-    assert_eq!(report.findings.len(), 4, "{report:#?}");
+    assert_eq!(report.findings.len(), 5, "{report:#?}");
+    assert_eq!(codes(find(&report, "lost")), [ReasonCode::ProgramMissing]);
+    let list = report.coverage.iter().find(|c| c.what.starts_with("Login items")).unwrap();
+    assert!(list.problem.as_ref().unwrap().starts_with("1 of its entries"), "{list:?}");
     let app = find(&report, "app");
     assert_eq!(
         (app.kind, app.severity, app.enabled),
@@ -425,7 +433,7 @@ fn survives_damaged_files() {
             if let Ok(value) = plist::parse(&bytes) {
                 readable += 1;
                 let _ = launchd::parse(&value);
-                for entry in btm::parse(&value).unwrap_or_default() {
+                for entry in btm::parse(&value).unwrap_or_default().0 {
                     let _ = entry.path(&[]);
                 }
             }
@@ -496,6 +504,11 @@ mod on_a_mac {
         let broken = check(&broken);
         assert_eq!(broken.trust, Trust::Broken, "{broken:?}");
         assert!(broken.error.is_some());
+
+        // Found by its signature, although the name says nothing.
+        let shell = tmp.path().join("helper");
+        fs::copy("/bin/zsh", &shell).unwrap();
+        assert_eq!(check(&shell).identifier.as_deref(), Some("com.apple.zsh"));
 
         assert_eq!(check(Path::new("/sweep-no-such-file")).trust, Trust::Unknown);
         assert_eq!(check(Path::new("/System/Applications/Calculator.app")).trust, Trust::Apple);

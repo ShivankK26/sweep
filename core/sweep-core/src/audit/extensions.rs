@@ -34,7 +34,7 @@ pub fn system(database: &Path) -> (Vec<Subject>, Result<(), ReadError>) {
     }
     let result = match skipped {
         0 => Ok(()),
-        n => Err(ReadError::Malformed(format!("{n} entries make no sense"))),
+        n => Err(ReadError::Partly(n)),
     };
     (subjects, result)
 }

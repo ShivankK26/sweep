@@ -12,6 +12,8 @@ use plist::{
     stream::{Event, Reader},
 };
 
+use super::assess::is_on_network;
+
 /// A file with settings for launchd is a few kilobytes. The background items
 /// database of a busy Mac is a few megabytes.
 pub const MAX_CONFIG: u64 = 1 << 20;
@@ -25,10 +27,14 @@ pub enum ReadError {
     NoAccess,
     #[error("it is not a regular file")]
     NotAFile,
+    #[error("it is on a server, and Sweep does not connect to it")]
+    OnServer,
     #[error("it is too large")]
     TooLarge,
     #[error("its content makes no sense ({0})")]
     Malformed(String),
+    #[error("{0} of its entries could not be understood")]
+    Partly(usize),
     #[error("{0}")]
     Io(String),
 }
@@ -44,6 +50,9 @@ impl From<io::Error> for ReadError {
 }
 
 pub fn read(path: &Path, max: u64) -> Result<Value, ReadError> {
+    if is_on_network(path) {
+        return Err(ReadError::OnServer);
+    }
     // Opening a pipe would wait for ever.
     if !fs::metadata(path)?.is_file() {
         return Err(ReadError::NotAFile);

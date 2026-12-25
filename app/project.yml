@@ -66,6 +66,9 @@ targets:
       - Sources/ScanModel.swift
       - Sources/LensModel.swift
       - Sources/Sunburst.swift
+      - Sources/ActionOutcome.swift
+      - Sources/DeveloperModel.swift
+      - Sources/AIModelsModel.swift
       - Sources/AuditModel.swift
       - Sources/MemoryModel.swift
       - Sources/HistoryModel.swift

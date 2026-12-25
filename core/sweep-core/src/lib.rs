@@ -19,6 +19,8 @@
 //!   to the Trash, through the same guard and journal.
 //! * [`Uninstaller`]: finds what belongs to an app and moves it to the Trash in
 //!   the same way.
+//! * [`ModelLibrary`]: the AI models on this Mac, one by one. [`Cleaner::plan_models`]
+//!   checks those that the user wants to remove.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
@@ -34,6 +36,7 @@ pub mod audit;
 pub mod catalog;
 pub mod clean;
 pub mod command;
+pub mod developer;
 mod disk;
 pub mod guard;
 pub mod history;
@@ -42,6 +45,7 @@ pub mod journal;
 pub mod lens;
 mod measure;
 pub mod memory;
+pub mod models;
 mod mover;
 mod pattern;
 pub mod progress;
@@ -62,6 +66,7 @@ pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};
 pub use catalog::{Catalog, CatalogError};
 pub use clean::{CleanReport, Cleaner, Commands, Plan, Selection, SkipReason, Watch};
 pub use command::{PlannedCommand, Ran};
+pub use developer::DeveloperPreview;
 pub use disk::ItemId;
 pub use guard::{DenyReason, GuardedPath, PathGuard};
 pub use history::{ItemStatus, Session, session, sessions};
@@ -69,6 +74,7 @@ pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
 pub use journal::{History, Journal, JournalError};
 pub use lens::{LensError, LensTrash, SizeTree};
 pub use memory::{MemorySnapshot, Sampler};
+pub use models::{ModelError, ModelLibrary, RemovalPlan};
 pub use progress::StepProgress;
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};

@@ -3,6 +3,9 @@
 //!
 //! * Only the exact commands in [`QUESTIONS`] and [`CLEANUPS`] can run. A rule
 //!   picks from them; it cannot bring its own.
+//! * The only exceptions end with the name of one AI model that the user picked, see
+//!   [`MODEL_QUESTION`] and [`MODEL_REMOVAL`]. No rule can use them, and a name can
+//!   be neither an option nor a path.
 //! * There is no shell. Arguments go to the program one by one, as written here.
 //! * Programs get a fresh environment, so variables such as `GOCACHE` cannot
 //!   point them somewhere else, and `HOME` is the home folder Sweep checked.
@@ -19,11 +22,15 @@ use std::{
     },
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
-    sync::mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    sync::{
+        LazyLock,
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    },
     thread,
     time::{Duration, Instant},
 };
 
+use regex::Regex;
 use rustix::process::{Pid, Signal, kill_process, kill_process_group};
 
 /// Commands that only report something. These also run for a preview.
@@ -40,6 +47,8 @@ const QUESTIONS: &[&[&str]] = &[
     &["npm", "--version"],
     &["npm", "config", "get", "cache"],
     &["npm", "cache", "ls"],
+    &["ollama", "--version"],
+    &["ollama", "ps"],
     &["pip3", "--version"],
     &["pip3", "cache", "dir"],
     &["pnpm", "--version"],
@@ -60,6 +69,26 @@ const CLEANUPS: &[&[&str]] = &[
     &["pnpm", "store", "prune"],
     &["xcrun", "simctl", "delete", "unavailable"],
 ];
+
+/// Asks where Ollama keeps the model whose name follows.
+pub(crate) const MODEL_QUESTION: &[&str] = &["ollama", "show", "--modelfile"];
+
+/// Deletes the model whose name follows, immediately and for good.
+pub(crate) const MODEL_REMOVAL: &[&str] = &["ollama", "rm"];
+
+/// `[host/][namespace/]model:tag`, as Ollama itself allows it. The tag has to be there,
+/// so that nothing depends on a default.
+static MODEL_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^(?:(?:[A-Za-z0-9_][A-Za-z0-9_.:-]*/)?[A-Za-z0-9_][A-Za-z0-9_-]*/)?[A-Za-z0-9_][A-Za-z0-9_.-]*:[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+    )
+    .expect("valid regex")
+});
+
+/// Ollama reads such a name as the start of a checksum, and then removes every model
+/// that has it.
+static CHECKSUM: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:sha256-)?[0-9a-fA-F]{12,64}:").expect("valid regex"));
 
 /// The environment of every program, besides `HOME`, `PATH` and [`KEPT_ENV`].
 const FIXED_ENV: &[(&str, &str)] = &[
@@ -118,6 +147,15 @@ pub(crate) fn is_question(argv: &[String]) -> bool {
 /// Whether `argv` is a command that deletes.
 pub(crate) fn is_cleanup(argv: &[String]) -> bool {
     is_listed(CLEANUPS, argv)
+}
+
+/// Whether this can only mean one model of Ollama.
+pub(crate) fn is_model_name(name: &str) -> bool {
+    name.len() <= 512 && MODEL_NAME.is_match(name) && !CHECKSUM.is_match(name)
+}
+
+fn is_about_a_model(command: &[&str], argv: &[String]) -> bool {
+    argv.split_last().is_some_and(|(name, start)| start == command && is_model_name(name))
 }
 
 /// Numbers separated by dots. Missing ones count as 0, so 4 is 4.0.
@@ -215,8 +253,12 @@ impl Tools {
                 .map(|dir| home.join(dir)),
         );
         dirs.extend(
-            ["/usr/local/go/bin", "/Applications/Docker.app/Contents/Resources/bin"]
-                .map(PathBuf::from),
+            [
+                "/usr/local/go/bin",
+                "/Applications/Docker.app/Contents/Resources/bin",
+                "/Applications/Ollama.app/Contents/Resources",
+            ]
+            .map(PathBuf::from),
         );
         dirs.extend(SYSTEM_DIRS.iter().map(PathBuf::from));
         Self::in_dirs(home, dirs)
@@ -257,7 +299,7 @@ impl Tools {
 
     /// Runs a command that only reports something.
     pub(crate) fn ask(&self, program: &Path, argv: &[String]) -> Result<Finished, String> {
-        if !is_question(argv) {
+        if !is_question(argv) && !is_about_a_model(MODEL_QUESTION, argv) {
             return Err(format!("'{}' is not a known question", argv.join(" ")));
         }
         let finished = self.run(program, argv, self.question_timeout, true)?;
@@ -269,7 +311,7 @@ impl Tools {
 
     /// Runs a command that deletes. `Err` means that it did not start.
     pub(crate) fn clean(&self, program: &Path, argv: &[String]) -> Result<Finished, String> {
-        if !is_cleanup(argv) {
+        if !is_cleanup(argv) && !is_about_a_model(MODEL_REMOVAL, argv) {
             return Err(format!("'{}' is not a known cleanup", argv.join(" ")));
         }
         // Not in a group of its own: Ctrl-C has to stop the tool as well.
@@ -564,6 +606,56 @@ mod tests {
         assert!(tools.ask(sh, &argv(CLEANUPS[0])).unwrap_err().contains("not a known question"));
         assert!(tools.clean(sh, &argv(QUESTIONS[0])).unwrap_err().contains("not a known cleanup"));
         assert!(tools.clean(sh, &argv(&["rm", "-rf", "/"])).is_err());
+    }
+
+    #[test]
+    fn only_the_name_of_a_model_can_be_added_to_a_command() {
+        let argv = |command: &[&str], name: &str| {
+            command.iter().copied().chain([name]).map(String::from).collect::<Vec<_>>()
+        };
+        for name in [
+            "llama3.2:latest",
+            "qwen2.5-coder:7b-instruct-q4_K_M",
+            "someone/their_model:v1.0",
+            "hf.co/bartowski/Llama-3.2-GGUF:Q4_K_M",
+            "localhost:5000/team/model:1",
+            "bad:latest",
+        ] {
+            assert!(is_model_name(name), "{name}");
+            let removal = argv(MODEL_REMOVAL, name);
+            assert!(is_about_a_model(MODEL_REMOVAL, &removal));
+            assert!(!is_about_a_model(MODEL_QUESTION, &removal));
+            // A rule file cannot use it.
+            assert!(!is_cleanup(&removal) && !is_question(&removal));
+        }
+        for name in [
+            "",
+            "llama3.2",
+            "-f:latest",
+            "--all",
+            "a/-b:latest",
+            "a:-b",
+            "../../x:latest",
+            "/etc/passwd:x",
+            "a/b/c/d:latest",
+            "a b:latest",
+            "a:latest\n",
+            "a:latest;ls",
+            "$HOME:latest",
+            "sha256-0123456789ab:latest",
+            "0123456789abcdef:latest",
+        ] {
+            assert!(!is_model_name(name), "{name}");
+        }
+        assert!(!is_model_name(&format!("{}:latest", "a".repeat(600))));
+        let tools = Tools::in_dirs(Path::new("/"), []);
+        let sh = Path::new("/bin/sh");
+        let mut two = argv(MODEL_REMOVAL, "a:latest");
+        two.push("b:latest".into());
+        for wrong in [two, argv(MODEL_REMOVAL, "-x"), argv(MODEL_QUESTION, "a:latest")] {
+            assert!(tools.clean(sh, &wrong).unwrap_err().contains("not a known cleanup"));
+        }
+        assert!(tools.ask(sh, &argv(MODEL_REMOVAL, "a:latest")).is_err());
     }
 
     #[test]

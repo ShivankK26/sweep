@@ -195,3 +195,18 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Stopping a cleanup takes effect between two items.** What is in the Trash by then can be undone as usual. A stopped scan shows nothing.
 - **Progress counts rules, then items.** One large folder can hold it up for a while. The size found so far is shown too.
 - **`sweep scan --rule` and `--rules` have no `preview` in their JSON,** because the rules that did not run might protect what the others found.
+
+### Developer and AI Models screens (P1-09)
+
+- **The Developer screen is Smart Scan, sorted by app.** It uses the same scan, checks, cleanup and commands, and adds none. It scans with every rule, because the protective ones limit the others.
+- **Installed tools are asked right after the scan,** so their dry runs are on the screen. The user starts that scan, and the start page says so. `sweep dev` starts no tool until a cleanup is previewed.
+- **"Last changed" for caches, "last opened" for models.** Many programs look at a cache without needing it, so there only writing counts. A model is judged by its largest file, which is only read to run it. macOS does not note every time a file is read, so the real date can be later, and Sweep says so.
+- **The rules for AI models stay "review only".** No cleanup can take a model. The user picks single models instead, as in Space Lens, and only by an id that Sweep's own list has given out, never by a path.
+- **LM Studio and Hugging Face: the Trash,** with every check of a cleanup, because it can be undone.
+- **Hugging Face's shared files go last, and only if nothing links to them any more.** Newer clients keep the files of all downloads in `hub/blobs`. Sweep looks at the links again right before each move. If it is not certain who uses what, all shared files stay.
+- **Ollama: `ollama rm`, not the Trash.** Ollama's models share files, and how its lists name them changed recently. A wrong guess would break another model. So Sweep reads the lists only to show sizes and leaves the removal to Ollama. It cannot be undone and is labelled so.
+- **`ollama rm` is the first command with a part that is not fixed:** the name of the model. It has to look exactly like a name with a tag, which can be neither an option nor a path, and it comes from Sweep's list. Rule files cannot use this command.
+- **Ollama has to run, and to mean the same model.** `ollama show` has to name a file of this model in the folder Sweep looked at. Otherwise Ollama is set up to use another folder, and nothing happens. Sweep never starts Ollama, and does not remove a model that is loaded.
+- **Files that several of Ollama's models share are promised by none of them,** even if all of these go together. The question is then too low, and the result says what was really freed.
+- **Looking for models reads Ollama's lists.** That is the first file content a search opens. A scan with rules still reads no contents.
+- **Models in other places are missed, not guessed,** as with custom cache folders: `OLLAMA_MODELS`, `HF_HOME`, or another folder in LM Studio.

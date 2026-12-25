@@ -47,6 +47,13 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
           cargo run --locked --quiet -p sweep-cli -- undo --list
           cargo run --locked --quiet -p sweep-cli -- history
+      - name: List developer files and AI models of this machine (read-only)
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- dev
+          cargo run --locked --quiet -p sweep-cli -- dev --dry-run --tier 2
+          cargo run --locked --quiet -p sweep-cli -- dev --json | python3 -m json.tool > /dev/null
+          cargo run --locked --quiet -p sweep-cli -- models
+          cargo run --locked --quiet -p sweep-cli -- models --json | python3 -m json.tool > /dev/null
       # With the real tools. The machine is thrown away afterwards.
       - name: Run owner commands
         if: runner.os == 'macOS'
@@ -185,6 +192,27 @@ jobs:
             -c "Add CFBundleIdentifier string com.example.sweep-demo"
           # For Smart Scan in the app.
           add_logs server client worker
+      # A real Ollama with a small model. Needs the network, so it may fail.
+      - name: Remove a model with Ollama
+        continue-on-error: true
+        working-directory: core
+        timeout-minutes: 8
+        run: |
+          brew install --quiet ollama
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          sleep 5
+          ollama --version
+          ollama pull all-minilm:latest > /dev/null 2>&1
+          ollama cp all-minilm:latest demo/embed:v1
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep models
+          sweep models remove demo/embed:v1
+          sweep models remove demo/embed:v1 --yes --allow-commands
+          sweep models remove all-minilm:latest --yes --allow-commands | tee removed.txt
+          grep "ollama rm all-minilm:latest  freed" removed.txt
+          test "$(ollama list | wc -l)" -eq 1
+          # For the screenshot.
+          ollama pull all-minilm:latest > /dev/null 2>&1
       - name: Make a large folder for Space Lens
         continue-on-error: true
         run: |
@@ -233,6 +261,38 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "9" using command down'
           sleep 3
           screencapture -x screenshots/history.png
+          # Developer: look, and select the last cache. Not earlier, because Smart Scan
+          # would show these files too.
+          add() { mkdir -p "$(dirname "$1")" && mkfile "$2" "$1"; }
+          add ~/.gradle/caches/modules-2/files.bin 420m
+          add ~/.cargo/registry/cache/index/crates.bin 180m
+          add ~/Library/Developer/Xcode/Archives/2026-01-01/Demo.xcarchive/x 90m
+          add ~/.lmstudio/models/example-org/Example-7B-GGUF/example-7b-q4.gguf 800m
+          add ~/.lmstudio/models/example-org/Example-1B-GGUF/example-1b-q8.gguf 300m
+          add ~/.cache/huggingface/hub/models--example-org--tiny-embed/blobs/0a1b 120m
+          add ~/.cache/huggingface/hub/datasets--example-org--words/blobs/2c3d 40m
+          osascript -e 'tell application "System Events" to keystroke "3" using command down'
+          sleep 2
+          screencapture -x screenshots/developer-start.png
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 40
+          screencapture -x screenshots/developer.png
+          press AXCheckBox && sleep 1
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 4
+          screencapture -x screenshots/developer-confirm.png
+          press AXButton && sleep 20
+          screencapture -x screenshots/developer-cleaned.png
+          # AI Models: the last one is Ollama's, which deletes for good.
+          osascript -e 'tell application "System Events" to keystroke "4" using command down'
+          sleep 6
+          screencapture -x screenshots/models.png
+          press AXCheckBox && sleep 1
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 5
+          screencapture -x screenshots/models-confirm.png
+          osascript -e 'tell application "System Events" to key code 53'
+          sleep 1
           # Space Lens: scan, look into the largest folder, and ask to move something.
           osascript -e 'tell application "System Events" to keystroke "2" using command down'
           sleep 2

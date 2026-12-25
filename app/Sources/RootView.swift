@@ -35,6 +35,8 @@ struct RootView: View {
                     switch screen {
                     case .smartScan: SmartScanView(screen: self.$screen)
                     case .spaceLens: SpaceLensView()
+                    case .developer: DeveloperView()
+                    case .aiModels: AIModelsView()
                     case .securityAudit: SecurityAuditView()
                     case .memory: MemoryView()
                     case .history: HistoryView()

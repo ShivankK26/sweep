@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, move what you choose to the Trash, uninstall apps, and restore all of that. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. There is no release to download.
 
 ## The safety promise
 
@@ -33,6 +33,12 @@ cargo run --release -- scan --json     # for scripts
 
 cargo run --release -- lens                      # what takes up space, as a tree
 cargo run --release -- lens ~/Library --depth 3  # any folder; --top 20 shows more, --json everything
+
+cargo run --release -- dev                       # developer caches by app, and tools that clean up by themselves
+cargo run --release -- dev --dry-run --tier 2    # preview; takes the options of 'clean'
+
+cargo run --release -- models                    # AI models with their size and when they were last opened
+cargo run --release -- models remove <id>        # preview; --yes moves it to the Trash
 
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
@@ -83,6 +89,10 @@ cargo run --release -- clean --rule homebrew.cache --yes --allow-commands   # ru
 ```
 
 Sweep runs a command only if the tool has a version the rule was written for, works in the folder the rule names, and is not in use.
+
+### AI models
+
+`models` lists the models of Ollama, LM Studio and Hugging Face one by one, and starts no program for that. No cleanup ever takes a model: you name each one you want to remove. Models of LM Studio and Hugging Face go to the Trash. Ollama's models share files, so only `ollama rm` can take one out. It deletes immediately, so it needs `--yes --allow-commands`, and Ollama has to be running.
 
 ## What is in here
 

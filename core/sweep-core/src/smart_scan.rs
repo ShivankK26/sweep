@@ -115,6 +115,8 @@ pub struct PreviewItem {
     pub path: String,
     pub reclaimable_bytes: u64,
     pub files: u64,
+    /// When anything in it was last written to. `None` if unknown.
+    pub changed_unix_ms: Option<u64>,
     pub complete: bool,
     /// Whether the user may choose it.
     pub selectable: bool,
@@ -163,6 +165,7 @@ impl SmartScan {
                 PreviewItem {
                     reclaimable_bytes: item.reclaimable_bytes,
                     files: item.files,
+                    changed_unix_ms: item.changed_unix_ms,
                     complete: item.complete,
                     selectable,
                     selected: selectable && preselect,
@@ -256,6 +259,17 @@ impl Preview {
             for item in &mut rule.items {
                 item.selected = item.selectable && moves.contains(&item.path);
             }
+        }
+        self.count_selected();
+    }
+
+    /// Leaves out everything else.
+    pub fn retain(&mut self, category: Category) {
+        for tier in &mut self.tiers {
+            tier.categories.retain(|group| group.category == category);
+            tier.items = tier.categories.iter().map(|group| group.items).sum();
+            tier.reclaimable_bytes =
+                tier.categories.iter().map(|group| group.reclaimable_bytes).sum();
         }
         self.count_selected();
     }

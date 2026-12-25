@@ -170,7 +170,7 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
     if shared > 0 {
         let _ = writeln!(
             out,
-            "Sizes are what you would get back. Another {} is shared with other files and would stay.",
+            "Sizes are what you would get back. Another {} is shared with other files and may stay.",
             size(shared)
         );
     }

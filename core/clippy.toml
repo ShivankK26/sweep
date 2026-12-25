@@ -1,6 +1,6 @@
 # These methods can change the disk or start another program, so using one is a
 # CI failure. Only `sweep-core/src/disk.rs` opts out, which holds every change
-# Sweep makes. Tests and build scripts opt out explicitly with
+# Sweep makes. Tests, benchmarks and build scripts opt out explicitly with
 # `#![allow(clippy::disallowed_methods)]`.
 disallowed-methods = [
   { path = "std::fs::remove_file", reason = "only disk.rs changes the disk" },

@@ -23,7 +23,6 @@ const BUFFER: usize = 128 * 1024;
 const ATTR_CMN_ERROR: attrgroup_t = 0x2000_0000;
 const ATTR_DIR_MOUNTSTATUS: attrgroup_t = 0x4;
 const ATTR_DIR_ALLOCSIZE: attrgroup_t = 0x8;
-const DIR_MNTSTATUS_MNTPOINT: u32 = 0x1;
 const ATTR_CMNEXT_CLONE_REFCNT: attrgroup_t = 0x1000;
 const EF_MAY_SHARE_BLOCKS: u64 = 0x1;
 const EF_SHARES_ALL_BLOCKS: u64 = 0x40;
@@ -279,7 +278,8 @@ fn parse(record: &[u8]) -> io::Result<(OsString, io::Result<Entry>)> {
         if returned.folder & FOLDER != FOLDER {
             return Err(malformed());
         }
-        entry.covered |= fields.u32()? & DIR_MNTSTATUS_MNTPOINT != 0;
+        // Something is mounted here, or would be as soon as we look inside.
+        entry.covered |= fields.u32()? != 0;
         entry.allocated = fields.u64()?;
     } else {
         if returned.file & FILE != FILE {

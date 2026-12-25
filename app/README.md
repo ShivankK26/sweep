@@ -1,6 +1,6 @@
 # Sweep.app
 
-SwiftUI, macOS 14 or later. Pre-alpha: Smart Scan and Security Audit are real and read-only, the other screens are placeholders.
+SwiftUI, macOS 14 or later. Pre-alpha: Smart Scan, Memory and Security Audit are real and read-only, the other screens are placeholders.
 
 ```sh
 brew install xcodegen

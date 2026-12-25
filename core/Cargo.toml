@@ -22,7 +22,7 @@ objc2-security = { version = "0.3.2", default-features = false, features = ["std
 # can expand to. The crate asks for "~" when it is used.
 plist = { version = "~1.11.0", default-features = false, features = ["enable_unstable_features_that_may_break_with_minor_version_bumps"] }
 regex = "1.13"
-rustix = { version = "1.1", features = ["fs", "process"] }
+rustix = { version = "1.1", features = ["fs", "param", "process"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_yaml_ng = "0.10"

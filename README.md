@@ -2,11 +2,11 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, and list what starts by itself on your Mac. The app only looks. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, and list what starts by itself on your Mac. The app only looks. There is no release to download.
 
 ## The safety promise
 
-1. **A scan or audit only reads.** It never changes, moves or deletes anything, and never starts another program.
+1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, and never starts another program.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
@@ -30,6 +30,9 @@ cd core
 cargo run --release -- scan            # your home folder
 cargo run --release -- scan --items    # list every item
 cargo run --release -- scan --json     # for scripts
+
+cargo run --release -- mem             # what uses the memory
+cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
 
 cargo run --release -- clean --tier 2         # preview, changes nothing
 cargo run --release -- clean --tier 2 --yes   # move it to the Trash
@@ -71,7 +74,7 @@ Sweep runs a command only if the tool has a version the rule was written for, wo
 | [`rules/`](rules) | What can be cleaned, as YAML files anyone can add to |
 | [`docs/`](docs) | Plan, decisions and formats |
 
-The engine builds and tests on Linux too. Only the app, the process checks and the audit need macOS.
+The engine builds and tests on Linux too. Only the app, the in-use checks and the audit need macOS.
 
 ## Contributing
 

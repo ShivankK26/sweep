@@ -64,6 +64,7 @@ targets:
       - Sources/Screen.swift
       - Sources/ScanModel.swift
       - Sources/AuditModel.swift
+      - Sources/MemoryModel.swift
     dependencies:
       - target: SweepEngine
     settings:

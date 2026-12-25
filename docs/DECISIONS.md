@@ -81,6 +81,22 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Ctrl-C stops the tool as well.** The journal says before a command starts that it will, so an interrupted one is on record.
 - **Known gap:** a tool could still do something else than it says. Sweep checks its answers, not its code.
 
+### Memory, read-only (P1-11)
+
+- **The same terms and units as Activity Monitor**, so people can compare: app, wired, compressed, cached. A 16 GB Mac has "16 GB", while file sizes stay decimal like in Finder.
+- **Memory per process is the physical footprint**, not the resident size. It includes compressed and swapped memory.
+- **Only the user's own processes are listed.** macOS hides the memory of the others without root. Sweep says how many are missing.
+- **A process counts for the app that started it.** A build in Terminal counts for Terminal. XPC services such as Safari's web pages are started by macOS and are listed by themselves: only a private API knows which app they work for.
+- **Suspects are hints, with the evidence in words.** Any later action has to check again itself.
+  - *Growing*: watched for at least 10 minutes, 100 MB and 10 % more than at the start, and the lowest value of each fifth of that time is higher than the one before. The first 2 minutes of a process do not count.
+  - *Left behind*: a helper inside an app, started by nobody that still runs, while no main program of that app runs. Login items, extensions, XPC services and updaters are meant to run alone and are left out.
+  - *Idle server*: a known development server that used less than 1 % of a core for 5 minutes, together with everything it started.
+  - *Booted simulator*: always listed, with the memory of everything in it.
+- **Growth and idleness are never guessed from one look.** `sweep mem` says that they need `--watch`. The app starts watching when the Memory screen is first opened, then every 3 seconds, or every 30 while another screen is shown.
+- **Arguments of programs are read only to recognise servers and simulators** and are not kept or shown, because they can contain passwords.
+- **"Free Up Memory" is visible but disabled** until the privileged helper exists.
+- **The two pressure values are undocumented** (`kern.memorystatus_vm_pressure_level` and `kern.memorystatus_level`). If macOS drops them, Sweep shows "unknown".
+
 ### Security audit (P1-13)
 
 - **No other program is started,** although the plan names `codesign`, `spctl`, `sfltool` and `systemextensionsctl`. Signatures come from the Security framework, and the lists from the files those tools read. So "an audit only reads" stays easy to check, and the ban on starting programs has no exception.

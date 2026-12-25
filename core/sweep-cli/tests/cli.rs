@@ -117,6 +117,8 @@ fn errors_go_to_stderr_with_a_failing_exit_code() {
         (&["clean", "--yes", "--rule", "xcode.archives"], "never cleaned"),
         (&["clean", "--yes", "--rule", "homebrew.cache"], "Add --allow-commands"),
         (&["clean", "--rule", "nope"], "no rule named 'nope'"),
+        (&["mem", "--count", "2"], "--watch"),
+        (&["mem", "--watch", "--interval", "0"], "not in 1..=60"),
         (&["undo"], "required"),
         (&["undo", "last"], "nothing to undo"),
         (&["undo", "nope"], "no entry 'nope'"),
@@ -372,4 +374,39 @@ fn audit_lists_launch_agents_on_a_mac_and_says_so_elsewhere() {
     assert_eq!(gone["severity"], "review");
     assert_eq!(gone["reasons"][0]["code"], "program_missing");
     assert_eq!(gone["program"]["exists"], false);
+}
+
+#[test]
+fn mem_prints_totals_apps_and_processes() {
+    let out = sweep(&["mem"], Path::new("/nonexistent"));
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in [
+        "Memory pressure: ",
+        "Swap used: ",
+        "Wired",
+        "APP",
+        "PROCESS",
+        "Worth a look",
+        "Nothing was",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    assert!(!stdout.contains("pressure: unknown"), "{stdout}");
+}
+
+#[test]
+fn mem_json_can_be_watched_line_by_line() {
+    let out = sweep(&["mem", "--json"], Path::new("/nonexistent"));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["report_version"], 1);
+    assert!(report["system"]["total_bytes"].as_u64().unwrap() > 0);
+    assert!(report["processes"][0]["cpu_percent"].is_number(), "{}", report["processes"][0]);
+
+    let args = ["mem", "--json", "--watch", "--interval", "1", "--count", "2"];
+    let out = sweep(&args, Path::new("/nonexistent"));
+    let lines: Vec<serde_json::Value> =
+        text(&out.stdout).lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    assert_eq!(lines.len(), 2);
+    assert!(lines[1]["watched_secs"].as_u64() >= Some(1));
 }

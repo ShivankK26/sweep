@@ -182,3 +182,16 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Without Full Disk Access, containers and cookies are skipped and reported,** as in a scan. The rest of an app can still be uninstalled.
 - **Launch agents are not unloaded,** because Sweep starts no programs for it. One whose program is gone stops working, and macOS forgets it at the next login.
 - **Known gaps:** folders that a developer nests (`Application Support/Maker/App`), containers named with a UUID, iPhone apps, receipts, login items, and helpers in `/Library/PrivilegedHelperTools`. They are missed, not guessed.
+
+### Smart Scan (P1-06)
+
+- **One preview for the app and the command line.** [`smart_scan.rs`](../core/sweep-core/src/smart_scan.rs) groups the findings by tier and category and decides what is selected. It has no walker, checks or moves of its own: it calls the scan, the plan and the cleanup that already existed.
+- **Only tier 1 is selected for the user, item by item,** and only if the item could be cleaned right now. That is what `sweep clean` without flags does. No rule is verified yet, so today nothing is selected.
+- **A whole tier 2 category can be selected with one click.** The confirmation lists every item. Tiers 3 and 4 have no checkboxes and start closed.
+- **The app names items, the engine decides.** It accepts only items that the same scan offers. One other path, and nothing moves. A selection only makes the plan smaller, so it cannot get around a check.
+- **What stays says why.** An item that is in use, incomplete or not readable has a disabled checkbox with the reason. The app looks again when the user comes back to it, for example after quitting a browser.
+- **Owner commands are not part of a cleanup.** Each has a button of its own. That asks the tool first, then shows its dry run, then needs a tick for "cannot be undone". The scan itself still starts no programs.
+- **A command scans once more before it runs,** as in P1-03. It takes longer, but another rule may protect something in there by now.
+- **Stopping a cleanup takes effect between two items.** What is in the Trash by then can be undone as usual. A stopped scan shows nothing.
+- **Progress counts rules, then items.** One large folder can hold it up for a while. The size found so far is shown too.
+- **`sweep scan --rule` and `--rules` have no `preview` in their JSON,** because the rules that did not run might protect what the others found.

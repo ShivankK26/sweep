@@ -36,7 +36,7 @@ struct SweepApp: App {
                     scan.start()
                 }
                 .keyboardShortcut("r")
-                .disabled(scan.isScanning || access.stage != .main)
+                .disabled(scan.isBusy || access.stage != .main)
             }
         }
     }

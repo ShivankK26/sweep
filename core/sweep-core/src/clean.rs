@@ -10,7 +10,7 @@
 //! 3. nobody is using it (not knowing counts as "in use"),
 //! 4. `mover.rs` announces, checks and makes the move.
 
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 
 use serde::Serialize;
 
@@ -24,12 +24,16 @@ use crate::{
     measure::Meter,
     mover::{Mover, Order, Stop},
     pattern::PathSet,
+    progress::{Phase, StepProgress},
     rule::{ActionType, Category},
     scan::{Finding, Item},
     trash::Trash,
     undo,
-    walk::Cancelled,
+    walk::{CancelToken, Cancelled},
 };
+
+/// For [`CleanReport::stopped`].
+const STOPPED: &str = "you stopped it. What is already in the Trash can be undone";
 
 /// What the user asked to clean.
 #[derive(Clone, Debug)]
@@ -40,6 +44,14 @@ pub struct Selection {
 }
 
 impl Selection {
+    /// What is selected before the user chooses anything.
+    pub fn default_policy() -> Self {
+        Self {
+            tiers: Tier::ALL.into_iter().filter(|tier| tier.may_preselect()).collect(),
+            rules: None,
+        }
+    }
+
     pub(crate) fn includes(&self, tier: Tier, rule_id: &str) -> bool {
         self.tiers.contains(&tier)
             && self.rules.as_ref().is_none_or(|rules| rules.iter().any(|id| id == rule_id))
@@ -72,6 +84,22 @@ impl Plan {
     pub fn commands(&self) -> &[PlannedCommand] {
         &self.commands
     }
+
+    /// Leaves out everything except these items. That can only make a plan
+    /// smaller, so it needs no new checks.
+    pub(crate) fn keep_only(&mut self, paths: &HashSet<&str>) {
+        self.moves.retain(|planned| paths.contains(planned.item.path.to_string().as_str()));
+        self.commands.clear();
+        self.skipped.retain(|s| s.path.as_deref().is_some_and(|path| paths.contains(path)));
+    }
+}
+
+/// To follow [`Cleaner::run_watched`] from another thread, and to stop it.
+#[derive(Clone, Debug, Default)]
+pub struct Watch {
+    /// Takes effect before the next item. What was moved stays in the Trash.
+    pub cancel: CancelToken,
+    pub progress: StepProgress,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -166,6 +194,11 @@ pub struct CleanReport {
 }
 
 impl CleanReport {
+    /// What comes back once the Trash is emptied.
+    pub fn moved_bytes(&self) -> u64 {
+        self.moved.iter().map(|moved| moved.reclaimable_bytes).sum()
+    }
+
     /// Whether nothing went wrong. Being careful is not a failure.
     pub fn is_ok(&self) -> bool {
         self.stopped.is_none()
@@ -308,6 +341,17 @@ impl Cleaner<'_> {
         journal: &mut Journal,
         commands: Commands,
     ) -> Result<CleanReport, JournalError> {
+        self.run_watched(plan, journal, commands, &Watch::default())
+    }
+
+    /// Like [`Cleaner::run`].
+    pub fn run_watched(
+        &self,
+        plan: &Plan,
+        journal: &mut Journal,
+        commands: Commands,
+        watch: &Watch,
+    ) -> Result<CleanReport, JournalError> {
         undo::recover(self.trash, journal)?;
         let mut report = CleanReport {
             run_id: journal.new_run(),
@@ -317,9 +361,18 @@ impl Cleaner<'_> {
             stopped: None,
         };
         let mut activity = Activity::new(self.probe);
+        watch.progress.begin(Phase::Moving, plan.moves.len());
         for planned in &plan.moves {
+            if watch.cancel.is_cancelled() {
+                report.stopped = Some(STOPPED.into());
+                return Ok(report);
+            }
+            watch.progress.next(planned.item.path.to_string());
             match self.move_one(planned, &report.run_id, journal, &mut activity) {
-                Ok(moved) => report.moved.push(moved),
+                Ok(moved) => {
+                    watch.progress.add(moved.reclaimable_bytes);
+                    report.moved.push(moved);
+                }
                 Err(Stop::Item(reason)) => report.skipped.push(skipped(planned, reason)),
                 // Without a journal there is no undo, so nothing else may move.
                 Err(Stop::Everything(e)) => {
@@ -331,6 +384,10 @@ impl Cleaner<'_> {
             }
         }
         for planned in &plan.commands {
+            if watch.cancel.is_cancelled() {
+                report.stopped = Some(STOPPED.into());
+                return Ok(report);
+            }
             let result = match commands {
                 Commands::Allowed => {
                     self.run_command(planned, &report.run_id, journal, &mut activity)

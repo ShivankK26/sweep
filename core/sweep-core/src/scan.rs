@@ -21,6 +21,7 @@ use crate::{
     guard::path_key,
     measure::{Meter, is_cloud_placeholder, list, reason_for},
     pattern::{self, PathSet},
+    progress::{Phase, StepProgress},
     rule::{ActionType, Category, RebuildCost, Search, SizeMethod, Target},
     walk::{CancelToken, Cancelled, WalkOptions},
 };
@@ -41,6 +42,7 @@ pub struct ScanOptions {
     pub walk: WalkOptions,
     /// Where to look for owner tools. A scan does not start them.
     pub tools: Tools,
+    pub progress: StepProgress,
 }
 
 impl ScanOptions {
@@ -52,6 +54,7 @@ impl ScanOptions {
             now: SystemTime::now(),
             full_disk_access: FullDiskAccess::default(),
             walk: WalkOptions::default(),
+            progress: StepProgress::default(),
         }
     }
 }
@@ -258,7 +261,9 @@ pub fn scan(
     let mut withheld = Vec::new();
     let mut unmeasured = Vec::new();
     let mut candidates = Vec::new();
+    options.progress.begin(Phase::Searching, catalog.rules().len());
     for (index, rule) in catalog.rules().iter().enumerate() {
+        options.progress.next(&rule.app.name);
         let installed = |rule: &Rule| {
             rule.tool.as_ref().is_some_and(|tool| !options.tools.find(&tool.name).is_empty())
         };
@@ -311,6 +316,7 @@ pub fn scan(
     let mut clones_detected = cfg!(target_os = "macos");
     let mut findings = Vec::new();
 
+    options.progress.begin(Phase::Measuring, candidates.len());
     for (index, rule) in catalog.rules().iter().enumerate() {
         let bad = |e: globset::Error| ScanError::BadRule {
             rule: rule.id.clone(),
@@ -320,6 +326,7 @@ pub fn scan(
         let mut items = Vec::new();
         for candidate in candidates.iter().filter(|c| c.rule == index) {
             let path = &candidate.path;
+            options.progress.next(&rule.app.name);
             let mut withhold = |reason| {
                 withheld.push(Withheld {
                     rule_id: rule.id.clone(),
@@ -356,6 +363,7 @@ pub fn scan(
             if candidate.min_age.is_some() && !(complete && old) {
                 continue;
             }
+            options.progress.add(m.reclaimable);
             items.push(Item {
                 path: guarded,
                 logical_bytes: m.logical,

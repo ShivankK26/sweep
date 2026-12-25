@@ -4,6 +4,7 @@
 //! adds no logic. Calls block, so the app must not make them on the main thread.
 
 mod audit;
+mod memory;
 
 use std::path::{Path, PathBuf};
 
@@ -28,6 +29,8 @@ pub enum EngineError {
     Command(String),
     #[error(transparent)]
     Audit(#[from] sweep_core::AuditError),
+    #[error("cannot read the memory use: {0}")]
+    Memory(#[from] std::io::Error),
 }
 
 /// Mirrors [`sweep_core::Tier`].

@@ -5,12 +5,14 @@ struct SweepApp: App {
     @State private var screen: Screen? = .smartScan
     @State private var scan = ScanModel()
     @State private var audit = AuditModel()
+    @State private var memory = MemoryModel()
 
     var body: some Scene {
         Window("Sweep", id: "main") {
             RootView(screen: $screen)
                 .environment(scan)
                 .environment(audit)
+                .environment(memory)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 980, height: 640)

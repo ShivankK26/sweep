@@ -147,3 +147,46 @@ final class AuditModelTests: XCTestCase {
         }
     }
 }
+
+/// Reads the memory of the Mac the tests run on.
+@MainActor
+final class MemoryModelTests: XCTestCase {
+    func testRefreshingReadsThisMac() async throws {
+        let model = MemoryModel()
+        XCTAssertNil(model.report)
+        await model.refresh()
+        await model.refresh()
+
+        let report = try XCTUnwrap(model.report, model.failure ?? "")
+        XCTAssertNil(model.failure)
+        XCTAssertEqual(report.totals.totalBytes, ProcessInfo.processInfo.physicalMemory)
+        XCTAssertNotNil(report.totals.pressure)
+        XCTAssertNotNil(report.totals.availablePercent)
+        XCTAssertNotNil(report.totals.swapUsedBytes)
+        let me = try XCTUnwrap(
+            report.processes.first { $0.pid == ProcessInfo.processInfo.processIdentifier })
+        XCTAssertGreaterThan(me.footprintBytes, 0)
+        XCTAssertNotNil(me.cpuPercent, "the second sample knows the processor use")
+        XCTAssertFalse(report.apps.isEmpty)
+    }
+
+    func testAnOpenScreenKeepsWatching() async throws {
+        let model = MemoryModel()
+        model.screenAppeared()
+        for _ in 0..<100 where model.report == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertNotNil(model.report)
+        model.screenDisappeared()
+    }
+
+    func testEverySuspectHasARealSymbol() {
+        let kinds: [MemorySuspectKind] = [
+            .growing, .orphanedHelper, .idleDevServer, .bootedSimulator,
+        ]
+        for kind in kinds {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: kind.symbol, accessibilityDescription: nil), kind.symbol)
+        }
+    }
+}

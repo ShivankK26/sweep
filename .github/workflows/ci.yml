@@ -64,6 +64,11 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- audit
           cargo run --locked --quiet -p sweep-cli -- audit --json | python3 -m json.tool > /dev/null
+      - name: Look at the memory of this machine (read-only)
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- mem
+          cargo run --locked --quiet -p sweep-cli -- mem --json --watch --interval 2 --count 3 |
+            python3 -c 'import json, sys; assert len([json.loads(line) for line in sys.stdin]) == 3'
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts
@@ -130,6 +135,9 @@ jobs:
           osascript -e 'tell application "System Events" to key code 36'
           sleep 8
           screencapture -x screenshots/audit.png
+          osascript -e 'tell application "System Events" to keystroke "6" using command down'
+          sleep 8
+          screencapture -x screenshots/memory.png
       - uses: actions/upload-artifact@v7
         if: always()
         with:

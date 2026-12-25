@@ -6,9 +6,11 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, CleanReport, History, InUse, Plan, PlannedCommand, ScanReport, Tier, UndoOutcome,
+    Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, ScanReport, Tier,
+    UndoOutcome,
     clean::Skipped,
     journal::Event,
+    memory::{Pressure, SuspectKind, format_memory},
     rule::ActionType,
     scan::{Finding, WithheldReason},
     undo::{PastCommand, UndoableItem, Undone},
@@ -480,6 +482,112 @@ pub fn journal_notes(history: &History) -> String {
             _ => Ok(()),
         };
     }
+    out
+}
+
+const TOP_APPS: usize = 12;
+const TOP_PROCESSES: usize = 8;
+
+/// `watching` leaves out hints that make no sense on a screen that updates.
+pub fn memory(snapshot: &MemorySnapshot, watching: bool) -> String {
+    let system = &snapshot.system;
+    let mut out = String::new();
+    let pressure = match system.pressure {
+        Some(Pressure::Normal) => "normal",
+        Some(Pressure::Warning) => "high",
+        Some(Pressure::Critical) => "critical",
+        None => "unknown",
+    };
+    let available = system.available_percent.map(|p| format!(", {p}% available"));
+    let _ = writeln!(out, "Memory pressure: {pressure}{}", available.unwrap_or_default());
+    let _ = writeln!(
+        out,
+        "Used: {} of {}",
+        format_memory(system.used_bytes),
+        format_memory(system.total_bytes)
+    );
+    let _ = writeln!(
+        out,
+        "Swap used: {}\n",
+        system.swap.map_or_else(|| "unknown".into(), |swap| format_memory(swap.used_bytes))
+    );
+
+    let rows = [
+        ("App memory", system.app_bytes, ""),
+        ("Wired", system.wired_bytes, "cannot be moved out"),
+        ("Compressed", system.compressed_bytes, ""),
+        ("Cached files", system.cached_bytes, "given up when needed"),
+        ("Free", system.free_bytes, ""),
+        ("Other", system.other_bytes, "reserved or not accounted for"),
+    ];
+    columns(
+        &mut out,
+        &rows.map(|(name, n, note)| vec![name.into(), format_memory(n), note.into()]),
+    );
+
+    let cpu = |cpu: Option<f64>| cpu.map_or_else(|| "-".into(), |cpu| format!("{cpu:.1}%"));
+    let mut rows = vec![["APP", "MEMORY", "CPU", "PROCESSES"].map(String::from).to_vec()];
+    rows.extend(snapshot.apps.iter().take(TOP_APPS).map(|app| {
+        vec![
+            printable(&app.name),
+            format_memory(app.footprint_bytes),
+            cpu(app.cpu_percent),
+            app.processes.to_string(),
+        ]
+    }));
+    out.push('\n');
+    columns(&mut out, &rows);
+
+    let mut rows = vec![["PROCESS", "MEMORY", "CPU", "PID", "APP"].map(String::from).to_vec()];
+    rows.extend(snapshot.processes.iter().take(TOP_PROCESSES).map(|process| {
+        vec![
+            printable(&process.name),
+            format_memory(process.footprint_bytes),
+            cpu(process.cpu_percent),
+            process.pid.to_string(),
+            printable(&process.app),
+        ]
+    }));
+    out.push('\n');
+    columns(&mut out, &rows);
+
+    out.push_str("\nWorth a look:\n");
+    if snapshot.suspects.is_empty() {
+        out.push_str("  Nothing so far.\n");
+    }
+    for suspect in &snapshot.suspects {
+        let kind = match suspect.kind {
+            SuspectKind::Growing => "keeps growing",
+            SuspectKind::OrphanedHelper => "left behind",
+            SuspectKind::IdleDevServer => "idle server",
+            SuspectKind::BootedSimulator => "booted simulator",
+        };
+        let _ = writeln!(
+            out,
+            "  {} (pid {}, {kind}): {}\n    {}",
+            printable(&suspect.name),
+            suspect.pid,
+            format_memory(suspect.footprint_bytes),
+            printable(&suspect.reason)
+        );
+    }
+    out.push('\n');
+
+    if snapshot.unreadable_processes > 0 {
+        let _ = writeln!(
+            out,
+            "{} processes of the system and other users are not listed: macOS does not show \
+             their memory.",
+            snapshot.unreadable_processes
+        );
+    }
+    if watching {
+        let secs = snapshot.watched_secs;
+        let _ = writeln!(out, "Watching for {} min {} s.", secs / 60, secs % 60);
+    } else {
+        out.push_str("Growing apps and idle servers only show over time: sweep mem --watch\n");
+    }
+    out.push_str("Nothing was changed.\n");
     out
 }
 

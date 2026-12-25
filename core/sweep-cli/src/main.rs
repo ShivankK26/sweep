@@ -6,15 +6,17 @@ mod table;
 use std::{
     env,
     error::Error,
-    io::{self, Write},
+    io::{self, IsTerminal, Write},
     path::PathBuf,
     process::ExitCode,
+    thread,
+    time::Duration,
 };
 
 use clap::{Args, Parser, Subcommand};
 use sweep_core::{
-    Catalog, Cleaner, Commands, History, Journal, PathGuard, ScanOptions, Selection, SystemProbe,
-    Tier, UndoTarget,
+    Catalog, Cleaner, Commands, History, Journal, PathGuard, Sampler, ScanOptions, Selection,
+    SystemProbe, Tier, UndoTarget,
     rule::ActionType,
     scan, system_trash, undo,
     undo::{past_commands, undoable_items},
@@ -38,6 +40,8 @@ enum Command {
     Undo(UndoArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
+    /// Show what uses the memory and what may be wasting it. Read-only
+    Mem(MemArgs),
     /// Work with the cleanup rules.
     #[command(subcommand)]
     Rules(RulesCommand),
@@ -98,6 +102,25 @@ struct UndoArgs {
     json: bool,
 }
 
+#[derive(Args)]
+struct MemArgs {
+    /// Print everything as JSON; with --watch, one line per sample
+    #[arg(long)]
+    json: bool,
+    /// Keep looking until you press Ctrl-C. Growing apps and idle servers show up
+    /// after 5 to 10 minutes
+    #[arg(long)]
+    watch: bool,
+    /// Seconds between two looks
+    #[arg(long, value_name = "SECONDS", default_value_t = 5, requires = "watch",
+          value_parser = clap::value_parser!(u64).range(1..=60))]
+    interval: u64,
+    /// Stop after this many looks
+    #[arg(long, value_name = "N", requires = "watch",
+          value_parser = clap::value_parser!(u64).range(1..))]
+    count: Option<u64>,
+}
+
 fn cleanable_tier(text: &str) -> Result<Tier, String> {
     let tier = text.parse::<u8>().map_err(|e| e.to_string()).and_then(Tier::try_from)?;
     if tier.is_actionable() {
@@ -142,6 +165,7 @@ fn main() -> ExitCode {
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))
             .map(Output::from),
+        Command::Mem(args) => run_mem(args).map(Output::from),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
             format!(
@@ -152,10 +176,9 @@ fn main() -> ExitCode {
         }),
         Command::Rules(RulesCommand::List { dir }) => load(dir).map(|c| table::rules(&c).into()),
     };
-    let result = output.and_then(|output| match io::stdout().write_all(output.text.as_bytes()) {
-        // `sweep scan | head` closes the pipe early; that is fine.
-        Err(e) if e.kind() != io::ErrorKind::BrokenPipe => Err(e.into()),
-        _ => Ok(output.ok),
+    let result = output.and_then(|output| {
+        print(&output.text)?;
+        Ok(output.ok)
     });
     match result {
         Ok(true) => ExitCode::SUCCESS,
@@ -164,6 +187,16 @@ fn main() -> ExitCode {
             eprintln!("sweep: {e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Returns `false` if nobody reads the output any more: `sweep scan | head` closes
+/// the pipe early, and that is fine.
+fn print(text: &str) -> io::Result<bool> {
+    let mut out = io::stdout().lock();
+    match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(false),
+        result => result.map(|()| true),
     }
 }
 
@@ -293,4 +326,35 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
 
     let report = scan(&catalog, &ScanOptions::new(root), &SystemProbe)?;
     Ok(if args.json { json(&report)? } else { table::report(&report, args.items) })
+}
+
+/// Processor use is measured between two looks, so even a single report needs two.
+const FIRST_LOOK: Duration = Duration::from_millis(500);
+
+fn run_mem(args: MemArgs) -> Result<String, Box<dyn Error>> {
+    let mut sampler = Sampler::new();
+    sampler.sample()?;
+    thread::sleep(FIRST_LOOK);
+    if !args.watch {
+        let snapshot = sampler.sample()?;
+        return Ok(if args.json { json(&snapshot)? } else { table::memory(&snapshot, false) });
+    }
+
+    let clear = io::stdout().is_terminal() && !args.json;
+    let mut left = args.count;
+    loop {
+        let snapshot = sampler.sample()?;
+        let text = if args.json {
+            serde_json::to_string(&snapshot)? + "\n"
+        } else {
+            table::memory(&snapshot, true)
+        };
+        // Clears the screen, but not what one can scroll back to.
+        let start = if clear { "\x1b[H\x1b[2J" } else { "" };
+        left = left.map(|n| n - 1);
+        if !print(&format!("{start}{text}"))? || left == Some(0) {
+            return Ok(String::new());
+        }
+        thread::sleep(Duration::from_secs(args.interval));
+    }
 }

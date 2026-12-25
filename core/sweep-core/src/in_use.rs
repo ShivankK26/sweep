@@ -157,17 +157,22 @@ impl InUseProbe for SystemProbe {
 
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
-mod macos {
+pub(crate) mod macos {
     use std::{
         ffi::{OsStr, c_int, c_void},
         io,
         os::unix::ffi::OsStrExt,
-        path::{Path, PathBuf},
+        path::PathBuf,
     };
 
     use super::OpenPath;
 
     pub fn running_processes() -> io::Result<Vec<String>> {
+        Ok(all_pids()?.into_iter().filter_map(executable_name).collect())
+    }
+
+    /// The running processes of all users.
+    pub fn all_pids() -> io::Result<Vec<libc::pid_t>> {
         // SAFETY: a null buffer asks only for the number of processes.
         let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
         if count <= 0 {
@@ -182,18 +187,22 @@ mod macos {
             return Err(io::Error::last_os_error());
         }
         pids.truncate(count as usize);
-        Ok(pids.into_iter().filter_map(executable_name).collect())
+        Ok(pids)
+    }
+
+    fn executable_name(pid: libc::pid_t) -> Option<String> {
+        Some(executable_path(pid)?.file_name()?.to_str()?.to_string())
     }
 
     /// `None` for the kernel and for processes that already ended.
-    fn executable_name(pid: libc::pid_t) -> Option<String> {
+    pub fn executable_path(pid: libc::pid_t) -> Option<PathBuf> {
         let mut buffer = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
         // SAFETY: `buffer` is valid for writes of its full length.
         let len = unsafe {
             libc::proc_pidpath(pid, buffer.as_mut_ptr().cast::<c_void>(), buffer.len() as u32)
         };
-        let path = std::str::from_utf8(buffer.get(..usize::try_from(len).ok()?)?).ok()?;
-        Some(Path::new(path).file_name()?.to_str()?.to_string())
+        let path = buffer.get(..usize::try_from(len).ok()?)?;
+        (!path.is_empty()).then(|| PathBuf::from(OsStr::from_bytes(path)))
     }
 
     // From <sys/proc_info.h>; not in the libc crate.
@@ -251,7 +260,7 @@ mod macos {
 
     /// Runs a libproc call. These return 0 both for "nothing" and for an error,
     /// so only errno can tell.
-    fn checked(call: impl FnOnce() -> c_int) -> io::Result<usize> {
+    pub fn checked(call: impl FnOnce() -> c_int) -> io::Result<usize> {
         // SAFETY: errno is always valid and belongs to this thread.
         unsafe { *libc::__error() = 0 };
         let used = call();
@@ -289,24 +298,8 @@ mod macos {
     fn process_paths(pid: libc::pid_t) -> io::Result<Vec<OpenPath>> {
         let mut paths = Vec::new();
 
-        let mut folders = std::mem::MaybeUninit::<libc::proc_vnodepathinfo>::zeroed();
-        let size = size_of::<libc::proc_vnodepathinfo>() as c_int;
-        let buffer = folders.as_mut_ptr().cast::<c_void>();
-        // SAFETY: `buffer` is valid for writes of `size` bytes.
-        checked(|| unsafe {
-            libc::proc_pidinfo(pid, libc::PROC_PIDVNODEPATHINFO, 0, buffer, size)
-        })?;
-        // SAFETY: zeroed is a valid value, and the call only adds plain data.
-        let folders = unsafe { folders.assume_init() };
-        paths.extend(vnode_path(&folders.pvi_cdir));
-
-        let mut exe = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
-        // SAFETY: `exe` is valid for writes of its full length.
-        let len =
-            unsafe { libc::proc_pidpath(pid, exe.as_mut_ptr().cast::<c_void>(), exe.len() as u32) };
-        if let Some(exe) = usize::try_from(len).ok().and_then(|len| exe.get(..len)) {
-            paths.push(PathBuf::from(OsStr::from_bytes(exe)));
-        }
+        paths.extend(working_folder(pid)?);
+        paths.extend(executable_path(pid));
 
         for fd in open_files(pid)? {
             if fd.kind == libc::PROX_FDTYPE_VNODE as u32 {
@@ -316,6 +309,18 @@ mod macos {
 
         let process = executable_name(pid).unwrap_or_else(|| format!("process {pid}"));
         Ok(paths.into_iter().map(|path| OpenPath { process: process.clone(), path }).collect())
+    }
+
+    pub fn working_folder(pid: libc::pid_t) -> io::Result<Option<PathBuf>> {
+        let mut folders = std::mem::MaybeUninit::<libc::proc_vnodepathinfo>::zeroed();
+        let size = size_of::<libc::proc_vnodepathinfo>() as c_int;
+        let buffer = folders.as_mut_ptr().cast::<c_void>();
+        // SAFETY: `buffer` is valid for writes of `size` bytes.
+        checked(|| unsafe {
+            libc::proc_pidinfo(pid, libc::PROC_PIDVNODEPATHINFO, 0, buffer, size)
+        })?;
+        // SAFETY: zeroed is a valid value, and the call only adds plain data.
+        Ok(vnode_path(&unsafe { folders.assume_init() }.pvi_cdir))
     }
 
     fn open_files(pid: libc::pid_t) -> io::Result<Vec<FdInfo>> {

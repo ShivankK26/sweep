@@ -2,8 +2,9 @@
 
 use std::{
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output},
+    time::{Duration, SystemTime},
 };
 
 fn sweep(args: &[&str], home: &Path) -> Output {
@@ -77,6 +78,15 @@ fn errors_go_to_stderr_with_a_failing_exit_code() {
         (&["scan", "--root", "/"], "protected"),
         (&["scan", "--rule", "nope"], "no rule named 'nope'"),
         (&["rules", "validate", "/nonexistent"], "cannot read rules"),
+        (&["clean", "--yes", "--dry-run"], "cannot be used with"),
+        (&["clean", "--yes", "--tier", "3"], "never cleaned"),
+        (&["clean", "--yes", "--tier", "4"], "never cleaned"),
+        (&["clean", "--yes", "--rule", "xcode.archives"], "never cleaned"),
+        (&["clean", "--yes", "--rule", "homebrew.cache"], "not undoable"),
+        (&["clean", "--rule", "nope"], "no rule named 'nope'"),
+        (&["undo"], "required"),
+        (&["undo", "last"], "nothing to undo"),
+        (&["undo", "nope"], "no entry 'nope'"),
     ] {
         let out = sweep(args, home.path());
         assert!(!out.status.success(), "{args:?}");
@@ -91,4 +101,137 @@ fn the_repository_rules_validate() {
     let out = sweep(&["rules", "validate", rules.to_str().unwrap()], Path::new("/"));
     assert!(out.status.success(), "{}", text(&out.stderr));
     assert!(text(&out.stdout).contains("rules are valid"));
+}
+
+/// Everything in a folder with its size and modification time.
+fn snapshot(root: &Path) -> Vec<(PathBuf, u64, SystemTime)> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(path) = stack.pop() {
+        let meta = fs::symlink_metadata(&path).unwrap();
+        if meta.is_dir() {
+            stack.extend(fs::read_dir(&path).unwrap().map(|e| e.unwrap().path()));
+        }
+        out.push((path, meta.len(), meta.modified().unwrap()));
+    }
+    out.sort();
+    out
+}
+
+fn add_old_log(home: &Path) -> PathBuf {
+    let log = home.join("Library/Logs/sweep-test-old.log");
+    fs::create_dir_all(log.parent().unwrap()).unwrap();
+    fs::write(&log, "old").unwrap();
+    let file = fs::File::options().write(true).open(&log).unwrap();
+    file.set_modified(SystemTime::now() - Duration::from_secs(90 * 24 * 60 * 60)).unwrap();
+    log
+}
+
+#[test]
+fn clean_only_previews_unless_told_otherwise() {
+    let home = fake_home();
+    add_old_log(home.path());
+    let before = snapshot(home.path());
+    for args in [
+        &["clean"][..],
+        &["clean", "--dry-run", "--tier", "1", "--tier", "2"],
+        &["clean", "--json", "--tier", "2"],
+        &["undo", "--list"],
+    ] {
+        let out = sweep(args, home.path());
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        assert_eq!(snapshot(home.path()), before, "{args:?}");
+    }
+
+    let out = sweep(&["clean", "--tier", "2"], home.path());
+    let stdout = text(&out.stdout);
+    for expected in [
+        "nothing was changed",
+        "homebrew.cache",
+        "'brew cleanup --prune=all', which deletes immediately and is not undoable",
+        "xcode.archives",
+        "Sweep never cleans this tier",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+}
+
+/// Only macOS can tell whether something is in use, so nothing moves elsewhere.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn clean_moves_nothing_when_it_cannot_check_for_use() {
+    let home = fake_home();
+    let log = add_old_log(home.path());
+    let out = sweep(&["clean", "--yes", "--rule", "user.old_logs"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(stdout.contains("Nothing was moved"), "{stdout}");
+    assert!(log.exists());
+}
+
+/// Cleans the log with the engine and a made-up "nothing is in use".
+#[cfg(not(target_os = "macos"))]
+fn clean_old_log(home: &Path) -> String {
+    use sweep_core::{
+        Catalog, Cleaner, InUseProbe, Journal, OpenPath, PathGuard, ScanOptions, Selection, Tier,
+        scan, system_trash,
+    };
+
+    struct Idle;
+
+    impl InUseProbe for Idle {
+        fn running_processes(&self) -> std::io::Result<Vec<String>> {
+            Ok(Vec::new())
+        }
+
+        fn open_paths(&self) -> std::io::Result<Vec<OpenPath>> {
+            Ok(Vec::new())
+        }
+    }
+
+    let catalog = Catalog::embedded().unwrap();
+    let guard = PathGuard::for_home(home).unwrap();
+    let trash = system_trash(guard.home());
+    let cleaner = Cleaner { catalog: &catalog, guard: &guard, probe: &Idle, trash: &*trash };
+    let report = scan(&catalog, &ScanOptions::new(home), &Idle).unwrap();
+    let rules = Some(vec!["user.old_logs".to_string()]);
+    let plan = cleaner.plan(&report, &Selection { tiers: Tier::ALL.to_vec(), rules });
+    cleaner.run(&plan, &mut Journal::open(guard.home()).unwrap()).unwrap().run_id
+}
+
+/// Uses the real Trash of this Mac. The undo below takes the log out again.
+#[cfg(target_os = "macos")]
+fn clean_old_log(home: &Path) -> String {
+    let preview = sweep(&["clean", "--rule", "user.old_logs"], home);
+    let preview = text(&preview.stdout);
+    assert!(preview.contains("Would move 1 item"), "{preview}");
+    assert!(preview.contains("returns once you empty the Trash"), "{preview}");
+
+    let out = sweep(&["clean", "--yes", "--json", "--rule", "user.old_logs"], home);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["moved"].as_array().unwrap().len(), 1, "{report}");
+    let trashed = report["moved"][0]["trashed_path"].as_str().unwrap();
+    assert!(trashed.contains(".Trash"), "{trashed}");
+    report["run_id"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn undo_lists_and_puts_back_what_was_cleaned() {
+    let home = fake_home();
+    let log = add_old_log(home.path());
+    for by_id in [false, true] {
+        let run = clean_old_log(home.path());
+        assert!(!log.exists());
+
+        let out = sweep(&["undo", "--list"], home.path());
+        let list = text(&out.stdout);
+        assert!(list.contains(&run) && list.contains("sweep-test-old.log"), "{list}");
+        assert!(!list.contains("no longer in the Trash"), "{list}");
+
+        let out = sweep(&["undo", if by_id { &run } else { "last" }], home.path());
+        assert!(out.status.success(), "{}{}", text(&out.stdout), text(&out.stderr));
+        assert!(text(&out.stdout).contains("Put back 1 of 1 item"));
+        assert_eq!(fs::read_to_string(&log).unwrap(), "old");
+    }
 }

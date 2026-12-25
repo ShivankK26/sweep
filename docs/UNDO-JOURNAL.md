@@ -1,8 +1,8 @@
 # Undo journal format (v1)
 
-> Status: format only. Phase 0 has no cleanup actions, so nothing writes or reads a journal yet. The types live in [`core/sweep-core/src/journal.rs`](../core/sweep-core/src/journal.rs).
+> Code: [`core/sweep-core/src/journal.rs`](../core/sweep-core/src/journal.rs) (format and file), [`undo.rs`](../core/sweep-core/src/undo.rs) (undo and recovery).
 
-The journal is an append-only [JSON Lines](https://jsonlines.org) file, one event per line. Planned location: `~/Library/Application Support/Sweep/journal.jsonl`.
+The journal is an append-only [JSON Lines](https://jsonlines.org) file, one event per line: `~/Library/Application Support/Sweep/journal.jsonl`. The path guard protects its folder, so no rule can clean it.
 
 ## Fields
 
@@ -10,6 +10,7 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 |---|---|
 | `v` | Format version, currently `1`. A reader refuses versions it does not know. |
 | `id` | Unique id of this entry. |
+| `run_id` | Shared by everything that belongs to one cleanup, including later undos of it. Starts with `r`. |
 | `at_unix_ms` | Time in milliseconds since 1970 (UTC). |
 | `rule_id` | The rule that led to the action. |
 | `tier` | The tier the item had at that time (1–4). |
@@ -22,18 +23,23 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 |---|---|---|
 | `trash_intent` | `false` | **Before** a file is moved, so a crash cannot leave an unrecorded change. |
 | `trashed` | `true` | After the move, with the path the Trash gave the item (it renames on conflicts). |
-| `trash_failed` | `false` | If the move failed. |
-| `command_ran` | **always `false`** | After an owner command such as `brew cleanup`. These delete immediately. |
-| `restored` | `false` | After a `trashed` item was put back. |
+| `trash_failed` | `false` | If the move failed or never happened. |
+| `command_ran` | **always `false`** | After an owner command such as `brew cleanup`. These delete immediately. Not written yet. |
+| `restored` | `false` | After a `trashed` item was put back, or found to be back already. |
 
 ```json
-{"v":1,"id":"e2","at_unix_ms":1800000000000,"rule_id":"xcode.derived_data","tier":1,"undoable":true,"event":{"type":"trashed","intent_id":"e1","original_path":"/Users/alex/a","trashed_path":"/Users/alex/.Trash/a","allocated_bytes":4096}}
+{"v":1,"id":"e2","run_id":"r1","at_unix_ms":1800000000000,"rule_id":"xcode.derived_data","tier":1,"undoable":true,"event":{"type":"trashed","intent_id":"e1","original_path":"/Users/alex/a","trashed_path":"/Users/alex/.Trash/a","allocated_bytes":4096,"item":{"inode":4711,"created_unix_ms":1700000000000}}}
 ```
 
-## Rules for the Phase 1 implementation
+`item` recognises the item again: its inode number and creation time stay the same when it moves and when the Mac restarts. The name in the Trash alone is not enough, because the Trash may have been emptied and the name used again. `created_unix_ms` is `null` on file systems that do not record it.
 
-1. Append and `fsync` the intent before moving anything.
-2. An intent without a matching `trashed` or `trash_failed` means Sweep was interrupted. Look for the item before offering anything.
-3. Undo is only offered while `trashed_path` still exists and `original_path` is free. Never overwrite.
-4. Freed space only returns once the Trash is emptied. The UI and CLI must say so.
-5. The journal holds file paths, which are private. It stays on the Mac.
+## How it is used
+
+1. **Announce first.** The intent is appended and synced to the disk before anything moves. If that fails, nothing moves and the cleanup stops.
+2. **Interrupted moves are settled** at the start of the next cleanup or undo. An intent without a matching `trashed` or `trash_failed` means Sweep was interrupted. It looks for the item in its old place, then in the Trash, and records what it finds. If the Trash cannot be read, the intent stays open and the user is told.
+3. **Undo never replaces or guesses.** It needs the same item (see `item`) in the Trash, a free old place, and a path guard that accepts that place. The paths in the journal are not trusted: anyone who can write the file could change them.
+4. **Undo needs no announcement.** If it is interrupted, the item is back in its old place with the same `item`, and the next undo records that.
+5. **Damaged lines are skipped, counted and reported**, never removed. A last line that was cut off is ended before the next entry. A line from a newer format makes Sweep refuse the whole journal.
+6. **One Sweep at a time.** The file is locked during a cleanup or undo.
+7. Freed space only returns once the Trash is emptied. The UI and CLI must say so.
+8. The journal holds file paths, which are private. It stays on the Mac and only the user can read it.

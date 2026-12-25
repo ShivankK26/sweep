@@ -34,3 +34,17 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **iOS DeviceSupport is left out** until Sweep can tell which versions are still in use.
 - **XcodeGen, not a Swift package,** for the app. [Reasons](../app/README.md).
 - **Scanning is single-threaded** and APFS clones are not detected yet. Both belong to the `getattrlistbulk` scanner in Phase 1.
+
+## Phase 1 decisions
+
+### Trash and undo (P1-01)
+
+- **Foundation's `trashItem`, not Finder via Apple Events.** PLAN.md preferred Finder because it always sets up "Put Back". That needs an extra permission prompt and a running Finder. With `trashItem`, Finder's "Put Back" may be missing on some macOS versions; `sweep undo` does not depend on it.
+- **Tier 1 is the default selection** of `sweep clean`. Tier 2 needs `--tier 2` or `--rule`. No rule is verified yet, so a plain `sweep clean` offers nothing today.
+- **`sweep clean` always scans with every built-in rule** and has no `--rules` or `--root`. Fewer rules would mean fewer protective tier 4 rules.
+- **"Unknown" means skip, for every tier.** Linux cannot check for open files, so the CLI cleans nothing there. Tests use a made-up answer.
+- **Only the user's own processes are checked for open files.** macOS hides those of root and other users.
+- **An item that changed in any way since the scan is skipped**, even if only a file time changed. So is one that could not be read completely.
+- **Not with sudo.** Items would land in root's Trash and the user could not undo. Sweep refuses to clean or undo in a home folder of another user.
+- **No copying between disks.** If the Trash is on another disk the move fails and the item stays.
+- **All code that changes the disk is in `disk.rs`**, plus the one Foundation call in `trash.rs`. Clippy bans such calls elsewhere.

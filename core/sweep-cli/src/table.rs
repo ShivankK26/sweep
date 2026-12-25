@@ -1,12 +1,19 @@
 //! Plain-text output for people. Scripts should use `--json`.
 
-use std::fmt::Write;
+use std::{
+    fmt::Write,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use sweep_core::{
-    Catalog, InUse, ScanReport, Tier,
+    Catalog, CleanReport, History, InUse, Plan, ScanReport, Tier, UndoOutcome,
+    clean::Skipped,
     rule::ActionType,
     scan::{Finding, WithheldReason},
+    undo::{UndoableItem, Undone},
 };
+
+const SPACE_NOTE: &str = "The space returns once you empty the Trash, not before.\n";
 
 const MAX_NOTES: usize = 10;
 
@@ -178,6 +185,174 @@ fn notes(out: &mut String, title: &str, lines: impl ExactSizeIterator<Item = Str
     out.push('\n');
 }
 
+fn count(n: usize) -> String {
+    if n == 1 { "1 item".into() } else { format!("{n} items") }
+}
+
+/// The preview of `sweep clean`. Lists every single move.
+pub fn plan(plan: &Plan) -> String {
+    let mut out = String::from("Preview: nothing was changed.\n\n");
+    let moves = plan.moves();
+    let total: u64 = moves.iter().map(|m| m.reclaimable_bytes()).sum();
+    if moves.is_empty() {
+        out.push_str("Nothing would be moved.\n\n");
+    } else {
+        let folder = printable(&plan.trash_folder);
+        let _ = writeln!(out, "Would move {} ({}) to the Trash:", count(moves.len()), size(total));
+        let mut rule = "";
+        for m in moves {
+            if m.rule_id != rule {
+                rule = &m.rule_id;
+                let _ = writeln!(out, "\n  {rule} (tier {}, {})", m.tier.number(), m.tier);
+            }
+            let path = m.path().as_path();
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let _ = writeln!(out, "    {}", printable(&path.to_string_lossy()));
+            let _ = writeln!(
+                out,
+                "      -> {folder}/{}  {}",
+                printable(&name),
+                size(m.reclaimable_bytes())
+            );
+        }
+        out.push('\n');
+    }
+    skipped(&mut out, &plan.skipped);
+    if moves.is_empty() {
+        out.push_str("Choose what to clean with --tier 1, --tier 2 or --rule <id>.\n");
+    } else {
+        out.push_str("If a name is taken in the Trash, the item gets a slightly different one.\n");
+        out.push_str(SPACE_NOTE);
+        out.push_str("Add --yes to do it. 'sweep undo last' puts everything back.\n");
+    }
+    out
+}
+
+fn skipped(out: &mut String, skipped: &[Skipped]) {
+    notes(
+        out,
+        "Staying where it is",
+        skipped.iter().map(|s| {
+            let what = s.path.as_deref().map_or_else(|| s.rule_id.clone(), printable);
+            format!("{what} ({}): {}", size(s.reclaimable_bytes), printable(&s.reason.to_string()))
+        }),
+    );
+}
+
+pub fn cleaned(report: &CleanReport) -> String {
+    let mut out = String::new();
+    let total: u64 = report.moved.iter().map(|m| m.reclaimable_bytes).sum();
+    if report.moved.is_empty() {
+        out.push_str("Nothing was moved.\n\n");
+    } else {
+        let _ =
+            writeln!(out, "Moved {} ({}) to the Trash:\n", count(report.moved.len()), size(total));
+        for m in &report.moved {
+            let _ = writeln!(
+                out,
+                "  {}  {}\n            -> {}",
+                m.id,
+                printable(&m.original_path),
+                printable(&m.trashed_path)
+            );
+        }
+        out.push('\n');
+    }
+    skipped(&mut out, &report.skipped);
+    if let Some(why) = &report.stopped {
+        let _ = writeln!(out, "Stopped early: {}.\n", printable(why));
+    }
+    if !report.moved.is_empty() {
+        out.push_str(SPACE_NOTE);
+        let _ = writeln!(out, "Put everything back with: sweep undo {}", report.run_id);
+    }
+    out
+}
+
+pub fn undone(items: &[Undone]) -> String {
+    let mut out = String::new();
+    let back = items.iter().filter(|i| i.outcome.is_back()).count();
+    let _ = writeln!(out, "Put back {back} of {}:\n", count(items.len()));
+    for item in items {
+        let _ = writeln!(
+            out,
+            "  {}: {}",
+            printable(&item.original_path),
+            printable(&item.outcome.to_string())
+        );
+        if matches!(item.outcome, UndoOutcome::PlaceTaken | UndoOutcome::FolderMissing) {
+            let _ = writeln!(out, "    still at {}", printable(&item.trashed_path));
+        }
+    }
+    if cfg!(target_os = "macos")
+        && items.iter().any(|i| matches!(i.outcome, UndoOutcome::Failed(_)))
+    {
+        out.push_str(
+            "\nmacOS may be keeping Sweep out of the Trash. Allow Full Disk Access for your \
+             terminal in System Settings, or drag the item out of the Trash in Finder.\n",
+        );
+    }
+    out
+}
+
+pub fn undoable(items: &[UndoableItem]) -> String {
+    if items.is_empty() {
+        return "There is nothing to undo.\n".into();
+    }
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+    let mut out = String::new();
+    let mut run = "";
+    // Newest first, like 'undo last'.
+    for item in items.iter().rev() {
+        if item.run_id != run {
+            run = &item.run_id;
+            let _ = writeln!(out, "Cleanup {run}, {}", ago(now.saturating_sub(item.at_unix_ms)));
+        }
+        let missing = if item.in_trash { "" } else { "  (no longer in the Trash)" };
+        let _ = writeln!(
+            out,
+            "  {}  {:>10}  {}{missing}",
+            printable(&item.id),
+            size(item.allocated_bytes),
+            printable(&item.original_path)
+        );
+    }
+    out.push_str("\nPut something back with: sweep undo <id>\n");
+    out
+}
+
+fn ago(ms: u64) -> String {
+    match ms / 60_000 {
+        0 => "just now".into(),
+        m @ 1..60 => format!("{m} min ago"),
+        m @ 60..2880 => format!("{} h ago", m / 60),
+        m => format!("{} days ago", m / 1440),
+    }
+}
+
+/// Problems with the journal that the user should know about.
+pub fn journal_notes(history: &History) -> String {
+    let mut out = String::new();
+    if history.damaged_lines() > 0 {
+        let _ = writeln!(
+            out,
+            "\nNote: {} damaged line(s) in the undo journal were skipped. What they recorded \
+             cannot be undone here, but may still be in the Trash.",
+            history.damaged_lines()
+        );
+    }
+    for entry in history.open_intents() {
+        if let sweep_core::journal::Event::TrashIntent { original_path, .. } = &entry.event {
+            let _ = writeln!(
+                out,
+                "\nNote: Sweep was interrupted while moving {}. Look for it in the Trash.",
+                printable(original_path)
+            );
+        }
+    }
+    out
+}
+
 pub fn rules(catalog: &Catalog) -> String {
     let mut out = String::new();
     let mut rows = vec![["RULE", "TIER", "STATUS", "APP"].map(String::from).to_vec()];
@@ -215,6 +390,13 @@ mod tests {
         for (bytes, text) in cases {
             assert_eq!(size(bytes), text);
         }
+    }
+
+    #[test]
+    fn ages_are_rounded_down() {
+        let minute = 60_000;
+        let ages = [0, 59 * minute, 60 * minute, 47 * 60 * minute, 48 * 60 * minute].map(ago);
+        assert_eq!(ages, ["just now", "59 min ago", "1 h ago", "47 h ago", "2 days ago"]);
     }
 
     #[test]

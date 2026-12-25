@@ -7,8 +7,10 @@
 //! * APFS clones are not detected yet, so clones can be over-counted.
 
 use std::{
-    collections::{HashMap, HashSet},
-    fs, io,
+    collections::{HashMap, HashSet, hash_map::DefaultHasher},
+    fs,
+    hash::{Hash, Hasher},
+    io,
     os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     time::SystemTime,
@@ -29,6 +31,9 @@ pub struct Measurement {
     pub gaps: Vec<(PathBuf, UnmeasuredReason)>,
     /// First path found inside that the rule must never touch.
     pub forbidden: Option<PathBuf>,
+    /// Changes when anything inside is added, removed, replaced or written to.
+    /// Only comparable within one run of the program.
+    pub fingerprint: u64,
 }
 
 /// Shared by all items of a scan so nothing is counted twice.
@@ -47,6 +52,7 @@ impl Meter {
         let mut device =
             root.parent().and_then(|p| fs::symlink_metadata(p).ok()).map(|meta| meta.dev());
         let mut stack = vec![root.to_path_buf()];
+        let mut hasher = DefaultHasher::new();
 
         while let Some(path) = stack.pop() {
             if m.forbidden.is_none() && never_touch.matches(&path) {
@@ -65,6 +71,10 @@ impl Meter {
                 m.gaps.push((path, UnmeasuredReason::OtherVolume));
                 continue;
             }
+
+            (&path, meta.dev(), meta.ino(), meta.mode(), meta.len()).hash(&mut hasher);
+            // The change time cannot be set by programs, unlike the modification time.
+            (meta.mtime(), meta.mtime_nsec(), meta.ctime(), meta.ctime_nsec()).hash(&mut hasher);
 
             let bytes = meta.blocks() * 512;
             let id = (meta.dev(), meta.ino());
@@ -101,6 +111,7 @@ impl Meter {
             .filter(|(seen, total, _)| seen < total)
             .map(|(_, _, bytes)| bytes)
             .sum();
+        m.fingerprint = hasher.finish();
         m
     }
 }
@@ -188,6 +199,36 @@ mod tests {
         assert!(first.allocated >= size);
         assert!(second.allocated < size, "already counted in the first item");
         assert_eq!(second.shared, 0);
+    }
+
+    #[test]
+    fn the_fingerprint_notices_every_kind_of_change() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = |name: &str| tmp.path().join(name);
+        fs::create_dir(path("d")).unwrap();
+        fs::write(path("d/a"), "one").unwrap();
+        let mut last = measure(tmp.path()).fingerprint;
+        assert_eq!(measure(tmp.path()).fingerprint, last);
+
+        let changes: [&dyn Fn(); 5] = [
+            &|| fs::write(path("d/a"), "two").unwrap(),
+            &|| fs::write(path("d/b"), "").unwrap(),
+            &|| fs::rename(path("d/b"), path("d/c")).unwrap(),
+            &|| fs::remove_file(path("d/c")).unwrap(),
+            // Same content and a faked age.
+            &|| {
+                let file = fs::File::options().write(true).open(path("d/a")).unwrap();
+                file.set_modified(SystemTime::UNIX_EPOCH).unwrap();
+            },
+        ];
+        for (i, change) in changes.iter().enumerate() {
+            // File times can be as coarse as a clock tick.
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            change();
+            let now = measure(tmp.path()).fingerprint;
+            assert_ne!(now, last, "change {i}");
+            last = now;
+        }
     }
 
     #[test]

@@ -7,7 +7,7 @@ use std::{
 
 use sweep_core::{
     Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, ScanReport, Tier,
-    UndoOutcome,
+    UndoOutcome, UnmeasuredReason,
     clean::Skipped,
     journal::Event,
     memory::{Pressure, SuspectKind, format_memory},
@@ -157,14 +157,22 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
         out.push('\n');
     }
 
+    let needs_access = UnmeasuredReason::NeedsFullDiskAccess;
+    let other_gaps: Vec<_> =
+        report.unmeasured.iter().filter(|u| u.reason != needs_access).collect();
     notes(
         &mut out,
         "Unmeasured, so not in the totals",
-        report.unmeasured.iter().map(|u| {
+        other_gaps.into_iter().map(|u| {
             let what = u.path.as_deref().map_or_else(|| u.rule_id.clone(), printable);
             format!("{what}: {}", u.reason.label())
         }),
     );
+    let skipped = skipped_areas(report);
+    if !skipped.is_empty() {
+        out.push_str(&skipped);
+        out.push('\n');
+    }
     notes(
         &mut out,
         "Found but not offered",
@@ -204,6 +212,19 @@ pub fn report(report: &ScanReport, show_items: bool) -> String {
     }
     out.push_str("Nothing was changed.\n");
     out
+}
+
+/// What a scan in partial mode left out. Empty if it left out nothing.
+pub fn skipped_areas(report: &ScanReport) -> String {
+    let names: Vec<_> = report.skipped_areas.iter().map(|area| printable(&area.name)).collect();
+    if names.is_empty() {
+        return String::new();
+    }
+    format!(
+        "Partial mode: skipped {} area(s) that need Full Disk Access, see 'sweep doctor':\n  {}\n",
+        names.len(),
+        names.join("\n  ")
+    )
 }
 
 fn notes(out: &mut String, title: &str, lines: impl ExactSizeIterator<Item = String>) {

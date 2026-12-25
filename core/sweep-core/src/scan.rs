@@ -15,7 +15,9 @@ use regex::Regex;
 use serde::Serialize;
 
 use crate::{
-    Catalog, GuardedPath, InUse, InUseProbe, PathGuard, Rule, Tier, Tools,
+    Catalog, FullDiskAccess, GuardedPath, InUse, InUseProbe, PathGuard, ProtectedArea, Rule, Tier,
+    Tools,
+    access::{OffLimits, skipped, skipped_areas},
     guard::path_key,
     measure::{Meter, is_cloud_placeholder, list, reason_for},
     pattern::{self, PathSet},
@@ -32,7 +34,10 @@ pub struct ScanOptions {
     pub root: PathBuf,
     /// "Now" for age limits.
     pub now: SystemTime,
-    /// How to measure what the rules find.
+    /// Without it, places that need it are skipped and reported. Programs pass on
+    /// what [`crate::full_disk_access()`] says; tests make something up.
+    pub full_disk_access: FullDiskAccess,
+    /// How to measure what the rules find. The scan sets `off_limits` itself.
     pub walk: WalkOptions,
     /// Where to look for owner tools. A scan does not start them.
     pub tools: Tools,
@@ -45,6 +50,7 @@ impl ScanOptions {
             tools: Tools::system(&root),
             root,
             now: SystemTime::now(),
+            full_disk_access: FullDiskAccess::default(),
             walk: WalkOptions::default(),
         }
     }
@@ -84,6 +90,10 @@ pub struct ScanReport {
     pub withheld: Vec<Withheld>,
     /// Space Sweep could not look at. Never counted as zero.
     pub unmeasured: Vec<Unmeasured>,
+    pub full_disk_access: FullDiskAccess,
+    /// What `unmeasured` lacks only because Full Disk Access is missing. Not empty
+    /// means that this was a scan in partial mode.
+    pub skipped_areas: Vec<ProtectedArea>,
 }
 
 /// How sizes were calculated, so readers know what they can rely on.
@@ -194,7 +204,9 @@ pub struct Unmeasured {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UnmeasuredReason {
-    /// Usually means Full Disk Access is missing.
+    /// macOS keeps this private until the user allows Full Disk Access.
+    NeedsFullDiskAccess,
+    /// Full Disk Access would not help.
     PermissionDenied,
     ReadError,
     OtherVolume,
@@ -210,6 +222,7 @@ pub enum UnmeasuredReason {
 impl UnmeasuredReason {
     pub fn label(self) -> &'static str {
         match self {
+            Self::NeedsFullDiskAccess => "needs Full Disk Access",
             Self::PermissionDenied => "permission denied",
             Self::ReadError => "could not be read",
             Self::OtherVolume => "on another volume",
@@ -239,6 +252,9 @@ pub fn scan(
     }
     let guard = PathGuard::for_home(&options.root).map_err(root_error)?;
 
+    let off_limits = OffLimits::new(options.full_disk_access, guard.home());
+    let walk = WalkOptions { off_limits: off_limits.clone(), ..options.walk.clone() };
+
     let mut withheld = Vec::new();
     let mut unmeasured = Vec::new();
     let mut candidates = Vec::new();
@@ -256,6 +272,7 @@ pub fn scan(
         let mut matcher = Matcher {
             guard: &guard,
             rule,
+            off_limits: &off_limits,
             cancel: &options.walk.cancel,
             found: Vec::new(),
             gaps: Vec::new(),
@@ -275,16 +292,22 @@ pub fn scan(
             path,
             min_age,
         }));
-        unmeasured.extend(matcher.gaps.into_iter().map(|(path, reason)| Unmeasured {
-            rule_id: rule.id.clone(),
-            path: Some(path.display().to_string()),
-            reason,
-        }));
+        for (path, reason) in matcher.gaps {
+            let gap = Unmeasured {
+                rule_id: rule.id.clone(),
+                path: Some(path.display().to_string()),
+                reason,
+            };
+            // Several targets can be in the same skipped place.
+            if reason != UnmeasuredReason::NeedsFullDiskAccess || !unmeasured.contains(&gap) {
+                unmeasured.push(gap);
+            }
+        }
     }
 
     let candidates = settle_overlaps(candidates, catalog.rules(), &mut withheld);
     let processes = probe.running_processes();
-    let mut meter = Meter::new(options.walk.clone());
+    let mut meter = Meter::new(walk);
     let mut clones_detected = cfg!(target_os = "macos");
     let mut findings = Vec::new();
 
@@ -344,7 +367,7 @@ pub fn scan(
             });
         }
         if !items.is_empty() {
-            let in_use = check_in_use(rule, &guard, &processes).map_err(bad)?;
+            let in_use = check_in_use(rule, &guard, &off_limits, &processes).map_err(bad)?;
             findings.push(finding(rule, in_use, items));
         }
     }
@@ -357,6 +380,14 @@ pub fn scan(
         let group_size = group_sizes[&(f.tier, f.category)];
         (f.tier, Reverse(group_size), f.category, Reverse(f.reclaimable_bytes), f.rule_id.clone())
     });
+    if options.full_disk_access == FullDiskAccess::Granted {
+        // Then it is something nobody but macOS may read.
+        for gap in &mut unmeasured {
+            if gap.reason == UnmeasuredReason::NeedsFullDiskAccess {
+                gap.reason = UnmeasuredReason::PermissionDenied;
+            }
+        }
+    }
     Ok(ScanReport {
         report_version: REPORT_VERSION,
         root: guard.home().display().to_string(),
@@ -376,6 +407,8 @@ pub fn scan(
             .to_vec(),
         findings,
         withheld,
+        full_disk_access: options.full_disk_access,
+        skipped_areas: skipped_areas(guard.home(), &unmeasured),
         unmeasured,
     })
 }
@@ -445,11 +478,13 @@ fn old_enough(newest: Option<SystemTime>, min_age: Option<Duration>, now: System
 pub(crate) fn check_in_use(
     rule: &Rule,
     guard: &PathGuard,
+    off_limits: &OffLimits,
     processes: &io::Result<Vec<String>>,
 ) -> Result<InUse, globset::Error> {
     let check = &rule.in_use;
     for pattern in &check.lock_files {
-        let locks = expand_glob(&pattern::expand_home(pattern, guard.home()), guard.home())?;
+        let locks =
+            expand_glob(&pattern::expand_home(pattern, guard.home()), guard.home(), off_limits)?;
         if let Some(lock) = locks.found.first() {
             return Ok(InUse::Yes { evidence: format!("{} exists", lock.display()) });
         }
@@ -550,6 +585,7 @@ fn settle_overlaps(
 struct Matcher<'a> {
     guard: &'a PathGuard,
     rule: &'a Rule,
+    off_limits: &'a OffLimits,
     cancel: &'a CancelToken,
     found: Vec<(PathBuf, Option<Duration>)>,
     gaps: Vec<(PathBuf, UnmeasuredReason)>,
@@ -571,7 +607,8 @@ impl Matcher<'_> {
         let paths = pattern::expand_braces(&target.path).ok_or("unbalanced braces")?;
         for path in paths {
             let full = pattern::expand_home(&path, self.guard.home());
-            let expanded = expand_glob(&full, self.guard.home()).map_err(|e| e.to_string())?;
+            let expanded = expand_glob(&full, self.guard.home(), self.off_limits)
+                .map_err(|e| e.to_string())?;
             self.gaps.extend(expanded.gaps);
             for base in expanded.found {
                 match target.search {
@@ -631,7 +668,7 @@ impl Matcher<'_> {
                 };
                 let depth = depth + 1;
                 if is_dir && files_only {
-                    if depth < max {
+                    if depth < max && !self.skip(&child) {
                         stack.push((child, depth));
                     }
                     continue;
@@ -669,7 +706,17 @@ impl Matcher<'_> {
         }
     }
 
+    /// Whether `path` needs Full Disk Access, which is missing. Records that.
+    fn skip(&mut self, path: &Path) -> bool {
+        let place = self.off_limits.covering(path);
+        self.gaps.extend(place.and_then(skipped));
+        place.is_some()
+    }
+
     fn add(&mut self, path: PathBuf, min_age: Option<Duration>) {
+        if self.skip(&path) {
+            return;
+        }
         // A link's own size is next to nothing and what it points to may not
         // be ours, so say so instead of reporting a tiny number.
         let is_link = fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_symlink());
@@ -700,8 +747,13 @@ struct Expanded {
 }
 
 /// Expands wildcards in `path` against the disk and keeps what exists. Symlinked
-/// folders on the way are not followed. `home` itself is always literal.
-fn expand_glob(path: &Path, home: &Path) -> Result<Expanded, globset::Error> {
+/// folders on the way are not followed. `home` itself is always literal. Nothing in
+/// `off_limits` is looked at.
+fn expand_glob(
+    path: &Path,
+    home: &Path,
+    off_limits: &OffLimits,
+) -> Result<Expanded, globset::Error> {
     let (start, rest) = match path.strip_prefix(home) {
         Ok(rest) => (home.to_path_buf(), rest),
         Err(_) => (PathBuf::from("/"), path.strip_prefix("/").unwrap_or(path)),
@@ -734,6 +786,10 @@ fn expand_glob(path: &Path, home: &Path) -> Result<Expanded, globset::Error> {
             }
         }
         for candidate in next {
+            if let Some(place) = off_limits.covering(&candidate) {
+                out.gaps.extend(skipped(place));
+                continue;
+            }
             match fs::symlink_metadata(&candidate) {
                 Ok(_) => out.found.push(candidate),
                 Err(e)

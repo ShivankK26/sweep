@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct SweepApp: App {
     @State private var screen: Screen? = .smartScan
+    @State private var access = AccessModel()
     @State private var scan = ScanModel()
     @State private var audit = AuditModel()
     @State private var memory = MemoryModel()
@@ -11,6 +12,7 @@ struct SweepApp: App {
     var body: some Scene {
         Window("Sweep", id: "main") {
             RootView(screen: $screen)
+                .environment(access)
                 .environment(scan)
                 .environment(audit)
                 .environment(memory)
@@ -30,7 +32,7 @@ struct SweepApp: App {
                     scan.start()
                 }
                 .keyboardShortcut("r")
-                .disabled(scan.isScanning)
+                .disabled(scan.isScanning || access.stage != .main)
             }
         }
     }

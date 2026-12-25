@@ -37,6 +37,115 @@ final class OwnerCommandTests: XCTestCase {
     }
 }
 
+/// With a pretend macOS, except for the last test.
+@MainActor
+final class AccessModelTests: XCTestCase {
+    /// What macOS answers. Read off the main thread, like the real probe.
+    private final class Answer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: FullDiskAccess
+        init(_ value: FullDiskAccess) { self.value = value }
+        func get() -> FullDiskAccess { lock.withLock { value } }
+        func set(_ new: FullDiskAccess) { lock.withLock { value = new } }
+    }
+
+    private var suite = ""
+    private var defaults: UserDefaults!
+
+    override func setUp() async throws {
+        suite = "sweep-tests-\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    private func model(_ answer: Answer) -> AccessModel {
+        AccessModel(defaults: defaults, probe: { answer.get() })
+    }
+
+    func testTheFirstRunExplainsAndTheChoiceIsRemembered() async {
+        let answer = Answer(.notGranted)
+        let first = model(answer)
+        XCTAssertEqual(first.stage, .checking)
+        XCTAssertFalse(first.showsBanner)
+        await first.check().value
+        XCTAssertEqual(first.stage, .onboarding)
+        XCTAssertFalse(first.showsBanner)
+
+        first.continueInPartialMode()
+        XCTAssertEqual(first.stage, .main)
+        XCTAssertTrue(first.showsBanner)
+
+        let next = model(answer)
+        await next.check().value
+        XCTAssertEqual(next.stage, .main)
+        XCTAssertTrue(next.showsBanner, "partial mode stays visible")
+    }
+
+    func testAccessThatIsAlreadyThereNeedsNoOnboarding() async {
+        let model = model(Answer(.granted))
+        await model.check().value
+        XCTAssertEqual(model.stage, .main)
+        XCTAssertFalse(model.showsBanner)
+    }
+
+    func testAllowingAccessEndsTheOnboardingAtTheNextCheck() async {
+        let answer = Answer(.notGranted)
+        let model = model(answer)
+        await model.check().value
+        answer.set(.granted)
+        XCTAssertEqual(model.stage, .onboarding)
+        await model.check().value
+        XCTAssertEqual(model.stage, .main)
+        XCTAssertFalse(model.showsBanner)
+
+        // Taking it away again shows the banner and does not start over.
+        answer.set(.notGranted)
+        await model.check().value
+        XCTAssertEqual(model.stage, .main)
+        XCTAssertTrue(model.showsBanner)
+    }
+
+    func testTheBannerLeadsBackToTheOnboarding() async {
+        let model = model(Answer(.notGranted))
+        await model.check().value
+        model.continueInPartialMode()
+        model.showOnboarding()
+        XCTAssertEqual(model.stage, .onboarding)
+        await model.check().value
+        XCTAssertEqual(model.stage, .onboarding, "a check without news changes nothing")
+        model.continueInPartialMode()
+        XCTAssertEqual(model.stage, .main)
+    }
+
+    func testNotKnowingIsNeverShownAsAccess() async {
+        let model = model(Answer(.unknown))
+        await model.check().value
+        XCTAssertEqual(model.stage, .onboarding)
+        model.continueInPartialMode()
+        XCTAssertTrue(model.showsBanner)
+    }
+
+    func testTheRealProbeGivesAClearAnswer() async {
+        let model = AccessModel(defaults: defaults)
+        await model.check().value
+        XCTAssertNotNil(model.status)
+        XCTAssertNotEqual(model.status, .unknown)
+        XCTAssertFalse(protectedAreaNames().isEmpty)
+    }
+
+    func testSymbolsAndTheSettingsPageExist() {
+        let symbols = NeverTouched.places.map(\.symbol) + ["lock.shield", "eye.slash"]
+        for symbol in symbols {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: symbol, accessibilityDescription: nil), symbol)
+        }
+        XCTAssertNotNil(NSWorkspace.shared.urlForApplication(toOpen: AccessModel.settingsURL))
+    }
+}
+
 /// Goes through UniFFI into the real Rust engine.
 @MainActor
 final class ScanModelTests: XCTestCase {
@@ -67,6 +176,7 @@ final class ScanModelTests: XCTestCase {
         XCTAssertEqual(
             summary.categories.map(\.category), [.browsers, .developer, .aiModels, .system])
         XCTAssertNotNil(summary.findings[0].inUse, "process checks work on macOS")
+        XCTAssertNotEqual(summary.fullDiskAccess, .unknown)
     }
 
     func testAFailedScanExplainsItself() async throws {

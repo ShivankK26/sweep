@@ -38,6 +38,7 @@ struct SmartScanView: View {
 
 private struct ScanResultsView: View {
     let summary: ScanSummary
+    @Environment(AccessModel.self) private var access
 
     var body: some View {
         Form {
@@ -58,6 +59,17 @@ private struct ScanResultsView: View {
                         }
                         Spacer()
                         Text(size(total.reclaimableBytes)).monospacedDigit()
+                    }
+                }
+            }
+            if !summary.skippedAreas.isEmpty {
+                Section("Skipped: needs Full Disk Access (\(summary.skippedAreas.count))") {
+                    Text(summary.skippedAreas.joined(separator: ", "))
+                    if access.status == .granted {
+                        Text("Sweep has access now. Scan again to include this.")
+                    } else {
+                        Text("This is missing from the totals above.")
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

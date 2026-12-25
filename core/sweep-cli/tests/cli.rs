@@ -177,6 +177,33 @@ fn scan_json_is_complete_and_honours_root_and_rule() {
 }
 
 #[test]
+fn doctor_reports_full_disk_access_and_what_is_skipped() {
+    let home = fake_home();
+    let before = snapshot(home.path());
+    let out = sweep(&["doctor"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(stdout.starts_with("Full Disk Access: "), "{stdout}");
+
+    let out = sweep(&["doctor", "--json"], home.path());
+    let checkup: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let access = checkup["full_disk_access"].as_str().unwrap();
+    let expected: &[&str] =
+        if cfg!(target_os = "macos") { &["granted", "not_granted"] } else { &["unknown"] };
+    assert!(expected.contains(&access), "{access}");
+    let skipped = checkup["skipped_areas"].as_array().unwrap();
+    assert_eq!(checkup["partial_mode"], access == "not_granted");
+    assert_eq!(skipped.is_empty(), access != "not_granted");
+    assert_eq!(stdout.contains("partial mode"), access == "not_granted");
+
+    // The scan works with the same answer.
+    let out = sweep(&["scan", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["full_disk_access"], access);
+    assert_eq!(snapshot(home.path()), before);
+}
+
+#[test]
 fn errors_go_to_stderr_with_a_failing_exit_code() {
     let home = fake_home();
     for (args, message) in [

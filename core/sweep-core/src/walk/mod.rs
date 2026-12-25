@@ -173,7 +173,8 @@ pub(crate) struct Sharing {
     pub private: u64,
     /// The same for files that are full clones of each other.
     pub clone_id: u64,
-    /// Files with that id on the whole volume, including this one.
+    /// Files with exactly the same data on the whole volume, including this one.
+    /// Clones that were changed since are not counted.
     pub clones: Option<u32>,
 }
 

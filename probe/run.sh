@@ -13,6 +13,7 @@ mk hc 1; ln hc hc2; cp -c hc hc3
 truncate -s 50m sparse 2>/dev/null || mkfile -n 50m sparse
 yes hello | head -c 5000000 > /tmp/compr.txt; ditto --hfsCompression /tmp/compr.txt compressed
 cp -c compressed compressedClone
+mk mixA 4; cp -c mixA mixB; cp -c mixA mixC; dd if=/dev/urandom of=mixC bs=1m count=1 conv=notrunc 2>/dev/null
 sync; /tmp/probe $D
 echo "--- after a snapshot"; sudo tmutil localsnapshot; tmutil listlocalsnapshots /System/Volumes/Data; /tmp/probe $D
 rm plain pairA; sync; /tmp/probe $D

@@ -229,9 +229,11 @@ impl Meter {
             if self.seen_clones.insert(id) {
                 m.allocated += common;
                 let removed = group.iter().filter(|g| g.2).count();
-                // Not knowing how many clones there are means there may be more.
+                // Not knowing how many clones there are means there may be more. A
+                // file without full clones may still share a part with a changed
+                // one, so then its private size is all there is to go by.
                 let all_inside =
-                    |s: &Sharing| s.clones.is_some_and(|n| removed >= n.max(1) as usize);
+                    |s: &Sharing| s.clones.is_some_and(|n| n >= 2 && removed >= n as usize);
                 if group.iter().all(|(_, sharing, _)| all_inside(sharing)) {
                     m.reclaimable += common;
                 }
@@ -424,13 +426,13 @@ mod tests {
         assert_eq!(sizes(&clones(3, Some(3))), (30, 10, 10));
         assert_eq!(sizes(&clones(2, Some(3))), (20, 10, 0), "one is elsewhere");
         assert_eq!(sizes(&clones(2, None)), (20, 10, 0), "one may be elsewhere");
-        assert_eq!(sizes(&clones(1, Some(0))), (10, 10, 10), "none left");
+        assert_eq!(sizes(&clones(1, Some(1))), (10, 10, 0), "a changed one is elsewhere");
     }
 
     #[test]
     fn a_changed_clone_gives_back_only_its_own_blocks() {
         let mut meter = Meter::default();
-        assert_eq!(sizes(&mut meter, &[clone_of(7, 1, 1, 4 * MB, None)]), (10, 10, 4));
+        assert_eq!(sizes(&mut meter, &[clone_of(7, 1, 1, 4 * MB, Some(1))]), (10, 10, 4));
         // Not known to have the same data, so its size on disk is counted in full.
         assert_eq!(sizes(&mut meter, &[clone_of(8, 2, 1, 4 * MB, None)]), (10, 10, 4));
         // A private size larger than the file must not count for more than it.

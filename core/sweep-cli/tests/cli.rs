@@ -1071,7 +1071,9 @@ fn malware_scan_explains_what_it_found_and_changes_nothing() {
     for expected in [
         "Known threat (1)\n  test.com  (file, 100 points)",
         "EICAR test file. It is harmless",
-        "Rules: sweep_eicar_test_file",
+        "Rules: ",
+        // On a Mac, Apple's rules know the file too.
+        "sweep_eicar_test_file",
         // The user's documents are off limits, whatever a rule says.
         "Has to stay: ",
         "~/Documents is protected",
@@ -1087,7 +1089,8 @@ fn malware_scan_explains_what_it_found_and_changes_nothing() {
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let finding = &report["findings"][0];
     assert_eq!((&finding["level"], &finding["score"]), (&"known_bad".into(), &100.into()));
-    assert_eq!(finding["hits"][0]["rule"]["name"], "sweep_eicar_test_file");
+    let hits = finding["hits"].as_array().unwrap();
+    assert!(hits.iter().any(|hit| hit["rule"]["name"] == "sweep_eicar_test_file"), "{hits:?}");
     assert!(finding["steps"][0]["blocked"].is_string());
     assert_eq!(report["rules"][0]["origin"], "sweep");
     assert_eq!(files(home.path()), before);
@@ -1104,7 +1107,8 @@ fn malware_scan_uses_the_rules_in_a_folder() {
     let out = sweep(&["malware", "scan", "--rules", own, "--path", folder], home.path());
     let stdout = text(&out.stdout);
     assert!(stdout.contains("notes.txt") && stdout.contains("Rules: mine"), "{stdout}");
-    assert!(stdout.contains("Your rules: 1 rules") && !stdout.contains("test.com"), "{stdout}");
+    assert!(stdout.contains("Your rules: 1 rules"), "{stdout}");
+    assert!(!stdout.contains("sweep_eicar_test_file"), "Sweep's rules are not used: {stdout}");
 
     let out = sweep(&["malware", "rules", "--rules", own], home.path());
     assert!(text(&out.stdout).contains("mine"), "{}", text(&out.stdout));

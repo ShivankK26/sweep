@@ -2,13 +2,13 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, and look for malware. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, and look for malware. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
 
 ## The safety promise
 
 1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Freeing up memory is a step of its own that you start.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
-3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
+3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override. The one exception is a single duplicate or large file that you pick yourself, and that has [a stricter guard of its own](core/sweep-core/src/guard/picked.rs).
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
 5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own. Ending a process cannot be undone either.
 
@@ -40,6 +40,12 @@ cargo run --release -- dev --dry-run --tier 2    # preview; takes the options of
 cargo run --release -- models                    # AI models with their size and when they were last opened
 cargo run --release -- models remove <id>        # preview; --yes moves it to the Trash
 
+cargo run --release -- dupes ~/Documents ~/Downloads                 # files with the same content
+cargo run --release -- dupes ~/Documents ~/Downloads --keep newest   # preview; --yes moves the other copies to the Trash
+cargo run --release -- large ~ --min-size 500MB                      # large files
+cargo run --release -- large ~ --older-than 1y                       # files you did not use for a year
+cargo run --release -- large ~ --pick ~/Movies/old.mov               # preview; --yes moves it to the Trash
+
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
 cargo run --release -- mem free        # preview of what could be ended to free up memory
@@ -70,6 +76,8 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
 
 `lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
+
+`dupes` and `large` look at your own files. They leave out hidden folders, `~/Library`, and what belongs to an app, such as a photo library. Of duplicates one copy always stays. Clones and hard links share their storage, so Sweep says that removing them gives nothing back.
 
 `uninstall` takes the app and the files with its exact bundle id. Files that only share the developer or the name are listed with the reason, and stay unless you name them with `--include`. Quit the app first. Apps made by Apple stay, and so do apps that need an administrator, such as those from the App Store.
 

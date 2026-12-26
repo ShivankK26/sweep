@@ -209,7 +209,7 @@ private struct DuplicatesList: View {
         }
         if result.sharingAlready > 0 {
             parts.append(
-                "\(counted(Int(result.sharingAlready), "more set")) share their storage already, so there is nothing to gain."
+                "\(counted(Int(result.sharingAlready), "more set")) with shared storage, where there is nothing to gain."
             )
         }
         return parts.isEmpty ? "Every file here is different." : parts.joined(separator: " ")

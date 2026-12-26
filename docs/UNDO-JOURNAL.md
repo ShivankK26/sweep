@@ -12,7 +12,7 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 | `id` | Unique id of this entry. |
 | `run_id` | Shared by everything that belongs to one cleanup or uninstall, including later undos of it. Starts with `r`. |
 | `at_unix_ms` | Time in milliseconds since 1970 (UTC). |
-| `rule_id` | The rule that led to the action. `space_lens` if the user picked the item in Space Lens. For an uninstall `uninstall:` and the app's bundle id, or its name if it has none. `free_memory` for Free Up Memory. |
+| `rule_id` | The rule that led to the action. `space_lens` if the user picked the item in Space Lens, `picked:duplicates` or `picked:large_files` if they picked the file from one of those lists. For an uninstall `uninstall:` and the app's bundle id, or its name if it has none. `free_memory` for Free Up Memory. |
 | `tier` | The tier the item had at that time (1–4). |
 | `undoable` | Derived from the event. A reader refuses an entry where it does not match. |
 | `event` | What happened, see below. |
@@ -49,7 +49,7 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 1. **Announce first.** The intent is appended and synced to the disk before anything moves. If that fails, nothing moves and the cleanup stops.
 2. **Interrupted moves are settled** at the start of the next cleanup or undo. An intent without a matching `trashed` or `trash_failed` means Sweep was interrupted. It looks for the item in its old place, then in the Trash, and records what it finds. If the Trash cannot be read, the intent stays open and the user is told. For an interrupted command nobody knows how far it came, so its `command_ran` says that and has no `freed_bytes`. The same goes for `process_ended`.
 3. **Looking changes nothing.** `sweep history`, `sweep undo --dry-run` and the app's History screen read the journal without locking or writing it. They run the same checks as an undo. An interrupted move is shown with the id of its `trash_intent`, and an undo accepts that id.
-4. **Undo never replaces or guesses.** It needs the same item (see `item`) in the Trash, a free old place, and a path guard that accepts that place. The paths in the journal are not trusted: anyone who can write the file could change them.
+4. **Undo never replaces or guesses.** It needs the same item (see `item`) in the Trash, a free old place, and a path guard that accepts that place. For `picked:` entries that is the guard for files the user picked, which allows single files in Documents and similar folders. The paths in the journal are not trusted: anyone who can write the file could change them.
 5. **Undo needs no announcement.** If it is interrupted, the item is back in its old place with the same `item`, and the next undo records that.
 6. **Damaged lines are skipped, counted and reported**, never removed. A last line that was cut off is ended before the next entry. A line from a newer format makes Sweep refuse the whole journal.
 7. **One Sweep at a time.** The file is locked during a cleanup or undo.

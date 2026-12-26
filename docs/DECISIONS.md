@@ -272,3 +272,38 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Browser extensions are for review only.** The path guard protects profiles, and only the browser can remove an extension cleanly.
 - **`--rules` replaces Sweep's rules, not Apple's,** as with `sweep scan --rules`. Rule files cannot include other files.
 - **Known gaps:** Apple's rules see a file over 32 MB as if it ended there, other files inside of apps, a program that hides its texts, Safari extensions apart from their app, profiles in custom places, and rules tried only on made-up samples and on the programs of the CI machines. No rule was tried on real malware.
+
+### Duplicates and Large & Old Files (P2-02)
+
+**Access to files the user picked**
+
+- **A second guard, not a hole in the first.** [`guard/picked.rs`](../core/sweep-core/src/guard/picked.rs) lets single files in `~/Desktop`, `~/Documents`, `~/Movies`, `~/Music` and `~/Pictures` through. The general path guard and its deny list did not change, and rules, Space Lens and the uninstaller still use only that one.
+- **It is stricter everywhere else.** Only the home folder and other disks. Nothing in `~/Library` or `~/Applications`, nothing hidden, nothing in Dropbox and other synced folders, no other user, nothing inside a package such as a photo library, a Git repository, `node_modules` or an app, and nothing named like a key or a password store.
+- **One permission per file.** The engine makes it only for a path from a list that it returned itself, and one wrong path refuses the whole request. It is for a file, never for a folder, so nothing can come along unseen. It cannot be copied and is used up by the move. No rule can ask for one.
+- **Everything is checked again right before the move:** the guard, tier 4 rules, that the file is the same and unchanged, and that nobody uses it. Not knowing counts as in use, so nothing moves on Linux.
+- **The undo uses the guard for picks only for entries that say `picked:`.** The journal is a plain file. Someone who forges such an entry can at most put an item from the Trash into a free place among the user's ordinary files.
+- **iCloud gets a warning, not a refusal.** With "Desktop & Documents Folders" on, a file that goes to the Trash also disappears from other devices. macOS does not document how to see that setting. Sweep looks for the two entries in iCloud Drive's folder, which can be wrong.
+
+**Duplicates**
+
+- **Own code, not `czkawka_core` or `fclones`.** The scanner of P1-02 already lists the files and knows clones and hard links. The rest is small: same length, same first and last 16 KB, then the whole content. The only new dependency is BLAKE3 for that.
+- **Files that share their storage are one copy.** Removing a clone or hard link gives back nothing. A set of only those is counted but not listed, and Sweep never suggests removing one if the file it shares with stays.
+- **"At least" for the space to gain.** It assumes that the copy with the most to gain stays, and follows the "too low rather than too high" rule of P1-02.
+- **One copy always stays, and the engine sees to it.** Selecting every copy is refused as a whole. Before each move, a copy that was not selected has to be there, with the same size, times and inode as when its content was read. The change time counts too, which programs cannot set.
+- **Nothing is selected at first.** "Keep the newest", "oldest" or "those in a folder" select the others, and the user sees the list before anything moves.
+- **Reading is not using.** macOS is told not to note the access, because it would spoil the list of unused files, and not to download what is only in iCloud. Those files are counted and left out.
+- **Similar images are not in yet.** They need decoders for untrusted files. On a Mac, ImageIO and Vision can do that without a new dependency. `--similar-images` says so.
+
+**Large & Old Files**
+
+- **The latest sign of use counts, and Sweep says what it is.** *Opened* comes from an attribute that macOS sets when the user opens a file, *read* from the access time, *added* and *changed* from the other two times. So a file looks used rather than unused in case of doubt. The attribute is not documented and was not checked on a real Mac yet.
+- **A single file, never a package.** A large photo library or Logic project is not listed. Space Lens shows those.
+- **At most 1,000 files in the app,** the largest first, with the number of all of them.
+
+**Both**
+
+- **One screen with two tabs,** with ⌘0, so the other shortcuts stay as they were.
+- **`sweep dupes` and `sweep large` only look.** `--keep`, `--keep-in` or `--pick` select and show a preview. Only `--yes` moves, and it needs one of those.
+- **Tier 3 in the journal,** because these are the user's own files. No rule of that tier is ever cleaned, and that did not change.
+- **Not yet:** empty folders, types and sources of files, and grouping by download. The `node_modules` finder needs another way in, because this one takes no folders.
+- **Known gap:** a package that Sweep does not know by its name and that has no `Contents/Info.plist` looks like a folder.

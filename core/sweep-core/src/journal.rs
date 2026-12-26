@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Tier,
     disk::{self, ItemId},
+    free::FreeKind,
 };
 
 pub const JOURNAL_VERSION: u32 = 1;
@@ -76,6 +77,23 @@ pub enum Event {
         /// `None` if unknown.
         freed_bytes: Option<u64>,
         /// Why it did not succeed.
+        error: Option<String>,
+    },
+    /// Written *before* Free Up Memory asks a process to end.
+    ProcessIntent {
+        kind: FreeKind,
+        name: String,
+        pid: i32,
+    },
+    /// Whether the process ended. Never undoable, but nothing was deleted.
+    ProcessEnded {
+        intent_id: String,
+        kind: FreeKind,
+        name: String,
+        pid: i32,
+        /// What it used before.
+        footprint_bytes: u64,
+        /// Why it still runs, or could not be opened again.
         error: Option<String>,
     },
     /// A `trashed` entry was put back.
@@ -203,7 +221,7 @@ impl History {
         self.damaged
     }
 
-    /// Moves and commands without a recorded result: Sweep was interrupted.
+    /// Moves, commands and processes without a recorded result: Sweep was interrupted.
     pub fn open_intents(&self) -> Vec<&Entry> {
         let closed: HashSet<&str> = self
             .entries
@@ -211,15 +229,20 @@ impl History {
             .filter_map(|e| match &e.event {
                 Event::Trashed { intent_id, .. }
                 | Event::TrashFailed { intent_id, .. }
-                | Event::CommandRan { intent_id, .. } => Some(intent_id.as_str()),
+                | Event::CommandRan { intent_id, .. }
+                | Event::ProcessEnded { intent_id, .. } => Some(intent_id.as_str()),
                 _ => None,
             })
             .collect();
         self.entries
             .iter()
             .filter(|e| {
-                matches!(e.event, Event::TrashIntent { .. } | Event::CommandIntent { .. })
-                    && !closed.contains(e.id.as_str())
+                matches!(
+                    e.event,
+                    Event::TrashIntent { .. }
+                        | Event::CommandIntent { .. }
+                        | Event::ProcessIntent { .. }
+                ) && !closed.contains(e.id.as_str())
             })
             .collect()
     }
@@ -432,6 +455,26 @@ mod tests {
         assert!(include_str!("../../../docs/UNDO-JOURNAL.md").contains(&line), "{line}");
         let forged = line.replace(r#""undoable":false"#, r#""undoable":true"#);
         assert!(serde_json::from_str::<Entry>(&forged).is_err());
+    }
+
+    #[test]
+    fn an_ended_process_is_never_undoable() {
+        let ended = Entry {
+            rule_id: crate::free::RULE_ID.into(),
+            tier: Tier::CheckFirst,
+            ..entry(Event::ProcessEnded {
+                intent_id: "e1".into(),
+                kind: FreeKind::StopServer,
+                name: "vite (node)".into(),
+                pid: 5531,
+                footprint_bytes: 157_286_400,
+                error: None,
+            })
+        };
+        let line = serde_json::to_string(&ended).unwrap();
+        assert!(line.contains(r#""undoable":false"#));
+        assert!(include_str!("../../../docs/UNDO-JOURNAL.md").contains(&line), "{line}");
+        assert_eq!(serde_json::from_str::<Entry>(&line).unwrap(), ended);
     }
 
     #[test]

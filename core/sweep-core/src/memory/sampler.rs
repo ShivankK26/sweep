@@ -41,11 +41,24 @@ impl Sampler {
 
     /// Takes a few milliseconds. Changes nothing outside this sampler.
     pub fn sample(&mut self) -> io::Result<MemorySnapshot> {
+        Ok(self.look()?.snapshot)
+    }
+
+    /// Like [`Sampler::sample`], with what [`crate::free`] needs to decide.
+    pub fn look(&mut self) -> io::Result<Look> {
         let system = os::system()?;
         let readings = os::processes()?;
         // macOS stops this clock while the Mac sleeps, so sleeping is not idling.
-        Ok(self.history.record(self.started.elapsed(), system, &readings))
+        let snapshot = self.history.record(self.started.elapsed(), system, &readings);
+        Ok(Look { snapshot, readings })
     }
+}
+
+/// One look at the memory, together with the processes behind it.
+#[derive(Clone, Debug)]
+pub struct Look {
+    pub snapshot: MemorySnapshot,
+    pub(crate) readings: Vec<Reading>,
 }
 
 #[derive(Clone, Copy, Debug)]

@@ -305,9 +305,9 @@ pub(crate) mod macos {
 
     #[repr(C)]
     #[derive(Clone, Copy, Default)]
-    struct FdInfo {
-        fd: i32,
-        kind: u32,
+    pub struct FdInfo {
+        pub fd: i32,
+        pub kind: u32,
     }
 
     fn process_paths(pid: libc::pid_t) -> io::Result<Vec<OpenPath>> {
@@ -338,7 +338,7 @@ pub(crate) mod macos {
         Ok(vnode_path(&unsafe { folders.assume_init() }.pvi_cdir))
     }
 
-    fn open_files(pid: libc::pid_t) -> io::Result<Vec<FdInfo>> {
+    pub fn open_files(pid: libc::pid_t) -> io::Result<Vec<FdInfo>> {
         list(|buffer, size| {
             // SAFETY: `list` passes a null buffer of size 0 or a writable one.
             unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDLISTFDS, 0, buffer, size) }

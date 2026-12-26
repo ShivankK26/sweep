@@ -179,7 +179,9 @@ private struct SessionCard: View {
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Image(systemName: session.isUndoable ? "trash" : "terminal")
+            Image(
+                systemName: session.isUndoable
+                    ? "trash" : session.processes > 0 ? "memorychip" : "terminal")
                 .frame(width: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -203,6 +205,10 @@ private struct SessionCard: View {
         ForEach(detail.commands, id: \.id) { command in
             Divider()
             CommandRow(command: command)
+        }
+        ForEach(detail.processes, id: \.id) { process in
+            Divider()
+            ProcessRow(process: process)
         }
         if session.restorableItems > 0 {
             let selected = history.selectedItems(of: session.id).count
@@ -256,6 +262,27 @@ private struct CommandRow: View {
             }
             Spacer()
             Text(command.freedBytes.map { "Freed \(fileSize($0))" } ?? "Freed space unknown")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            Badge("Not undoable", color: .gray)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ProcessRow: View {
+    let process: HistoryProcess
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: process.kind.symbol)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            TitleAndDetail(
+                title: process.name,
+                detail: process.error ?? (process.kind == .restartApp ? "Restarted" : "Ended"))
+            Spacer()
+            Text(process.footprintBytes.map { "Used \(memorySize($0))" } ?? "Memory unknown")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
             Badge("Not undoable", color: .gray)

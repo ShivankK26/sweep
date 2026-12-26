@@ -1,20 +1,21 @@
 //! Where the memory goes: system totals, memory per app and process, and
 //! processes that look like they waste it.
 //!
-//! Strictly read-only. Nothing here can stop a process or free memory.
+//! Strictly read-only. Nothing here can stop a process or free memory; for that, see
+//! [`crate::free`].
 
 #[cfg(not(target_os = "macos"))]
 mod linux;
 #[cfg(target_os = "macos")]
 pub(crate) mod macos;
-mod process;
-mod sampler;
+pub(crate) mod process;
+pub(crate) mod sampler;
 mod suspects;
 #[cfg(test)]
 mod tests;
 mod vm;
 
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 use serde::Serialize;
 
@@ -23,11 +24,16 @@ use linux as os;
 #[cfg(target_os = "macos")]
 use macos as os;
 
-pub use sampler::Sampler;
+pub use sampler::{Look, Sampler};
 
 /// Only the totals, without looking at any process.
 pub fn system_memory() -> std::io::Result<SystemMemory> {
     os::system()
+}
+
+/// One process as it is now, or `None` if there is none with this number.
+pub(crate) fn process(pid: i32) -> Option<process::Reading> {
+    os::process(pid)
 }
 
 /// Everything one look at the memory found.
@@ -138,6 +144,13 @@ pub struct Suspect {
     pub footprint_bytes: u64,
     /// What Sweep saw, for people.
     pub reason: String,
+    /// Together with `pid` this names the process for good.
+    #[serde(skip)]
+    pub(crate) started: u64,
+    /// How long it and everything it started have done nothing, as far as Sweep
+    /// watched.
+    #[serde(skip)]
+    pub(crate) idle: Duration,
 }
 
 /// Binary units with the names Activity Monitor uses, so that a Mac with 16 GB

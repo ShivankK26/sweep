@@ -3,7 +3,7 @@ import SweepEngine
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Shows memory use and what may be wasting it. Cannot change anything yet.
+/// Shows memory use and what may be wasting it, and frees some of it when told to.
 struct MemoryView: View {
     @Environment(MemoryModel.self) private var memory
 
@@ -46,13 +46,15 @@ private struct MemoryReportView: View {
                     HStack(spacing: 32) {
                         figure(
                             "Memory used",
-                            "\(size(report.totals.usedBytes)) of \(size(report.totals.totalBytes))")
-                        figure("Swap used", report.totals.swapUsedBytes.map(size) ?? "Unknown")
+                            "\(memorySize(report.totals.usedBytes)) of \(memorySize(report.totals.totalBytes))")
+                        figure("Swap used", report.totals.swapUsedBytes.map(memorySize) ?? "Unknown")
                             .help("Memory that was moved to the disk")
                     }
                     BreakdownRow(totals: report.totals)
                 }
+                FreeMemoryCard()
                 SuspectsCard(report: report)
+                AutomaticCard()
                 TopCard(report: report)
             }
             .padding(16)
@@ -81,6 +83,7 @@ extension MemoryPressure {
 
 private struct PressureRow: View {
     let totals: MemoryTotals
+    @Environment(FreeMemoryModel.self) private var free
 
     var body: some View {
         HStack(spacing: 16) {
@@ -102,15 +105,15 @@ private struct PressureRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            // The tooltip is on a container because a disabled button may not show one.
-            HStack {
-                Button("Free Up Memory") {}
-                    .buttonStyle(.borderedProminent)
-                    .disabled(true)
-                    .accessibilityHint("Coming with the helper")
-            }
-            .contentShape(.rect)
-            .help("Coming with the helper")
+            Button("Quick") { Task { await free.quick() } }
+                .disabled(free.isBusy)
+                .help("Ends idle servers and helpers left behind right away, without a preview")
+            Button("Free Up Memory…") { Task { await free.look() } }
+                .buttonStyle(.borderedProminent)
+                // Only looks, so Return may do it.
+                .keyboardShortcut(.defaultAction)
+                .disabled(free.isBusy)
+                .help("Shows what could go. Nothing ends before you choose.")
         }
         .padding(.vertical, 4)
     }
@@ -171,7 +174,7 @@ private struct BreakdownRow: View {
                     HStack(spacing: 6) {
                         Circle().fill(part.color).frame(width: 8, height: 8)
                         Text(part.name)
-                        Text(size(part.bytes)).foregroundStyle(.secondary).monospacedDigit()
+                        Text(memorySize(part.bytes)).foregroundStyle(.secondary).monospacedDigit()
                     }
                     .font(.subheadline)
                     .help(part.help)
@@ -190,7 +193,7 @@ private struct SuspectsCard: View {
         Card {
             TitleAndDetail(
                 title: "Suspects",
-                detail: "These may be wasting memory. Sweep only points them out.")
+                detail: "These may be wasting memory. Free Up Memory looks closer at them.")
                 .font(.headline)
             ForEach(Array(report.suspects.enumerated()), id: \.offset) { _, suspect in
                 Divider()
@@ -201,7 +204,7 @@ private struct SuspectsCard: View {
                     TitleAndDetail(
                         title: "\(suspect.name) · \(suspect.kind.title)", detail: suspect.reason)
                     Spacer()
-                    Text(size(suspect.footprintBytes)).monospacedDigit()
+                    Text(memorySize(suspect.footprintBytes)).monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -245,7 +248,7 @@ private struct TopCard: View {
                 ForEach(Array(report.apps.prefix(Self.limit).enumerated()), id: \.offset) { _, app in
                     UseRow(
                         name: app.name,
-                        detail: app.processes == 1 ? "1 process" : "\(app.processes) processes",
+                        detail: processCount(Int(app.processes)),
                         icon: icon(for: app.bundlePath), bytes: app.footprintBytes,
                         cpu: app.cpuPercent)
                 }
@@ -297,7 +300,7 @@ private struct UseRow: View {
             TitleAndDetail(title: name, detail: detail)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(size(bytes))
+                Text(memorySize(bytes))
                 if let cpu {
                     Text("\(cpu.formatted(.number.precision(.fractionLength(1))))% CPU")
                         .font(.subheadline)
@@ -311,7 +314,7 @@ private struct UseRow: View {
 }
 
 /// Other programs choose their names, so hidden characters are shown.
-private struct TitleAndDetail: View {
+struct TitleAndDetail: View {
     let title: String
     let detail: String
 
@@ -323,9 +326,4 @@ private struct TitleAndDetail: View {
                 .foregroundStyle(.secondary)
         }
     }
-}
-
-/// Binary units, like Activity Monitor: a Mac with 16 GB has 16 GB.
-private func size(_ bytes: UInt64) -> String {
-    Int64(clamping: bytes).formatted(.byteCount(style: .memory, spellsOutZero: false))
 }

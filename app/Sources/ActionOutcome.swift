@@ -84,7 +84,7 @@ extension Error {
                 HistoryError.AlreadyRestored(let message), HistoryError.NotUndoable(let message),
                 HistoryError.Unavailable(let message), EngineError.Command(let message),
                 EngineError.Scan(let message), EngineError.Journal(let message),
-                EngineError.Catalog(let message):
+                EngineError.Catalog(let message), EngineError.Memory(let message):
                 message
             default: localizedDescription
             }

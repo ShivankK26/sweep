@@ -25,11 +25,14 @@
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
 //! * [`Sampler`]: reads memory use. It has no way to change anything.
+//! * [`MemoryCleaner`]: Free Up Memory. Asks processes to end that nobody needs, and
+//!   leaves alone everything it does not know enough about.
 //! * [`SystemSampler`]: how busy the Mac is, for the menu bar. Nor has this one.
 //!
 //! **Sweep itself never deletes user data.** All its changes to the disk are in
-//! `disk.rs` and `trash.rs`, and only `tool.rs` starts programs. `clippy.toml`
-//! bans the calls that could do either elsewhere.
+//! `disk.rs` and `trash.rs`, and only `tool.rs` starts programs. Only
+//! `processes.rs` ends processes. `clippy.toml` bans the calls that could do any of that
+//! elsewhere.
 
 pub mod access;
 pub mod action;
@@ -39,6 +42,7 @@ pub mod clean;
 pub mod command;
 pub mod developer;
 mod disk;
+pub mod free;
 pub mod guard;
 pub mod history;
 pub mod in_use;
@@ -49,6 +53,7 @@ pub mod memory;
 pub mod models;
 mod mover;
 mod pattern;
+pub mod processes;
 pub mod progress;
 pub mod rule;
 pub mod scan;
@@ -70,6 +75,7 @@ pub use clean::{CleanReport, Cleaner, Commands, Plan, Selection, SkipReason, Wat
 pub use command::{PlannedCommand, Ran};
 pub use developer::DeveloperPreview;
 pub use disk::ItemId;
+pub use free::{Choice, FreeError, FreePlan, FreeReport, MemoryCleaner, SystemFacts};
 pub use guard::{DenyReason, GuardedPath, PathGuard};
 pub use history::{ItemStatus, Session, session, sessions};
 pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
@@ -77,6 +83,7 @@ pub use journal::{History, Journal, JournalError};
 pub use lens::{LensError, LensTrash, SizeTree};
 pub use memory::{MemorySnapshot, Sampler};
 pub use models::{ModelError, ModelLibrary, RemovalPlan};
+pub use processes::SystemControl;
 pub use progress::StepProgress;
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};

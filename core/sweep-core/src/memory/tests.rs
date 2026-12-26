@@ -28,6 +28,8 @@ fn process(pid: i32, path: &str) -> Reading {
         path: Some(PathBuf::from(path)),
         usage: Some(Usage { footprint: 50 * MB, cpu: secs(10) }),
         role: Role::Other,
+        owner: Some(501),
+        foreground: false,
     }
 }
 

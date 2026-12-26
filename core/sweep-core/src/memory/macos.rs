@@ -107,21 +107,31 @@ pub fn processes() -> io::Result<Vec<Reading>> {
     Ok(all_pids()?.into_iter().filter(|&pid| pid > 0).filter_map(|pid| reading(pid, now)).collect())
 }
 
+/// `None` if there is no such process.
+pub fn process(pid: libc::pid_t) -> Option<Reading> {
+    reading(pid, SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default())
+}
+
 /// `None` if the process ended in the meantime.
 fn reading(pid: libc::pid_t, now: Duration) -> Option<Reading> {
     let path = executable_path(pid);
     // The full answer is only given for the user's own processes.
-    let (parent, started, short_name) =
+    let owner = |user: u32, real: u32| (user == real).then_some(user);
+    let (parent, started, short_name, owner, foreground) =
         match process_info::<libc::proc_bsdinfo>(pid, libc::PROC_PIDTBSDINFO) {
             Ok(info) => {
                 let started = Duration::from_secs(info.pbi_start_tvsec)
                     + Duration::from_micros(info.pbi_start_tvusec);
-                (info.pbi_ppid, Some(started), c_text(&info.pbi_comm))
+                // Without a terminal, `e_tpgid` is 0.
+                let foreground = info.e_tpgid != 0 && info.e_tpgid == info.pbi_pgid;
+                let owner = owner(info.pbi_uid, info.pbi_ruid);
+                (info.pbi_ppid, Some(started), c_text(&info.pbi_comm), owner, foreground)
             }
             Err(_) => {
                 let info: libc::proc_bsdshortinfo =
                     process_info(pid, libc::PROC_PIDT_SHORTBSDINFO).ok()?;
-                (info.pbsi_ppid, None, c_text(&info.pbsi_comm))
+                let owner = owner(info.pbsi_uid, info.pbsi_ruid);
+                (info.pbsi_ppid, None, c_text(&info.pbsi_comm), owner, false)
             }
         };
     let name = path.as_deref().and_then(program_name).unwrap_or(short_name);
@@ -139,6 +149,8 @@ fn reading(pid: libc::pid_t, now: Duration) -> Option<Reading> {
         name,
         path,
         usage,
+        owner,
+        foreground,
     })
 }
 

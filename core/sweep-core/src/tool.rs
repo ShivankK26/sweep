@@ -6,6 +6,8 @@
 //! * The only exceptions end with the name of one AI model that the user picked, see
 //!   [`MODEL_QUESTION`] and [`MODEL_REMOVAL`]. No rule can use them, and a name can
 //!   be neither an option nor a path.
+//! * Two more end with an id that is checked in the same way: [`DOCUMENTS_QUESTION`]
+//!   with that of an app, and [`SIMULATOR_SHUTDOWN`] with that of a simulator.
 //! * There is no shell. Arguments go to the program one by one, as written here.
 //! * Programs get a fresh environment, so variables such as `GOCACHE` cannot
 //!   point them somewhere else, and `HOME` is the home folder Sweep checked.
@@ -32,6 +34,8 @@ use std::{
 
 use regex::Regex;
 use rustix::process::{Pid, Signal, kill_process, kill_process_group};
+
+use crate::uninstall::apps::is_bundle_id;
 
 /// Commands that only report something. These also run for a preview.
 const QUESTIONS: &[&[&str]] = &[
@@ -75,6 +79,43 @@ pub(crate) const MODEL_QUESTION: &[&str] = &["ollama", "show", "--modelfile"];
 
 /// Deletes the model whose name follows, immediately and for good.
 pub(crate) const MODEL_REMOVAL: &[&str] = &["ollama", "rm"];
+
+/// Asks the app whose bundle id follows how many documents it has open, and how many of
+/// them have unsaved changes. macOS asks the user first whether Sweep may talk to that
+/// app.
+///
+/// The id is an argument and not a part of the script. The codes are those of
+/// `document` and `modified`, which are the same in every app. With the words, the
+/// script would have to load the dictionary of an app first.
+pub(crate) const DOCUMENTS_QUESTION: &[&str] = &[
+    "osascript",
+    "-e",
+    "on run argv
+    set theApp to item 1 of argv
+    if application id theApp is not running then return \"not running\"
+    with timeout of 30 seconds
+        tell application id theApp to set states to «class imod» of every «class docu»
+    end timeout
+    set unsaved to 0
+    repeat with state in states
+        if contents of state is not false then set unsaved to unsaved + 1
+    end repeat
+    return ((count of states) as text) & \" \" & unsaved
+end run",
+];
+
+/// Shuts down the simulator whose id follows.
+const SIMULATOR_SHUTDOWN: &[&str] = &["xcrun", "simctl", "shutdown"];
+
+/// `simctl` also takes "all" and "booted" instead of an id, and names.
+static DEVICE_ID: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}$").expect("valid regex")
+});
+
+/// Whether this can only mean one simulator.
+pub(crate) fn is_device_id(text: &str) -> bool {
+    DEVICE_ID.is_match(text)
+}
 
 /// `[host/][namespace/]model:tag`, as Ollama itself allows it. The tag has to be there,
 /// so that nothing depends on a default.
@@ -152,6 +193,10 @@ pub(crate) fn is_cleanup(argv: &[String]) -> bool {
 /// Whether this can only mean one model of Ollama.
 pub(crate) fn is_model_name(name: &str) -> bool {
     name.len() <= 512 && MODEL_NAME.is_match(name) && !CHECKSUM.is_match(name)
+}
+
+fn with_name(start: &[&str], name: &str) -> Vec<String> {
+    start.iter().copied().chain([name]).map(String::from).collect()
 }
 
 fn is_about_a_model(command: &[&str], argv: &[String]) -> bool {
@@ -318,6 +363,32 @@ impl Tools {
         self.run(program, argv, self.cleanup_timeout, false)
     }
 
+    /// Asks a running app about its documents, see [`DOCUMENTS_QUESTION`].
+    pub(crate) fn ask_about_documents(&self, bundle_id: &str) -> Result<Finished, String> {
+        if !is_bundle_id(bundle_id) {
+            return Err(format!("'{bundle_id}' is not the id of an app"));
+        }
+        let argv = with_name(DOCUMENTS_QUESTION, bundle_id);
+        let finished =
+            self.run(Path::new("/usr/bin/osascript"), &argv, self.question_timeout, true)?;
+        match finished.problem {
+            Some(problem) => Err(problem),
+            None => Ok(finished),
+        }
+    }
+
+    /// Only for `processes.rs`. `Err` means that it did not start.
+    pub(crate) fn shut_down_simulator(
+        &self,
+        program: &Path,
+        device: &str,
+    ) -> Result<Finished, String> {
+        if !is_device_id(device) {
+            return Err(format!("'{device}' is not the id of a simulator"));
+        }
+        self.run(program, &with_name(SIMULATOR_SHUTDOWN, device), self.question_timeout, true)
+    }
+
     fn run(
         &self,
         program: &Path,
@@ -325,7 +396,8 @@ impl Tools {
         timeout: Duration,
         own_group: bool,
     ) -> Result<Finished, String> {
-        let shown = argv.join(" ");
+        // The script is long and says nothing to people.
+        let shown = if argv[0] == "osascript" { "osascript".into() } else { argv.join(" ") };
         let child = self
             .start(program, &argv[1..], own_group)
             .map_err(|e| format!("'{shown}' could not be started: {e}"))?;
@@ -513,6 +585,7 @@ impl Running {
         }
     }
 
+    #[allow(clippy::disallowed_methods)]
     fn signal(&self, signal: Signal) {
         // It may have ended just now, so failing is fine.
         let pid = Pid::from_child(&self.child);
@@ -656,6 +729,24 @@ mod tests {
             assert!(tools.clean(sh, &wrong).unwrap_err().contains("not a known cleanup"));
         }
         assert!(tools.ask(sh, &argv(MODEL_REMOVAL, "a:latest")).is_err());
+    }
+
+    #[test]
+    fn a_simulator_is_named_by_its_id_only() {
+        assert!(is_device_id("74815C59-F2D8-41E2-BEEC-1E9FF785356A"));
+        let tools = Tools::in_dirs(Path::new("/"), []);
+        for name in ["", "all", "booted", "iPhone 17", "74815C59-F2D8-41E2-BEEC-1E9FF785356A\n"] {
+            assert!(!is_device_id(name), "{name}");
+            let error = tools.shut_down_simulator(Path::new("/bin/sh"), name).unwrap_err();
+            assert!(error.contains("not the id of a simulator"), "{error}");
+        }
+        // No list has them, so no rule and no other module can use them.
+        for command in [SIMULATOR_SHUTDOWN, DOCUMENTS_QUESTION] {
+            let argv = with_name(command, "74815C59-F2D8-41E2-BEEC-1E9FF785356A");
+            assert!(!is_cleanup(&argv) && !is_question(&argv));
+        }
+        let error = tools.ask_about_documents("com.example\" & x").unwrap_err();
+        assert!(error.contains("not the id of an app"), "{error}");
     }
 
     #[test]

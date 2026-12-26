@@ -5,8 +5,10 @@ use std::path::Path;
 
 use sweep_core::{
     Catalog, History, ItemStatus, Journal, JournalError, PathGuard, Session, UndoError,
-    UndoOutcome, UndoTarget, lens, session, sessions, system_trash, undo, uninstall,
+    UndoOutcome, UndoTarget, free, lens, session, sessions, system_trash, undo, uninstall,
 };
+
+use crate::memory::FreeUpKind;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 #[uniffi(flat_error)]
@@ -86,6 +88,19 @@ pub struct HistoryCommand {
     pub error: Option<String>,
 }
 
+/// A process that Free Up Memory asked to end. Nothing can undo that either, but
+/// nothing was deleted.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HistoryProcess {
+    pub id: String,
+    pub kind: FreeUpKind,
+    pub name: String,
+    /// What it used before. `None` when unknown.
+    pub footprint_bytes: Option<u64>,
+    /// Why it still runs, or could not be opened again.
+    pub error: Option<String>,
+}
+
 /// One cleanup.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct HistorySession {
@@ -100,6 +115,8 @@ pub struct HistorySession {
     pub restorable_bytes: u64,
     pub restored_items: u64,
     pub commands: u64,
+    /// That Free Up Memory asked to end.
+    pub processes: u64,
     /// By commands, right away. `None` when unknown or without commands.
     pub freed_bytes: Option<u64>,
 }
@@ -117,6 +134,7 @@ pub struct HistoryDetail {
     pub session: HistorySession,
     pub items: Vec<HistoryItem>,
     pub commands: Vec<HistoryCommand>,
+    pub processes: Vec<HistoryProcess>,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -181,6 +199,17 @@ pub fn history_session(home: String, id: String) -> Result<HistoryDetail, Histor
                 command: command.command.join(" "),
                 freed_bytes: command.freed_bytes,
                 error: command.error.clone(),
+            })
+            .collect(),
+        processes: session
+            .processes
+            .iter()
+            .map(|process| HistoryProcess {
+                id: process.id.clone(),
+                kind: process.kind.into(),
+                name: process.name.clone(),
+                footprint_bytes: process.footprint_bytes,
+                error: process.error.clone(),
             })
             .collect(),
     })
@@ -249,6 +278,9 @@ impl Apps {
         if rule_id == lens::RULE_ID {
             return "Space Lens".into();
         }
+        if rule_id == free::RULE_ID {
+            return "Free Up Memory".into();
+        }
         if let Some(id) = rule_id.strip_prefix(uninstall::RULE_PREFIX) {
             return format!("Uninstall of {id}");
         }
@@ -274,6 +306,7 @@ impl Apps {
             restorable_bytes: session.restorable_bytes,
             restored_items: restored.count() as u64,
             commands: session.commands.len() as u64,
+            processes: session.processes.len() as u64,
             freed_bytes: session.freed_bytes(),
         }
     }
@@ -376,6 +409,21 @@ mod tests {
         assert_eq!(detail.session.freed_bytes, Some(5));
         assert_eq!(detail.session.apps, ["no.such_rule"]);
 
+        let ended = Event::ProcessEnded {
+            intent_id: "i".into(),
+            kind: free::FreeKind::QuitHelper,
+            name: "Chat Helper (Chat)".into(),
+            pid: 7,
+            footprint_bytes: 5,
+            error: None,
+        };
+        let process = home.record("r3", free::RULE_ID, ended);
+        let detail = history_session(home.path(), "r3".into()).unwrap();
+        assert_eq!(detail.session.apps, ["Free Up Memory"]);
+        assert_eq!((detail.session.processes, detail.session.items), (1, 0));
+        assert_eq!(detail.processes[0].kind, FreeUpKind::QuitHelper);
+        assert_eq!(detail.processes[0].footprint_bytes, Some(5));
+
         let items = |session: &str, ids: &[&String]| {
             let ids = ids.iter().map(|id| id.to_string()).collect();
             restore_items(home.path(), session.into(), ids).unwrap_err()
@@ -385,6 +433,8 @@ mod tests {
         assert!(matches!(items("r2", &[&command]), HistoryError::NotUndoable(_)));
         let session = |id: &str| restore_session(home.path(), id.into()).unwrap_err();
         assert!(matches!(session("r2"), HistoryError::NotUndoable(_)));
+        assert!(matches!(session("r3"), HistoryError::NotUndoable(_)));
+        assert!(matches!(items("r3", &[&process]), HistoryError::NotUndoable(_)));
         assert!(matches!(session("nope"), HistoryError::UnknownId(_)));
         assert!(matches!(session(&id), HistoryError::UnknownId(_)));
         assert!(!home.original("a").exists());

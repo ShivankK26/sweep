@@ -522,7 +522,7 @@ fn plain(name: &str) -> String {
 }
 
 /// Ids that belong to macOS, also inside of a group's name.
-pub(super) fn is_apple(id: &str) -> bool {
+pub(crate) fn is_apple(id: &str) -> bool {
     let id = id.to_ascii_lowercase();
     let parts: Vec<&str> = id.split('.').collect();
     parts.windows(2).any(|pair| {

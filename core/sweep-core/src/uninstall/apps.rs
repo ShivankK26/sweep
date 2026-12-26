@@ -180,7 +180,7 @@ fn blocked(path: &Path, guard: &PathGuard) -> Option<Blocked> {
     }
 }
 
-fn info(bundle: &Path) -> Option<Dictionary> {
+pub(crate) fn info(bundle: &Path) -> Option<Dictionary> {
     match read(&bundle.join("Contents/Info.plist"), MAX_CONFIG) {
         Ok(Value::Dictionary(info)) => Some(info),
         _ => None,
@@ -192,13 +192,13 @@ fn text(info: &Dictionary, key: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
-fn bundle_id(info: &Dictionary) -> Option<String> {
+pub(crate) fn bundle_id(info: &Dictionary) -> Option<String> {
     text(info, "CFBundleIdentifier").filter(|id| is_bundle_id(id))
 }
 
 /// Anyone can write anything into an app. An id such as `com` would match the
 /// files of every other app.
-pub(super) fn is_bundle_id(text: &str) -> bool {
+pub(crate) fn is_bundle_id(text: &str) -> bool {
     text.len() <= 255
         && text.contains('.')
         && text.split('.').all(|part| {

@@ -7,6 +7,7 @@ use serde::Serialize;
 use crate::{
     PathGuard, Tier,
     disk::{self, ItemId},
+    free::FreeKind,
     guard::path_key,
     journal::{Entry, Event, History, Journal, JournalError},
     trash::Trash,
@@ -269,7 +270,7 @@ fn put_back(
 
 /// Finds out how interrupted moves ended and completes their records. Returns
 /// how many could not be settled. How far an interrupted command came can no
-/// longer be known, so that is what its record says.
+/// longer be known, so that is what its record says. The same goes for a process.
 pub fn recover(trash: &dyn Trash, journal: &mut Journal) -> Result<usize, JournalError> {
     let open: Vec<Entry> = journal.open_intents().into_iter().cloned().collect();
     let mut unsettled = 0;
@@ -281,6 +282,14 @@ pub fn recover(trash: &dyn Trash, journal: &mut Journal) -> Result<usize, Journa
                 exit_code: None,
                 freed_bytes: None,
                 error: Some("interrupted; it may have deleted some or all of it".into()),
+            }),
+            Event::ProcessIntent { kind, name, pid } => Some(Event::ProcessEnded {
+                intent_id: entry.id.clone(),
+                kind: *kind,
+                name: name.clone(),
+                pid: *pid,
+                footprint_bytes: 0,
+                error: Some("interrupted; it may have ended".into()),
             }),
             _ => settle_move(trash, &entry),
         };
@@ -384,6 +393,47 @@ impl PastCommand {
             return None;
         };
         Some(Self { freed_bytes: *freed_bytes, error: error.clone(), ..Self::new(entry, command) })
+    }
+}
+
+/// A process that Free Up Memory asked to end, for the history.
+#[derive(Clone, Debug, Serialize)]
+pub struct PastProcess {
+    pub id: String,
+    pub run_id: String,
+    pub at_unix_ms: u64,
+    pub kind: FreeKind,
+    pub name: String,
+    pub pid: i32,
+    /// What it used before. `None` if that was not written down.
+    pub footprint_bytes: Option<u64>,
+    /// Why it still runs, or could not be opened again.
+    pub error: Option<String>,
+}
+
+impl PastProcess {
+    /// `None` if the entry is not about a process that was asked.
+    pub(crate) fn from_entry(entry: &Entry, is_open: bool) -> Option<Self> {
+        let (kind, name, pid, footprint_bytes, error) = match &entry.event {
+            Event::ProcessEnded { kind, name, pid, footprint_bytes, error, .. } => {
+                (kind, name, pid, Some(*footprint_bytes).filter(|&bytes| bytes > 0), error.clone())
+            }
+            Event::ProcessIntent { kind, name, pid } if is_open => {
+                let why = "Sweep is still waiting for it, or was interrupted";
+                (kind, name, pid, None, Some(why.into()))
+            }
+            _ => return None,
+        };
+        Some(Self {
+            id: entry.id.clone(),
+            run_id: entry.run_id.clone(),
+            at_unix_ms: entry.at_unix_ms,
+            kind: *kind,
+            name: name.clone(),
+            pid: *pid,
+            footprint_bytes,
+            error,
+        })
     }
 }
 

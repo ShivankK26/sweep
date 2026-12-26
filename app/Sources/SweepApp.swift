@@ -13,10 +13,22 @@ struct SweepApp: App {
     @State private var developer = DeveloperModel()
     @State private var models = AIModelsModel()
     @State private var audit = AuditModel()
-    @State private var memory = MemoryModel()
+    @State private var memory: MemoryModel
+    @State private var free: FreeMemoryModel
     @State private var stats = StatsModel()
     @State private var history = HistoryModel()
     @State private var uninstaller = UninstallerModel()
+
+    init() {
+        let memory = MemoryModel()
+        let free = FreeMemoryModel(calls: FreeMemoryEngine(monitor: memory.monitor))
+        memory.onReport = { report in
+            Task { await free.observe(report.totals.pressure) }
+        }
+        memory.startWatching()
+        _memory = State(initialValue: memory)
+        _free = State(initialValue: free)
+    }
 
     var body: some Scene {
         Window("Sweep", id: Self.mainWindow) {
@@ -28,6 +40,7 @@ struct SweepApp: App {
                 .environment(models)
                 .environment(audit)
                 .environment(memory)
+                .environment(free)
                 .environment(stats)
                 .environment(history)
                 .environment(uninstaller)
@@ -56,6 +69,7 @@ struct SweepApp: App {
         ) {
             MenuBarPanel(screen: $screen)
                 .environment(stats)
+                .environment(free)
         }
         .menuBarExtraStyle(.window)
     }

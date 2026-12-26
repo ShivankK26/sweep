@@ -223,3 +223,26 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Free disk space is what is free now.** Finder adds what macOS could purge. Sweep keeps the two apart, and asks for the second only every 5 minutes, because that takes another process.
 - **With the icon in the menu bar, closing the window does not quit Sweep.** Without it, it does, as before. The icon is on by default. Dragging it out of the menu bar is the same as turning it off.
 - **Not yet:** temperatures, battery, graphics processor, alerts, use per app, a 30-day history, and starting at login. PLAN.md has most of that in Phase 2. "Free Up Memory" follows with the privileged helper.
+
+## Phase 2 decisions
+
+### Free Up Memory (P2-01)
+
+- **One question for every process: is there a reason to leave it alone?** The hints of P1-11 are only the start. Sweep then looks for reasons, and an answer it cannot get is one too. What stays is listed with its reason. All of this is in [`judge.rs`](../core/sweep-core/src/free/judge.rs).
+- **Only [`processes.rs`](../core/sweep-core/src/processes.rs) can end a process or open an app,** as only `disk.rs` changes the disk. It asks an app to quit like its own menu does, and sends `SIGTERM` to everything else. It has no way to send `SIGKILL`. What does not end keeps running, and Sweep says so.
+- **A number does not name a process for long.** Together with the time it started it does, and Sweep compares both, and the owner, right before the signal.
+- **Never touched:** processes of other users and of root, programs in the folders of macOS, Finder, Dock, WindowServer, loginwindow and the like, terminals, shells, `tmux` and `ssh`, Sweep, and whatever Sweep was started from. The same goes for everything that a process started, because it ends with it.
+- **Nothing that is the foreground job of a terminal,** although most development servers are. The user sees it there, and Ctrl-C ends it. Sweep is for the ones that were forgotten: started with `&`, by an agent or an editor, or left when a terminal closed.
+- **Growing apps restart only if they say themselves that everything is saved.** macOS has a second way, the "edited" mark that accessibility shows on a window. On macOS 26 that says "not edited" for a TextEdit window full of unsaved text, so Sweep does not use it. It asks the app with an Apple event instead, only if the app leaves its documents to macOS (`NSDocumentClass`), and never a browser, because no document knows what was typed into a page. All other apps stay, which are most of those that leak. Quitting politely is the second net: an app with unsaved work asks the user, and Sweep waits and leaves it.
+- **macOS asks the user before Sweep may talk to an app,** once per app. So Sweep asks only for a growing app that passed every other check, and only for a preview the user wanted. The app has an entitlement for it.
+- **Servers have to wait for connections of this Mac and have none.** An open page in a browser counts as use. A server that other computers can reach by the address of this Mac alone stays.
+- **Helpers are matched by bundle id and Team ID.** If the app runs from another place, if another app of the same developer runs, or if a launch agent starts something in the app, the helper stays.
+- **Two times.** After 5 idle minutes something is listed, after 15 it is selected. That is long enough to read a page of documentation. The app therefore watches from its start, every 30 seconds, and not only once the Memory screen was opened.
+- **Only idle servers and helpers are ever selected.** Restarting an app closes its windows, so the user has to pick it. Simulators are shut down with `simctl`, and P1-03 says that commands are never selected. They need a tick in the app, or `--allow-commands`.
+- **Quick mode is that selection without the preview.** It asks no app and starts no program. `--quick` is the consent, so it does not need `--yes`.
+- **Automatic mode is off by default.** It is quick mode, while the pressure is critical, at most every 30 minutes, and never while the user is choosing. It sends a notification only if something ended.
+- **Everything is checked again before each single process,** with a new look at the Mac. For quick and automatic mode, it also has to be something that Sweep would still select.
+- **No `purge`.** It needs the privileged helper (P1-14). The app and the command say so. Sweep never calls `sudo`.
+- **The journal has two new events,** `process_intent` and `process_ended`, still in format 1. An older Sweep reports such lines as unreadable, and its undo keeps working. A new format would have taken that away.
+- **The sizes are what the processes used, not what comes back.** Part of it may be shared. The result shows the pressure, the memory and the swap before and after, and says that other programs change them too.
+- **Known gaps:** a server that is started again by something else comes back. Unsaved work in an app that is no document, such as a half-filled dialog, is not known to macOS either.

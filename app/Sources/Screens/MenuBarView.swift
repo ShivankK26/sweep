@@ -2,8 +2,8 @@ import AppKit
 import SweepEngine
 import SwiftUI
 
-/// What opens below the icon in the menu bar. It shows numbers and opens things. It
-/// has no way to change a file.
+/// What opens below the icon in the menu bar. It shows numbers, opens things and frees
+/// up memory. It has no way to change a file.
 struct MenuBarPanel: View {
     @Binding var screen: Screen?
     @Environment(StatsModel.self) private var stats
@@ -16,6 +16,7 @@ struct MenuBarPanel: View {
             VStack(spacing: 0) {
                 action("Open Sweep", "macwindow") { showMainWindow() }
                 action("Smart Scan", Screen.smartScan.symbol) { show(.smartScan) }
+                QuickFreeRow()
                 action("Memory", Screen.memory.symbol) { show(.memory) }
                 action("Open Trash in Finder", "trash") { Self.openTrash() }
                     .help("Finder shows what is in the Trash and can empty it")
@@ -84,7 +85,7 @@ private struct DarkWindow: NSViewRepresentable {
     }
 }
 
-private struct MenuRowStyle: ButtonStyle {
+struct MenuRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Row(configuration: configuration)
     }

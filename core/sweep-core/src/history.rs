@@ -14,7 +14,7 @@ use serde::Serialize;
 use crate::{
     PathGuard, Tier, Trash, UndoOutcome,
     journal::{Entry, Event, History},
-    undo::{self, PastCommand},
+    undo::{self, PastCommand, PastProcess},
 };
 
 /// Everything one cleanup did.
@@ -33,6 +33,9 @@ pub struct Session {
     pub items: Vec<SessionItem>,
     /// Owner commands. They deleted immediately and can never be undone.
     pub commands: Vec<PastCommand>,
+    /// Processes that Free Up Memory asked to end. Cannot be undone either, but nothing
+    /// was deleted.
+    pub processes: Vec<PastProcess>,
 }
 
 impl Session {
@@ -96,7 +99,7 @@ impl From<UndoOutcome> for ItemStatus {
     }
 }
 
-/// All cleanups that moved something or ran a command, newest first.
+/// All cleanups that moved something, ran a command or ended a process, newest first.
 pub fn sessions(guard: &PathGuard, trash: &dyn Trash, history: &History) -> Vec<Session> {
     let history = undo::settled(trash, history);
     let restored = history.restored();
@@ -114,6 +117,7 @@ pub fn sessions(guard: &PathGuard, trash: &dyn Trash, history: &History) -> Vec<
                 restorable_bytes: 0,
                 items: Vec::new(),
                 commands: Vec::new(),
+                processes: Vec::new(),
             });
             sessions.len() - 1
         });
@@ -140,16 +144,24 @@ pub fn sessions(guard: &PathGuard, trash: &dyn Trash, history: &History) -> Vec<
                     ..PastCommand::new(entry, command)
                 });
             }
-            _ => match PastCommand::from_entry(entry) {
-                Some(command) => session.commands.push(command),
-                None => continue,
-            },
+            _ => {
+                let is_open = open.contains(entry.id.as_str());
+                if let Some(command) = PastCommand::from_entry(entry) {
+                    session.commands.push(command);
+                } else if let Some(process) = PastProcess::from_entry(entry, is_open) {
+                    session.processes.push(process);
+                } else {
+                    continue;
+                }
+            }
         }
         if !session.rule_ids.contains(&entry.rule_id) {
             session.rule_ids.push(entry.rule_id.clone());
         }
     }
-    sessions.retain(|session| !session.items.is_empty() || !session.commands.is_empty());
+    sessions.retain(|session| {
+        !session.items.is_empty() || !session.commands.is_empty() || !session.processes.is_empty()
+    });
     // Of two with the same time, the later one in the journal is newer.
     sessions.reverse();
     sessions.sort_by_key(|session| Reverse(session.at_unix_ms));

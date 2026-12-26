@@ -41,6 +41,11 @@ pub fn entry_at(path: &Path) -> io::Result<Entry> {
     Ok(entry(CWD, path.as_os_str(), &stat))
 }
 
+/// An open file. Without its name, and without how it shares its data.
+pub fn entry_of(file: impl AsFd) -> io::Result<Entry> {
+    Ok(plain(OsStr::new(""), &fstat(file)?))
+}
+
 pub fn id_of(file: impl AsFd) -> io::Result<FileId> {
     Ok(id(&fstat(file)?))
 }
@@ -51,35 +56,39 @@ fn id(stat: &Stat) -> FileId {
     (stat.st_dev as u64, stat.st_ino as u64)
 }
 
-#[allow(clippy::unnecessary_cast)]
 #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn entry(dir: BorrowedFd<'_>, name: &OsStr, stat: &Stat) -> Entry {
-    let kind = match FileType::from_raw_mode(stat.st_mode as _) {
-        FileType::RegularFile => Kind::File,
-        FileType::Directory => Kind::Folder,
-        _ => Kind::Other,
-    };
-    let allocated = u64::try_from(stat.st_blocks).unwrap_or(0) * 512;
+    let entry = plain(name, stat);
     #[cfg(target_os = "macos")]
-    let (cloud_only, sharing) = (
-        super::bulk::is_cloud_only(stat.st_flags),
-        (kind == Kind::File && allocated > 0).then(|| super::bulk::sharing_at(dir, name)).flatten(),
-    );
-    #[cfg(not(target_os = "macos"))]
-    let (cloud_only, sharing) = (false, None);
+    let entry = Entry {
+        cloud_only: super::bulk::is_cloud_only(stat.st_flags),
+        sharing: (entry.kind == Kind::File && entry.allocated > 0)
+            .then(|| super::bulk::sharing_at(dir, name))
+            .flatten(),
+        ..entry
+    };
+    entry
+}
+
+#[allow(clippy::unnecessary_cast)]
+fn plain(name: &OsStr, stat: &Stat) -> Entry {
     Entry {
         name: name.to_owned(),
-        kind,
+        kind: match FileType::from_raw_mode(stat.st_mode as _) {
+            FileType::RegularFile => Kind::File,
+            FileType::Directory => Kind::Folder,
+            _ => Kind::Other,
+        },
         id: id(stat),
         mode: stat.st_mode as u32 & 0o7777,
         links: stat.st_nlink as u64,
         logical: u64::try_from(stat.st_size).unwrap_or(0),
-        allocated,
+        allocated: u64::try_from(stat.st_blocks).unwrap_or(0) * 512,
         modified: (stat.st_mtime as i64, stat.st_mtime_nsec as i64),
         changed: (stat.st_ctime as i64, stat.st_ctime_nsec as i64),
-        cloud_only,
+        cloud_only: false,
         // `stat` always shows what is on top.
         covered: false,
-        sharing,
+        sharing: None,
     }
 }

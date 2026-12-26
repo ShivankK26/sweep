@@ -17,6 +17,8 @@ mod portable;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use self::portable::{entry_at, entry_of};
+
 use std::{
     collections::HashSet,
     ffi::{OsStr, OsString},
@@ -33,6 +35,7 @@ use std::{
 };
 
 use crate::{
+    PathGuard,
     access::OffLimits,
     disk,
     measure::{Meter, reason_for},
@@ -121,6 +124,8 @@ pub struct WalkOptions {
     /// Measure the root even if it is a mount point itself. For a place that the
     /// user picked, not for one that a rule found.
     pub mounted_root: bool,
+    /// Set for finding files that the user may pick, otherwise `None`.
+    pub picks: Option<PickFilter>,
     pub cancel: CancelToken,
     pub progress: Progress,
 }
@@ -135,10 +140,20 @@ impl Default for WalkOptions {
             cross_volumes: false,
             off_limits: OffLimits::default(),
             mounted_root: false,
+            picks: None,
             cancel: CancelToken::default(),
             progress: Progress::default(),
         }
     }
+}
+
+/// Leaves out what the user cannot pick anyway, see [`crate::picked`].
+#[derive(Clone, Debug)]
+pub struct PickFilter {
+    /// Folders in which its guard for picks refuses everything are not entered.
+    pub guard: PathGuard,
+    /// Smaller files are left out.
+    pub min_size: u64,
 }
 
 /// What [`tree_size`] found.
@@ -245,6 +260,9 @@ pub(crate) trait Sink: Default + Send {
     /// Something that could not be measured. `folder` is the unreadable folder
     /// itself, or the one that contains `path`.
     fn gap(&mut self, path: PathBuf, reason: UnmeasuredReason, folder: Option<FolderId>);
+
+    /// A folder that a [`PickFilter`] kept the walk out of.
+    fn left_out(&mut self, _folder: PathBuf) {}
 
     /// A path that the rule must never touch.
     fn forbid(&mut self, path: PathBuf);
@@ -461,7 +479,11 @@ impl Walk<'_> {
         let place = Place { folder: Some(folder.number), hasher: &hasher };
         let allocated = listing.entries.iter().map(|entry| entry.allocated).sum();
         self.options.progress.add(listing.entries.len(), allocated);
+        let min_size = self.options.picks.as_ref().map_or(0, |picks| picks.min_size);
         for entry in listing.entries {
+            if entry.kind == Kind::File && entry.logical < min_size {
+                continue;
+            }
             let path = || folder.path.join(&entry.name);
             if !self.never_touch.is_empty() && self.never_touch.matches(&path()) {
                 sink.forbid(path());
@@ -507,6 +529,13 @@ impl Walk<'_> {
             && !lock(&self.entered).insert(entry.id)
         {
             return;
+        }
+        if entry.kind == Kind::Folder
+            && place.folder.is_some()
+            && let Some(picks) = &self.options.picks
+            && !picks.guard.for_picks().enters(&path)
+        {
+            return sink.left_out(path);
         }
         sink.add(&entry, place);
         if entry.kind == Kind::Folder {

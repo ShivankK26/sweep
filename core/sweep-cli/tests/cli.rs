@@ -1179,3 +1179,188 @@ fn malware_scan_does_not_suspect_sweep() {
     let out = sweep(&args, home.path());
     assert!(text(&out.stdout).contains("Nothing found."), "{}", text(&out.stdout));
 }
+
+/// Three copies of one file, two of another, and private ones that nobody asked for.
+fn home_with_duplicates() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    for (file, byte, days) in [
+        ("Documents/film.mov", 1, 30),
+        ("Downloads/film (1).mov", 1, 20),
+        ("Movies/film.mov", 1, 10),
+        ("Documents/x.zip", 2, 5),
+        ("Downloads/x.zip", 2, 6),
+        ("Documents/other.zip", 3, 5),
+        ("Library/Mail/film.mov", 1, 30),
+        (".ssh/film.mov", 1, 30),
+        ("Pictures/Photos.photoslibrary/film.mov", 1, 30),
+    ] {
+        let path = home.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, vec![byte; 200_000]).unwrap();
+        let changed = SystemTime::now() - Duration::from_secs(days * 86_400);
+        let file = fs::File::options().write(true).open(&path).unwrap();
+        file.set_times(fs::FileTimes::new().set_accessed(changed).set_modified(changed)).unwrap();
+        // Before that, macOS does not know the size on the disk.
+        file.sync_all().unwrap();
+    }
+    home
+}
+
+#[test]
+fn dupes_are_listed_and_previewed_without_changing_anything() {
+    let home = home_with_duplicates();
+    let folder = home.path().to_str().unwrap();
+    let before = snapshot(home.path());
+    let run = |args: &[&str]| {
+        let out = sweep(&[&["dupes", folder, "--min-size", "100kB"], args].concat(), home.path());
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        text(&out.stdout).to_string()
+    };
+
+    let list = run(&[]);
+    for expected in [
+        "5 files in 2 group(s)",
+        "3 × 200.0 kB",
+        "Downloads/film (1).mov",
+        "Not looked into, because programs or apps manage them (2):",
+        "Photos.photoslibrary",
+        "Nothing was changed.",
+    ] {
+        assert!(list.contains(expected), "missing '{expected}' in:\n{list}");
+    }
+    assert!(!list.contains("Mail") && !list.contains(".ssh") && !list.contains("other.zip"));
+
+    let report: serde_json::Value = serde_json::from_str(&run(&["--json"])).unwrap();
+    assert_eq!(report["report_version"], 1);
+    let groups = report["groups"].as_array().unwrap();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0]["files"].as_array().unwrap().len(), 3);
+    assert_eq!(groups[0]["logical_bytes"], 200_000);
+    let gain = groups[0]["reclaimable_bytes"].as_u64().unwrap();
+    assert!((400_000..600_000).contains(&gain), "{gain}");
+    assert_eq!(groups[0]["files"][0]["kept_because"], serde_json::Value::Null);
+
+    let preview = run(&["--keep", "newest"]);
+    assert!(preview.starts_with("Preview: nothing was changed."), "{preview}");
+    let plan: serde_json::Value =
+        serde_json::from_str(&run(&["--keep", "newest", "--json", "--dry-run"])).unwrap();
+    // Without a list of open files, as on Linux, nothing may move.
+    let key = if cfg!(target_os = "macos") { "files" } else { "skipped" };
+    let mut names: Vec<_> = plan[key]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| Path::new(file["path"].as_str().unwrap()))
+        .map(|path| path.strip_prefix(home.path().canonicalize().unwrap()).unwrap().to_owned())
+        .collect();
+    names.sort();
+    let expected = ["Documents/film.mov", "Downloads/film (1).mov", "Downloads/x.zip"];
+    assert_eq!(names, expected.map(PathBuf::from));
+
+    let nothing = run(&["--keep-in", home.path().join("Pictures").to_str().unwrap(), "--yes"]);
+    assert!(nothing.contains("no copies to select"), "{nothing}");
+    assert_eq!(snapshot(home.path()), before);
+}
+
+#[test]
+fn dupes_and_large_refuse_what_they_should() {
+    let home = home_with_duplicates();
+    let path = |relative: &str| home.path().join(relative).to_str().unwrap().to_string();
+    let (documents, film, mail) =
+        (path("Documents"), path("Documents/film.mov"), path("Library/Mail/film.mov"));
+    let (movies, downloads) = (path("Movies/film.mov"), path("Downloads/film (1).mov"));
+    let (all, ssh) = (path(""), path(".ssh"));
+    let before = snapshot(home.path());
+    let picks = |files: &[&String]| -> Vec<String> {
+        files.iter().flat_map(|file| ["--pick".to_string(), file.to_string()]).collect()
+    };
+    let small = ["--min-size", "1kB", "--yes"].map(String::from).to_vec();
+    let cases: Vec<(Vec<String>, &str)> = vec![
+        (vec!["dupes".into(), all.clone(), "--yes".into()], "--keep"),
+        (vec!["large".into(), all.clone(), "--yes".into()], "--pick"),
+        (vec!["dupes".into(), "/etc".into()], "/etc is protected"),
+        (vec!["dupes".into(), ssh], "protected"),
+        (vec!["large".into(), path("Library")], "protected"),
+        (vec!["dupes".into(), all.clone(), "--similar-images".into()], "cannot find similar"),
+        (vec!["dupes".into()], "required"),
+        (vec!["large".into(), documents, "--older-than".into(), "1h".into()], "days, weeks"),
+        (
+            [
+                vec!["dupes".into(), all.clone()],
+                small.clone(),
+                picks(&[&film, &movies, &downloads]),
+            ]
+            .concat(),
+            "one copy has to stay",
+        ),
+        ([vec!["dupes".into(), all.clone()], small.clone(), picks(&[&mail])].concat(), "not in"),
+        ([vec!["large".into(), all], small, picks(&[&film, &mail])].concat(), "not in the list"),
+    ];
+    for (args, expected) in cases {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let out = sweep(&args, home.path());
+        let stderr = text(&out.stderr);
+        assert!(!out.status.success(), "{args:?}");
+        assert!(stderr.contains(expected), "{args:?}: missing '{expected}' in: {stderr}");
+    }
+    assert_eq!(snapshot(home.path()), before);
+}
+
+#[test]
+fn dupes_and_large_move_only_what_was_selected() {
+    let home = home_with_duplicates();
+    let folder = home.path().to_str().unwrap();
+    let exists = |file: &str| home.path().join(file).exists();
+    let stays = !cfg!(target_os = "macos");
+
+    let args = ["dupes", folder, "--min-size", "1kB", "--keep", "oldest", "--yes"];
+    let out = sweep(&args, home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for file in ["Documents/film.mov", "Downloads/x.zip", "Documents/other.zip"] {
+        assert!(exists(file), "{file}");
+    }
+    for file in ["Movies/film.mov", "Downloads/film (1).mov", "Documents/x.zip"] {
+        assert_eq!(exists(file), stays, "{file}: {stdout}");
+    }
+    if stays {
+        assert!(stdout.contains("cannot tell whether it is in use"), "{stdout}");
+    } else {
+        assert!(stdout.contains("Moved 3 files") && stdout.contains("empty the Trash"), "{stdout}");
+        let out = sweep(&["undo", "last"], home.path());
+        assert!(out.status.success(), "{}", text(&out.stdout));
+        assert!(exists("Documents/x.zip") && exists("Movies/film.mov"));
+    }
+
+    let other = home.path().join("Documents/other.zip");
+    let pick = ["large", folder, "--min-size", "1kB", "--pick", other.to_str().unwrap()];
+    let out = sweep(&[&pick[..], &["--yes", "--json"]].concat(), home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["space_returns"], "when_trash_is_emptied");
+    assert_eq!(report["moved"].as_array().unwrap().len(), usize::from(!stays));
+    assert_eq!(exists("Documents/other.zip"), stays);
+    if !stays {
+        assert!(sweep(&["undo", "last"], home.path()).status.success());
+        assert!(exists("Documents/other.zip"));
+    }
+}
+
+#[test]
+fn large_lists_by_size_and_says_how_it_knows_the_last_use() {
+    let home = home_with_duplicates();
+    fs::write(home.path().join("Movies/big.mov"), vec![4; 3_000_000]).unwrap();
+    fs::File::open(home.path().join("Movies/big.mov")).unwrap().sync_all().unwrap();
+    let folder = home.path().to_str().unwrap();
+    let before = snapshot(home.path());
+    let out = sweep(&["large", folder, "--min-size", "0.1MB", "--top", "2"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in ["7 files of 100.0 kB or more", "big.mov", "5 files more", "changed just now"] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    let out = sweep(&["large", folder, "--json", "--older-than", "1y"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((&report["unused_for_days"], &report["matching_files"]), (&365.into(), &0.into()));
+    assert_eq!(report["min_bytes"], 1_000_000);
+    assert_eq!(snapshot(home.path()), before);
+}

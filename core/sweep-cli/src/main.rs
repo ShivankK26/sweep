@@ -8,6 +8,7 @@ mod history;
 mod lens;
 mod malware;
 mod models;
+mod picked;
 mod stats;
 mod table;
 mod uninstall;
@@ -60,6 +61,12 @@ enum Command {
     History(history::HistoryArgs),
     /// Show what takes up space in a folder, as a tree. Read-only
     Lens(lens::LensArgs),
+    /// Find files with the same content, and move the copies you select to the Trash. Only
+    /// shows them unless you add --yes
+    Dupes(picked::DupesArgs),
+    /// List large files, or those you have not used for long, and move the ones you pick
+    /// to the Trash. Only shows them unless you add --yes
+    Large(picked::LargeArgs),
     /// Move an app and the files it leaves behind to the Trash. Only shows a preview
     /// unless you add --yes
     Uninstall(uninstall::UninstallArgs),
@@ -223,6 +230,8 @@ fn main() -> ExitCode {
         Command::Lens(args) => {
             home_guard().and_then(|guard| lens::run(args, &guard)).map(Output::from)
         }
+        Command::Dupes(args) => home_guard().and_then(|guard| picked::dupes(args, &guard)),
+        Command::Large(args) => home_guard().and_then(|guard| picked::large(args, &guard)),
         Command::Uninstall(args) => home_guard().and_then(|guard| uninstall::run(&args, &guard)),
         Command::Audit(args) => home()
             .ok_or_else(|| "$HOME is not set".into())

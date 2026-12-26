@@ -112,6 +112,49 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- lens
           cargo run --locked --quiet -p sweep-cli -- lens /usr/local --depth 1 --top 5
           cargo run --locked --quiet -p sweep-cli -- lens --json --depth 4 | python3 -m json.tool > /dev/null
+      - name: Find duplicates and large files
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep dupes ~ --min-size 5MB
+          sweep dupes ~ --min-size 5MB --json | python3 -m json.tool > /dev/null
+          sweep large ~ --min-size 5MB --older-than 1m --top 5
+          sweep large ~ --json | python3 -m json.tool > /dev/null
+      # Only on a throw-away machine: this moves files in Documents to the real Trash.
+      - name: Move duplicates and a large file, and undo it
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          demo=~/Documents/SweepExample
+          mkdir -p "$demo/copies"
+          head -c 3000000 /dev/urandom > "$demo/a.bin"
+          cp "$demo/a.bin" "$demo/copies/b.bin"
+          cp -c "$demo/a.bin" "$demo/clone.bin" # shares its storage with a.bin
+          head -c 4000000 /dev/urandom > "$demo/alone.bin"
+          cp -c "$demo/alone.bin" "$demo/alone-clone.bin"
+          sync
+          sweep dupes "$demo" | tee list.txt
+          grep "3 files in 1 group" list.txt
+          grep "shares storage: copy" list.txt
+          grep "1 more group(s) share their storage already" list.txt
+          sweep dupes "$demo" --keep-in "$demo/copies" --yes | tee moved.txt
+          grep "Moved 2 files to the Trash" moved.txt
+          test -e "$demo/copies/b.bin" -a ! -e "$demo/a.bin" -a ! -e "$demo/clone.bin"
+          sweep undo last
+          test -e "$demo/a.bin" -a -e "$demo/clone.bin"
+          sweep large "$demo" --min-size 1MB --pick "$demo/alone.bin" --yes
+          test ! -e "$demo/alone.bin"
+          sweep history | tee history.txt
+          grep "picked:large_files" history.txt
+          sweep undo last
+          test -e "$demo/alone.bin"
+          # Looking for duplicates reads files, and that must not count as using them.
+          touch -a -m -t 202001011200 "$demo/a.bin" "$demo/copies/b.bin"
+          sweep dupes "$demo" > /dev/null
+          stat -f "%Sa %N" "$demo/a.bin" | tee accessed.txt
+          grep 2020 accessed.txt
+          rm -r "$demo"
       - name: Uninstall an app and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
@@ -463,6 +506,27 @@ jobs:
           screencapture -x screenshots/lens-confirm.png
           osascript -e 'tell application "System Events" to key code 53'
           sleep 1
+          # Duplicates and large files.
+          mkdir -p ~/Documents/SweepDemo ~/Downloads/SweepDemo
+          for name in holiday interview; do
+            head -c 40000000 /dev/urandom > ~/Documents/SweepDemo/$name.mov
+            cp ~/Documents/SweepDemo/$name.mov ~/Downloads/SweepDemo/
+          done
+          cp -c ~/Documents/SweepDemo/holiday.mov ~/Documents/SweepDemo/holiday-clone.mov
+          osascript -e 'tell application "System Events" to keystroke "0" using command down'
+          sleep 2
+          screencapture -x screenshots/files-start.png
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 2
+          screencapture -x screenshots/files-searching.png
+          sleep 30
+          screencapture -x screenshots/files-duplicates.png
+          press AXCheckBox && sleep 1
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 5
+          screencapture -x screenshots/files-confirm.png
+          press AXButton && sleep 6
+          screencapture -x screenshots/files-moved.png
           osascript -e 'tell application "System Events" to keystroke "5" using command down'
           sleep 15
           screencapture -x screenshots/uninstaller.png

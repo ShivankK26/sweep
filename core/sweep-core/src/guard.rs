@@ -12,6 +12,11 @@
 //!
 //! Comparison ignores case, because the default macOS volume does too:
 //! `/system` opens `/System`.
+//!
+//! Single files that the user picked go through `guard/picked.rs` instead. Nothing here
+//! depends on it.
+
+mod picked;
 
 use std::{
     fmt, fs, io,
@@ -200,6 +205,11 @@ pub enum DenyReason {
     ContainsProtected(String),
     #[error("it belongs to another user")]
     OtherUser,
+    /// Only for files that the user picked, like the next one.
+    #[error("only files in your home folder and on other disks can be picked")]
+    OutsideUserFiles,
+    #[error("it is not an ordinary file")]
+    NotAFile,
     #[error("a parent folder is a symbolic link")]
     SymlinkedParent,
     #[error("macOS marks it as restricted or immutable")]

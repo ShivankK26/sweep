@@ -3,8 +3,8 @@ import SweepEngine
 import XCTest
 
 final class ScreenTests: XCTestCase {
-    func testTheSidebarHasNineScreensWithRealSymbols() {
-        XCTAssertEqual(Screen.allCases.count, 9)
+    func testEveryScreenHasARealSymbolAndItsOwnShortcut() {
+        XCTAssertEqual(Set(Screen.allCases.map(\.shortcut)).count, Screen.allCases.count)
         for screen in Screen.allCases {
             XCTAssertNotNil(
                 NSImage(systemSymbolName: screen.symbol, accessibilityDescription: nil),

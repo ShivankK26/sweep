@@ -19,6 +19,7 @@ struct SweepApp: App {
     @State private var stats = StatsModel()
     @State private var history = HistoryModel()
     @State private var uninstaller = UninstallerModel()
+    @State private var userFiles = UserFilesModel()
 
     init() {
         let memory = MemoryModel()
@@ -46,14 +47,15 @@ struct SweepApp: App {
                 .environment(stats)
                 .environment(history)
                 .environment(uninstaller)
+                .environment(userFiles)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 980, height: 640)
         .commands {
             CommandMenu("Go") {
-                ForEach(Array(Screen.allCases.enumerated()), id: \.element) { index, item in
+                ForEach(Screen.allCases) { item in
                     Button(item.title) { screen = item }
-                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                        .keyboardShortcut(KeyEquivalent(item.shortcut))
                 }
                 Divider()
                 Button("Scan Now") {

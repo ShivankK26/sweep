@@ -54,6 +54,17 @@ impl<'a> Limits<'a> {
     /// Whether the user may pick this. Reads only.
     pub fn check(&self, path: &Path) -> Result<GuardedPath, Kept> {
         let guarded = self.guard.admit(path).map_err(|why| Kept::Guard(why.to_string()))?;
+        self.check_rest(path, guarded)
+    }
+
+    /// The same for a single file in the screens for duplicates and large files, see
+    /// `guard/picked.rs`.
+    pub fn check_picked(&self, path: &Path) -> Result<GuardedPath, Kept> {
+        let guarded = self.guard.for_picks().admit(path);
+        self.check_rest(path, guarded.map_err(|why| Kept::Guard(why.to_string()))?)
+    }
+
+    fn check_rest(&self, path: &Path, guarded: GuardedPath) -> Result<GuardedPath, Kept> {
         let key = path_key(path).map_err(|why| Kept::Guard(why.to_string()))?;
         let kept =
             self.kept.iter().find(|(place, _)| place.starts_with(&key) || key.starts_with(place));
@@ -176,8 +187,14 @@ impl LensTrash<'_> {
 
         let run_id = journal.new_run();
         let mut mover = Mover { guard: self.guard, trash: self.trash, journal, run_id: &run_id };
-        let order =
-            Order { path, id, allocated_bytes: plan.allocated_bytes, rule_id: RULE_ID, tier: TIER };
+        let order = Order {
+            path,
+            pick: None,
+            id,
+            allocated_bytes: plan.allocated_bytes,
+            rule_id: RULE_ID,
+            tier: TIER,
+        };
         let done = mover.run(&order).map_err(|stop| match stop {
             Stop::Item(reason) => LensError::Skipped(reason),
             Stop::Everything(e) => LensError::Journal(e),

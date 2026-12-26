@@ -10,6 +10,7 @@ use crate::{
     free::FreeKind,
     guard::path_key,
     journal::{Entry, Event, History, Journal, JournalError},
+    picked,
     trash::Trash,
 };
 
@@ -94,7 +95,7 @@ pub fn undo(
     // Backwards, like every undo.
     for entry in entries.iter().rev() {
         let Some(undone) = attempt(entry, |original, trashed, item| {
-            put_back(guard, trash, original, trashed, item)
+            put_back(guard, trash, &entry.rule_id, original, trashed, item)
         }) else {
             continue;
         };
@@ -116,10 +117,12 @@ pub fn preview_undo(
     target: &UndoTarget,
 ) -> Result<Vec<Undone>, UndoError> {
     let history = settled(trash, history);
-    let look = |original: &Path, trashed: &Path, item: &ItemId| {
-        check(guard, trash, original, trashed, item)
+    let look = |entry: &Entry| {
+        attempt(entry, |original, trashed, item| {
+            check(guard, trash, &entry.rule_id, original, trashed, item)
+        })
     };
-    Ok(select(&history, target)?.into_iter().rev().filter_map(|e| attempt(e, look)).collect())
+    Ok(select(&history, target)?.into_iter().rev().filter_map(look).collect())
 }
 
 fn attempt(
@@ -201,10 +204,13 @@ fn is_item(entry: &Entry, id: &str) -> bool {
 /// Whether an item can be put back now. Reads only.
 ///
 /// The journal is a plain file, so its paths are not trusted: the destination
-/// goes through the guard and the source must be in the Trash.
+/// goes through the guard and the source must be in the Trash. For what the user picked
+/// it is the guard for picks. Whoever claims that in the journal can at most make Sweep
+/// put an item from the Trash into a free place in the user's documents.
 pub(crate) fn check(
     guard: &PathGuard,
     trash: &dyn Trash,
+    rule_id: &str,
     original: &Path,
     trashed: &Path,
     item: &ItemId,
@@ -212,7 +218,9 @@ pub(crate) fn check(
     if path_key(trashed).is_err() || !trash.holds(trashed) {
         return UndoOutcome::Refused(format!("{} is not in the Trash", trashed.display()));
     }
-    if let Err(why) = guard.check(original) {
+    let is_pick = picked::is_pick(rule_id);
+    let place = if is_pick { guard.for_picks().check(original) } else { guard.check(original) };
+    if let Err(why) = place {
         return UndoOutcome::Refused(why.to_string());
     }
     match ItemId::at(trashed) {
@@ -231,7 +239,12 @@ pub(crate) fn check(
     if original.parent().is_some_and(|parent| !parent.exists()) {
         return UndoOutcome::FolderMissing;
     }
-    if let Err(why) = guard.admit_destination(original) {
+    let place = if is_pick {
+        guard.for_picks().admit_destination(original)
+    } else {
+        guard.admit_destination(original)
+    };
+    if let Err(why) = place {
         return UndoOutcome::Refused(why.to_string());
     }
     // For an early answer. The move itself also refuses to replace anything.
@@ -244,11 +257,12 @@ pub(crate) fn check(
 fn put_back(
     guard: &PathGuard,
     trash: &dyn Trash,
+    rule_id: &str,
     original: &Path,
     trashed: &Path,
     item: &ItemId,
 ) -> UndoOutcome {
-    match check(guard, trash, original, trashed, item) {
+    match check(guard, trash, rule_id, original, trashed, item) {
         UndoOutcome::Ready => {}
         reason => return reason,
     }

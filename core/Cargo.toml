@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 sweep-core = { path = "sweep-core" }
+blake3 = "1.8"
 clap = { version = "4.6", features = ["derive"] }
 globset = "0.4"
 libc = "0.2"

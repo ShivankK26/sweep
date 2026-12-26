@@ -85,6 +85,7 @@ targets:
       - Sources/Sparkline.swift
       - Sources/HistoryModel.swift
       - Sources/UninstallerModel.swift
+      - Sources/UserFilesModel.swift
     dependencies:
       - target: SweepEngine
     settings:

@@ -50,7 +50,7 @@ jobs:
             insert or replace into access select * from t;"
           echo SWEEP_MAY_ASK_TEXTEDIT=1 >> "$GITHUB_ENV"
       - name: Test
-        run: cargo test --locked --workspace
+        run: cargo test --locked --workspace --no-fail-fast
       # Idle servers only show after 5 minutes, so other steps run in the meantime.
       - name: Start something to free up
         if: runner.os == 'macOS'

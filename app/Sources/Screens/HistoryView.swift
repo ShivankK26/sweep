@@ -79,10 +79,10 @@ private struct TotalsCard: View {
     var body: some View {
         Card {
             HStack(spacing: 32) {
-                figure("Cleanups", "\(overview.sessions.count)")
-                figure("Can be restored", fileSize(overview.restorableBytes))
+                figure(localized("Cleanups"), "\(overview.sessions.count)")
+                figure(localized("Can be restored"), fileSize(overview.restorableBytes))
                 if let freed = overview.freedBytes {
-                    figure("Freed by commands", fileSize(freed))
+                    figure(localized("Freed by commands"), fileSize(freed))
                 }
             }
             Label(
@@ -109,7 +109,7 @@ private struct DamagedNote: View {
 
     var body: some View {
         Label(
-            "\(counted(Int(lines), "line")) of the history could not be read. What they recorded is missing here, but may still be in the Trash.",
+            "\(counted(Int(lines), .line)) of the history could not be read. What they recorded is missing here, but may still be in the Trash.",
             systemImage: "exclamationmark.triangle"
         )
         .font(.subheadline)
@@ -133,11 +133,13 @@ private struct OutcomeCard: View {
                 Button("Dismiss", systemImage: "xmark") { history.dismissOutcome() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
+                    .help("Dismiss")
             }
             ForEach(outcome.problems, id: \.id) { item in
                 PathLabel(path: item.originalPath, detail: item.message)
             }
         }
+        .announced(outcome.message)
     }
 }
 
@@ -156,7 +158,7 @@ private struct SessionCard: View {
                     header.contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(isExpanded ? "Hides the items" : "Shows the items")
+                .accessibilityDisclosure(isExpanded, hides: "Hides the items", shows: "Shows the items")
                 if session.restorableItems > 0 {
                     Button("Restore…") {
                         Task { await history.askToRestore(session, onlySelected: false) }
@@ -170,7 +172,7 @@ private struct SessionCard: View {
             }
         }
         // Nothing can be done about these any more.
-        .opacity(session.isUndoable ? 1 : 0.6)
+        .opacity(session.isUndoable ? 1 : Faded.opacity)
     }
 
     private var header: some View {
@@ -256,15 +258,15 @@ private struct CommandRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(command.command.revealingHiddenCharacters).monospaced()
-                Text(command.error?.revealingHiddenCharacters ?? "It deleted right away.")
+                Text(command.error?.revealingHiddenCharacters ?? localized("It deleted right away."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(command.freedBytes.map { "Freed \(fileSize($0))" } ?? "Freed space unknown")
+            Text(command.freedBytes.map { localized("Freed \(fileSize($0))") } ?? localized("Freed space unknown"))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-            Badge("Not undoable", color: .gray)
+            Badge(localized("Not undoable"), color: .gray)
         }
         .accessibilityElement(children: .combine)
     }
@@ -280,12 +282,12 @@ private struct ProcessRow: View {
                 .accessibilityHidden(true)
             TitleAndDetail(
                 title: process.name,
-                detail: process.error ?? (process.kind == .restartApp ? "Restarted" : "Ended"))
+                detail: process.error ?? (process.kind == .restartApp ? localized("Restarted") : localized("Ended")))
             Spacer()
-            Text(process.footprintBytes.map { "Used \(memorySize($0))" } ?? "Memory unknown")
+            Text(process.footprintBytes.map { localized("Used \(memorySize($0))") } ?? localized("Memory unknown"))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-            Badge("Not undoable", color: .gray)
+            Badge(localized("Not undoable"), color: .gray)
         }
         .accessibilityElement(children: .combine)
     }
@@ -316,6 +318,7 @@ struct PathLabel: View {
             }
         }
         .help(path.revealingHiddenCharacters)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -332,14 +335,18 @@ struct Badge: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
-            Text(title)
+            if let symbol {
+                Image(systemName: symbol)
+                    .foregroundStyle(color == .gray ? .secondary : color)
+                    .accessibilityHidden(true)
+            }
+            // Not in the color: blue or red on itself is hard to read.
+            Text(title).foregroundStyle(color == .gray ? .secondary : .primary)
         }
         .font(.caption)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(color.opacity(0.2), in: .capsule)
-        .foregroundStyle(color == .gray ? AnyShapeStyle(.secondary) : AnyShapeStyle(color))
+        .background(color.opacity(0.25), in: .capsule)
         .fixedSize()
     }
 }
@@ -363,7 +370,7 @@ private struct RestoreSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Restore \(counted(request.items.count, "item"))?").font(.title3.bold())
+            Text("Restore \(counted(request.items.count, .item))?").font(.title3.bold()).accessibilityAddTraits(.isHeader)
             Text(
                 "Sweep moves them from the Trash back to where they were. They will use \(fileSize(request.bytes)) there, as before."
             )

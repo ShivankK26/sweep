@@ -133,7 +133,7 @@ private struct AppRow: View {
             AppIcon(path: app.path, side: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(app.name.revealingHiddenCharacters).lineLimit(1).truncationMode(.middle)
-                Text(size?.text ?? "Measuring…")
+                Text(size?.text ?? localized("Measuring…"))
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -146,7 +146,7 @@ private struct AppRow: View {
                     .accessibilityLabel("Cannot be uninstalled")
             }
         }
-        .opacity(app.blocked == nil ? 1 : 0.6)
+        .opacity(app.blocked == nil ? 1 : Faded.opacity)
         .accessibilityElement(children: .combine)
     }
 }
@@ -186,7 +186,7 @@ private struct AppDetailView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(app.name.revealingHiddenCharacters).font(.title3.bold())
                     Text(
-                        [app.version.map { "Version \($0)" }, found.appSize.text]
+                        [app.version.map { localized("Version \($0)") }, found.appSize.text]
                             .compactMap { $0 }.joined(separator: " · ").revealingHiddenCharacters
                     )
                     .foregroundStyle(.secondary)
@@ -216,7 +216,7 @@ private struct AppDetailView: View {
                     $0 + $1.size.reclaimableBytes
                 }
                 Text(
-                    "The app and \(chosen.count) of \(counted(found.items.count, "leftover")) selected, \(fileSize(bytes)). Only files with the exact bundle id are selected for you."
+                    "The app and \(chosen.count) of \(counted(found.items.count, .leftover)) selected, \(fileSize(bytes)). Only files with the exact bundle id are selected for you."
                 )
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -267,7 +267,7 @@ private struct LeftoverRows: View {
                     item.confidence.title, symbol: item.confidence.symbol,
                     color: item.confidence.color)
             }
-            .opacity(item.blocked == nil ? 1 : 0.7)
+            .opacity(item.blocked == nil ? 1 : Faded.opacity)
         }
     }
 }
@@ -331,7 +331,7 @@ private struct UnreadableCard: View {
     var body: some View {
         if !places.isEmpty {
             Card {
-                Text("Not checked").font(.headline)
+                Text("Not checked").font(.headline).accessibilityAddTraits(.isHeader)
                 Text("Sweep could not look here, so something may be missing.")
                     .foregroundStyle(.secondary)
                 ForEach(places, id: \.path) { place in
@@ -381,6 +381,7 @@ private struct OutcomeCard: View {
                 Button("Dismiss", systemImage: "xmark") { model.dismissOutcome() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
+                    .help("Dismiss")
             }
             if outcome.sessionID != nil {
                 Text("The space returns once you empty the Trash. After that, Sweep cannot undo this.")
@@ -398,6 +399,7 @@ private struct OutcomeCard: View {
                 PathLabel(path: item.path, detail: item.reason)
             }
         }
+        .announced(outcome.message)
     }
 }
 
@@ -413,7 +415,7 @@ private struct ConfirmSheet: View {
                 Text(request.title.revealingHiddenCharacters).font(.title3.bold())
             }
             Text(
-                "Sweep moves \(counted(request.preview.paths.count, "item")), \(request.preview.size.text), to the Trash. You can undo that until you empty it."
+                "Sweep moves \(counted(request.preview.paths.count, .item)), \(request.preview.size.text), to the Trash. You can undo that until you empty it."
             )
             .fixedSize(horizontal: false, vertical: true)
             ScrollView {

@@ -13,7 +13,7 @@ use std::{io, path::Path};
 
 use rustix::process::{Pid, Signal, geteuid};
 
-use crate::{free::simulators, memory, tool::Tools};
+use crate::{free::simulators, memory, read_only::may_change, tool::Tools};
 
 /// Names one process for good.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -54,6 +54,7 @@ impl SystemControl {
 
 /// Refuses everything that is not clearly a process of this user that still runs.
 fn checked(process: ProcessKey) -> io::Result<Pid> {
+    may_change()?;
     let refused = |why: &str| Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
     let user = geteuid();
     if user.is_root() {
@@ -93,6 +94,7 @@ impl ProcessControl for SystemControl {
 
     #[cfg(target_os = "macos")]
     fn open_app(&self, bundle: &Path) -> io::Result<()> {
+        may_change()?;
         macos::open_app(bundle)
     }
 

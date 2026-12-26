@@ -13,9 +13,9 @@ struct SmartScanView: View {
         Group {
             switch scan.state {
             case .idle: StartView()
-            case .scanning: WorkingView(title: "Scanning", stop: "Cancel")
+            case .scanning: WorkingView(title: localized("Scanning"), stop: localized("Cancel"))
             case .choosing: ChoiceView()
-            case .cleaning: WorkingView(title: "Cleaning", stop: "Stop")
+            case .cleaning: WorkingView(title: localized("Cleaning"), stop: localized("Stop"))
             case .finished(let outcome): OutcomeView(outcome: outcome, screen: $screen)
             case .failed(let message):
                 ContentUnavailableView {
@@ -58,10 +58,11 @@ struct SmartScanView: View {
 
 private struct StartView: View {
     @Environment(ScanModel.self) private var scan
+    @ScaledMetric private var side = 168
 
     var body: some View {
         VStack(spacing: 18) {
-            Text("Smart Scan").font(.largeTitle.bold())
+            Text("Smart Scan").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             Text("See what takes up space, sorted by how safe it is to remove.")
                 .foregroundStyle(.secondary)
             Button {
@@ -73,7 +74,7 @@ private struct StartView: View {
                         .accessibilityHidden(true)
                     Text("Scan").font(.title2.weight(.semibold))
                 }
-                .frame(width: 168, height: 168)
+                .frame(width: side, height: side)
                 .background(Color.teal.opacity(0.18), in: .circle)
                 .overlay(Circle().strokeBorder(Color.teal.opacity(0.6), lineWidth: 2))
                 .contentShape(.circle)
@@ -98,6 +99,8 @@ private struct WorkingView: View {
     let stop: String
     @Environment(ScanModel.self) private var scan
     @State private var isStopping = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric private var side = 168
 
     var body: some View {
         let fraction = scan.progress?.fraction ?? 0
@@ -108,7 +111,7 @@ private struct WorkingView: View {
                     .trim(from: 0, to: fraction)
                     .stroke(Color.teal, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.easeOut(duration: 0.2), value: fraction)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: fraction)
                 VStack(spacing: 4) {
                     Text("\(Int(fraction * 100)) %").font(.largeTitle).monospacedDigit()
                     if let bytes = scan.progress?.reclaimableBytes, bytes > 0 {
@@ -118,19 +121,19 @@ private struct WorkingView: View {
                     }
                 }
             }
-            .frame(width: 168, height: 168)
+            .frame(width: side, height: side)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
             .accessibilityValue("\(Int(fraction * 100)) percent")
             VStack(spacing: 4) {
-                Text(scan.progress?.title ?? "Starting…").font(.headline)
+                Text(scan.progress?.title ?? localized("Starting…")).font(.headline)
                 Text(current)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Button(isStopping ? "Stopping…" : stop) {
+            Button(isStopping ? localized("Stopping…") : stop) {
                 isStopping = true
                 scan.cancel()
             }
@@ -176,6 +179,10 @@ private struct ChoiceView: View {
                 }
                 if preview.offersSomething { SelectionBar() }
             }
+            .announced(
+                preview.offersSomething
+                    ? localized("Scan finished. Choose what to clean.")
+                    : localized("Scan finished. Nothing to clean."))
             .toolbar {
                 Button("Scan Again", systemImage: "arrow.clockwise") { scan.start() }
                     .disabled(scan.isBusy)
@@ -187,7 +194,7 @@ private struct ChoiceView: View {
 private struct NothingCard: View {
     var body: some View {
         Card {
-            Label("Nothing to clean", systemImage: "sparkles").font(.title3.bold())
+            Label("Nothing to clean", systemImage: "sparkles").font(.title3.bold()).accessibilityAddTraits(.isHeader)
             Text("Sweep found no caches or logs that it could remove for you.")
                 .foregroundStyle(.secondary)
         }
@@ -226,7 +233,7 @@ private struct TierCard: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(isOpen ? "Hides what was found" : "Shows what was found")
+            .accessibilityDisclosure(isOpen, hides: "Hides what was found", shows: "Shows what was found")
             if isOpen {
                 ForEach(tier.groups, id: \.category) { group in
                     Divider()
@@ -260,7 +267,7 @@ private struct Amount: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 1) {
             Text(fileSize(bytes)).font(.headline).monospacedDigit()
-            Text(counted(Int(items), "item")).font(.caption).foregroundStyle(.secondary)
+            Text(counted(Int(items), .item)).font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -296,7 +303,7 @@ private struct GroupRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if isActionable {
-                ItemsToggle(name: "all in \(group.category.title)", items: group.allItems)
+                ItemsToggle(name: localized("all in \(group.category.title)"), items: group.allItems)
             }
             Label(group.category.title, systemImage: group.category.symbol)
                 .font(.headline)
@@ -339,7 +346,7 @@ private struct EntryRow: View {
                     header.contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(isOpen ? "Hides the details" : "Shows the details")
+                .accessibilityDisclosure(isOpen, hides: "Hides the details", shows: "Shows the details")
                 if entry.command != nil { commandButton }
             }
             if let note = scan.commandNotes[entry.ruleId] {
@@ -371,7 +378,7 @@ private struct EntryRow: View {
                 }
             }
             Spacer()
-            if entry.command != nil { Badge("Not undoable", color: .orange) }
+            if entry.command != nil { Badge(localized("Not undoable"), color: .orange) }
             Text(entry.sizeText).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
@@ -380,7 +387,7 @@ private struct EntryRow: View {
     @ViewBuilder
     private var commandButton: some View {
         if scan.busyCommand == entry.ruleId {
-            ProgressView().controlSize(.small)
+            ProgressView().controlSize(.small).accessibilityLabel("Working")
         } else {
             Button("Check…") { Task { await scan.askToRun(entry) } }
                 .disabled(scan.isBusy || scan.commandNotes[entry.ruleId]?.isDone == true)
@@ -424,7 +431,7 @@ private struct ItemRow: View {
             if isSelectable { ItemsToggle(name: item.path, items: [item]) }
             PathLabel(path: item.path, detail: item.keptBecause)
             Spacer()
-            Text(item.complete ? fileSize(item.reclaimableBytes) : "at least \(fileSize(item.reclaimableBytes))")
+            Text(item.complete ? fileSize(item.reclaimableBytes) : localized("at least \(fileSize(item.reclaimableBytes))"))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
             Button("Reveal in Finder", systemImage: "folder") {
@@ -432,6 +439,8 @@ private struct ItemRow: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
+            .help("Reveal in Finder")
+            .accessibilityLabel("Reveal \(item.path.fileName) in Finder")
         }
     }
 }
@@ -444,10 +453,10 @@ private struct GapsCard: View {
     var body: some View {
         if !preview.skippedAreas.isEmpty || preview.unmeasuredPlaces > 0 {
             Card {
-                Label("Not looked at", systemImage: "eye.slash").font(.headline)
+                Label("Not looked at", systemImage: "eye.slash").font(.headline).accessibilityAddTraits(.isHeader)
                 if !preview.skippedAreas.isEmpty {
                     Text(
-                        "\(counted(preview.skippedAreas.count, "area")) skipped, because Sweep has no Full Disk Access: \(preview.skippedAreas.joined(separator: ", "))."
+                        "\(counted(preview.skippedAreas.count, .area)) skipped, because Sweep has no Full Disk Access: \(preview.skippedAreas.joined(separator: ", "))."
                     )
                     if access.status == .granted {
                         Text("Sweep has access now. Scan again to include this.")
@@ -455,7 +464,7 @@ private struct GapsCard: View {
                 }
                 if preview.unmeasuredPlaces > 0 {
                     Text(
-                        "\(counted(Int(preview.unmeasuredPlaces), "place")) could not be read completely."
+                        "\(counted(Int(preview.unmeasuredPlaces), .place)) could not be read completely."
                     )
                 }
                 Text("This is missing from the sizes above, and Sweep never cleans it.")
@@ -476,7 +485,7 @@ private struct SelectionBar: View {
                 Text(
                     count == 0
                         ? "Nothing selected"
-                        : "\(counted(count, "item")) selected, \(fileSize(scan.selectedBytes))"
+                        : "\(counted(count, .item)) selected, \(fileSize(scan.selectedBytes))"
                 )
                 .font(.headline)
                 .monospacedDigit()
@@ -510,7 +519,7 @@ struct CleanSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Move \(counted(request.items.count, "item")) to the Trash?")
+            Text("Move \(counted(request.items.count, .item)) to the Trash?")
                 .font(.title3.bold())
             Text(
                 "They use \(fileSize(request.bytes)). \(CleanupOutcome.spaceNote) Until then you can put everything back in History & Undo."
@@ -559,7 +568,7 @@ struct CommandSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Let \(command.app) delete this for good?").font(.title3.bold())
+            Text("Let \(command.app) delete this for good?").font(.title3.bold()).accessibilityAddTraits(.isHeader)
             Label(
                 "This does not go to the Trash. It is deleted right away, and nothing can undo it.",
                 systemImage: "exclamationmark.triangle"
@@ -568,7 +577,7 @@ struct CommandSheet: View {
             .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(command.command).font(.callout.monospaced()).textSelection(.enabled)
-                Text([sizeText, command.toolVersion.map { "version \($0)" }]
+                Text([sizeText, command.toolVersion.map { localized("version \($0)") }]
                     .compactMap { $0 }.joined(separator: ", ").revealingHiddenCharacters)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -600,8 +609,8 @@ struct CommandSheet: View {
     }
 
     private var sizeText: String {
-        guard let bytes = command.reclaimableBytes else { return "Size unknown" }
-        return command.upperBound ? "Up to \(fileSize(bytes))" : fileSize(bytes)
+        guard let bytes = command.reclaimableBytes else { return localized("Size unknown") }
+        return command.upperBound ? localized("Up to \(fileSize(bytes))") : fileSize(bytes)
     }
 }
 
@@ -623,7 +632,7 @@ struct DryRunView: View {
     private var text: String {
         var lines = dryRun.lines.map(\.revealingHiddenCharacters)
         if lines.isEmpty { lines = ["(nothing)"] }
-        if dryRun.moreLines > 0 { lines.append("… and \(dryRun.moreLines) more lines") }
+        if dryRun.moreLines > 0 { lines.append(localized("… and \(dryRun.moreLines) more lines")) }
         return lines.joined(separator: "\n")
     }
 }
@@ -675,7 +684,7 @@ private struct OutcomeView: View {
                 }
                 if !outcome.result.stayed.isEmpty {
                     Card {
-                        Text("Stayed in place").font(.headline)
+                        Text("Stayed in place").font(.headline).accessibilityAddTraits(.isHeader)
                         ForEach(outcome.result.stayed, id: \.path) { item in
                             PathLabel(path: item.path, detail: item.reason)
                         }
@@ -686,6 +695,7 @@ private struct OutcomeView: View {
             .padding(24)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
+            .announced("\(outcome.title). \(outcome.detail)")
         }
     }
 

@@ -147,7 +147,7 @@ final class UninstallerModel {
         switch await engine(preview) {
         case .success(let preview):
             if let refusal = preview.refusal {
-                outcome = RemovalOutcome(problem: "\(app?.name ?? "This") stays: \(refusal).")
+                outcome = RemovalOutcome(problem: localized("\(app?.name ?? localized("This")) stays: \(refusal)."))
             } else {
                 request = RemovalRequest(app: app, preview: preview)
             }
@@ -210,7 +210,11 @@ struct RemovalRequest: Identifiable {
     var id: String { preview.paths.joined(separator: "\n") }
 
     var title: String {
-        if let app { "Uninstall \(app.name)?" } else { "Remove \(counted(preview.paths.count, "item"))?" }
+        if let app {
+            localized("Uninstall \(app.name)?")
+        } else {
+            localized("Remove \(counted(preview.paths.count, .item))?")
+        }
     }
 }
 
@@ -234,18 +238,19 @@ struct RemovalOutcome {
 
     init(_ result: RemovalResult, app: InstalledApp?) {
         let moved = result.movedPaths.count
-        let what = app.map { "Uninstalled \($0.name). " } ?? ""
         kept = result.kept
         isAppStuck = app != nil && moved == 0
         isComplete = result.kept.isEmpty && result.stopped == nil
         sessionID = moved > 0 ? result.sessionId : nil
-        message =
-            if moved > 0 {
-                "\(what)\(counted(moved, "item")), \(fileSize(result.movedBytes)), moved to the Trash."
-                    + (result.stopped.map { " \($0)" } ?? "")
-            } else {
-                result.stopped ?? "Nothing was moved."
-            }
+        var parts: [String] = []
+        if moved > 0 {
+            if let app { parts.append(localized("Uninstalled \(app.name).")) }
+            parts.append(
+                localized("\(counted(moved, .item)), \(fileSize(result.movedBytes)), moved to the Trash."))
+        }
+        if let stopped = result.stopped { parts.append(stopped) }
+        if parts.isEmpty { parts.append(localized("Nothing was moved.")) }
+        message = parts.joined(separator: " ")
     }
 
     init(restored items: [RestoredItem]) {
@@ -256,8 +261,8 @@ struct RemovalOutcome {
         isAppStuck = false
         message =
             isComplete
-            ? "Restored \(counted(items.count, "item"))."
-            : "Restored \(items.count - problems.count) of \(counted(items.count, "item"))."
+            ? localized("Restored \(counted(items.count, .item)).")
+            : localized("Restored \(items.count - problems.count) of \(counted(items.count, .item)).")
     }
 }
 
@@ -281,7 +286,7 @@ extension AppLeftovers {
 
 extension AppSize {
     var text: String {
-        complete ? fileSize(reclaimableBytes) : "at least \(fileSize(reclaimableBytes))"
+        complete ? fileSize(reclaimableBytes) : localized("at least \(fileSize(reclaimableBytes))")
     }
 }
 
@@ -290,9 +295,9 @@ extension MatchConfidence {
 
     var title: String {
         switch self {
-        case .exact: "Exact"
-        case .related: "Related"
-        case .nameOnly: "Name only"
+        case .exact: localized("Exact")
+        case .related: localized("Related")
+        case .nameOnly: localized("Name only")
         }
     }
 

@@ -235,6 +235,27 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- malware rules | tee rules.txt
           grep -E "^Apple's XProtect: [0-9]{2,} rules, version [0-9]+, last updated 20" rules.txt
+      - name: Schedule checks and do them now (read-only)
+        shell: bash
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          journal=~/Library/"Application Support"/Sweep/journal.jsonl
+          before=$(cksum "$journal" || true)
+          sweep schedule set weekly --on friday --at 9:30 \
+            --check scan --check disk --check memory --check malware
+          sweep schedule run-now | tee checked.txt
+          grep "^Nothing was changed.$" checked.txt
+          grep -E "^  Smart Scan .*(could be cleaned|nothing to clean)" checked.txt
+          sweep schedule run-now --json | python3 -c '
+          import json, sys
+          report = json.load(sys.stdin)
+          for check in ["smart_scan", "disk_space", "memory_pressure", "malware"]:
+              assert "done" in report[check], report'
+          test "$(cksum "$journal" || true)" = "$before"
+          # 9:30 on the clock of this machine, whatever its time zone is.
+          sweep schedule show | tee shown.txt
+          grep -E "^Next: 20[0-9-]+ 09:30$" shown.txt
+          sweep schedule off
       - name: Find a harmless launch agent, remove it and undo that
         if: runner.os == 'macOS'
         shell: bash
@@ -388,6 +409,8 @@ jobs:
         run: cargo run --locked --quiet -p sweep-cli -- rules validate ../rules/catalog
       - name: Validate the YARA rules
         run: cargo run --locked --quiet -p sweep-cli -- malware rules --rules ../rules/yara
+      - name: Check that the texts of the app are translatable
+        run: ../scripts/check-strings.py
       - name: Fixture tests
         run: >
           cargo test --locked -p sweep-core
@@ -416,6 +439,26 @@ jobs:
         run: >
           xcodebuild test -project Sweep.xcodeproj -scheme Sweep
           -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build
+      # The compiler knows all texts for people, with the types of their values.
+      - name: Compare the texts of the app with the catalog
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/strings"
+          cp app/Sources/Localizable.xcstrings "$RUNNER_TEMP/strings"
+          find app/build/Build/Intermediates.noindex/Sweep.build/Debug/Sweep.build \
+            -name '*.stringsdata' > "$RUNNER_TEMP/found.txt"
+          wc -l "$RUNNER_TEMP/found.txt"
+          files=()
+          while read -r file; do files+=(--stringsdata "$file"); done < "$RUNNER_TEMP/found.txt"
+          xcrun xcstringstool sync "$RUNNER_TEMP/strings/Localizable.xcstrings" "${files[@]}"
+          python3 scripts/check-strings.py --compare "$RUNNER_TEMP/strings/Localizable.xcstrings"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: strings
+          path: ${{ runner.temp }}/strings
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Build the helper placeholder
         working-directory: app
         run: >
@@ -492,6 +535,31 @@ jobs:
         run: |
           open app/build/Build/Products/Debug/Sweep.app
           sleep 8
+          pgrep -x Sweep
+      - name: Let the app do a scheduled check
+        shell: bash
+        run: |
+          pkill -x Sweep
+          (cd core && cargo build --locked --quiet -p sweep-cli)
+          sweep=core/target/debug/sweep
+          journal=~/Library/"Application Support"/Sweep/journal.jsonl
+          before=$(cksum "$journal" || true)
+          $sweep schedule set daily --at "$(date -v+2M +%H:%M)" --check scan --check disk
+          open app/build/Build/Products/Debug/Sweep.app
+          is_done() {
+            $sweep schedule show --json | python3 -c '
+          import json, sys
+          sys.exit(json.load(sys.stdin)["last_report"] is None)'
+          }
+          for _ in $(seq 60); do
+            if is_done; then break; fi
+            sleep 5
+          done
+          $sweep schedule show | tee shown.txt
+          grep -E "^Last finished: 20" shown.txt
+          grep -E "^  Smart Scan " shown.txt
+          test "$(cksum "$journal" || true)" = "$before"
+          $sweep schedule off
           pgrep -x Sweep
       - name: Take a screenshot
         continue-on-error: true
@@ -661,6 +729,15 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "9" using command down'
           sleep 3
           screencapture -x screenshots/free-history.png
+          # The Settings window. macOS asks about notifications, because this is on.
+          core/target/debug/sweep schedule set monthly --on 31 \
+            --check scan --check disk --check memory --check malware
+          osascript -e 'tell application "System Events" to keystroke "," using command down'
+          sleep 5
+          screencapture -x screenshots/schedule.png
+          core/target/debug/sweep schedule off
+          osascript -e 'tell application "System Events" to keystroke "w" using command down'
+          sleep 1
           # Every program on the runner has Full Disk Access, so the app has to pretend.
           pkill -x Sweep
           sleep 2

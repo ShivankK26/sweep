@@ -3,6 +3,8 @@
 //!
 //! There is no way to delete user data here. Items are renamed, never copied and
 //! removed, and a rename never replaces anything except for Sweep's own notes.
+//!
+//! During a scheduled check everything here refuses, see `read_only.rs`.
 #![allow(clippy::disallowed_methods)]
 
 use std::{
@@ -18,6 +20,8 @@ use std::{
 
 use rustix::fs::{AtFlags, CWD, FlockOperation, Mode, OFlags, RenameFlags};
 use serde::{Deserialize, Serialize};
+
+use crate::read_only::may_change;
 
 const PRIVATE_FILE: Mode = Mode::RUSR.union(Mode::WUSR);
 
@@ -74,6 +78,9 @@ pub fn open_real_dir(path: &Path, create: bool) -> io::Result<OwnedFd> {
     if !path.is_absolute() {
         return Err(io::ErrorKind::InvalidInput.into());
     }
+    if create {
+        may_change()?;
+    }
     let mut dir = rustix::fs::open("/", flags, Mode::empty())?;
     for component in path.components() {
         let name = match component {
@@ -129,12 +136,14 @@ fn open_parent(path: &Path) -> io::Result<(OwnedFd, &std::ffi::OsStr)> {
 /// Moves `path` into the folder `to` as `name`. Fails if the name is taken or
 /// `to` is on another volume.
 pub fn move_into(path: &Path, to: impl AsFd, name: &str) -> io::Result<()> {
+    may_change()?;
     let (parent, old_name) = open_parent(path)?;
     Ok(rustix::fs::renameat_with(&parent, old_name, to, name, RenameFlags::NOREPLACE)?)
 }
 
 /// Moves `trashed` to `original`. Fails if something is there already.
 pub fn move_back(trashed: &Path, original: &Path) -> io::Result<()> {
+    may_change()?;
     let (parent, name) = open_parent(original)?;
     // The Trash itself is not opened: macOS may forbid listing it. What was
     // moved is compared with the journal instead.
@@ -143,13 +152,20 @@ pub fn move_back(trashed: &Path, original: &Path) -> io::Result<()> {
 
 /// Creates a private file. Fails if it exists.
 pub fn create_file(dir: impl AsFd, name: &str, contents: &[u8]) -> io::Result<()> {
+    write_new(dir, name, contents).map(drop)
+}
+
+fn write_new(dir: impl AsFd, name: &str, contents: &[u8]) -> io::Result<File> {
+    may_change()?;
     let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     let mut file = File::from(rustix::fs::openat(dir, name, flags, PRIVATE_FILE)?);
-    file.write_all(contents)
+    file.write_all(contents)?;
+    Ok(file)
 }
 
 /// Removes one of Sweep's own notes, made by [`create_file`].
 pub fn remove_note(dir: impl AsFd, name: &str) -> io::Result<()> {
+    may_change()?;
     Ok(rustix::fs::unlinkat(dir, name, AtFlags::empty())?)
 }
 
@@ -163,7 +179,8 @@ pub fn save_note(dir: &Path, name: &str, contents: &[u8]) -> io::Result<()> {
         Ok(()) | Err(rustix::io::Errno::NOENT) => {}
         Err(e) => return Err(e.into()),
     }
-    create_file(&folder, &new, contents)?;
+    // Or a power failure could leave an empty one in the place of the old.
+    write_new(&folder, &new, contents)?.sync_all()?;
     Ok(rustix::fs::renameat(&folder, &*new, &folder, name)?)
 }
 
@@ -249,6 +266,29 @@ mod tests {
         assert_eq!(fs::read_to_string(dir.join("precious")).unwrap(), "x");
         symlink(&folder, dir.join("link")).unwrap();
         assert!(save_note(&dir.join("link"), "note", b"four").is_err());
+    }
+
+    #[test]
+    fn nothing_changes_while_only_looking() {
+        let (_tmp, dir) = temp();
+        fs::write(dir.join("a"), "a").unwrap();
+        fs::create_dir(dir.join("to")).unwrap();
+        let to = open_real_dir(&dir.join("to"), false).unwrap();
+        let refused = |result: io::Result<()>| {
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        };
+        crate::read_only::read_only(|| {
+            refused(move_into(&dir.join("a"), &to, "a"));
+            refused(move_back(&dir.join("a"), &dir.join("b")));
+            refused(create_file(&to, "b", b""));
+            refused(remove_note(&to, "b"));
+            refused(save_note(&dir, "a.json", b""));
+            refused(open_journal(&dir, "journal").map(drop));
+            refused(open_real_dir(&dir.join("new"), true).map(drop));
+            assert!(open_real_dir(&dir.join("to"), false).is_ok(), "looking is fine");
+        });
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+        move_into(&dir.join("a"), &to, "a").unwrap();
     }
 
     #[test]

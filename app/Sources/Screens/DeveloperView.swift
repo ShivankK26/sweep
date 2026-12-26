@@ -69,7 +69,7 @@ private struct ScanningView: View {
     var body: some View {
         VStack(spacing: 14) {
             ProgressView(value: developer.progress?.fraction ?? 0) {
-                Text(developer.progress?.title ?? "Starting…")
+                Text(developer.progress?.title ?? localized("Starting…"))
             }
             .frame(width: 320)
             Button("Cancel") { developer.cancel() }
@@ -99,7 +99,7 @@ private struct OverviewView: View {
                         .accessibilityAddTraits(.isHeader)
                     if overview.groups.isEmpty {
                         Card {
-                            Label("No developer caches", systemImage: "sparkles").font(.headline)
+                            Label("No developer caches", systemImage: "sparkles").font(.headline).accessibilityAddTraits(.isHeader)
                             Text("Sweep knows caches of Xcode, Gradle, Docker, JetBrains, Cargo and Yarn, and found none.")
                                 .foregroundStyle(.secondary)
                         }
@@ -132,13 +132,13 @@ private struct ToolsCard: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tools that clean up by themselves").font(.title3.bold())
+                    Text("Tools that clean up by themselves").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text("They delete right away, not to the Trash. Nothing can undo that.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Badge("Not undoable", color: .orange)
+                Badge(localized("Not undoable"), color: .orange)
             }
             if overview.installedTools.isEmpty {
                 Text("None of the tools that Sweep knows is installed.")
@@ -189,7 +189,7 @@ private struct ToolRow: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(isOpen ? "Hides the details" : "Shows the details")
+                .accessibilityDisclosure(isOpen, hides: "Hides the details", shows: "Shows the details")
                 button
             }
             if isOpen { details.padding(.leading, 22) }
@@ -199,22 +199,22 @@ private struct ToolRow: View {
     private var sizeText: String {
         if case .nothingToClean = check { return "" }
         guard let plan else { return tool.worthAsking ? tool.entry.sizeText : "" }
-        guard let bytes = plan.reclaimableBytes else { return "Size unknown" }
-        return plan.upperBound ? "up to \(fileSize(bytes))" : fileSize(bytes)
+        guard let bytes = plan.reclaimableBytes else { return localized("Size unknown") }
+        return plan.upperBound ? localized("up to \(fileSize(bytes))") : fileSize(bytes)
     }
 
     @ViewBuilder
     private var status: some View {
         switch check {
         case nil:
-            if !tool.worthAsking { note("There is nothing to clean.") }
-        case .nothingToClean: note("There is nothing to clean.")
-        case .asking: note("Asking what it would clean…")
+            if !tool.worthAsking { note(localized("There is nothing to clean.")) }
+        case .nothingToClean: note(localized("There is nothing to clean."))
+        case .asking: note(localized("Asking what it would clean…"))
         case .ready(let command):
-            note(command.toolVersion.map { "Version \($0), ready" } ?? "Ready")
-        case .running: note("Cleaning…")
+            note(command.toolVersion.map { localized("Version \($0), ready") } ?? localized("Ready"))
+        case .running: note(localized("Cleaning…"))
         case .done(let text): note(text, symbol: "checkmark.circle", color: .green)
-        case .blocked(let why): note("Cannot run now: \(why)", symbol: "lock", color: .orange)
+        case .blocked(let why): note(localized("Cannot run now: \(why)"), symbol: "lock", color: .orange)
         case .failed(let why): note(why, symbol: "exclamationmark.circle", color: .orange)
         }
     }
@@ -233,7 +233,7 @@ private struct ToolRow: View {
     private var button: some View {
         switch check {
         case .asking, .running:
-            ProgressView().controlSize(.small)
+            ProgressView().controlSize(.small).accessibilityLabel("Working")
         case .ready:
             Button("Run…") { developer.askToRun(tool) }
                 .disabled(developer.isBusy)
@@ -278,7 +278,7 @@ private struct CachesCard: View {
         Card {
             HStack(spacing: 12) {
                 if group.allItems.contains(where: \.selectable) {
-                    CachesToggle(name: "all of \(group.app)", items: group.allItems)
+                    CachesToggle(name: localized("all of \(group.app)"), items: group.allItems)
                 }
                 Image(systemName: group.symbol)
                     .font(.title2)
@@ -289,7 +289,7 @@ private struct CachesCard: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(fileSize(group.reclaimableBytes)).font(.headline).monospacedDigit()
-                    Text(counted(Int(group.items), "item"))
+                    Text(counted(Int(group.items), .item))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -347,7 +347,7 @@ private struct CacheRow: View {
                     header.contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(isOpen ? "Hides the items" : "Shows the items")
+                .accessibilityDisclosure(isOpen, hides: "Hides the items", shows: "Shows the items")
             }
             if isOpen { details.padding(.leading, 24) }
         }
@@ -394,7 +394,7 @@ private struct CacheRow: View {
                     Text(
                         item.complete
                             ? fileSize(item.reclaimableBytes)
-                            : "at least \(fileSize(item.reclaimableBytes))"
+                            : localized("at least \(fileSize(item.reclaimableBytes))")
                     )
                     .monospacedDigit()
                     if let changed = item.changedUnixMs {
@@ -407,6 +407,8 @@ private struct CacheRow: View {
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+                .help("Reveal in Finder")
+                .accessibilityLabel("Reveal \(item.path.fileName) in Finder")
             }
         }
         if !showsAll, entry.items.count > Self.firstItems {
@@ -422,7 +424,7 @@ private struct GapsCard: View {
     var body: some View {
         if !overview.skippedAreas.isEmpty || overview.unmeasuredPlaces > 0 {
             Card {
-                Label("Not looked at", systemImage: "eye.slash").font(.headline)
+                Label("Not looked at", systemImage: "eye.slash").font(.headline).accessibilityAddTraits(.isHeader)
                 if !overview.skippedAreas.isEmpty {
                     Text(
                         "Sweep has no Full Disk Access, so it skipped: \(overview.skippedAreas.formatted())."
@@ -430,7 +432,7 @@ private struct GapsCard: View {
                 }
                 if overview.unmeasuredPlaces > 0 {
                     Text(
-                        "\(counted(Int(overview.unmeasuredPlaces), "place")) could not be read completely."
+                        "\(counted(Int(overview.unmeasuredPlaces), .place)) could not be read completely."
                     )
                 }
                 Text("This is missing from the sizes above, and Sweep never cleans it.")
@@ -452,7 +454,7 @@ private struct SelectionBar: View {
                 Text(
                     items.isEmpty
                         ? "Nothing selected"
-                        : "\(counted(items.count, "item")) selected, \(fileSize(bytes))"
+                        : "\(counted(items.count, .item)) selected, \(fileSize(bytes))"
                 )
                 .font(.headline)
                 .monospacedDigit()
@@ -461,7 +463,7 @@ private struct SelectionBar: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if developer.isBusy { ProgressView().controlSize(.small) }
+            if developer.isBusy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
             Button("Move to Trash…") { Task { await developer.askToClean() } }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)

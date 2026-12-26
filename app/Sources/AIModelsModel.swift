@@ -80,7 +80,7 @@ final class AIModelsModel {
         isWorking = false
         switch result {
         case .success(let request) where request.isEmpty:
-            var outcome = ActionOutcome(message: "Nothing can be removed right now.")
+            var outcome = ActionOutcome(message: localized("Nothing can be removed right now."))
             outcome.stayed = request.staying
             self.outcome = outcome
         case .success(let request):
@@ -144,12 +144,12 @@ struct ModelRequest: Identifiable, Sendable {
 
     var title: String {
         let models = folders.count(where: { $0.model != nil }) + commands.count
-        return "Remove \(counted(models, "model"))?"
+        return localized("Remove \(counted(models, .model))?")
     }
 
     var action: String {
-        if commands.isEmpty { return "Move to Trash" }
-        return folders.isEmpty ? "Delete for Good" : "Remove"
+        if commands.isEmpty { return localized("Move to Trash") }
+        return folders.isEmpty ? localized("Delete for Good") : localized("Remove")
     }
 }
 
@@ -158,26 +158,26 @@ extension AiModel {
     var canBeRemoved: Bool { keptBecause == nil }
 
     var sizeText: String {
-        complete ? fileSize(allocatedBytes) : "at least \(fileSize(allocatedBytes))"
+        complete ? fileSize(allocatedBytes) : localized("at least \(fileSize(allocatedBytes))")
     }
 
     /// Only if it gives back less than its size.
     var sharedText: String? {
         guard complete, reclaimableBytes < allocatedBytes else { return nil }
-        return "shares \(fileSize(allocatedBytes - reclaimableBytes))"
+        return localized("shares \(fileSize(allocatedBytes - reclaimableBytes))")
     }
 
     var usage: String {
-        if let lastOpenedUnixMs { return "Last opened \(timeAgo(lastOpenedUnixMs))" }
-        guard let changedUnixMs else { return "Last use unknown" }
-        return "Downloaded or changed \(timeAgo(changedUnixMs)), not opened since"
+        if let lastOpenedUnixMs { return localized("Last opened \(timeAgo(lastOpenedUnixMs))") }
+        guard let changedUnixMs else { return localized("Last use unknown") }
+        return localized("Downloaded or changed \(timeAgo(changedUnixMs)), not opened since")
     }
 
     var kindTitle: String? {
         switch kind {
         case .model: nil
-        case .dataset: "Dataset"
-        case .space: "Space"
+        case .dataset: localized("Dataset")
+        case .space: localized("Space")
         }
     }
 }

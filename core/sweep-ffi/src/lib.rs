@@ -14,6 +14,7 @@ mod memory;
 mod models;
 mod picked;
 mod privacy;
+mod schedule;
 mod smart_scan;
 mod stats;
 mod uninstall;

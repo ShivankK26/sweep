@@ -34,6 +34,8 @@
 //!   move single ones to the Trash.
 //! * [`updates`]: which apps have a newer version. Only this can go online, only if asked
 //!   to, and it installs nothing.
+//! * [`Checkup`]: a scheduled check. Read-only as well, and enforced: it cannot change
+//!   anything even if it tried. [`Planner`] knows when the next one is due.
 //! * [`Sampler`]: reads memory use. It has no way to change anything.
 //! * [`MemoryCleaner`]: Free Up Memory. Asks processes to end that nobody needs, and
 //!   leaves alone everything it does not know enough about.
@@ -71,8 +73,10 @@ pub mod picked;
 pub mod privacy;
 pub mod processes;
 pub mod progress;
+mod read_only;
 pub mod rule;
 pub mod scan;
+pub mod schedule;
 pub mod smart_scan;
 pub mod stats;
 mod tier;
@@ -105,6 +109,7 @@ pub use processes::SystemControl;
 pub use progress::StepProgress;
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};
+pub use schedule::{CheckReport, Checkup, Planner, Schedule, ScheduleError};
 pub use smart_scan::{Preview, SmartScan, SmartScanError};
 pub use stats::{StatsSnapshot, SystemSampler};
 pub use tier::Tier;

@@ -1,0 +1,1316 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@  %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  %2$@"
+          }
+        }
+      }
+    },
+    "%@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "%@ The Memory screen says what went wrong." : {},
+    "%@ asked to end" : {},
+    "%@ cannot be cleaned right now, see below." : {},
+    "%@ cannot be cleaned right now." : {},
+    "%@ come back. %@ Until then you can put everything back in History & Undo." : {},
+    "%@ could not be measured, so the sizes leave them out" : {},
+    "%@ could not be put back." : {},
+    "%@ could not be read completely." : {},
+    "%@ deleted for good, %@ free now." : {},
+    "%@ deleted for good." : {},
+    "%@ deletes its models itself, right away and for good." : {},
+    "%@ files and folders so far" : {},
+    "%@ files and folders, %@ so far" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ files and folders, %2$@ so far"
+          }
+        }
+      }
+    },
+    "%@ found" : {},
+    "%@ free" : {},
+    "%@ go to the Trash. %@ Until then you can put everything back in History & Undo." : {},
+    "%@ installed" : {},
+    "%@ moved to the Trash" : {},
+    "%@ moved to the Trash." : {},
+    "%@ moved." : {},
+    "%@ not reached." : {},
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ of the history could not be read. What they recorded is missing here, but may still be in the Trash." : {},
+    "%@ on the disk. macOS does not note every use of a file, and a backup can count as one." : {},
+    "%@ only in the cloud. Reading them would download them." : {},
+    "%@ selected" : {},
+    "%@ selected, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ selected, %2$@"
+          }
+        }
+      }
+    },
+    "%@ skipped, because Sweep has no Full Disk Access: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ skipped, because Sweep has no Full Disk Access: %2$@."
+          }
+        }
+      }
+    },
+    "%@ stayed in place." : {},
+    "%@ stays: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ stays: %2$@."
+          }
+        }
+      }
+    },
+    "%@ that programs or apps manage" : {},
+    "%@ to gain" : {},
+    "%@ to look at" : {},
+    "%@ to look at: %@. See Security Audit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ to look at: %2$@. See Security Audit."
+          }
+        }
+      }
+    },
+    "%@ with shared storage, where there is nothing to gain." : {},
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@" : {},
+    "%@ → %@, says %@" : {},
+    "%@%% CPU" : {},
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, moved to the Trash." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, moved to the Trash."
+          }
+        }
+      }
+    },
+    "%@, but it failed: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, but it failed: %2$@"
+          }
+        }
+      }
+    },
+    "%@. Nothing was removed." : {},
+    "%@. Reason: %@" : {},
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@: needs Full Disk Access" : {},
+    "%lld %%" : {},
+    "%lld apps" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld areas" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld area"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld areas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld commands" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld command"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commands"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld extensions" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extension"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld known threats" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld known threat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld known threats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld leftovers" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld leftover"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld leftovers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld lines" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld models" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld model"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld models"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more sets" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more sets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld newer versions" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld newer version"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld newer versions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld percent" : {},
+    "%lld places" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld places"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld processes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld process"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld processes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rules" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rule"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rules"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sets of equal files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld set of equal files"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sets of equal files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld smaller items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld smaller item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld smaller items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld × %@" : {},
+    "%lld%%" : {},
+    "%llu of %llu can be restored" : {},
+    "%llu processes of macOS and other users are not listed, because macOS does not show their memory." : {},
+    "1. Open System Settings with the button below." : {},
+    "2. Turn on Sweep in the list. If it is missing, add it with the + button." : {},
+    "3. Come back. Sweep checks again by itself. macOS may want to reopen it first." : {},
+    "A check did not work" : {},
+    "A copy stays: %@" : {},
+    "A policy manages it, so the browser does not let you remove it." : {},
+    "A program or project may need its copy exactly where it is." : {},
+    "A rule can be wrong. If something stops working, History & Undo puts it back until you empty the Trash." : {},
+    "A rule knows exactly this" : {},
+    "A rule matches, but everything else speaks for it" : {},
+    "A scan only looks. Nothing is cleaned until you choose it and confirm." : {},
+    "A shorter month uses its last day." : {},
+    "AI Models" : {},
+    "Access unknown" : {},
+    "Add network, security or driver features" : {},
+    "Added %@, no later use known" : {},
+    "Afterwards: %@" : {},
+    "All (%lld)" : {},
+    "Allow" : {},
+    "Allow Access…" : {},
+    "Almost full: %@ free" : {},
+    "App" : {},
+    "App Permissions" : {},
+    "Applies to" : {},
+    "Apps" : {},
+    "Apps that open when you log in" : {},
+    "Arguments" : {},
+    "Asking what it would clean…" : {},
+    "Asks the tool what it would delete. Nothing is deleted yet." : {},
+    "At least %@" : {},
+    "At least %@ to gain if one copy of each stays." : {},
+    "Audit Again" : {},
+    "Blocked" : {},
+    "Booted simulator" : {},
+    "Booted simulators" : {},
+    "Browser Extensions" : {},
+    "Browser extension" : {},
+    "Browser history and cookies" : {},
+    "Browsers" : {},
+    "CPU" : {},
+    "CPU cores" : {},
+    "Cached files" : {},
+    "Caches go to the Trash. %@" : {},
+    "Caches, %@" : {},
+    "Can be restored" : {},
+    "Cancel" : {},
+    "Cannot be uninstalled" : {},
+    "Cannot run now: %@" : {},
+    "Cannot run: %@." : {},
+    "Certificate" : {},
+    "Changed %@" : {},
+    "Changed %@, no later use known" : {},
+    "Check %@" : {},
+    "Check Again" : {},
+    "Check Now" : {},
+    "Check first" : {},
+    "Check memory pressure and free up memory." : {},
+    "Checked %@ with %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checked %1$@ with %2$@."
+          }
+        }
+      }
+    },
+    "Checking %llu of %llu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking %1$llu of %2$llu"
+          }
+        }
+      }
+    },
+    "Checking what starts by itself…" : {},
+    "Check…" : {},
+    "Choose" : {},
+    "Choose Another Folder…" : {},
+    "Choose Folders…" : {},
+    "Cleaning" : {},
+    "Cleaning…" : {},
+    "Cleanups" : {},
+    "Clean…" : {},
+    "Click a folder to look into it" : {},
+    "Click the middle to go back up" : {},
+    "Collapsed" : {},
+    "Command-Return" : {},
+    "Comparing files: %@ of %@" : {},
+    "Compressed" : {},
+    "Continue in Partial Mode" : {},
+    "Copies in this folder stay." : {},
+    "Copy Command" : {},
+    "Copy the command that updates %@" : {},
+    "Core %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Core %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "Core %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Core %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Critical" : {},
+    "Dataset" : {},
+    "Day" : {},
+    "Day of the month" : {},
+    "Delete for Good" : {},
+    "Desktop, Documents, Movies, Music and Pictures" : {},
+    "Details" : {},
+    "Developer" : {},
+    "Disk" : {},
+    "Disk space" : {},
+    "Dismiss" : {},
+    "Done" : {},
+    "Done. %@ right away." : {},
+    "Download" : {},
+    "Downloaded" : {},
+    "Downloaded or changed %@, not opened since" : {},
+    "Duplicates" : {},
+    "Duplicates & Large Files" : {},
+    "End %lld Selected, %@" : {},
+    "End Selected" : {},
+    "Ended" : {},
+    "Ended %@, which used %@." : {},
+    "Ends idle servers and helpers left behind right away, without a preview" : {},
+    "Ends idle servers and helpers left behind, right away. Nothing can undo that. The Memory screen shows a preview first." : {},
+    "Ends the helper. Its app starts it again when it needs it." : {},
+    "Ends the server like Ctrl-C does. Start it again when you need it." : {},
+    "Every Day" : {},
+    "Every Month" : {},
+    "Every Week" : {},
+    "Every cleanup shows up here, also those with the sweep command." : {},
+    "Every file here is different." : {},
+    "Everyone on this Mac" : {},
+    "Everything is back where it was." : {},
+    "Exact" : {},
+    "Expanded" : {},
+    "Extensions are in the profiles of your browsers. To list them with their permissions, Sweep has to read these." : {},
+    "File" : {},
+    "File is gone" : {},
+    "Find files with exactly the same content in folders you choose." : {},
+    "Find files you have twice, and large ones you no longer use." : {},
+    "Find large files, and files you have not used for a long time." : {},
+    "Finder shows what is in the Trash and can empty it" : {},
+    "Fix…" : {},
+    "Free" : {},
+    "Free Up Memory" : {},
+    "Free Up Memory…" : {},
+    "Free up memory automatically" : {},
+    "Freed %@" : {},
+    "Freed by commands" : {},
+    "Freed space unknown" : {},
+    "Given up as soon as an app needs the space" : {},
+    "Go" : {},
+    "Growing apps" : {},
+    "Growing apps and idle servers show up after 5 to 10 minutes. Sweep keeps watching while you use other screens." : {},
+    "Has to stay in memory, mostly for macOS itself" : {},
+    "Has to stay. Listed so that you know why." : {},
+    "Helpers left behind" : {},
+    "Hides the apps" : {},
+    "Hides the details" : {},
+    "Hides the items" : {},
+    "Hides the reasons" : {},
+    "Hides what was found" : {},
+    "High" : {},
+    "History & Undo" : {},
+    "Home Folder" : {},
+    "Honest software rarely looks like this" : {},
+    "How much space caches and logs take up" : {},
+    "How often" : {},
+    "How to allow it" : {},
+    "I understand that this cannot be undone" : {},
+    "Identifier" : {},
+    "Idle server" : {},
+    "Idle servers" : {},
+    "In %@: Extensions > Manage Extensions" : {},
+    "In Firefox: Add-ons and Themes (Shift-Command-A)" : {},
+    "In Safari: Settings > Extensions" : {},
+    "In the Trash" : {},
+    "In the last 5 minutes from %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In the last 5 minutes from %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Info" : {},
+    "Installed Apps" : {},
+    "It deleted right away." : {},
+    "It does not start again. What runs already keeps running until you log out or restart." : {},
+    "It has to stay: %@." : {},
+    "It is back where it was." : {},
+    "It is gone for good only when you empty the Trash. Until then you can put it back in History & Undo." : {},
+    "It is here, but has no models." : {},
+    "It stays in the Trash: %@." : {},
+    "It would stay for now: %@." : {},
+    "Keep" : {},
+    "Keep Those in a Folder…" : {},
+    "Keep an eye on your Mac from the menu bar." : {},
+    "Keep it from starting" : {},
+    "Keep the Newest" : {},
+    "Keep the Oldest" : {},
+    "Keeps growing" : {},
+    "Kernel Extensions" : {},
+    "Known Threat" : {},
+    "Large & Old Files" : {},
+    "Last change unknown" : {},
+    "Last check" : {},
+    "Last checked %@. Sweep downloads and installs nothing." : {},
+    "Last opened %@" : {},
+    "Last read %@" : {},
+    "Last time: %@" : {},
+    "Last use" : {},
+    "Last use unknown" : {},
+    "Launch Agents" : {},
+    "Launch Daemons" : {},
+    "Left behind" : {},
+    "Leftovers of Removed Apps" : {},
+    "Let %@ delete this for good?" : {},
+    "Let Sweep Read Browser Profiles" : {},
+    "Let Sweep go online to look for new versions" : {},
+    "Let Sweep look at this Mac by itself" : {},
+    "Let Sweep read browser profiles" : {},
+    "Let Sweep see the whole picture" : {},
+    "Let Xcode's simctl shut down the simulator" : {},
+    "Link or other special file" : {},
+    "Login Items" : {},
+    "Look Again" : {},
+    "Look Into It" : {},
+    "Look at Your Home Folder" : {},
+    "Look at this Mac by itself" : {},
+    "Look at…" : {},
+    "Look back at every cleanup and put files back." : {},
+    "Look for Developer Files" : {},
+    "Look for malware and adware in startup items, apps, browser extensions and downloads." : {},
+    "Look in Your Home Folder" : {},
+    "Looking changes nothing, and nothing leaves your Mac." : {},
+    "Looking changes nothing. Sweep asks before it moves anything." : {},
+    "Looking for AI models…" : {},
+    "Looking for apps…" : {},
+    "Looking for caches and logs…" : {},
+    "Looking for extensions…" : {},
+    "Looking for files of removed apps…" : {},
+    "Looking for its files…" : {},
+    "Looking for traces…" : {},
+    "Looking for what could go…" : {},
+    "Looking for what to check…" : {},
+    "Looks right away. Changes nothing." : {},
+    "Made by Apple, not checked" : {},
+    "Mail, Messages, calendars and browser profiles" : {},
+    "Malware Scan" : {},
+    "Malware and adware" : {},
+    "Malware scan" : {},
+    "May also be used by %@" : {},
+    "Measure Again" : {},
+    "Measuring %@…" : {},
+    "Measuring what was found…" : {},
+    "Measuring…" : {},
+    "Memory" : {},
+    "Memory pressure" : {},
+    "Memory pressure: %@" : {},
+    "Memory that was moved to the disk" : {},
+    "Memory that was squeezed to make room" : {},
+    "Memory unknown" : {},
+    "Memory use is not available" : {},
+    "Memory used" : {},
+    "Menu Bar" : {},
+    "Models go to the Trash, so you can put them back." : {},
+    "Models that you made yourself cannot be downloaded again." : {},
+    "Move %@ to the Trash?" : {},
+    "Move parts of %@ to the Trash?" : {},
+    "Move the %@ of %@ to the Trash?" : {},
+    "Move to Trash" : {},
+    "Move to Trash…" : {},
+    "Move to the Trash" : {},
+    "Move “%@” to the Trash?" : {},
+    "Moved %@ to the Trash." : {},
+    "Moved %@ to the Trash. %@ return once you empty it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$@ to the Trash. %2$@ return once you empty it."
+          }
+        }
+      }
+    },
+    "Moving to the Trash…" : {},
+    "Name only" : {},
+    "Network" : {},
+    "Newer version available" : {},
+    "Next: %@" : {},
+    "No AI models" : {},
+    "No app asked for it." : {},
+    "No app has this name" : {},
+    "No apps found" : {},
+    "No browser on this Mac has extensions." : {},
+    "No cleanups yet" : {},
+    "No developer caches" : {},
+    "No duplicates" : {},
+    "No folder chosen" : {},
+    "No installed app has these bundle ids. They may still belong to a command line tool, so check them. Nothing is selected for you." : {},
+    "No longer in the Trash" : {},
+    "No newer versions found" : {},
+    "No powerful permissions" : {},
+    "No proof on this Mac" : {},
+    "No rule matches anything that Sweep looked at. New malware can still be missed, so keep macOS up to date." : {},
+    "No such files" : {},
+    "Nobody could say" : {},
+    "None of the tools that Sweep knows is installed." : {},
+    "None of them is on this Mac." : {},
+    "Normal" : {},
+    "Not allowed (%lld)" : {},
+    "Not allowed yet" : {},
+    "Not checked" : {},
+    "Not checked completely" : {},
+    "Not checked yet" : {},
+    "Not checked. Sweep looks at their size only if you let it read browser profiles." : {},
+    "Not found on this Mac: %@" : {},
+    "Not installed: %@" : {},
+    "Not looked at" : {},
+    "Not marked" : {},
+    "Not measured" : {},
+    "Not measured: %@" : {},
+    "Not now:" : {},
+    "Not selected for you: %@" : {},
+    "Not undoable" : {},
+    "Not used for %u days" : {},
+    "Not used for 2 years" : {},
+    "Not used for 3 months" : {},
+    "Not used for 6 months" : {},
+    "Not used for a year" : {},
+    "Not used for anything" : {},
+    "Not yet" : {},
+    "Notarized" : {},
+    "Nothing Found" : {},
+    "Nothing can be moved right now." : {},
+    "Nothing can be removed right now." : {},
+    "Nothing could go right now" : {},
+    "Nothing ended." : {},
+    "Nothing found" : {},
+    "Nothing has ended yet." : {},
+    "Nothing here" : {},
+    "Nothing in the last 5 minutes" : {},
+    "Nothing is ever replaced. If something else is in an old place by now, the item stays in the Trash." : {},
+    "Nothing selected" : {},
+    "Nothing so far" : {},
+    "Nothing suspicious found." : {},
+    "Nothing that needs a look" : {},
+    "Nothing to clean" : {},
+    "Nothing to clean." : {},
+    "Nothing to restore" : {},
+    "Nothing to show" : {},
+    "Nothing was cleaned. You choose what goes." : {},
+    "Nothing was moved" : {},
+    "Nothing was moved." : {},
+    "Nothing was removed." : {},
+    "Of free disk space, together with what macOS can make room for by itself." : {},
+    "Off" : {},
+    "Off by default. Sweep then goes online only when you press Check Now. Apple gets the bundle ids of your App Store apps, and an app's developer gets a request for its update feed, as from the app itself. Homebrew sends its list of all apps and does not learn which ones you have. Nothing else leaves your Mac." : {},
+    "On" : {},
+    "On or off is unknown" : {},
+    "One copy has to stay" : {},
+    "Only %@ are free. See what takes up space." : {},
+    "Only %@ return once you empty the Trash, because other files use the same data." : {},
+    "Only these models use it" : {},
+    "Only you" : {},
+    "Only you can tell" : {},
+    "Open %@ in the App Store" : {},
+    "Open Browser" : {},
+    "Open Download Page" : {},
+    "Open Sweep" : {},
+    "Open System Settings" : {},
+    "Open System Settings for %@" : {},
+    "Open Trash" : {},
+    "Open Trash in Finder" : {},
+    "Open in App Store" : {},
+    "Open the app and use its own menu to update it." : {},
+    "Open the browser of %@" : {},
+    "Open the download page of %@" : {},
+    "Other" : {},
+    "Other Folder…" : {},
+    "Other programs change these numbers too. Swap shrinks only slowly. What ended is listed in History & Undo, but cannot be undone." : {},
+    "Partial mode" : {},
+    "Partly" : {},
+    "Passwords, keychains and SSH keys" : {},
+    "Personal" : {},
+    "Places that need Full Disk Access are missing." : {},
+    "Privacy" : {},
+    "Probably fine, but look at it. Never selected for you." : {},
+    "Problem" : {},
+    "Process %@" : {},
+    "Process %@, part of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Process %1$@, part of %2$@"
+          }
+        }
+      }
+    },
+    "Processes" : {},
+    "Program" : {},
+    "Put back. Scan again to move it" : {},
+    "Puts it back. Later you can do that in History & Undo." : {},
+    "Quick" : {},
+    "Quit Sweep" : {},
+    "Quits the app and opens it again. Its windows may not come back as they were." : {},
+    "Reading permissions…" : {},
+    "Reads into programs, startup items and downloads. macOS may ask once whether Sweep may open your Downloads folder." : {},
+    "Ready" : {},
+    "Rebuildable and not in use. Selected for you." : {},
+    "Related" : {},
+    "Remove" : {},
+    "Remove %@?" : {},
+    "Remove Selected…" : {},
+    "Remove apps together with the files they leave behind." : {},
+    "Remove…" : {},
+    "Reserved by the hardware or not accounted for" : {},
+    "Restarted" : {},
+    "Restore" : {},
+    "Restore %@" : {},
+    "Restore %@?" : {},
+    "Restore %lld Selected…" : {},
+    "Restore Selected…" : {},
+    "Restored" : {},
+    "Restored %@." : {},
+    "Restored %lld of %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restored %1$lld of %2$@."
+          }
+        }
+      }
+    },
+    "Restore…" : {},
+    "Reveal %@ in Finder" : {},
+    "Reveal Program" : {},
+    "Reveal in Finder" : {},
+    "Review" : {},
+    "Review build caches, simulators and package downloads." : {},
+    "Review what starts by itself and who signed it, and look for malware." : {},
+    "Rules that match" : {},
+    "Run in the background for the whole Mac" : {},
+    "Run in the background while you are logged in" : {},
+    "Run inside the core of macOS" : {},
+    "Run it in Terminal. Sweep does not run it." : {},
+    "Run the cleanup of %@" : {},
+    "Run…" : {},
+    "Safest" : {},
+    "Scan" : {},
+    "Scan Again" : {},
+    "Scan Now" : {},
+    "Scan finished. Choose what to clean." : {},
+    "Scan finished. Nothing to clean." : {},
+    "Scan for Malware" : {},
+    "Scanning" : {},
+    "Schedule" : {},
+    "Schedule…" : {},
+    "Script" : {},
+    "Search" : {},
+    "Search apps" : {},
+    "Security Audit" : {},
+    "See local AI models with their size and when they were last opened." : {},
+    "See what apps and extensions may do, and tidy up traces." : {},
+    "See what takes up space in any folder, as a sunburst." : {},
+    "See what takes up space, sorted by how safe it is to remove." : {},
+    "See which apps have a newer version, and where to get it." : {},
+    "See which files belong to it before you remove anything." : {},
+    "See who signed it and why it is listed." : {},
+    "See why it is listed and what you can do." : {},
+    "Select" : {},
+    "Select %@" : {},
+    "Select Copies" : {},
+    "Select Nothing" : {},
+    "Select an Item" : {},
+    "Select an app" : {},
+    "Select an item" : {},
+    "Select something to see where it is and what you can do with it." : {},
+    "Select what you want to clean. You can look at every item first." : {},
+    "Settings file" : {},
+    "Shares storage: copy %u" : {},
+    "Show" : {},
+    "Show All %lld Items" : {},
+    "Show Sweep in the menu bar" : {},
+    "Shows how to allow Full Disk Access" : {},
+    "Shows its page, if the browser allows that. Only the browser can remove it." : {},
+    "Shows the apps" : {},
+    "Shows the details" : {},
+    "Shows the items" : {},
+    "Shows the reasons" : {},
+    "Shows what could go. Nothing ends before you choose." : {},
+    "Shows what was found" : {},
+    "Shuts it down with Xcode's simctl. Apps that run in it stop." : {},
+    "Signature" : {},
+    "Signed by" : {},
+    "Size" : {},
+    "Size unknown" : {},
+    "Smart Scan" : {},
+    "Something looks like malware" : {},
+    "Space" : {},
+    "Space Lens" : {},
+    "Space from items in the Trash returns only once you empty the Trash. After that, Sweep cannot restore them." : {},
+    "Speaks against it" : {},
+    "Speaks for it" : {},
+    "Start Audit" : {},
+    "Start Over" : {},
+    "Starting…" : {},
+    "Starts by itself" : {},
+    "Startup Disk" : {},
+    "Startup Items" : {},
+    "State" : {},
+    "Stayed in place" : {},
+    "Stays" : {},
+    "Stays on your Mac" : {},
+    "Stays: %@" : {},
+    "Stays: %@." : {},
+    "Stop" : {},
+    "Stop Reading Profiles" : {},
+    "Stopped early: %@." : {},
+    "Stopping…" : {},
+    "Sunburst of %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sunburst of %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Support file" : {},
+    "Suspects" : {},
+    "Suspicious" : {},
+    "Swap used" : {},
+    "Sweep" : {},
+    "Sweep cannot tell whether it has access" : {},
+    "Sweep cannot uninstall this app: %@." : {},
+    "Sweep changes no permission. macOS lets only you do that, in System Settings." : {},
+    "Sweep checks each item again. What changed or is in use stays where it is." : {},
+    "Sweep could not look for models" : {},
+    "Sweep could not look here, so something may be missing." : {},
+    "Sweep could not look there" : {},
+    "Sweep does not know what this is for, so make sure that you do not need it. You can put it back in History & Undo until you empty the Trash." : {},
+    "Sweep found no caches or logs that it could remove for you." : {},
+    "Sweep found no files of apps that are gone." : {},
+    "Sweep found no files that belong to this app." : {},
+    "Sweep found no traces." : {},
+    "Sweep freed up memory" : {},
+    "Sweep has access now. Measure again to include this." : {},
+    "Sweep has access now. Scan again to include this." : {},
+    "Sweep has no Full Disk Access, so it skipped: %@." : {},
+    "Sweep has no Full Disk Access, so it skips some places." : {},
+    "Sweep has not looked for new versions yet." : {},
+    "Sweep has watched for %llu min. Idle servers show up after 5 and growing apps after 10." : {},
+    "Sweep knows caches of Xcode, Gradle, Docker, JetBrains, Cargo and Yarn, and found none." : {},
+    "Sweep leaves %lld alone, and says why" : {},
+    "Sweep looks and tells you what it found. It never cleans anything by itself." : {},
+    "Sweep looks for models of %@." : {},
+    "Sweep moves %@, %@, to the Trash. You can undo that until you empty it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sweep moves %1$@, %2$@, to the Trash. You can undo that until you empty it."
+          }
+        }
+      }
+    },
+    "Sweep moves them from the Trash back to where they were. They will use %@ there, as before." : {},
+    "Sweep needs Full Disk Access to see which apps may use the camera, the microphone or the screen. It only reads the list." : {},
+    "Sweep never selects a model for you. Some cannot be downloaded again." : {},
+    "Sweep only looks, and asks installed tools what they would clean." : {},
+    "Sweep only looks. It does not judge what the programs do." : {},
+    "Sweep quits when you close this window." : {},
+    "Sweep reads these files on this Mac and sends nothing anywhere. In a browser profile it reads only the extensions." : {},
+    "Sweep stays there when you close this window, until you quit it." : {},
+    "Sweep works, but skips what macOS hides and tells you so" : {},
+    "System" : {},
+    "System Extensions" : {},
+    "Team ID" : {},
+    "Team ID %@" : {},
+    "That did not work" : {},
+    "The app" : {},
+    "The app and %lld of %@ selected, %@. Only files with the exact bundle id are selected for you." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The app and %1$lld of %2$@ selected, %3$@. Only files with the exact bundle id are selected for you."
+          }
+        }
+      }
+    },
+    "The audit did not finish" : {},
+    "The curves show the last 5 minutes. Sweep looks every 2 seconds while you can see them, and every 30 seconds otherwise, to save energy." : {},
+    "The file" : {},
+    "The folder could not be measured" : {},
+    "The history is not available" : {},
+    "The list next to it has the same things and works with the keyboard." : {},
+    "The scan did not finish" : {},
+    "The space returns once you empty the Trash, not before." : {},
+    "The space returns once you empty the Trash. After that, Sweep cannot undo this." : {},
+    "The space returns when the Trash is emptied." : {},
+    "There are no apps in the Applications folders." : {},
+    "There is no program whose signature could be checked." : {},
+    "There is nothing left to restore." : {},
+    "There is nothing to clean." : {},
+    "There was nothing to end. Sweep only ends by itself what it has seen idle for 15 minutes." : {},
+    "These are the %lld largest." : {},
+    "These are your own files, so you decide." : {},
+    "These do not go to the Trash. They are deleted right away, and nothing can undo it." : {},
+    "These may be wasting memory. Free Up Memory looks closer at them." : {},
+    "These numbers are old: %@" : {},
+    "They delete right away, not to the Trash. Nothing can undo that." : {},
+    "They go to the Trash. %@" : {},
+    "They use %@. %@ Until then you can put everything back in History & Undo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "They use %1$@. %2$@ Until then you can put everything back in History & Undo."
+          }
+        }
+      }
+    },
+    "This" : {},
+    "This does not go to the Trash. It is deleted right away, and nothing can undo it." : {},
+    "This folder is empty" : {},
+    "This is built in. Full Disk Access does not change it." : {},
+    "This is missing from the sizes above, and Sweep never cleans it." : {},
+    "This is tidying, not protection: apps and websites keep records of their own. It is your data, so Sweep selects nothing and moves one thing at a time." : {},
+    "This tool cannot say in advance what exactly it will delete." : {},
+    "This works while Sweep is open. Sweep quits when you close its window, unless you show it in the menu bar. What was missed is made up for once." : {},
+    "This works while Sweep is open. You can close its window: the icon in the menu bar is enough. What was missed is made up for once." : {},
+    "Tidying" : {},
+    "Time" : {},
+    "To measure what takes up space, Sweep has to look at it. Without access it skips:" : {},
+    "To the folder that this one is in" : {},
+    "Too small to show by themselves" : {},
+    "Tools that clean up by themselves" : {},
+    "Try Again" : {},
+    "Undo" : {},
+    "Uninstall %@?" : {},
+    "Uninstalled %@." : {},
+    "Uninstaller" : {},
+    "Uninstall…" : {},
+    "Unknown" : {},
+    "Until then you can put everything back in History & Undo." : {},
+    "Up" : {},
+    "Up to %@" : {},
+    "Up to %@ could be cleaned" : {},
+    "Up to %@ could be cleaned. Nothing was." : {},
+    "Up to %@ in the last 5 minutes" : {},
+    "Up to date" : {},
+    "Updates" : {},
+    "Upload" : {},
+    "Used %@" : {},
+    "Used any time" : {},
+    "Using the most memory" : {},
+    "Version %@" : {},
+    "Version %@, ready" : {},
+    "Version unknown" : {},
+    "Waiting for them to end…" : {},
+    "Warn me below" : {},
+    "Warning" : {},
+    "What Sweep moves to the Trash can be restored until you empty it." : {},
+    "What Sweep never touches" : {},
+    "What apps asked for and still hold" : {},
+    "What could go" : {},
+    "What it is" : {},
+    "What runs already keeps running until you log out or restart." : {},
+    "What the tool says it would do:" : {},
+    "What to look at" : {},
+    "When the memory pressure becomes critical, Sweep ends idle servers and helpers left behind, at most every 30 minutes, and tells you. It never restarts an app or shuts down a simulator by itself." : {},
+    "Where" : {},
+    "Where should Sweep look?" : {},
+    "Whether your Mac is short of memory at that moment" : {},
+    "Whether your disk is almost full. While a schedule is on, Sweep also looks every few minutes and warns you once." : {},
+    "Why Sweep asks" : {},
+    "Wired" : {},
+    "Work on the pages you open" : {},
+    "Working" : {},
+    "Yes" : {},
+    "You let Sweep read browser profiles. The security audit lists extensions too." : {},
+    "Your Mac has enough memory for what it is doing." : {},
+    "Your Mac is compressing memory or moving it to disk to make room." : {},
+    "Your Mac is short of memory" : {},
+    "Your Mac is short of memory, and apps may slow down." : {},
+    "Your data, for review only. Sweep does not clean it." : {},
+    "Your disk is almost full" : {},
+    "Your profiles also hold history, cookies and passwords. Sweep looks at the size of those at most, never at what is in them. It keeps nothing and sends nothing anywhere." : {},
+    "about %@" : {},
+    "all in %@" : {},
+    "all of %@" : {},
+    "and %lld more" : {},
+    "at least %@" : {},
+    "freed %@" : {},
+    "freed space unknown" : {},
+    "iCloud Drive and other cloud folders" : {},
+    "iCloud Drive seems to sync your %@ folder. These files will also disappear from your other devices." : {},
+    "just now" : {},
+    "last updated %@" : {},
+    "macOS can make room for %@ more when something needs it" : {},
+    "macOS did not say how it is doing." : {},
+    "macOS did not say whether Sweep may look everywhere. Results may be incomplete." : {},
+    "macOS does not let Sweep show notifications. You can allow them in System Settings > Notifications. Until then, you find the results here." : {},
+    "macOS does not let Sweep show notifications. You find what it did in History & Undo." : {},
+    "macOS does not note every time a file is opened, so a model may have been used later than shown here." : {},
+    "macOS does not say how much more it could make room for" : {},
+    "macOS hides parts of your disk from every app until you allow Full Disk Access." : {},
+    "macOS itself and its databases" : {},
+    "macOS keeps this list private" : {},
+    "macOS may ask whether Sweep may talk to an app. Sweep only asks it whether all its documents are saved." : {},
+    "macOS may have stopped it. Check System Settings > Privacy & Security > App Management." : {},
+    "of %@" : {},
+    "shares %@" : {},
+    "then" : {},
+    "up to %@" : {},
+    "version %@" : {},
+    "• %@" : {},
+    "… and %lld more" : {},
+    "… and %llu more lines" : {}
+  },
+  "version" : "1.0"
+}

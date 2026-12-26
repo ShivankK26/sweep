@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. It can look by itself on a schedule and tell you what it found. There is no release to download.
 
 ## The safety promise
 
@@ -76,6 +76,9 @@ cargo run --release -- malware rules             # what it looks for, and how ol
 cargo run --release -- extensions --read-profiles   # browser extensions and what they may do
 cargo run --release -- privacy                      # app permissions, and traces such as the download history
 cargo run --release -- privacy remove <id>          # preview; --yes moves that one to the Trash
+cargo run --release -- schedule show             # when the app looks by itself, and what it found
+cargo run --release -- schedule set weekly --on monday --at 10:00
+cargo run --release -- schedule run-now          # the same look right now
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 ```
 
@@ -94,6 +97,8 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 `updates` is the only command that can go online, and only with `--online`. It asks the App Store about the apps from there, reads the update feeds that apps name, and downloads Homebrew's list of all apps. [What each of them learns.](docs/DECISIONS.md#app-updates-browser-extensions-and-privacy-p2-04) Sweep shows where to get a new version, and downloads and installs nothing.
 
 `extensions` lists the extensions of Safari, Firefox, Chrome and the browsers built on it, with their permissions, size and origin. They are in your browser profiles, so Sweep looks only if you add `--read-profiles`. `audit` takes the same option. `privacy` shows which apps may use the camera, the microphone or the screen, which needs Full Disk Access. It also lists the download history, shell histories and other traces. Removing those is tidying, not protection. No cleanup ever takes them: you name each one, and it goes to the Trash.
+
+`schedule` lets the app look by itself every day, week or month: how much could be cleaned, whether the disk is almost full or the memory runs out, and for malware if you choose that. Such a check only looks. It never cleans anything, and a notification tells you if there is something to see. It works while the Sweep app is open, also with only its icon in the menu bar. A check that was missed is made up for once.
 
 Without Full Disk Access, Sweep works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Sweep look. What it may clean stays the same.
 

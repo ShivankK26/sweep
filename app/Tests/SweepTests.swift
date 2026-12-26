@@ -924,6 +924,8 @@ final class LensModelTests: XCTestCase {
         let model = try await scanned()
         let page = try XCTUnwrap(model.page)
         XCTAssertEqual(page.direct.map { page.nodes[$0].name }, ["code", "Documents", "b"])
+        XCTAssertTrue(page.spokenSummary.hasPrefix("code "), page.spokenSummary)
+        XCTAssertTrue(page.spokenSummary.contains("%, Documents "), page.spokenSummary)
         XCTAssertEqual(page.folder.files, 4)
         XCTAssertEqual(page.sunburst.arcs.filter { $0.ring == 1 }.count, 3)
         XCTAssertEqual(page.sunburst.arcs.map(\.ring).max(), 3)

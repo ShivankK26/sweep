@@ -40,6 +40,7 @@ cargo test --workspace
 - **Only `processes.rs` ends processes,** and only politely. A new reason to end something belongs into `free/judge.rs`, with tests for everything that has to stay. Not knowing is always a no.
 - **The deny list only grows.** Removing an entry from `guard.rs` needs a very good reason and its own pull request.
 - Put macOS-only code behind `cfg(target_os = "macos")` so the engine keeps building on Linux.
+- Texts of the app have to be translatable, see [LOCALIZATION.md](docs/LOCALIZATION.md). `scripts/check-strings.py` finds those that are not.
 - For the app, see [`app/README.md`](app/README.md).
 
 ## CI rules

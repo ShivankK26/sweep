@@ -151,8 +151,8 @@ enum StatsText {
         let (value, unit, digits) =
             switch Double(bytesPerSecond) {
             case ..<999_500: (Double(bytesPerSecond) / 1e3, "kB", 0)
-            case ..<999_950_000: (Double(bytesPerSecond) / 1e6, "MB", 1)
-            default: (Double(bytesPerSecond) / 1e9, "GB", 1)
+            case ..<999_950_000: (Double(bytesPerSecond) / 1e6, "MB", 1)  // not localized: a unit
+            default: (Double(bytesPerSecond) / 1e9, "GB", 1)  // not localized: a unit
             }
         return "\(value.formatted(.number.precision(.fractionLength(digits)))) \(unit)/s"
     }

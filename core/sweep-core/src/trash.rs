@@ -174,6 +174,7 @@ mod macos {
         }
 
         fn put(&self, item: &GuardedPath) -> io::Result<PathBuf> {
+            crate::read_only::may_change()?;
             let path = item.as_path();
             let is_dir = fs::symlink_metadata(path)?.is_dir();
             let url =

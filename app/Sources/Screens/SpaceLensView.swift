@@ -94,7 +94,7 @@ private struct LensPageView: View {
             HStack {
                 Breadcrumb(page: page)
                 Spacer()
-                if lens.isWorking { ProgressView().controlSize(.small) }
+                if lens.isWorking { ProgressView().controlSize(.small).accessibilityLabel("Working") }
             }
             if let outcome = lens.outcome { OutcomeCard(outcome: outcome) }
             MissingCard(page: page)
@@ -150,7 +150,7 @@ private struct Breadcrumb: View {
                 if index > 0 {
                     Image(systemName: "chevron.right")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                 }
                 if index == page.trail.count - 1 {
@@ -188,8 +188,10 @@ private struct OutcomeCard: View {
                 Button("Dismiss", systemImage: "xmark") { lens.dismissOutcome() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
+                    .help("Dismiss")
             }
         }
+        .announced(outcome.message)
     }
 }
 
@@ -246,7 +248,7 @@ private struct MissingCard: View {
 
     private var title: String {
         let count = page.skippedAreas.count + page.gaps.count
-        return "\(counted(count, "place")) could not be measured, so the sizes leave them out"
+        return localized("\(counted(count, .place)) could not be measured, so the sizes leave them out")
     }
 }
 
@@ -284,9 +286,10 @@ private struct SunburstView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 240, minHeight: 240)
-        // The list next to it says the same and can be used with the keyboard.
         .accessibilityElement()
         .accessibilityLabel("Sunburst of \(page.folder.name), \(page.folder.sizeText)")
+        .accessibilityValue(page.spokenSummary)
+        .accessibilityHint("The list next to it has the same things and works with the keyboard.")
     }
 
     private func node(at point: CGPoint, size: Double) -> Int? {
@@ -357,7 +360,7 @@ private struct HoverLine: View {
         VStack(spacing: 1) {
             if let node {
                 Text("\(node.title)  \(node.sizeText)").monospacedDigit().lineLimit(1)
-                Text(node.keptBecause.map { _ in "Stays on your Mac" } ?? node.summary)
+                Text(node.keptBecause.map { _ in localized("Stays on your Mac") } ?? node.summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -393,7 +396,7 @@ private struct LensList: View {
                     }
             }
             if page.direct.isEmpty {
-                Text(page.folder.unmeasured == nil ? "This folder is empty" : page.folder.summary)
+                Text(page.folder.unmeasured == nil ? localized("This folder is empty") : page.folder.summary)
                     .foregroundStyle(.secondary)
             }
         }
@@ -441,6 +444,7 @@ private struct LensRow: View {
                             .accessibilityLabel("Stays")
                     }
                     Text(node.sizeText).monospacedDigit().foregroundStyle(.secondary)
+                        .accessibilityLabel("\(node.sizeText), \(share.formatted(.percent.precision(.fractionLength(0))))")
                 }
                 GeometryReader { geometry in
                     Capsule().fill(.quaternary)
@@ -553,12 +557,12 @@ private struct TrashSheet: View {
     }
 
     private var size: String {
-        let files = "\(request.files.formatted()) \(request.files == 1 ? "file" : "files")"
+        let files = counted(Int(request.files), .file)
         let all = "\(files), \(fileSize(request.allocatedBytes)). "
         if request.reclaimableBytes < request.allocatedBytes {
             return all
-                + "Only \(fileSize(request.reclaimableBytes)) return once you empty the Trash, because other files use the same data."
+                + localized("Only \(fileSize(request.reclaimableBytes)) return once you empty the Trash, because other files use the same data.")
         }
-        return all + "The space returns once you empty the Trash, not before."
+        return all + localized("The space returns once you empty the Trash, not before.")
     }
 }

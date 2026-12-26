@@ -42,7 +42,7 @@ final class AccessModel {
         #if DEBUG
             // For screenshots of the onboarding on a Mac that has access. Only this
             // model believes it, not the engine.
-            if ProcessInfo.processInfo.environment["SWEEP_PRETEND_NO_ACCESS"] != nil {
+            if ProcessInfo.processInfo.environment["SWEEP_PRETEND_NO_ACCESS"] != nil {  // not localized: a variable
                 return .notGranted
             }
         #endif
@@ -102,10 +102,10 @@ final class AccessModel {
 /// The promises of the engine's path guard (`guard.rs`), in plain words.
 enum NeverTouched {
     static let places: [(symbol: String, text: String)] = [
-        ("gearshape.2", "macOS itself and its databases"),
-        ("key", "Passwords, keychains and SSH keys"),
-        ("doc", "Desktop, Documents, Movies, Music and Pictures"),
-        ("icloud", "iCloud Drive and other cloud folders"),
-        ("envelope", "Mail, Messages, calendars and browser profiles"),
+        ("gearshape.2", localized("macOS itself and its databases")),
+        ("key", localized("Passwords, keychains and SSH keys")),
+        ("doc", localized("Desktop, Documents, Movies, Music and Pictures")),
+        ("icloud", localized("iCloud Drive and other cloud folders")),
+        ("envelope", localized("Mail, Messages, calendars and browser profiles")),
     ]
 }

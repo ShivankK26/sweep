@@ -73,9 +73,9 @@ extension AuditSeverity {
 
     var title: String {
         switch self {
-        case .warning: "Warning"
-        case .review: "Review"
-        case .info: "Info"
+        case .warning: localized("Warning")
+        case .review: localized("Review")
+        case .info: localized("Info")
         }
     }
 
@@ -96,23 +96,23 @@ extension AuditKind {
 
     var title: String {
         switch self {
-        case .loginItem: "Login Items"
-        case .launchAgent: "Launch Agents"
-        case .launchDaemon: "Launch Daemons"
-        case .systemExtension: "System Extensions"
-        case .kernelExtension: "Kernel Extensions"
-        case .browserExtension: "Browser Extensions"
+        case .loginItem: localized("Login Items")
+        case .launchAgent: localized("Launch Agents")
+        case .launchDaemon: localized("Launch Daemons")
+        case .systemExtension: localized("System Extensions")
+        case .kernelExtension: localized("Kernel Extensions")
+        case .browserExtension: localized("Browser Extensions")
         }
     }
 
     var detail: String {
         switch self {
-        case .loginItem: "Apps that open when you log in"
-        case .launchAgent: "Run in the background while you are logged in"
-        case .launchDaemon: "Run in the background for the whole Mac"
-        case .systemExtension: "Add network, security or driver features"
-        case .kernelExtension: "Run inside the core of macOS"
-        case .browserExtension: "Work on the pages you open"
+        case .loginItem: localized("Apps that open when you log in")
+        case .launchAgent: localized("Run in the background while you are logged in")
+        case .launchDaemon: localized("Run in the background for the whole Mac")
+        case .systemExtension: localized("Add network, security or driver features")
+        case .kernelExtension: localized("Run inside the core of macOS")
+        case .browserExtension: localized("Work on the pages you open")
         }
     }
 }

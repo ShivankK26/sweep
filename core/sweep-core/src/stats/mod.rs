@@ -12,7 +12,10 @@ mod rate;
 #[cfg(test)]
 mod tests;
 
-use std::time::{Duration, Instant};
+use std::{
+    io,
+    time::{Duration, Instant},
+};
 
 use serde::Serialize;
 
@@ -62,6 +65,12 @@ pub struct DiskSpace {
 pub struct NetworkUse {
     pub received_per_second: u64,
     pub sent_per_second: u64,
+}
+
+/// How full the disk is, without looking at anything else.
+pub fn disk_space() -> io::Result<DiskSpace> {
+    let (total_bytes, free_bytes) = os::disk()?;
+    Ok(DiskSpace { total_bytes, free_bytes, purgeable_bytes: os::purgeable() })
 }
 
 /// Over a shorter time the numbers say little, so an earlier answer is repeated.

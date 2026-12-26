@@ -12,7 +12,7 @@ struct FreeMemoryCard: View {
         case .looking:
             Card {
                 HStack(spacing: 12) {
-                    ProgressView().controlSize(.small)
+                    ProgressView().controlSize(.small).accessibilityLabel("Working")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Looking for what could go…").font(.headline)
                         Text("macOS may ask whether Sweep may talk to an app. Sweep only asks it whether all its documents are saved.")
@@ -26,7 +26,7 @@ struct FreeMemoryCard: View {
         case .freeing:
             Card {
                 HStack(spacing: 12) {
-                    ProgressView().controlSize(.small)
+                    ProgressView().controlSize(.small).accessibilityLabel("Working")
                     Text("Waiting for them to end…").font(.headline)
                 }
             }
@@ -53,6 +53,7 @@ private struct DismissButton: View {
         Button("Dismiss", systemImage: "xmark") { free.dismiss() }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
+            .help("Dismiss")
     }
 }
 
@@ -73,7 +74,7 @@ private struct ChoiceCard: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if !plan.candidates.isEmpty { Badge("Not undoable", color: .orange) }
+                if !plan.candidates.isEmpty { Badge(localized("Not undoable"), color: .orange) }
                 DismissButton()
             }
             ForEach(FreeUpKind.all, id: \.self) { kind in
@@ -118,9 +119,9 @@ private struct ChoiceCard: View {
 
     private var title: String {
         let selected = free.selected
-        guard !selected.isEmpty else { return "End Selected" }
+        guard !selected.isEmpty else { return localized("End Selected") }
         let bytes = memorySize(selected.reduce(0) { $0 + $1.footprintBytes })
-        return "End \(selected.count) Selected, \(bytes)"
+        return localized("End \(selected.count) Selected, \(bytes)")
     }
 
     private var leftAlone: some View {
@@ -139,7 +140,7 @@ private struct ChoiceCard: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(showsLeftAlone ? "Hides the reasons" : "Shows the reasons")
+            .accessibilityDisclosure(showsLeftAlone, hides: "Hides the reasons", shows: "Shows the reasons")
             if showsLeftAlone {
                 ForEach(Array(plan.leftAlone.enumerated()), id: \.offset) { _, left in
                     HStack(spacing: 10) {
@@ -234,23 +235,24 @@ private struct OutcomeCard: View {
                 Divider()
                 HStack(spacing: 32) {
                     change(
-                        "Memory pressure", Self.pressure(outcome.before), Self.pressure(after))
+                        localized("Memory pressure"), Self.pressure(outcome.before), Self.pressure(after))
                     change(
-                        "Memory used", memorySize(outcome.before.usedBytes),
+                        localized("Memory used"), memorySize(outcome.before.usedBytes),
                         memorySize(after.usedBytes))
                     change(
-                        "Swap used", outcome.before.swapUsedBytes.map(memorySize) ?? "Unknown",
-                        after.swapUsedBytes.map(memorySize) ?? "Unknown")
+                        localized("Swap used"), outcome.before.swapUsedBytes.map(memorySize) ?? localized("Unknown"),
+                        after.swapUsedBytes.map(memorySize) ?? localized("Unknown"))
                 }
                 Text("Other programs change these numbers too. Swap shrinks only slowly. What ended is listed in History & Undo, but cannot be undone.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
+        .announced(outcome.title)
     }
 
     private static func pressure(_ totals: MemoryTotals) -> String {
-        let title = totals.pressure?.title ?? "Unknown"
+        let title = totals.pressure?.title ?? localized("Unknown")
         return totals.takenPercent.map { "\(title), \(Int($0.rounded()))%" } ?? title
     }
 
@@ -320,7 +322,7 @@ struct QuickFreeRow: View {
                     Image(systemName: "wind").frame(width: 20)
                 }
                 Spacer()
-                if free.isBusy { ProgressView().controlSize(.mini) }
+                if free.isBusy { ProgressView().controlSize(.mini).accessibilityLabel("Working") }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -343,7 +345,7 @@ struct QuickFreeRow: View {
         switch free.state {
         case .finished(let outcome):
             outcome.isGood
-                ? outcome.title : "\(outcome.title) The Memory screen says what went wrong."
+                ? outcome.title : localized("\(outcome.title) The Memory screen says what went wrong.")
         case .failed(let message): message
         case .idle, .looking, .choosing, .freeing: nil
         }

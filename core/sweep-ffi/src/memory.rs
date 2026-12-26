@@ -22,6 +22,16 @@ pub enum MemoryPressure {
     Critical,
 }
 
+impl From<memory::Pressure> for MemoryPressure {
+    fn from(pressure: memory::Pressure) -> Self {
+        match pressure {
+            memory::Pressure::Normal => Self::Normal,
+            memory::Pressure::Warning => Self::Warning,
+            memory::Pressure::Critical => Self::Critical,
+        }
+    }
+}
+
 /// Mirrors [`memory::SystemMemory`]. `app`, `wired`, `compressed`, `cached`,
 /// `free` and `other` add up to `total`.
 #[derive(Clone, Debug, uniffi::Record)]
@@ -346,11 +356,7 @@ impl From<memory::SystemMemory> for MemoryTotals {
             other_bytes: system.other_bytes,
             active_bytes: system.active_bytes,
             inactive_bytes: system.inactive_bytes,
-            pressure: system.pressure.map(|pressure| match pressure {
-                memory::Pressure::Normal => MemoryPressure::Normal,
-                memory::Pressure::Warning => MemoryPressure::Warning,
-                memory::Pressure::Critical => MemoryPressure::Critical,
-            }),
+            pressure: system.pressure.map(MemoryPressure::from),
             available_percent: system.available_percent,
             swap_used_bytes: system.swap.map(|swap| swap.used_bytes),
         }

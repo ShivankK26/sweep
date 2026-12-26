@@ -167,7 +167,7 @@ final class DeveloperModel {
         let items = selectedItems.sorted { $0.reclaimableBytes > $1.reclaimableBytes }
         if items.count < before {
             outcome = ActionOutcome(
-                message: "\(counted(before - items.count, "item")) cannot be cleaned right now.")
+                message: localized("\(counted(before - items.count, .item)) cannot be cleaned right now."))
         }
         if !items.isEmpty, !isBusy { request = CleanupRequest(items: items) }
     }
@@ -255,11 +255,11 @@ final class DeveloperModel {
         }
         switch result {
         case .success(let result):
-            let freed = result.freedBytes.map { "Freed \(fileSize($0))" } ?? "Freed space unknown"
+            let freed = result.freedBytes.map { localized("Freed \(fileSize($0))") } ?? localized("Freed space unknown")
             if let error = result.error {
-                checks[command.ruleId] = .failed("\(freed), but it failed: \(error)")
+                checks[command.ruleId] = .failed(localized("\(freed), but it failed: \(error)"))
             } else {
-                checks[command.ruleId] = .done("Done. \(freed) right away.")
+                checks[command.ruleId] = .done(localized("Done. \(freed) right away."))
             }
         case .failure(let error):
             checks[command.ruleId] = .failed(error.plainMessage)
@@ -285,10 +285,10 @@ extension DeveloperCaches {
     /// A picture for the app, by what it is.
     var symbol: String {
         switch app {
-        case "Xcode": "hammer"
-        case "Simulator": "iphone"
-        case "Docker": "shippingbox"
-        case "Gradle", "JetBrains IDEs": "curlybraces"
+        case "Xcode": "hammer"  // not localized: the name in the rules
+        case "Simulator": "iphone"  // not localized: the name in the rules
+        case "Docker": "shippingbox"  // not localized: the name in the rules
+        case "Gradle", "JetBrains IDEs": "curlybraces"  // not localized: the name in the rules
         default: "archivebox"
         }
     }

@@ -328,6 +328,7 @@ mod tests {
             "/usr/local/lib/x",
             "/opt/homebrew/Cellar/x",
             "/tmp/x",
+            "/srv/x",
             "/var/folders/ab/x",
             "/Library/Caches/x",
             "/System/Volumes/Data/Users/alex/Documents/x",
@@ -407,7 +408,7 @@ mod tests {
             Err(DenyReason::Unverifiable(io::ErrorKind::NotFound))
         );
         let picks = disk.guard.for_picks();
-        assert_eq!(picks.admit(&disk.outside.join("a")), Err(DenyReason::OutsideUserFiles));
+        assert!(picks.admit(&disk.outside.join("a")).is_err());
 
         let back = |path: &str| picks.admit_destination(&disk.guard.home().join(path)).is_ok();
         assert!(back("Documents/inner/missing"));

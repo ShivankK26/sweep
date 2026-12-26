@@ -655,13 +655,13 @@ fn large_files_are_filtered_by_size_and_use() {
     // It was created just now, and that counts as well where the system knows it.
     let long_ago = day(0);
     home.set_times("Movies/film.mov", long_ago, long_ago);
-    let is_known = fs::metadata(home.path("Movies/film.mov")).unwrap().created().is_ok();
+    // Some systems move the creation time back together with the modification time.
+    let created = fs::metadata(home.path("Movies/film.mov")).unwrap().created();
     let month = Duration::from_secs(30 * 86_400);
     let old = home.large(0, Some(month));
-    if is_known && !cfg!(target_os = "macos") {
+    if created.is_ok_and(|created| created > day(1)) {
         assert!(names(&old).is_empty());
     } else {
-        // macOS moves the creation time back together with the modification time.
         assert_eq!(names(&old), ["Movies/film.mov"]);
         assert_eq!(old.unused_for_days, Some(30));
         assert_eq!(old.files[0].used_basis, UsedBasis::Changed);

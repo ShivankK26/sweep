@@ -18,6 +18,8 @@ settings:
     # Developer ID.
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
+    # The compiler lists all texts for people, and CI compares them with the catalog.
+    SWIFT_EMIT_LOC_STRINGS: YES
 
 targets:
   Sweep:
@@ -69,6 +71,8 @@ targets:
     platform: macOS
     sources:
       - Tests
+      - Sources/Localizable.xcstrings
+      - Sources/Localized.swift
       - Sources/Screen.swift
       - Sources/AccessModel.swift
       - Sources/ScanModel.swift
@@ -88,6 +92,8 @@ targets:
       - Sources/UserFilesModel.swift
       - Sources/UpdatesModel.swift
       - Sources/PrivacyModel.swift
+      - Sources/ScheduleModel.swift
+      - Sources/ScheduleText.swift
     dependencies:
       - target: SweepEngine
     settings:

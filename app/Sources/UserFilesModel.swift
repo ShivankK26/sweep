@@ -11,7 +11,7 @@ final class UserFilesModel {
         case duplicates, large
 
         var id: Self { self }
-        var title: String { self == .duplicates ? "Duplicates" : "Large & Old Files" }
+        var title: String { self == .duplicates ? localized("Duplicates") : localized("Large & Old Files") }
         var symbol: String { self == .duplicates ? "doc.on.doc" : "archivebox" }
     }
 
@@ -228,7 +228,7 @@ final class UserFilesModel {
         case .success(let request?) where !request.files.isEmpty:
             self.request = request
         case .success(let request):
-            var outcome = ActionOutcome(message: "Nothing can be moved right now.")
+            var outcome = ActionOutcome(message: localized("Nothing can be moved right now."))
             outcome.stayed = request?.staying ?? []
             self.outcome = outcome
         case .failure(let error):
@@ -327,7 +327,7 @@ struct UserFilesRequest: Identifiable, Sendable {
         }
     }
 
-    var title: String { "Move \(counted(files.count, "file")) to the Trash?" }
+    var title: String { localized("Move \(counted(files.count, .file)) to the Trash?") }
 }
 
 extension SearchProgress {
@@ -351,24 +351,24 @@ extension DuplicateSet {
 extension LargeUserFile {
     /// Says what is known, because macOS does not note every use.
     var usage: String {
-        guard let lastUsedUnixMs else { return "Last use unknown" }
+        guard let lastUsedUnixMs else { return localized("Last use unknown") }
         let when = timeAgo(lastUsedUnixMs)
         return switch basis {
-        case .opened: "Last opened \(when)"
-        case .read: "Last read \(when)"
-        case .added: "Added \(when), no later use known"
-        case .changed: "Changed \(when), no later use known"
+        case .opened: localized("Last opened \(when)")
+        case .read: localized("Last read \(when)")
+        case .added: localized("Added \(when), no later use known")
+        case .changed: localized("Changed \(when), no later use known")
         }
     }
 }
 
 func ageTitle(_ days: UInt32?) -> String {
     switch days {
-    case nil: "Used any time"
-    case 90: "Not used for 3 months"
-    case 180: "Not used for 6 months"
-    case 365: "Not used for a year"
-    case 730: "Not used for 2 years"
-    case .some(let days): "Not used for \(days) days"
+    case nil: localized("Used any time")
+    case 90: localized("Not used for 3 months")
+    case 180: localized("Not used for 6 months")
+    case 365: localized("Not used for a year")
+    case 730: localized("Not used for 2 years")
+    case .some(let days): localized("Not used for \(days) days")
     }
 }

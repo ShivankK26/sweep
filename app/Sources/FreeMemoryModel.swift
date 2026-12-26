@@ -212,16 +212,16 @@ struct FreeUpOutcome: Sendable {
         var parts: [String] = []
         if result.processes.isEmpty && result.stopped == nil {
             parts.append(
-                "There was nothing to end. Sweep only ends by itself what it has seen idle for 15 minutes."
+                localized("There was nothing to end. Sweep only ends by itself what it has seen idle for 15 minutes.")
             )
         } else if ended.isEmpty {
-            parts.append("Nothing ended.")
+            parts.append(localized("Nothing ended."))
         } else {
             let names = ended.map(\.name.revealingHiddenCharacters).formatted()
             let bytes = memorySize(ended.reduce(0) { $0 + $1.footprintBytes })
-            parts.append("Ended \(names), which used \(bytes).")
+            parts.append(localized("Ended \(names), which used \(bytes)."))
         }
-        if let stopped = result.stopped { parts.append("Stopped early: \(stopped).") }
+        if let stopped = result.stopped { parts.append(localized("Stopped early: \(stopped).")) }
         title = parts.joined(separator: " ")
         problems = result.processes.filter { $0.problem != nil }
         before = result.before
@@ -233,15 +233,30 @@ struct FreeUpOutcome: Sendable {
 
 /// Messages of macOS, for when Sweep acts by itself.
 enum Notifier {
+    /// The name of the screen that a click opens, see `NotificationClicks`.
+    static let screenKey = "screen"
+
     static func askForPermission() async -> Bool {
         let center = UNUserNotificationCenter.current()
         return (try? await center.requestAuthorization(options: [.alert])) ?? false
     }
 
+    static func tell(_ notice: CheckNotice) {
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        content.body = notice.body
+        content.userInfo = [screenKey: notice.screen.rawValue]
+        // One at a time: the latest check replaces the one before.
+        let request = UNNotificationRequest(
+            identifier: "scheduled-check", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
     static func tell(_ outcome: FreeUpOutcome) {
         let content = UNMutableNotificationContent()
-        content.title = "Sweep freed up memory"
+        content.title = localized("Sweep freed up memory")
         content.body = outcome.title
+        content.userInfo = [screenKey: Screen.memory.rawValue]
         let request = UNNotificationRequest(
             identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
@@ -254,10 +269,10 @@ extension FreeUpKind {
 
     var title: String {
         switch self {
-        case .restartApp: "Growing apps"
-        case .stopServer: "Idle servers"
-        case .quitHelper: "Helpers left behind"
-        case .shutDownSimulator: "Booted simulators"
+        case .restartApp: localized("Growing apps")
+        case .stopServer: localized("Idle servers")
+        case .quitHelper: localized("Helpers left behind")
+        case .shutDownSimulator: localized("Booted simulators")
         }
     }
 
@@ -265,10 +280,10 @@ extension FreeUpKind {
     var effect: String {
         switch self {
         case .restartApp:
-            "Quits the app and opens it again. Its windows may not come back as they were."
-        case .stopServer: "Ends the server like Ctrl-C does. Start it again when you need it."
-        case .quitHelper: "Ends the helper. Its app starts it again when it needs it."
-        case .shutDownSimulator: "Shuts it down with Xcode's simctl. Apps that run in it stop."
+            localized("Quits the app and opens it again. Its windows may not come back as they were.")
+        case .stopServer: localized("Ends the server like Ctrl-C does. Start it again when you need it.")
+        case .quitHelper: localized("Ends the helper. Its app starts it again when it needs it.")
+        case .shutDownSimulator: localized("Shuts it down with Xcode's simctl. Apps that run in it stop.")
         }
     }
 
@@ -285,8 +300,4 @@ extension FreeUpKind {
 /// Binary units, like Activity Monitor: a Mac with 16 GB has 16 GB.
 func memorySize(_ bytes: UInt64) -> String {
     Int64(clamping: bytes).formatted(.byteCount(style: .memory, spellsOutZero: false))
-}
-
-func processCount(_ number: Int) -> String {
-    number == 1 ? "1 process" : "\(number) processes"
 }

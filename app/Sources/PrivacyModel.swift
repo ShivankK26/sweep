@@ -56,11 +56,11 @@ final class PrivacyModel {
         let result = await engine { [home] in try appPermissions(home: home) }
         #if DEBUG
             // For screenshots on a Mac that has access, like in AccessModel.
-            if ProcessInfo.processInfo.environment["SWEEP_PRETEND_NO_ACCESS"] != nil,
+            if ProcessInfo.processInfo.environment["SWEEP_PRETEND_NO_ACCESS"] != nil,  // not localized: a variable
                 case .success(var list) = result
             {
                 for index in list.permissions.indices { list.permissions[index].clients = [] }
-                list.gaps = [AuditGap(what: "Permissions", problem: "Sweep pretends")]
+                list.gaps = [AuditGap(what: "Permissions", problem: "Sweep pretends")]  // not localized: only for debugging
                 permissions = .ready(list)
                 return
             }
@@ -167,9 +167,9 @@ extension PrivacyTrace {
     var canBeRemoved: Bool { keptBecause == nil }
 
     var sizeText: String {
-        guard let allocatedBytes else { return "Not measured" }
+        guard let allocatedBytes else { return localized("Not measured") }
         let size = fileSize(allocatedBytes)
-        return problem == nil ? size : "at least \(size)"
+        return problem == nil ? size : localized("at least \(size)")
     }
 }
 
@@ -205,14 +205,14 @@ extension AppPermission {
 
 extension BrowserExtension {
     var sizeText: String {
-        complete ? fileSize(allocatedBytes) : "at least \(fileSize(allocatedBytes))"
+        complete ? fileSize(allocatedBytes) : localized("at least \(fileSize(allocatedBytes))")
     }
 
     var stateText: String {
         switch enabled {
-        case true?: "On"
-        case false?: "Off"
-        case nil: "On or off is unknown"
+        case true?: localized("On")
+        case false?: localized("Off")
+        case nil: localized("On or off is unknown")
         }
     }
 }
@@ -223,9 +223,9 @@ extension BrowserProfile {
     /// Where the user finds the extensions if the browser does not open the page itself.
     var hint: String {
         switch browserId {
-        case "com.apple.Safari": "In Safari: Settings > Extensions"
-        case "org.mozilla.firefox": "In Firefox: Add-ons and Themes (Shift-Command-A)"
-        default: "In \(browser): Extensions > Manage Extensions"
+        case "com.apple.Safari": localized("In Safari: Settings > Extensions")
+        case "org.mozilla.firefox": localized("In Firefox: Add-ons and Themes (Shift-Command-A)")
+        default: localized("In \(browser): Extensions > Manage Extensions")
         }
     }
 }

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 
 @main
 struct SweepApp: App {
@@ -22,6 +23,7 @@ struct SweepApp: App {
     @State private var userFiles = UserFilesModel()
     @State private var updates = UpdatesModel()
     @State private var privacy = PrivacyModel()
+    @State private var schedule: ScheduleModel
 
     init() {
         let memory = MemoryModel()
@@ -32,6 +34,9 @@ struct SweepApp: App {
         memory.startWatching()
         _memory = State(initialValue: memory)
         _free = State(initialValue: free)
+        let schedule = ScheduleModel()
+        schedule.startWatching()
+        _schedule = State(initialValue: schedule)
     }
 
     var body: some Scene {
@@ -80,10 +85,22 @@ struct SweepApp: App {
                 .environment(free)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView()
+                .environment(schedule)
+                .environment(stats)
+                .preferredColorScheme(.dark)
+        }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Early enough for the notification that started Sweep.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = NotificationClicks.shared
+    }
+
     /// Without the icon in the menu bar, closing the window is the end.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !StatsModel.showsMenuBarExtra()

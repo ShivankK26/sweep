@@ -86,11 +86,11 @@ struct UpdateGroup: Identifiable {
 
         var title: String {
             switch self {
-            case .available: "Newer version available"
-            case .unknown: "Nobody could say"
-            case .notChecked: "Not checked yet"
-            case .upToDate: "Up to date"
-            case .madeByApple: "Made by Apple, not checked"
+            case .available: localized("Newer version available")
+            case .unknown: localized("Nobody could say")
+            case .notChecked: localized("Not checked yet")
+            case .upToDate: localized("Up to date")
+            case .madeByApple: localized("Made by Apple, not checked")
             }
         }
 

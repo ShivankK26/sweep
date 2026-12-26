@@ -45,9 +45,9 @@ private struct MemoryReportView: View {
                     Divider()
                     HStack(spacing: 32) {
                         figure(
-                            "Memory used",
-                            "\(memorySize(report.totals.usedBytes)) of \(memorySize(report.totals.totalBytes))")
-                        figure("Swap used", report.totals.swapUsedBytes.map(memorySize) ?? "Unknown")
+                            localized("Memory used"),
+                            localized("\(memorySize(report.totals.usedBytes)) of \(memorySize(report.totals.totalBytes))"))
+                        figure(localized("Swap used"), report.totals.swapUsedBytes.map(memorySize) ?? localized("Unknown"))
                             .help("Memory that was moved to the disk")
                     }
                     BreakdownRow(totals: report.totals)
@@ -98,9 +98,9 @@ private struct PressureRow: View {
                 .tint(totals.pressure?.color ?? .gray)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Memory pressure: \(totals.pressure?.title ?? "Unknown")")
+                Text("Memory pressure: \(totals.pressure?.title ?? localized("Unknown"))")
                     .font(.headline)
-                Text(totals.pressure?.detail ?? "macOS did not say how it is doing.")
+                Text(totals.pressure?.detail ?? localized("macOS did not say how it is doing."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -132,18 +132,18 @@ private struct BreakdownRow: View {
 
     private var parts: [Part] {
         [
-            Part(name: "Apps", bytes: totals.appBytes, color: .blue,
-                 help: "What apps asked for and still hold"),
-            Part(name: "Wired", bytes: totals.wiredBytes, color: .orange,
-                 help: "Has to stay in memory, mostly for macOS itself"),
-            Part(name: "Compressed", bytes: totals.compressedBytes, color: .purple,
-                 help: "Memory that was squeezed to make room"),
-            Part(name: "Cached files", bytes: totals.cachedBytes, color: .teal,
-                 help: "Given up as soon as an app needs the space"),
-            Part(name: "Free", bytes: totals.freeBytes, color: Color(white: 0.45),
-                 help: "Not used for anything"),
-            Part(name: "Other", bytes: totals.otherBytes, color: Color(white: 0.3),
-                 help: "Reserved by the hardware or not accounted for"),
+            Part(name: localized("Apps"), bytes: totals.appBytes, color: .blue,
+                 help: localized("What apps asked for and still hold")),
+            Part(name: localized("Wired"), bytes: totals.wiredBytes, color: .orange,
+                 help: localized("Has to stay in memory, mostly for macOS itself")),
+            Part(name: localized("Compressed"), bytes: totals.compressedBytes, color: .purple,
+                 help: localized("Memory that was squeezed to make room")),
+            Part(name: localized("Cached files"), bytes: totals.cachedBytes, color: .teal,
+                 help: localized("Given up as soon as an app needs the space")),
+            Part(name: localized("Free"), bytes: totals.freeBytes, color: Color(white: 0.45),
+                 help: localized("Not used for anything")),
+            Part(name: localized("Other"), bytes: totals.otherBytes, color: Color(white: 0.3),
+                 help: localized("Reserved by the hardware or not accounted for")),
         ]
     }
 
@@ -192,8 +192,8 @@ private struct SuspectsCard: View {
     var body: some View {
         Card {
             TitleAndDetail(
-                title: "Suspects",
-                detail: "These may be wasting memory. Free Up Memory looks closer at them.")
+                title: localized("Suspects"),
+                detail: localized("These may be wasting memory. Free Up Memory looks closer at them."))
                 .font(.headline)
             ForEach(Array(report.suspects.enumerated()), id: \.offset) { _, suspect in
                 Divider()
@@ -224,9 +224,15 @@ private struct TopCard: View {
     let report: MemoryReport
     @State private var grouping = Grouping.apps
 
-    private enum Grouping: String, CaseIterable {
-        case apps = "Apps"
-        case processes = "Processes"
+    private enum Grouping: CaseIterable {
+        case apps, processes
+
+        var title: String {
+            switch self {
+            case .apps: localized("Apps")
+            case .processes: localized("Processes")
+            }
+        }
     }
 
     private static let limit = 12
@@ -234,10 +240,10 @@ private struct TopCard: View {
     var body: some View {
         Card {
             HStack {
-                Text("Using the most memory").font(.headline)
+                Text("Using the most memory").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Picker("Show", selection: $grouping) {
-                    ForEach(Grouping.allCases, id: \.self) { Text($0.rawValue) }
+                    ForEach(Grouping.allCases, id: \.self) { Text($0.title) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -248,7 +254,7 @@ private struct TopCard: View {
                 ForEach(Array(report.apps.prefix(Self.limit).enumerated()), id: \.offset) { _, app in
                     UseRow(
                         name: app.name,
-                        detail: processCount(Int(app.processes)),
+                        detail: counted(Int(app.processes), .process),
                         icon: icon(for: app.bundlePath), bytes: app.footprintBytes,
                         cpu: app.cpuPercent)
                 }
@@ -257,7 +263,7 @@ private struct TopCard: View {
                     UseRow(
                         name: process.name,
                         detail: process.app == process.name
-                            ? "Process \(process.pid)" : "Process \(process.pid), part of \(process.app)",
+                            ? localized("Process \(String(process.pid))") : localized("Process \(String(process.pid)), part of \(process.app)"),
                         icon: icon(for: bundlePath(of: process)), bytes: process.footprintBytes,
                         cpu: process.cpuPercent)
                 }

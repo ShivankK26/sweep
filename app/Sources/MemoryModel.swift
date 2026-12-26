@@ -63,17 +63,17 @@ final class MemoryModel {
 extension MemoryPressure {
     var title: String {
         switch self {
-        case .normal: "Normal"
-        case .warning: "High"
-        case .critical: "Critical"
+        case .normal: localized("Normal")
+        case .warning: localized("High")
+        case .critical: localized("Critical")
         }
     }
 
     var detail: String {
         switch self {
-        case .normal: "Your Mac has enough memory for what it is doing."
-        case .warning: "Your Mac is compressing memory or moving it to disk to make room."
-        case .critical: "Your Mac is short of memory, and apps may slow down."
+        case .normal: localized("Your Mac has enough memory for what it is doing.")
+        case .warning: localized("Your Mac is compressing memory or moving it to disk to make room.")
+        case .critical: localized("Your Mac is short of memory, and apps may slow down.")
         }
     }
 }
@@ -81,10 +81,10 @@ extension MemoryPressure {
 extension MemorySuspectKind {
     var title: String {
         switch self {
-        case .growing: "Keeps growing"
-        case .orphanedHelper: "Left behind"
-        case .idleDevServer: "Idle server"
-        case .bootedSimulator: "Booted simulator"
+        case .growing: localized("Keeps growing")
+        case .orphanedHelper: localized("Left behind")
+        case .idleDevServer: localized("Idle server")
+        case .bootedSimulator: localized("Booted simulator")
         }
     }
 

@@ -344,3 +344,20 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **A shell history stays while that shell runs,** because the shell would write it again. So `sweep` cannot move the history of the shell it was started from, but the app can.
 - **The number of past downloads is shown, never which.**
 - **Known gaps:** histories in custom places (`HISTFILE`), old Wi-Fi networks, and permissions that a company sets by a profile.
+
+### Scheduled checks, texts and accessibility (P2-05)
+
+- **A scheduled check only looks.** PLAN.md lets users opt in to automatic cleaning of tier 1. That is not built. The part that runs has no cleaner, no Trash, no journal and no way to end a process, and a test reads its code for them. On top of that it runs inside of [`read_only`](../core/sweep-core/src/read_only.rs): while it does, `disk.rs`, the Trash, `processes.rs`, `network.rs` and everything that starts a program refuse to work.
+- **The app runs the schedule, not a launch agent.** A launch agent would start Sweep after the user quit it, needs a signed app to register properly (P1-15), and is the kind of thing that Sweep's own audit warns about. A timer in the app installs nothing. The price: Sweep has to be open, but the icon in the menu bar is enough. The Schedule screen and `sweep schedule show` say so.
+- **What was missed is made up for once.** The app asks every 5 minutes, and after the Mac woke up, whether a run is due. However many were missed, that is one run, and then the usual rhythm goes on. A run is on record before it starts, so a crash does not repeat it.
+- **10:00 is 10:00 on the clock.** A time that daylight saving skips comes an hour later, one that comes twice counts once, and the 31st is the last day of a shorter month. A new schedule starts with its next time and not with one that is over. This uses the `jiff` crate (MIT or Unlicense), because the standard library knows no time zones.
+- **The settings are a file next to the journal,** `schedule.json`, and not in the app's preferences: the command line uses them too. What ran is in a second file. Both are replaced in one step, like `updates.json`.
+- **The malware scan is off in a schedule until the user ticks it.** P2-03 says that starting the scan is the consent to read into programs and downloads. The tick is that consent.
+- **Low disk space is watched between two runs as well,** because once a week is too late. Sweep looks every 5 minutes, warns once, and again only after 10 % more than the limit was free. What macOS could make room for by itself counts as free here, unlike in the menu bar: it is no reason to worry anyone.
+- **A notification only if there is something to say:** something that looks like malware, a full disk, critical memory pressure, or at least 500 MB to clean. One for each run, the most important first. "Nothing found" and items to review are only on the Schedule screen. A click opens the screen it is about.
+- **macOS asks about notifications when the user turns a schedule on,** never before. If the schedule was turned on in the terminal, the app asks when its Schedule screen is opened.
+- **Settings are a window of their own** (⌘,), as in other Mac apps, with a button in the sidebar. The sidebar lists only screens, as before.
+- **`sweep schedule run-now` changes nothing at all,** not even the date of the last run. People who want a schedule without the app can start it with `cron` or `launchd` themselves.
+- **One String Catalog, with a check in CI.** [LOCALIZATION.md](LOCALIZATION.md) has the rules. The command line and the texts of the engine stay English.
+- **What was checked for accessibility** is in [ACCESSIBILITY.md](ACCESSIBILITY.md), and what was not.
+- **Known gaps:** no run while Sweep is closed, no "open at login", no quiet hours, and a check takes the same threads as a scan the user started.

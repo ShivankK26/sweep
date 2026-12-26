@@ -133,7 +133,7 @@ final class LensModel {
         case .success(let request): self.request = request
         case .failure(let error):
             outcome = LensOutcome(
-                message: "\(node.name) stays: \(error.lensMessage(capitalized: false)).",
+                message: localized("\(node.name) stays: \(error.lensMessage(capitalized: false))."),
                 isGood: false)
         }
     }
@@ -149,11 +149,11 @@ final class LensModel {
         case .success(let moved):
             outcome = LensOutcome(
                 message:
-                    "Moved \(request.name) to the Trash. \(fileSize(request.reclaimableBytes)) return once you empty it.",
+                    localized("Moved \(request.name) to the Trash. \(fileSize(request.reclaimableBytes)) return once you empty it."),
                 isGood: true, moved: moved)
         case .failure(let error):
             outcome = LensOutcome(
-                message: "\(request.name) stays: \(error.lensMessage(capitalized: false)).",
+                message: localized("\(request.name) stays: \(error.lensMessage(capitalized: false))."),
                 isGood: false)
         }
         await refresh()
@@ -173,9 +173,9 @@ final class LensModel {
         outcome = switch result {
         case .success(let items):
             if let problem = items.first(where: { !$0.isBack }) {
-                LensOutcome(message: "It stays in the Trash: \(problem.message).", isGood: false)
+                LensOutcome(message: localized("It stays in the Trash: \(problem.message)."), isGood: false)
             } else {
-                LensOutcome(message: "It is back where it was.", isGood: true)
+                LensOutcome(message: localized("It is back where it was."), isGood: true)
             }
         case .failure(let error): LensOutcome(message: error.lensMessage, isGood: false)
         }
@@ -225,6 +225,20 @@ struct LensPage: Sendable {
 
     var folder: LensNode { nodes[0] }
 
+    /// The sunburst in words: the largest things in the folder.
+    var spokenSummary: String {
+        guard !direct.isEmpty, folder.allocatedBytes > 0 else {
+            return localized("Nothing to show")
+        }
+        var parts = direct.prefix(3).map { index in
+            let node = nodes[index]
+            let share = min(Double(node.allocatedBytes) / Double(folder.allocatedBytes), 1)
+            return "\(node.title) \(share.formatted(.percent.precision(.fractionLength(0))))"
+        }
+        if direct.count > 3 { parts.append(localized("and \(direct.count - 3) more")) }
+        return parts.joined(separator: ", ")
+    }
+
     /// `nil` also for a number from another page.
     func node(_ index: Int?) -> LensNode? {
         guard let index, nodes.indices.contains(index) else { return nil }
@@ -263,12 +277,12 @@ extension LensNode {
     var canBeTrashed: Bool { id != nil && keptBecause == nil }
 
     var title: String {
-        kind == .other ? "\(items) smaller items" : name.revealingHiddenCharacters
+        kind == .other ? counted(Int(items), .smallerItem) : name.revealingHiddenCharacters
     }
 
     /// Says so when parts are missing.
     var sizeText: String {
-        complete ? fileSize(allocatedBytes) : "at least \(fileSize(allocatedBytes))"
+        complete ? fileSize(allocatedBytes) : localized("at least \(fileSize(allocatedBytes))")
     }
 
     var symbol: String {
@@ -281,12 +295,12 @@ extension LensNode {
     }
 
     var summary: String {
-        if let unmeasured { return "Not measured: \(unmeasured)" }
+        if let unmeasured { return localized("Not measured: \(unmeasured)") }
         return switch kind {
-        case .folder: "\(files.formatted()) \(files == 1 ? "file" : "files")"
-        case .file: "File"
-        case .special: "Link or other special file"
-        case .other: "Too small to show by themselves"
+        case .folder: counted(Int(files), .file)
+        case .file: localized("File")
+        case .special: localized("Link or other special file")
+        case .other: localized("Too small to show by themselves")
         }
     }
 }

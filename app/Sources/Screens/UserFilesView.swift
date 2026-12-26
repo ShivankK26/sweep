@@ -35,7 +35,7 @@ private func askForFolders(message: String, several: Bool = false) -> [URL] {
     panel.canChooseDirectories = true
     panel.allowsMultipleSelection = several
     panel.message = message
-    panel.prompt = "Choose"
+    panel.prompt = localized("Choose")
     return panel.runModal() == .OK ? panel.urls : []
 }
 
@@ -71,7 +71,7 @@ private struct SearchBar: View {
 
     private var places: String {
         model.folders.isEmpty
-            ? "No folder chosen" : model.folders.map(\.lastPathComponent).formatted()
+            ? localized("No folder chosen") : model.folders.map(\.lastPathComponent).formatted()
     }
 
     @ViewBuilder
@@ -79,9 +79,9 @@ private struct SearchBar: View {
         @Bindable var model = model
         switch model.kind {
         case .duplicates:
-            sizes("At least", $model.duplicateMinBytes, UserFilesModel.duplicateSizes)
+            sizes($model.duplicateMinBytes, UserFilesModel.duplicateSizes)
         case .large:
-            sizes("At least", $model.largeMinBytes, UserFilesModel.largeSizes)
+            sizes($model.largeMinBytes, UserFilesModel.largeSizes)
             Picker("Last use", selection: $model.unusedDays) {
                 ForEach(UserFilesModel.ages, id: \.self) { Text(ageTitle($0)).tag($0) }
             }
@@ -91,17 +91,17 @@ private struct SearchBar: View {
     }
 
     private func sizes(
-        _ title: String, _ value: Binding<UInt64>, _ choices: [UInt64]
+        _ value: Binding<UInt64>, _ choices: [UInt64]
     ) -> some View {
         Picker("Size", selection: value) {
-            ForEach(choices, id: \.self) { Text("\(title) \(fileSize($0))").tag($0) }
+            ForEach(choices, id: \.self) { Text("At least \(fileSize($0))").tag($0) }
         }
         .labelsHidden()
         .fixedSize()
     }
 
     private func choose() {
-        model.choose(askForFolders(message: "Where should Sweep look?", several: true))
+        model.choose(askForFolders(message: localized("Where should Sweep look?"), several: true))
     }
 }
 
@@ -204,7 +204,7 @@ private struct DuplicatesList: View {
             Card {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(sets.isEmpty ? "No duplicates" : counted(sets.count, "set") + " of equal files")
+                        Text(sets.isEmpty ? localized("No duplicates") : counted(sets.count, .setOfEqualFiles))
                             .font(.headline)
                         Text(summary(sets))
                             .foregroundStyle(.secondary)
@@ -223,14 +223,14 @@ private struct DuplicatesList: View {
         var parts: [String] = []
         if !sets.isEmpty {
             let bytes = sets.reduce(0) { $0 + $1.reclaimableBytes }
-            parts.append("At least \(fileSize(bytes)) to gain if one copy of each stays.")
+            parts.append(localized("At least \(fileSize(bytes)) to gain if one copy of each stays."))
         }
         if result.sharingAlready > 0 {
             parts.append(
-                "\(counted(Int(result.sharingAlready), "more set")) with shared storage, where there is nothing to gain."
+                localized("\(counted(Int(result.sharingAlready), .moreSet)) with shared storage, where there is nothing to gain.")
             )
         }
-        return parts.isEmpty ? "Every file here is different." : parts.joined(separator: " ")
+        return parts.isEmpty ? localized("Every file here is different.") : parts.joined(separator: " ")
     }
 }
 
@@ -242,7 +242,7 @@ private struct SelectMenu: View {
             Button("Keep the Newest") { model.selectCopies(keeping: .newest) }
             Button("Keep the Oldest") { model.selectCopies(keeping: .oldest) }
             Button("Keep Those in a Folder…") {
-                let folders = askForFolders(message: "Copies in this folder stay.")
+                let folders = askForFolders(message: localized("Copies in this folder stay."))
                 if let folder = folders.first {
                     model.selectCopies(keeping: .inFolder(path: folder.path(percentEncoded: false)))
                 }
@@ -263,23 +263,24 @@ private struct SetCard: View {
             HStack {
                 Text(group.name.revealingHiddenCharacters)
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer()
                 Text("\(group.files.count) × \(fileSize(group.logicalBytes))")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                Badge("\(fileSize(group.reclaimableBytes)) to gain", color: .green)
+                Badge(localized("\(fileSize(group.reclaimableBytes)) to gain"), color: .green)
             }
             ForEach(group.files, id: \.file.path) { duplicate in
                 Divider()
                 FileRow(
                     file: duplicate.file, group: group,
-                    detail: duplicate.file.modifiedUnixMs.map { "Changed \(timeAgo($0))" }
-                        ?? "Last change unknown"
+                    detail: duplicate.file.modifiedUnixMs.map { localized("Changed \(timeAgo($0))") }
+                        ?? localized("Last change unknown")
                 ) {
                     if group.sharesStorage(duplicate) {
-                        Badge("Shares storage: copy \(duplicate.copy + 1)", symbol: "link", color: .gray)
+                        Badge(localized("Shares storage: copy \(duplicate.copy + 1)"), symbol: "link", color: .gray)
                     }
                 }
             }
@@ -295,7 +296,7 @@ private struct LargeList: View {
         let files = model.shownFiles
         ResultList {
             Card {
-                Text(result.matchingFiles == 0 ? "No such files" : counted(Int(result.matchingFiles), "file"))
+                Text(result.matchingFiles == 0 ? localized("No such files") : counted(Int(result.matchingFiles), .file))
                     .font(.headline)
                 Text(
                     "\(fileSize(result.matchingBytes)) on the disk. macOS does not note every use of a file, and a backup can count as one."
@@ -346,7 +347,7 @@ private struct FileRow<Extra: View>: View {
             .help(help)
             .accessibilityLabel("Select \(file.path)")
             VStack(alignment: .leading, spacing: 2) {
-                PathLabel(path: file.path, detail: file.keptBecause.map { "Stays: \($0)" })
+                PathLabel(path: file.path, detail: file.keptBecause.map { localized("Stays: \($0)") })
                 Text(detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -356,12 +357,14 @@ private struct FileRow<Extra: View>: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
+            .help("Reveal in Finder")
+            .accessibilityLabel("Reveal \(file.path.fileName) in Finder")
         }
     }
 
     private var help: String {
         if let why = file.keptBecause { return why.revealingHiddenCharacters }
-        return model.canSelect(file, in: group) ? "" : "One copy has to stay"
+        return model.canSelect(file, in: group) ? "" : localized("One copy has to stay")
     }
 }
 
@@ -372,16 +375,16 @@ private struct NotesCard: View {
     var body: some View {
         if !notes.leftOut.isEmpty || !notes.unreadable.isEmpty || notes.cloudOnly > 0 {
             Card {
-                Text("Not looked at").font(.headline)
+                Text("Not looked at").font(.headline).accessibilityAddTraits(.isHeader)
                 if notes.cloudOnly > 0 {
                     Text(
-                        "\(counted(Int(notes.cloudOnly), "file")) only in the cloud. Reading them would download them."
+                        "\(counted(Int(notes.cloudOnly), .file)) only in the cloud. Reading them would download them."
                     )
                     .foregroundStyle(.secondary)
                 }
                 if !notes.leftOut.isEmpty {
                     DisclosureGroup(
-                        "\(counted(notes.leftOut.count, "folder")) that programs or apps manage"
+                        "\(counted(notes.leftOut.count, .folder)) that programs or apps manage"
                     ) {
                         ForEach(notes.leftOut.prefix(100), id: \.self) { PathLabel(path: $0) }
                     }
@@ -403,7 +406,7 @@ private struct SelectionBar: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(
                     selected.isEmpty
-                        ? "Nothing selected" : "\(counted(selected.count, "file")) selected"
+                        ? "Nothing selected" : "\(counted(selected.count, .file)) selected"
                 )
                 .font(.headline)
                 Text(
@@ -415,7 +418,7 @@ private struct SelectionBar: View {
                 .foregroundStyle(.secondary)
             }
             Spacer()
-            if model.isWorking { ProgressView().controlSize(.small) }
+            if model.isWorking { ProgressView().controlSize(.small).accessibilityLabel("Working") }
             Button("Move to Trash…") { Task { await model.askToMove() } }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -436,7 +439,7 @@ private struct MoveSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(request.title).font(.title3.bold())
+            Text(request.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
             Text(
                 "\(fileSize(request.reclaimableBytes)) come back. \(CleanupOutcome.spaceNote) Until then you can put everything back in History & Undo."
             )
@@ -511,8 +514,8 @@ private struct MoveSheet: View {
 extension UserFilesModel.Kind {
     fileprivate var explanation: String {
         switch self {
-        case .duplicates: "Find files with exactly the same content in folders you choose."
-        case .large: "Find large files, and files you have not used for a long time."
+        case .duplicates: localized("Find files with exactly the same content in folders you choose.")
+        case .large: localized("Find large files, and files you have not used for a long time.")
         }
     }
 }

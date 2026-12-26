@@ -35,7 +35,7 @@ use std::{
 use regex::Regex;
 use rustix::process::{Pid, Signal, kill_process, kill_process_group};
 
-use crate::uninstall::apps::is_bundle_id;
+use crate::{read_only::may_change, uninstall::apps::is_bundle_id};
 
 /// Commands that only report something. These also run for a preview.
 const QUESTIONS: &[&[&str]] = &[
@@ -431,6 +431,7 @@ impl Tools {
 
     #[allow(clippy::disallowed_methods)]
     fn start(&self, program: &Path, args: &[String], own_group: bool) -> io::Result<Child> {
+        may_change()?;
         // Scripts look for their interpreter next to themselves, e.g. npm for node.
         let own_dir = program.parent().map(Path::to_path_buf);
         let system = SYSTEM_DIRS.iter().map(PathBuf::from);

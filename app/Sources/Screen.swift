@@ -17,18 +17,18 @@ enum Screen: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .smartScan: "Smart Scan"
-        case .spaceLens: "Space Lens"
-        case .developer: "Developer"
-        case .aiModels: "AI Models"
-        case .uninstaller: "Uninstaller"
-        case .userFiles: "Duplicates & Large Files"
-        case .updates: "Updates"
-        case .memory: "Memory"
-        case .menuBar: "Menu Bar"
-        case .securityAudit: "Security Audit"
-        case .privacy: "Privacy"
-        case .history: "History & Undo"
+        case .smartScan: localized("Smart Scan")
+        case .spaceLens: localized("Space Lens")
+        case .developer: localized("Developer")
+        case .aiModels: localized("AI Models")
+        case .uninstaller: localized("Uninstaller")
+        case .userFiles: localized("Duplicates & Large Files")
+        case .updates: localized("Updates")
+        case .memory: localized("Memory")
+        case .menuBar: localized("Menu Bar")
+        case .securityAudit: localized("Security Audit")
+        case .privacy: localized("Privacy")
+        case .history: localized("History & Undo")
         }
     }
 
@@ -70,18 +70,18 @@ enum Screen: String, CaseIterable, Identifiable {
     /// What the screen is for, in one sentence.
     var plan: String {
         switch self {
-        case .smartScan: "See what takes up space, sorted by how safe it is to remove."
-        case .spaceLens: "See what takes up space in any folder, as a sunburst."
-        case .developer: "Review build caches, simulators and package downloads."
-        case .aiModels: "See local AI models with their size and when they were last opened."
-        case .uninstaller: "Remove apps together with the files they leave behind."
-        case .userFiles: "Find files you have twice, and large ones you no longer use."
-        case .updates: "See which apps have a newer version, and where to get it."
-        case .memory: "Check memory pressure and free up memory."
-        case .menuBar: "Keep an eye on your Mac from the menu bar."
-        case .securityAudit: "Review what starts by itself and who signed it, and look for malware."
-        case .privacy: "See what apps and extensions may do, and tidy up traces."
-        case .history: "Look back at every cleanup and put files back."
+        case .smartScan: localized("See what takes up space, sorted by how safe it is to remove.")
+        case .spaceLens: localized("See what takes up space in any folder, as a sunburst.")
+        case .developer: localized("Review build caches, simulators and package downloads.")
+        case .aiModels: localized("See local AI models with their size and when they were last opened.")
+        case .uninstaller: localized("Remove apps together with the files they leave behind.")
+        case .userFiles: localized("Find files you have twice, and large ones you no longer use.")
+        case .updates: localized("See which apps have a newer version, and where to get it.")
+        case .memory: localized("Check memory pressure and free up memory.")
+        case .menuBar: localized("Keep an eye on your Mac from the menu bar.")
+        case .securityAudit: localized("Review what starts by itself and who signed it, and look for malware.")
+        case .privacy: localized("See what apps and extensions may do, and tidy up traces.")
+        case .history: localized("Look back at every cleanup and put files back.")
         }
     }
 }

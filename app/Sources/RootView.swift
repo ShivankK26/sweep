@@ -4,6 +4,8 @@ import SwiftUI
 struct RootView: View {
     @Binding var screen: Screen?
     @Environment(AccessModel.self) private var access
+    @Environment(\.openWindow) private var openWindow
+    private let clicks = NotificationClicks.shared
 
     var body: some View {
         Group {
@@ -14,7 +16,15 @@ struct RootView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 480)
-        .onAppear { access.check() }
+        .onAppear {
+            access.check()
+            clicks.openMainWindow = { openWindow(id: SweepApp.mainWindow) }
+        }
+        .onChange(of: clicks.target, initial: true) {
+            guard let target = clicks.target else { return }
+            screen = target
+            clicks.target = nil
+        }
         // The user may have been in System Settings.
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
@@ -27,6 +37,13 @@ struct RootView: View {
                 Label(item.title, systemImage: item.symbol)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 230)
+            .safeAreaInset(edge: .bottom) {
+                SettingsLink { Label("Schedule…", systemImage: "calendar.badge.clock") }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .help("Let Sweep look at this Mac by itself")
+            }
         } detail: {
             let screen = screen ?? .smartScan
             VStack(spacing: 0) {

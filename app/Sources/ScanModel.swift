@@ -163,7 +163,7 @@ final class ScanModel {
         let items = selectedItems.sorted { $0.reclaimableBytes > $1.reclaimableBytes }
         if items.count < before {
             notice =
-                "\(counted(before - items.count, "item")) cannot be cleaned right now, see below."
+                localized("\(counted(before - items.count, .item)) cannot be cleaned right now, see below.")
         }
         if !items.isEmpty { request = CleanupRequest(items: items) }
     }
@@ -203,7 +203,7 @@ final class ScanModel {
         switch result {
         case .success(let command):
             if let blocked = command.blocked {
-                note(entry.ruleId, "Cannot run: \(blocked).")
+                note(entry.ruleId, localized("Cannot run: \(blocked)."))
             } else {
                 self.command = command
             }
@@ -224,12 +224,12 @@ final class ScanModel {
         busyCommand = nil
         switch result {
         case .success(let result):
-            let freed = result.freedBytes.map { "Freed \(fileSize($0))" } ?? "Freed space unknown"
+            let freed = result.freedBytes.map { localized("Freed \(fileSize($0))") } ?? localized("Freed space unknown")
             if let error = result.error {
-                note(command.ruleId, "\(freed), but it failed: \(error)")
+                note(command.ruleId, localized("\(freed), but it failed: \(error)"))
             } else {
                 commandNotes[command.ruleId] = CommandNote(
-                    text: "Done. \(freed) right away.", isDone: true)
+                    text: localized("Done. \(freed) right away."), isDone: true)
             }
         case .failure(let error):
             note(command.ruleId, error.scanMessage)
@@ -262,7 +262,7 @@ struct CleanupRequest: Identifiable {
 /// The result of a cleanup, in words.
 struct CleanupOutcome {
     /// On every screen that moves something to the Trash.
-    static let spaceNote = "The space returns when the Trash is emptied."
+    static let spaceNote = localized("The space returns when the Trash is emptied.")
 
     let result: CleanupResult
 
@@ -278,17 +278,17 @@ struct CleanupOutcome {
     }
 
     var title: String {
-        movedAnything ? "\(fileSize(result.movedBytes)) moved to the Trash" : "Nothing was moved"
+        movedAnything ? localized("\(fileSize(result.movedBytes)) moved to the Trash") : localized("Nothing was moved")
     }
 
     var detail: String {
         var parts: [String] = []
-        if movedAnything { parts.append("\(counted(Int(result.movedItems), "item")) moved.") }
+        if movedAnything { parts.append(localized("\(counted(Int(result.movedItems), .item)) moved.")) }
         if !result.stayed.isEmpty {
-            parts.append("\(counted(result.stayed.count, "item")) stayed in place.")
+            parts.append(localized("\(counted(result.stayed.count, .item)) stayed in place."))
         }
         if result.notReached > 0 {
-            parts.append("\(counted(Int(result.notReached), "item")) not reached.")
+            parts.append(localized("\(counted(Int(result.notReached), .item)) not reached."))
         }
         return parts.joined(separator: " ")
     }
@@ -308,10 +308,10 @@ extension SmartScanProgress {
 
     var title: String {
         switch phase {
-        case .starting: "Starting…"
-        case .searching: "Looking for caches and logs…"
-        case .measuring: "Measuring what was found…"
-        case .moving: "Moving to the Trash…"
+        case .starting: localized("Starting…")
+        case .searching: localized("Looking for caches and logs…")
+        case .measuring: localized("Measuring what was found…")
+        case .moving: localized("Moving to the Trash…")
         }
     }
 }
@@ -336,13 +336,13 @@ extension CleanupGroup {
 extension CleanupEntry {
     /// Says so when the size is not exact.
     var sizeText: String {
-        guard let reclaimableBytes else { return "Size unknown" }
+        guard let reclaimableBytes else { return localized("Size unknown") }
         let bytes = fileSize(reclaimableBytes)
         return switch (complete, upperBound) {
         case (true, false): bytes
-        case (true, true): "up to \(bytes)"
-        case (false, false): "at least \(bytes)"
-        case (false, true): "about \(bytes)"
+        case (true, true): localized("up to \(bytes)")
+        case (false, false): localized("at least \(bytes)")
+        case (false, true): localized("about \(bytes)")
         }
     }
 
@@ -359,19 +359,19 @@ extension CleanupEntry {
 extension SafetyTier {
     var title: String {
         switch self {
-        case .safest: "Safest"
-        case .checkFirst: "Check first"
-        case .personal: "Personal"
-        case .keep: "Keep"
+        case .safest: localized("Safest")
+        case .checkFirst: localized("Check first")
+        case .personal: localized("Personal")
+        case .keep: localized("Keep")
         }
     }
 
     var detail: String {
         switch self {
-        case .safest: "Rebuildable and not in use. Selected for you."
-        case .checkFirst: "Probably fine, but look at it. Never selected for you."
-        case .personal: "Your data, for review only. Sweep does not clean it."
-        case .keep: "Has to stay. Listed so that you know why."
+        case .safest: localized("Rebuildable and not in use. Selected for you.")
+        case .checkFirst: localized("Probably fine, but look at it. Never selected for you.")
+        case .personal: localized("Your data, for review only. Sweep does not clean it.")
+        case .keep: localized("Has to stay. Listed so that you know why.")
         }
     }
 
@@ -390,10 +390,10 @@ extension SafetyTier {
 extension CleanupCategory {
     var title: String {
         switch self {
-        case .browsers: "Browsers"
-        case .developer: "Developer"
-        case .aiModels: "AI Models"
-        case .system: "System"
+        case .browsers: localized("Browsers")
+        case .developer: localized("Developer")
+        case .aiModels: localized("AI Models")
+        case .system: localized("System")
         }
     }
 

@@ -86,7 +86,7 @@ final class HistoryModel {
             item.restorable && (!onlySelected || selection.contains(item.id))
         }
         if items.isEmpty {
-            outcome = RestoreOutcome(message: "There is nothing left to restore.", problems: [])
+            outcome = RestoreOutcome(message: localized("There is nothing left to restore."), problems: [])
             await refresh()
         } else {
             request = RestoreRequest(sessionID: session.id, items: items)
@@ -168,8 +168,8 @@ struct RestoreOutcome {
         let back = items.count - problems.count
         message =
             isComplete
-            ? "Restored \(counted(back, "item"))."
-            : "Restored \(back) of \(counted(items.count, "item"))."
+            ? localized("Restored \(counted(back, .item)).")
+            : localized("Restored \(back) of \(counted(items.count, .item)).")
     }
 }
 
@@ -215,27 +215,27 @@ extension HistorySession {
     var summary: String {
         var parts: [String] = []
         if items > 0 {
-            parts.append("\(counted(Int(items), "item")), \(fileSize(allocatedBytes))")
+            parts.append("\(counted(Int(items), .item)), \(fileSize(allocatedBytes))")
         }
         if commands > 0 {
-            let freed = freedBytes.map { "freed \(fileSize($0))" } ?? "freed space unknown"
-            parts.append("\(counted(Int(commands), "command")), \(freed)")
+            let freed = freedBytes.map { localized("freed \(fileSize($0))") } ?? localized("freed space unknown")
+            parts.append("\(counted(Int(commands), .command)), \(freed)")
         }
-        if processes > 0 { parts.append("\(processCount(Int(processes))) asked to end") }
+        if processes > 0 { parts.append(localized("\(counted(Int(processes), .process)) asked to end")) }
         return parts.joined(separator: " · ")
     }
 
     var badge: String {
         if !isUndoable {
-            "Not undoable"
+            localized("Not undoable")
         } else if restorableItems == items {
-            "Can be restored"
+            localized("Can be restored")
         } else if restorableItems > 0 {
-            "\(restorableItems) of \(items) can be restored"
+            localized("\(restorableItems) of \(items) can be restored")
         } else if restoredItems == items {
-            "Restored"
+            localized("Restored")
         } else {
-            "Nothing to restore"
+            localized("Nothing to restore")
         }
     }
 }
@@ -245,11 +245,11 @@ extension HistoryItemStatus {
 
     var title: String {
         switch self {
-        case .inTrash: "In the Trash"
-        case .blocked: "Blocked"
-        case .restored: "Restored"
-        case .gone: "No longer in the Trash"
-        case .unknown: "Unknown"
+        case .inTrash: localized("In the Trash")
+        case .blocked: localized("Blocked")
+        case .restored: localized("Restored")
+        case .gone: localized("No longer in the Trash")
+        case .unknown: localized("Unknown")
         }
     }
 
@@ -274,10 +274,6 @@ extension Error {
             message.prefix(1).uppercased() + message.dropFirst()
         }
     }
-}
-
-func counted(_ number: Int, _ noun: String) -> String {
-    number == 1 ? "1 \(noun)" : "\(number) \(noun)s"
 }
 
 /// Decimal units, like Finder.

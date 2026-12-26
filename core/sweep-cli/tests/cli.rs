@@ -1009,7 +1009,16 @@ fn dev_cleans_only_developer_rules_and_only_when_told_to() {
     let out = sweep(&["dev", "--rule", "homebrew.cache", "--yes"], home.path());
     assert!(text(&out.stderr).contains("--allow-commands"));
 
-    let out = sweep(&["dev", "--tier", "2", "--yes"], home.path());
+    let mut out = sweep(&["dev", "--tier", "2", "--yes"], home.path());
+    // The real `xcrun` of another test starts it for a moment, and then Sweep is right
+    // to leave Xcode's files alone.
+    for _ in 0..60 {
+        if !text(&out.stdout).contains("xcodebuild is running") {
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+        out = sweep(&["dev", "--tier", "2", "--yes"], home.path());
+    }
     assert!(!home.path().join("brew-ran").exists() && log.exists());
     // Without a list of open files, as on Linux, nothing may move.
     assert_eq!(app.exists(), !cfg!(target_os = "macos"), "{}", text(&out.stdout));
@@ -1472,4 +1481,105 @@ fn privacy_lists_traces_and_takes_one_at_a_time() {
         assert!(text(&out.stderr).contains("cannot tell whether it is in use"));
     }
     assert!(home.path().join(".zsh_history").exists());
+}
+
+#[test]
+fn schedule_is_set_shown_and_turned_off() {
+    let home = fake_home();
+    let run = |args: &[&str]| {
+        let out = sweep(&[&["schedule"], args].concat(), home.path());
+        assert!(out.status.success(), "{args:?}: {}", text(&out.stderr));
+        text(&out.stdout).to_string()
+    };
+    let show = run(&["show"]);
+    assert!(show.starts_with("Scheduled checks: off\n"), "{show}");
+    assert!(show.contains("never cleans anything"), "{show}");
+    assert!(!home.path().join("Library/Application Support/Sweep").exists());
+
+    let monthly = run(&["set", "monthly", "--on", "31", "--at", "9:05"]);
+    for expected in [
+        "every month on day 31 at 09:05, or the last day of a shorter month\nNext: 20",
+        "Checks: Smart Scan summary, disk space below 20.0 GB\n",
+    ] {
+        assert!(monthly.contains(expected), "missing '{expected}' in:\n{monthly}");
+    }
+    let weekly = run(&[
+        "set",
+        "weekly",
+        "--on",
+        "Fri",
+        "--check",
+        "disk",
+        "--check",
+        "malware",
+        "--low-disk",
+        "50",
+    ]);
+    assert!(weekly.starts_with("Scheduled checks: every Friday at 09:05\n"), "{weekly}");
+    assert!(weekly.contains("Checks: disk space below 50.0 GB, malware\n"), "{weekly}");
+
+    let status: serde_json::Value = serde_json::from_str(&run(&["show", "--json"])).unwrap();
+    assert_eq!(status["schedule"]["frequency"], "weekly");
+    assert_eq!(status["schedule"]["time"], "09:05");
+    assert_eq!(status["schedule"]["day_of_month"], 31, "remembered");
+    assert_eq!(status["schedule"]["checks"]["smart_scan"], false);
+    let next = Duration::from_millis(status["next_run_unix_ms"].as_u64().unwrap());
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
+    assert!(next > now && next - now < Duration::from_secs(8 * 24 * 3600));
+
+    let off: serde_json::Value = serde_json::from_str(&run(&["off", "--json"])).unwrap();
+    assert_eq!(off["schedule"]["frequency"], "off");
+    assert!(off["next_run_unix_ms"].is_null());
+}
+
+#[test]
+fn schedule_refuses_what_makes_no_sense() {
+    let home = fake_home();
+    for (args, problem) in [
+        (&["daily", "--on", "monday"][..], "'weekly' or 'monthly'"),
+        (&["weekly", "--on", "5"], "not a day of the week"),
+        (&["weekly", "--on", "t"], "not a day of the week"),
+        (&["monthly", "--on", "32"], "not a day of the month"),
+        (&["monthly", "--on", "monday"], "not a day of the month"),
+        (&["daily", "--at", "25:00"], "not a time"),
+        (&["daily", "--low-disk", "0"], "0"),
+        (&["daily", "--check", "clean"], "clean"),
+        (&["hourly"], "hourly"),
+    ] {
+        let out = sweep(&[&["schedule", "set"], args].concat(), home.path());
+        assert!(!out.status.success(), "{args:?}");
+        assert!(text(&out.stderr).contains(problem), "{args:?}: {}", text(&out.stderr));
+    }
+    assert!(!home.path().join("Library/Application Support/Sweep").exists());
+}
+
+#[test]
+fn schedule_run_now_only_looks() {
+    let home = home_with_every_category();
+    add_tools(home.path());
+    let every = ["--check", "scan", "--check", "disk", "--check", "memory", "--check", "malware"];
+    let set = sweep(&[&["schedule", "set", "daily"], &every[..]].concat(), home.path());
+    assert!(set.status.success(), "{}", text(&set.stderr));
+
+    let before = snapshot(home.path());
+    let out = sweep(&["schedule", "run-now"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{stdout}{}", text(&out.stderr));
+    for expected in [
+        "Smart Scan",
+        "could be cleaned",
+        "Disk space",
+        "Memory pressure",
+        "Malware",
+        "Nothing was changed.",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    let json = sweep(&["schedule", "run-now", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert!(report["smart_scan"]["done"]["reclaimable_bytes"].as_u64().unwrap() > 0);
+    assert!(report["disk_space"]["done"]["free_bytes"].as_u64().is_some());
+    assert_eq!(report["malware"]["done"]["known_threats"], 0);
+    assert_eq!(snapshot(home.path()), before, "nothing changed, not even the schedule");
+    assert!(!home.path().join("brew-ran").exists());
 }

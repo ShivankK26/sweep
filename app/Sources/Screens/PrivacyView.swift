@@ -49,7 +49,7 @@ private struct CardList<Content: View>: View {
                 content
                 if !gaps.isEmpty {
                     Card {
-                        Label("Not checked completely", systemImage: "eye.slash").font(.headline)
+                        Label("Not checked completely", systemImage: "eye.slash").font(.headline).accessibilityAddTraits(.isHeader)
                         ForEach(gaps, id: \.what) { TitleAndDetail(title: $0.what, detail: $0.problem) }
                     }
                 }
@@ -113,11 +113,12 @@ private struct PermissionCard: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(permission.name).font(.title3.bold())
+                    Text(permission.name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(permission.meaning).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Open System Settings") { open(settings: permission) }
+                    .accessibilityLabel("Open System Settings for \(permission.name)")
             }
             if permission.clients.isEmpty {
                 Text("No app asked for it.").foregroundStyle(.secondary)
@@ -164,9 +165,9 @@ private struct ClientRow: View {
                 }
             }
             Spacer()
-            if client.isGone { Badge("File is gone", color: .orange) }
-            if client.madeByApple { Badge("Apple", color: .gray) }
-            if client.decision == .limited { Badge("Partly", color: .yellow) }
+            if client.isGone { Badge(localized("File is gone"), color: .orange) }
+            if client.madeByApple { Badge("Apple", color: .gray) }  // not localized: a name
+            if client.decision == .limited { Badge(localized("Partly"), color: .yellow) }
             if let changed = client.changedUnixMs {
                 Text(timeAgo(changed)).font(.caption).foregroundStyle(.secondary)
             }
@@ -177,11 +178,11 @@ private struct ClientRow: View {
 
 extension AppPermission {
     fileprivate var symbol: String {
-        if settingsUrl.hasSuffix("Camera") { return "camera" }
-        if settingsUrl.hasSuffix("Microphone") { return "mic" }
-        if settingsUrl.hasSuffix("ScreenCapture") { return "rectangle.dashed.badge.record" }
-        if settingsUrl.hasSuffix("Accessibility") { return "accessibility" }
-        if settingsUrl.hasSuffix("ListenEvent") { return "keyboard" }
+        if settingsUrl.hasSuffix("Camera") { return "camera" }  // not localized: an address
+        if settingsUrl.hasSuffix("Microphone") { return "mic" }  // not localized: an address
+        if settingsUrl.hasSuffix("ScreenCapture") { return "rectangle.dashed.badge.record" }  // not localized: an address
+        if settingsUrl.hasSuffix("Accessibility") { return "accessibility" }  // not localized: an address
+        if settingsUrl.hasSuffix("ListenEvent") { return "keyboard" }  // not localized: an address
         return "externaldrive"
     }
 }
@@ -215,7 +216,7 @@ private struct ExtensionsView: View {
             if !privacy.mayReadProfiles {
                 ConsentCard(
                     purpose:
-                        "Extensions are in the profiles of your browsers. To list them with their permissions, Sweep has to read these."
+                        localized("Extensions are in the profiles of your browsers. To list them with their permissions, Sweep has to read these.")
                 )
             } else {
                 switch privacy.extensions {
@@ -264,11 +265,11 @@ private struct ProfileCard: View {
                     AppIcon(path: app.path(percentEncoded: false), side: 28)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(profile.title.revealingHiddenCharacters).font(.title3.bold())
+                    Text(profile.title.revealingHiddenCharacters).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(profile.hint).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(counted(profile.extensions.count, "extension")).foregroundStyle(.secondary)
+                Text(counted(profile.extensions.count, .browserExtension)).foregroundStyle(.secondary)
             }
             ForEach(profile.extensions, id: \.id) { item in
                 Divider()
@@ -299,6 +300,7 @@ private struct ExtensionRow: View {
                 Spacer()
                 Text(item.sizeText).monospacedDigit().foregroundStyle(.secondary)
                 Button("Open Browser") { openBrowser() }
+                    .accessibilityLabel("Open the browser of \(item.name.revealingHiddenCharacters)")
                     .help("Shows its page, if the browser allows that. Only the browser can remove it.")
                 if let path = item.path {
                     Button("Reveal in Finder", systemImage: "folder") {
@@ -306,6 +308,8 @@ private struct ExtensionRow: View {
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
+                    .help("Reveal in Finder")
+                    .accessibilityLabel("Reveal \(item.name.revealingHiddenCharacters) in Finder")
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -321,7 +325,7 @@ private struct ExtensionRow: View {
             .padding(.leading, 34)
             .help(item.permissions.joined(separator: ", ").revealingHiddenCharacters)
         }
-        .opacity(item.enabled == false ? 0.6 : 1)
+        .opacity(item.enabled == false ? Faded.opacity : 1)
     }
 
     private func openBrowser() {
@@ -367,8 +371,8 @@ private struct TracesView: View {
                         Card {
                             HStack {
                                 TitleAndDetail(
-                                    title: "Browser history and cookies",
-                                    detail: "Not checked. Sweep looks at their size only if you let it read browser profiles.")
+                                    title: localized("Browser history and cookies"),
+                                    detail: localized("Not checked. Sweep looks at their size only if you let it read browser profiles."))
                                 Spacer()
                                 Button("Allow") { Task { await privacy.letReadProfiles(true) } }
                                     .accessibilityLabel("Let Sweep read browser profiles")
@@ -395,7 +399,7 @@ private struct TraceCard: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(trace.title) (\(trace.name))".revealingHiddenCharacters).font(.headline)
+                    Text("\(trace.title) (\(trace.name))".revealingHiddenCharacters).font(.headline).accessibilityAddTraits(.isHeader)
                     Text((trace.path as NSString).abbreviatingWithTildeInPath.revealingHiddenCharacters)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -440,6 +444,7 @@ private struct RemoveTraceSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Move the \(request.trace.title.lowercased()) of \(request.trace.name) to the Trash?")
                 .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
             HStack {
                 PathLabel(path: request.trace.path)
                 Spacer()

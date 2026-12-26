@@ -104,7 +104,7 @@ private struct StoreCard: View {
                     .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if !store.undoable { Badge("Not undoable", color: .orange) }
+                if !store.undoable { Badge(localized("Not undoable"), color: .orange) }
                 Text(fileSize(store.allocatedBytes)).font(.headline).monospacedDigit()
             }
             if store.models.isEmpty {
@@ -166,6 +166,8 @@ private struct ModelRow: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
+            .help("Reveal in Finder")
+            .accessibilityLabel("Reveal \(model.path.fileName) in Finder")
         }
     }
 }
@@ -179,7 +181,7 @@ private struct SelectionBar: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(
                     selected.isEmpty
-                        ? "Nothing selected" : "\(counted(selected.count, "model")) selected"
+                        ? "Nothing selected" : "\(counted(selected.count, .model)) selected"
                 )
                 .font(.headline)
                 Text("Sweep never selects a model for you. Some cannot be downloaded again.")
@@ -187,7 +189,7 @@ private struct SelectionBar: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if models.isWorking { ProgressView().controlSize(.small) }
+            if models.isWorking { ProgressView().controlSize(.small).accessibilityLabel("Working") }
             Button("Remove…") { Task { await models.askToRemove() } }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -216,7 +218,7 @@ private struct RemoveModelsSheet: View {
                 list {
                     ForEach(request.folders, id: \.path) { folder in
                         HStack {
-                            PathLabel(path: folder.path, detail: folder.model == nil ? "Only these models use it" : nil)
+                            PathLabel(path: folder.path, detail: folder.model == nil ? localized("Only these models use it") : nil)
                             Spacer()
                             Text(fileSize(folder.reclaimableBytes))
                                 .monospacedDigit()
@@ -279,8 +281,8 @@ private struct RemoveModelsSheet: View {
 
 extension ModelCommand {
     fileprivate var sizeText: String {
-        guard let reclaimableBytes else { return "Size unknown" }
-        return upperBound ? "up to \(fileSize(reclaimableBytes))" : fileSize(reclaimableBytes)
+        guard let reclaimableBytes else { return localized("Size unknown") }
+        return upperBound ? localized("up to \(fileSize(reclaimableBytes))") : fileSize(reclaimableBytes)
     }
 }
 
@@ -308,10 +310,12 @@ struct ActionOutcomeCard: View {
                 Button("Dismiss", systemImage: "xmark", action: dismiss)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
+                    .help("Dismiss")
             }
             ForEach(outcome.stayed, id: \.path) { item in
                 PathLabel(path: item.path, detail: item.reason)
             }
         }
+        .announced(outcome.message)
     }
 }

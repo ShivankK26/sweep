@@ -15,6 +15,7 @@ sweep-core = { path = "sweep-core" }
 blake3 = "1.8"
 clap = { version = "4.6", features = ["derive"] }
 globset = "0.4"
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-fat", "tz-system", "tzdb-zoneinfo"] }
 libc = "0.2"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSRunningApplication", "libc"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFError", "CFNumber", "CFString", "CFURL"] }

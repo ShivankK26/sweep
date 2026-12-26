@@ -49,11 +49,11 @@ private struct OnlineCard: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.title3.bold())
+                    Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if updates.isChecking { ProgressView().controlSize(.small) }
+                if updates.isChecking { ProgressView().controlSize(.small).accessibilityLabel("Working") }
                 Button("Check Now") { Task { await updates.check() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -79,16 +79,16 @@ private struct OnlineCard: View {
     }
 
     private var title: String {
-        guard list.checkedAtUnixMs != nil else { return "\(counted(list.apps.count, "app")) installed" }
+        guard list.checkedAtUnixMs != nil else { return localized("\(counted(list.apps.count, .app)) installed") }
         let available = list.apps.count { $0.kind == .available }
-        return available == 0 ? "No newer versions found" : "\(counted(available, "newer version"))"
+        return available == 0 ? localized("No newer versions found") : counted(available, .newerVersion)
     }
 
     private var subtitle: String {
         guard let checked = list.checkedAtUnixMs else {
-            return "Sweep has not looked for new versions yet."
+            return localized("Sweep has not looked for new versions yet.")
         }
-        return "Last checked \(timeAgo(checked)). Sweep downloads and installs nothing."
+        return localized("Last checked \(timeAgo(checked)). Sweep downloads and installs nothing.")
     }
 }
 
@@ -112,7 +112,7 @@ private struct GroupCard: View {
                         .accessibilityHidden(true)
                     Text(group.kind.title).font(.headline)
                     Spacer()
-                    Text("\(group.apps.count)").monospacedDigit().foregroundStyle(.secondary)
+                    Text(group.apps.count.formatted()).monospacedDigit().foregroundStyle(.secondary)
                     Image(systemName: "chevron.right")
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                         .foregroundStyle(.secondary)
@@ -121,6 +121,7 @@ private struct GroupCard: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityDisclosure(isOpen, hides: "Hides the apps", shows: "Shows the apps")
             if isOpen {
                 ForEach(group.apps, id: \.path) { app in
                     Divider()
@@ -133,6 +134,8 @@ private struct GroupCard: View {
 
 private struct AppVersionRow: View {
     let app: AppVersion
+
+    private var name: String { app.name.revealingHiddenCharacters }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -156,11 +159,11 @@ private struct AppVersionRow: View {
     }
 
     private var detail: String {
-        let version = app.version ?? "Version unknown"
+        let version = app.version ?? localized("Version unknown")
         return switch app.state {
         case .available(let newest):
-            "\(version) → \(newest.version), says \(newest.source)"
-        case .unknown(let reason): "\(version). Reason: \(reason)"
+            localized("\(version) → \(newest.version), says \(newest.source)")
+        case .unknown(let reason): localized("\(version). Reason: \(reason)")
         case .upToDate, .notChecked, .madeByApple: version
         }
     }
@@ -173,17 +176,21 @@ private struct AppVersionRow: View {
                 NSPasteboard.general.setString(command, forType: .string)
             }
             .help("Run it in Terminal. Sweep does not run it.")
+            .accessibilityLabel("Copy the command that updates \(name)")
         }
         if let store = newest.storeUrl.flatMap(URL.init(string:)) {
             Button("Open in App Store") { NSWorkspace.shared.open(store) }
+                .accessibilityLabel("Open \(name) in the App Store")
         } else if let page = newest.page.flatMap(URL.init(string:)), page.scheme == "https" {
             Button("Open Download Page") { NSWorkspace.shared.open(page) }
+                .accessibilityLabel("Open the download page of \(name)")
                 .help(page.absoluteString)
         } else if newest.command == nil {
             Button("Reveal in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: app.path)])
             }
             .help("Open the app and use its own menu to update it.")
+            .accessibilityLabel("Reveal \(name) in Finder")
         }
     }
 }

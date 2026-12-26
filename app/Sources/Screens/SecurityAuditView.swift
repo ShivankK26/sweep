@@ -160,7 +160,7 @@ private struct AuditRow: View {
                 .foregroundStyle(item.severity.color)
                 .accessibilityLabel(item.severity.title)
         }
-        .opacity(item.enabled == false ? 0.6 : 1)
+        .opacity(item.enabled == false ? Faded.opacity : 1)
     }
 }
 
@@ -171,9 +171,12 @@ private struct AuditDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 card {
-                    Label(item.severity.title, systemImage: item.severity.symbol)
-                        .foregroundStyle(item.severity.color)
-                        .font(.headline)
+                    Label {
+                        Text(item.severity.title)
+                    } icon: {
+                        Image(systemName: item.severity.symbol).foregroundStyle(item.severity.color)
+                    }
+                    .font(.headline)
                     Text(item.name.revealingHiddenCharacters)
                         .font(.title3.bold())
                         .textSelection(.enabled)
@@ -194,18 +197,18 @@ private struct AuditDetailView: View {
                 }
                 if item.kind != .browserExtension {
                     card {
-                        Text("Signature").font(.headline)
+                        Text("Signature").font(.headline).accessibilityAddTraits(.isHeader)
                         if let signature = item.signature {
-                            row("Signed by", signature.trust)
-                            row("Certificate", signature.signer)
-                            row("Team ID", signature.teamId)
-                            row("Identifier", signature.identifier)
-                            if signature.identified, signature.trust != "Apple" {
+                            row(localized("Signed by"), signature.trust)
+                            row(localized("Certificate"), signature.signer)
+                            row(localized("Team ID"), signature.teamId)
+                            row(localized("Identifier"), signature.identifier)
+                            if signature.identified, signature.trust != "Apple" {  // not localized: from the engine
                                 row(
-                                    "Notarized",
-                                    signature.notarized == true ? "Yes" : "No proof on this Mac")
+                                    localized("Notarized"),
+                                    signature.notarized == true ? localized("Yes") : localized("No proof on this Mac"))
                             }
-                            row("Problem", signature.error)
+                            row(localized("Problem"), signature.error)
                         } else {
                             Text("There is no program whose signature could be checked.")
                                 .foregroundStyle(.secondary)
@@ -213,16 +216,16 @@ private struct AuditDetailView: View {
                     }
                 }
                 card {
-                    Text("Details").font(.headline)
-                    row("Applies to", item.allUsers ? "Everyone on this Mac" : "Only you")
-                    row("State", item.enabled.map { $0 ? "On" : "Off" } ?? "Unknown")
-                    row("Downloaded", item.quarantined.map { $0 ? "Yes" : "Not marked" })
-                    row("Program", item.program)
-                    row("Script", item.script)
+                    Text("Details").font(.headline).accessibilityAddTraits(.isHeader)
+                    row(localized("Applies to"), item.allUsers ? localized("Everyone on this Mac") : localized("Only you"))
+                    row(localized("State"), item.enabled.map { $0 ? localized("On") : localized("Off") } ?? localized("Unknown"))
+                    row(localized("Downloaded"), item.quarantined.map { $0 ? localized("Yes") : localized("Not marked") })
+                    row(localized("Program"), item.program)
+                    row(localized("Script"), item.script)
                     if !item.arguments.isEmpty {
-                        row("Arguments", item.arguments.joined(separator: " "))
+                        row(localized("Arguments"), item.arguments.joined(separator: " "))
                     }
-                    row("Settings file", item.config)
+                    row(localized("Settings file"), item.config)
                 }
             }
             .padding(16)

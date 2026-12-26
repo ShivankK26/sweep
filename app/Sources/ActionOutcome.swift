@@ -29,15 +29,19 @@ struct ActionOutcome: Sendable {
     init(_ result: ModelRemovalResult) {
         var parts: [String] = []
         if result.movedItems > 0 {
-            parts.append(
-                "\(fileSize(result.movedBytes)) moved to the Trash. \(CleanupOutcome.spaceNote)")
+            parts.append(localized("\(fileSize(result.movedBytes)) moved to the Trash."))
+            parts.append(CleanupOutcome.spaceNote)
         }
         if result.deletedModels > 0 {
-            let freed = result.freedBytes.map { ", \(fileSize($0)) free now" } ?? ""
-            parts.append("\(counted(Int(result.deletedModels), "model")) deleted for good\(freed).")
+            let models = counted(Int(result.deletedModels), .model)
+            if let freed = result.freedBytes {
+                parts.append(localized("\(models) deleted for good, \(fileSize(freed)) free now."))
+            } else {
+                parts.append(localized("\(models) deleted for good."))
+            }
         }
-        if parts.isEmpty { parts.append("Nothing was removed.") }
-        if let stopped = result.stopped { parts.append("Stopped early: \(stopped).") }
+        if parts.isEmpty { parts.append(localized("Nothing was removed.")) }
+        if let stopped = result.stopped { parts.append(localized("Stopped early: \(stopped).")) }
         message = parts.joined(separator: " ")
         isGood =
             result.stayed.isEmpty && result.stopped == nil
@@ -59,8 +63,8 @@ struct ActionOutcome: Sendable {
             let problems = items.filter { !$0.isBack }
             var outcome = ActionOutcome(
                 message: problems.isEmpty
-                    ? "Everything is back where it was."
-                    : "\(counted(problems.count, "item")) could not be put back.",
+                    ? localized("Everything is back where it was.")
+                    : localized("\(counted(problems.count, .item)) could not be put back."),
                 isGood: problems.isEmpty)
             outcome.stayed = problems.map {
                 StayedItem(path: $0.originalPath, reason: $0.message, failed: true)
@@ -69,6 +73,13 @@ struct ActionOutcome: Sendable {
         case .failure(let error):
             return ActionOutcome(message: error.plainMessage)
         }
+    }
+}
+
+extension String {
+    /// Of a path, for a button that is about it.
+    var fileName: String {
+        (self as NSString).lastPathComponent.revealingHiddenCharacters
     }
 }
 
@@ -88,6 +99,8 @@ extension Error {
                 PickedFilesError.Cancelled(let message),
                 PrivacyError.Busy(let message), PrivacyError.Refused(let message),
                 PrivacyError.Unavailable(let message),
+                ScheduleError.Invalid(let message), ScheduleError.Unavailable(let message),
+                ScheduleError.Cancelled(let message),
                 HistoryError.Busy(let message), HistoryError.UnknownId(let message),
                 HistoryError.AlreadyRestored(let message), HistoryError.NotUndoable(let message),
                 HistoryError.Unavailable(let message), EngineError.Command(let message),
@@ -103,5 +116,5 @@ extension Error {
 /// "3 days ago" for a time from the engine.
 func timeAgo(_ unixMs: UInt64) -> String {
     let date = Date(timeIntervalSince1970: Double(unixMs) / 1000)
-    return date > .now ? "just now" : date.formatted(.relative(presentation: .named))
+    return date > .now ? localized("just now") : date.formatted(.relative(presentation: .named))
 }

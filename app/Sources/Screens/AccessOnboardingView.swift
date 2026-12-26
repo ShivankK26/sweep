@@ -35,7 +35,7 @@ struct AccessOnboardingView: View {
                 .font(.system(size: 40))
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
-            Text("Let Sweep see the whole picture").font(.title.bold())
+            Text("Let Sweep see the whole picture").font(.title.bold()).accessibilityAddTraits(.isHeader)
             Text(
                 "macOS hides parts of your disk from every app until you allow Full Disk Access."
             )
@@ -46,7 +46,7 @@ struct AccessOnboardingView: View {
 
     private var why: some View {
         card {
-            Text("Why Sweep asks").font(.headline)
+            Text("Why Sweep asks").font(.headline).accessibilityAddTraits(.isHeader)
             Text("To measure what takes up space, Sweep has to look at it. Without access it skips:")
             Text(protectedAreaNames().joined(separator: ", ") + ".")
                 .foregroundStyle(.secondary)
@@ -56,7 +56,7 @@ struct AccessOnboardingView: View {
 
     private var never: some View {
         card {
-            Text("What Sweep never touches").font(.headline)
+            Text("What Sweep never touches").font(.headline).accessibilityAddTraits(.isHeader)
             ForEach(NeverTouched.places, id: \.text) { place in
                 Label {
                     Text(place.text)
@@ -72,7 +72,7 @@ struct AccessOnboardingView: View {
 
     private var steps: some View {
         card {
-            Text("How to allow it").font(.headline)
+            Text("How to allow it").font(.headline).accessibilityAddTraits(.isHeader)
             Text("1. Open System Settings with the button below.")
             Text("2. Turn on Sweep in the list. If it is missing, add it with the + button.")
             Text("3. Come back. Sweep checks again by itself. macOS may want to reopen it first.")
@@ -95,7 +95,7 @@ struct AccessOnboardingView: View {
     }
 
     private var statusText: String {
-        access.status == .unknown ? "Sweep cannot tell whether it has access" : "Not allowed yet"
+        access.status == .unknown ? localized("Sweep cannot tell whether it has access") : localized("Not allowed yet")
     }
 
     private func card(@ViewBuilder content: () -> some View) -> some View {
@@ -132,12 +132,12 @@ struct PartialModeBanner: View {
     }
 
     private var title: String {
-        access.status == .unknown ? "Access unknown" : "Partial mode"
+        access.status == .unknown ? localized("Access unknown") : localized("Partial mode")
     }
 
     private var detail: String {
         access.status == .unknown
-            ? "macOS did not say whether Sweep may look everywhere. Results may be incomplete."
-            : "Sweep has no Full Disk Access, so it skips some places."
+            ? localized("macOS did not say whether Sweep may look everywhere. Results may be incomplete.")
+            : localized("Sweep has no Full Disk Access, so it skips some places.")
     }
 }

@@ -17,7 +17,7 @@ mod vm;
 
 use std::{path::PathBuf, time::Duration};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_os = "macos"))]
 use linux as os;
@@ -85,7 +85,7 @@ pub struct SystemMemory {
     pub swap: Option<Swap>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Pressure {
     Normal,

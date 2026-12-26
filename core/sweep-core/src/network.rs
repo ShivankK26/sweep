@@ -7,6 +7,8 @@
 
 use std::{io::Read, net::IpAddr, time::Duration};
 
+use crate::read_only::may_change;
+
 /// Reads public addresses. A trait so that tests need no network.
 pub trait Fetch: Sync {
     /// The answer to a plain `GET`, of at most `max` bytes.
@@ -56,6 +58,8 @@ impl Online {
 impl Fetch for Online {
     fn get(&self, url: &str, max: u64) -> Result<Vec<u8>, FetchError> {
         let failed = |e: ureq::Error| FetchError::Failed(e.to_string());
+        // A scheduled check never goes online.
+        may_change().map_err(|e| FetchError::Failed(e.to_string()))?;
         let mut url = url.to_string();
         for _ in 0..=MAX_REDIRECTS {
             if !is_public_https(&url) {

@@ -6,6 +6,8 @@ struct Sparkline: View {
     let curves: [Curve]
     /// The value at the upper edge. `nil` fits the highest one.
     var top: Double?
+    /// The curves in words. See `spoken`.
+    let summary: String
 
     struct Curve {
         let color: Color
@@ -35,7 +37,21 @@ struct Sparkline: View {
         .background(alignment: .bottom) {
             Rectangle().fill(.quaternary).frame(height: 1)
         }
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel(summary)
+        .accessibilityHidden(summary.isEmpty)
+    }
+
+    /// What a curve shows, for people who do not see it. Empty without a curve.
+    static func spoken(
+        _ points: [StatsPoint], _ value: (StatsPoint) -> Double?, format: (Double) -> String
+    ) -> String {
+        let values = points.compactMap(value)
+        guard values.count > 1, let lowest = values.min(), let highest = values.max() else {
+            return ""
+        }
+        return localized(
+            "In the last 5 minutes from \(format(lowest)) to \(format(highest))")
     }
 
     static func highest(

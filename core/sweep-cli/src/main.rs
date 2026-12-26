@@ -11,6 +11,7 @@ mod malware;
 mod models;
 mod picked;
 mod privacy;
+mod schedule;
 mod stats;
 mod table;
 mod uninstall;
@@ -94,6 +95,10 @@ enum Command {
     Mem(MemArgs),
     /// Show how busy the processor, memory, disk and network are. Read-only
     Stats(WatchArgs),
+    /// Let the app look at this Mac by itself every day, week or month. A scheduled check
+    /// never cleans anything
+    #[command(subcommand)]
+    Schedule(schedule::ScheduleCommand),
     /// Work with the cleanup rules.
     #[command(subcommand)]
     Rules(RulesCommand),
@@ -266,6 +271,7 @@ fn main() -> ExitCode {
         }
         Command::Mem(args) => run_mem(&args.watch).map(Output::from),
         Command::Stats(args) => stats::run(&args).map(Output::from),
+        Command::Schedule(command) => home_guard().and_then(|guard| schedule::run(command, &guard)),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
             format!(

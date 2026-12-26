@@ -14,14 +14,14 @@ struct MenuBarPanel: View {
         VStack(spacing: 10) {
             Card { StatsReadout() }
             VStack(spacing: 0) {
-                action("Open Sweep", "macwindow") { showMainWindow() }
-                action("Smart Scan", Screen.smartScan.symbol) { show(.smartScan) }
+                action(localized("Open Sweep"), "macwindow") { showMainWindow() }
+                action(localized("Smart Scan"), Screen.smartScan.symbol) { show(.smartScan) }
                 QuickFreeRow()
-                action("Memory", Screen.memory.symbol) { show(.memory) }
-                action("Open Trash in Finder", "trash") { Self.openTrash() }
+                action(localized("Memory"), Screen.memory.symbol) { show(.memory) }
+                action(localized("Open Trash in Finder"), "trash") { Self.openTrash() }
                     .help("Finder shows what is in the Trash and can empty it")
                 Divider().padding(.vertical, 5).padding(.horizontal, 8)
-                action("Quit Sweep", "power") { NSApp.terminate(nil) }
+                action(localized("Quit Sweep"), "power") { NSApp.terminate(nil) }
             }
             .padding(6)
             .glassCard()
@@ -153,14 +153,15 @@ private struct StatsReadout: View {
     var body: some View {
         let report = stats.report
         let pressure = report?.memory?.pressure
-        StatRow(symbol: "cpu", title: "CPU") {
+        StatRow(symbol: "cpu", title: localized("CPU")) {
             Text(StatsText.percent(report?.cpuPercent))
         } chart: {
             Sparkline(
-                points: stats.points, curves: [.init(color: .blue, value: \.cpu)], top: 100)
+                points: stats.points, curves: [.init(color: .blue, value: \.cpu)], top: 100,
+                summary: Sparkline.spoken(stats.points, \.cpu) { StatsText.percent($0) })
         }
         Divider()
-        StatRow(symbol: "memorychip", title: "Memory pressure") {
+        StatRow(symbol: "memorychip", title: localized("Memory pressure")) {
             HStack(spacing: 5) {
                 Circle().fill(pressure?.color ?? .gray).frame(width: 8, height: 8)
                     .accessibilityHidden(true)
@@ -169,27 +170,29 @@ private struct StatsReadout: View {
             }
         } chart: {
             Sparkline(
-                points: stats.points, curves: [.init(color: .blue, value: \.pressure)], top: 100)
+                points: stats.points, curves: [.init(color: .blue, value: \.pressure)], top: 100,
+                summary: Sparkline.spoken(stats.points, \.pressure) { StatsText.percent($0) })
         }
         Divider()
-        StatRow(symbol: "network", title: "Network") {
+        StatRow(symbol: "network", title: localized("Network")) {
             VStack(alignment: .leading, spacing: 1) {
-                rate("arrow.down", .blue, "Download", report?.network?.receivedPerSecond)
-                rate("arrow.up", .orange, "Upload", report?.network?.sentPerSecond)
+                rate("arrow.down", .blue, localized("Download"), report?.network?.receivedPerSecond)
+                rate("arrow.up", .orange, localized("Upload"), report?.network?.sentPerSecond)
             }
         } chart: {
             Sparkline(
                 points: stats.points,
                 curves: [
                     .init(color: .orange, value: \.sent), .init(color: .blue, value: \.received),
-                ]
+                ],
+                summary: highestRate
             )
             .help(highestRate)
         }
         Divider()
-        StatRow(symbol: "internaldrive", title: "Disk") {
+        StatRow(symbol: "internaldrive", title: localized("Disk")) {
             Text(report?.disk == nil
-                ? StatsText.unknown : "\(StatsText.disk(report?.disk?.freeBytes)) free")
+                ? StatsText.unknown : localized("\(StatsText.disk(report?.disk?.freeBytes)) free"))
         } chart: {
             DiskBar(disk: report?.disk)
         }
@@ -207,9 +210,9 @@ private struct StatsReadout: View {
 
     private var highestRate: String {
         guard let highest = Sparkline.highest(stats.points, [\.received, \.sent]) else {
-            return "Nothing in the last 5 minutes"
+            return localized("Nothing in the last 5 minutes")
         }
-        return "Up to \(StatsText.rate(UInt64(highest))) in the last 5 minutes"
+        return localized("Up to \(StatsText.rate(UInt64(highest))) in the last 5 minutes")
     }
 }
 
@@ -261,9 +264,9 @@ private struct DiskBar: View {
 
     private func purgeable(_ disk: DiskTotals) -> String {
         guard let bytes = disk.purgeableBytes else {
-            return "macOS does not say how much more it could make room for"
+            return localized("macOS does not say how much more it could make room for")
         }
-        return "macOS can make room for \(StatsText.disk(bytes)) more when something needs it"
+        return localized("macOS can make room for \(StatsText.disk(bytes)) more when something needs it")
     }
 }
 
@@ -271,7 +274,7 @@ private struct CoreBars: View {
     let cores: [Double]
 
     var body: some View {
-        Text("CPU cores").font(.headline)
+        Text("CPU cores").font(.headline).accessibilityAddTraits(.isHeader)
         HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(cores.enumerated()), id: \.offset) { index, percent in
                 GeometryReader { proxy in

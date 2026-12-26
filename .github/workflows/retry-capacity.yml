@@ -1,0 +1,61 @@
+name: Retry without a runner
+
+# Runs CI again, once, if all that went wrong is that GitHub had no free runner.
+# This has a token that can start runs, so it never checks out or runs code of a pull request.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    name: Retry
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true # never a reason for an email
+    steps:
+      - name: Run the jobs again that got no runner
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          WORKFLOW: ${{ github.event.workflow_run.workflow_id }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          api="repos/$GH_REPO/actions"
+          jobs=$(gh api --paginate "$api/runs/$RUN/attempts/1/jobs?per_page=100" --jq '
+            .jobs[] | select(.conclusion | IN("success", "skipped", "neutral") | not)
+            | "\(.id) \(.conclusion) \(.steps | length) \(.name)"')
+          if [ -z "$jobs" ]; then
+            echo "No job failed."
+            exit 0
+          fi
+          while read -r id conclusion steps name; do
+            # A job without a runner has no steps. One that ran could print any message.
+            if [ "$conclusion" != cancelled ] || [ "$steps" != 0 ]; then
+              echo "Needs a person, $conclusion after $steps steps: $name"
+              exit 0
+            fi
+            messages=$(gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message')
+            if ! grep -qF "not acquired by Runner" <<< "$messages"; then
+              echo "Cancelled for another reason: $name"
+              exit 0
+            fi
+            echo "Got no runner: $name"
+          done <<< "$jobs"
+          # Running an old run again would cancel the newer one of the same pull request.
+          latest=$(gh api --method GET "$api/workflows/$WORKFLOW/runs" \
+            -f branch="$BRANCH" -f event="$EVENT" -F per_page=1 \
+            --jq '.workflow_runs[0] | "\(.id) \(.run_attempt)"')
+          if [ "$latest" != "$RUN 1" ]; then
+            echo "There is a newer run or attempt."
+            exit 0
+          fi
+          gh run rerun "$RUN" --failed

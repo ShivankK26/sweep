@@ -4,25 +4,55 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # everything, also on main
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
 
+# macOS runners are scarce, and a job that gets none fails the whole run. A push to main
+# therefore runs only on Linux: its pull request has already passed on macOS.
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.files.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Look for anything but documentation
+        id: files
+        run: |
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # The first parent of the merge commit is main. A renamed file counts twice.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$files"
+            if [ -n "$files" ] && ! grep -qvE '^docs/|\.md$' <<< "$files"; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
   rust:
     name: Rust (${{ matrix.os }})
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
+    # For documentation alone, both run on Linux. Skipping them would lose the names of the
+    # checks, and tests compare some of the documents with the code.
+    runs-on: ${{ needs.changes.outputs.docs_only == 'true' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 60
     defaults:
       run:
@@ -342,6 +372,8 @@ jobs:
 
   rules:
     name: Rules
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -363,6 +395,8 @@ jobs:
 
   app:
     name: App (macOS)
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
     runs-on: macos-latest
     timeout-minutes: 75
     steps:

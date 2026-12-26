@@ -10,7 +10,7 @@ use sweep_core::{
     ProtectedArea, ScanReport, SkipReason, Tier, UndoOutcome, UnmeasuredReason,
     clean::Skipped,
     journal::Event,
-    memory::{Pressure, SuspectKind, format_memory},
+    memory::{Pressure, SuspectKind, SystemMemory, format_memory},
     rule::{ActionType, Category},
     scan::{Finding, WithheldReason},
     smart_scan::RuleGroup,
@@ -631,9 +631,8 @@ const TOP_APPS: usize = 12;
 const TOP_PROCESSES: usize = 8;
 
 /// `watching` leaves out hints that make no sense on a screen that updates.
-pub fn memory(snapshot: &MemorySnapshot, watching: bool) -> String {
-    let system = &snapshot.system;
-    let mut out = String::new();
+/// "high, 11% available"
+pub fn pressure(system: &SystemMemory) -> String {
     let pressure = match system.pressure {
         Some(Pressure::Normal) => "normal",
         Some(Pressure::Warning) => "high",
@@ -641,7 +640,13 @@ pub fn memory(snapshot: &MemorySnapshot, watching: bool) -> String {
         None => "unknown",
     };
     let available = system.available_percent.map(|p| format!(", {p}% available"));
-    let _ = writeln!(out, "Memory pressure: {pressure}{}", available.unwrap_or_default());
+    pressure.to_string() + &available.unwrap_or_default()
+}
+
+pub fn memory(snapshot: &MemorySnapshot, watching: bool) -> String {
+    let system = &snapshot.system;
+    let mut out = String::new();
+    let _ = writeln!(out, "Memory pressure: {}", pressure(system));
     let _ = writeln!(
         out,
         "Used: {} of {}",

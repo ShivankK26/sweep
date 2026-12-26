@@ -4,7 +4,9 @@ use std::{error::Error, fmt::Write};
 
 use clap::Args;
 use serde::Serialize;
-use sweep_core::{History, ItemStatus, PathGuard, Session, session, sessions, system_trash};
+use sweep_core::{
+    History, ItemStatus, PathGuard, Session, memory::format_memory, session, sessions, system_trash,
+};
 
 use crate::table::{SPACE_NOTE, ago, columns, count, journal_notes, outcome, printable, size};
 
@@ -60,6 +62,9 @@ fn overview(sessions: &[Session]) -> String {
         if commands > 0 {
             what.push(crate::table::commands(commands));
         }
+        if !session.processes.is_empty() {
+            what.push(processes(session.processes.len()));
+        }
         let put_back = match (session.restorable_items, session.items.len()) {
             (_, 0) => "not undoable".into(),
             (0, _) => "nothing".into(),
@@ -69,6 +74,8 @@ fn overview(sessions: &[Session]) -> String {
         rows.push(vec![
             printable(&session.id),
             match (session.items.len(), session.freed_bytes()) {
+                // Those took no space on the disk.
+                (0, None) if session.commands.is_empty() => "-".into(),
                 (0, Some(freed)) => size(freed),
                 (0, None) => "unknown".into(),
                 _ => size(session.allocated_bytes),
@@ -86,6 +93,10 @@ fn overview(sessions: &[Session]) -> String {
         out.push_str(SPACE_NOTE);
     }
     out
+}
+
+pub fn processes(n: usize) -> String {
+    if n == 1 { "1 process".into() } else { format!("{n} processes") }
 }
 
 fn detail(session: &Session) -> String {
@@ -112,6 +123,17 @@ fn detail(session: &Session) -> String {
                 outcome(command.freed_bytes, command.error.as_deref())
             );
         }
+    }
+    for process in &session.processes {
+        let used = process.footprint_bytes.map_or_else(|| "unknown".into(), format_memory);
+        let _ = writeln!(
+            out,
+            "    {}  {} (pid {}), used {used} of memory\n      {}, not undoable",
+            printable(&process.id),
+            printable(&process.name),
+            process.pid,
+            process.error.as_deref().map_or_else(|| "ended".into(), printable)
+        );
     }
     out.push('\n');
     if session.restorable_items > 0 {

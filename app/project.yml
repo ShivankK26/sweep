@@ -34,6 +34,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSAppleEventsUsageDescription: >-
+          Sweep asks an app that keeps using more memory whether all its documents are
+          saved. It never restarts one that has unsaved work.
+    entitlements:
+      path: Generated/Sweep.entitlements
+      properties:
+        # For the question above. macOS still asks the user once per app.
+        com.apple.security.automation.apple-events: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shivankk26.sweep
@@ -71,6 +79,7 @@ targets:
       - Sources/AIModelsModel.swift
       - Sources/AuditModel.swift
       - Sources/MemoryModel.swift
+      - Sources/FreeMemoryModel.swift
       - Sources/StatsModel.swift
       - Sources/Sparkline.swift
       - Sources/HistoryModel.swift

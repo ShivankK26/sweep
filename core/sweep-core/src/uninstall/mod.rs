@@ -11,8 +11,8 @@
 //!
 //! What needs administrator rights is listed and never touched.
 
-mod apps;
-mod matcher;
+pub(crate) mod apps;
+pub(crate) mod matcher;
 mod registry;
 
 use std::{

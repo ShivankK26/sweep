@@ -2,15 +2,15 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
 
 ## The safety promise
 
-1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, and never starts another program.
+1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, and never starts another program. Freeing up memory is a step of its own that you start.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
-5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own.
+5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own. Ending a process cannot be undone either.
 
 | Tier | Meaning | Selected for you? |
 |---|---|---|
@@ -42,6 +42,7 @@ cargo run --release -- models remove <id>        # preview; --yes moves it to th
 
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
+cargo run --release -- mem free        # preview of what could be ended to free up memory
 cargo run --release -- stats           # how busy processor, memory, disk and network are
 
 cargo run --release -- clean                  # preview of the default selection, changes nothing
@@ -79,6 +80,18 @@ The app needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yon
 scripts/build-ffi.sh
 cd app && xcodegen && open Sweep.xcodeproj
 ```
+
+### Free up memory
+
+```sh
+cargo run --release -- mem free --watch 15             # look for 15 minutes, then show a preview
+cargo run --release -- mem free --watch 15 --quick     # end what Sweep selects, without a preview
+cargo run --release -- mem free --only <id> --yes      # end only this one
+```
+
+It ends development servers that nobody uses, helpers whose app is closed, and booted simulators, and restarts apps whose memory keeps growing. Sweep leaves alone whatever it does not know enough about, and says why. An app is only restarted if it says itself that all its documents are saved. Nothing is ever forced to end: a process that wants to stay does. System processes, those of other users, terminals and what runs in the front of one are off limits.
+
+Simulators are shut down by Xcode's `simctl`, so they also need `--allow-commands`. In the app, the same is on the Memory screen and in the menu bar. It can also act by itself when the memory runs out, but only if you turn that on.
 
 ### Commands of other tools
 

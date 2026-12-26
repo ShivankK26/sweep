@@ -56,6 +56,8 @@ pub fn find(table: &Table, histories: &Histories) -> Vec<Suspect> {
             app: table.app(reading).name(),
             footprint_bytes,
             reason,
+            started: reading.started,
+            idle: family_idle(reading, table, histories),
         })
         .collect();
     found.sort_by_key(|s| (Reverse(s.footprint_bytes), s.pid, s.kind as u8));
@@ -148,12 +150,7 @@ fn idle_dev_server<'a>(
     if table.ancestors(r).any(|a| matches!(a.role, Role::DevServer { .. })) {
         return None;
     }
-    // A worker that is new or cannot be read counts as activity.
-    let idle = table
-        .family(r)
-        .into_iter()
-        .map(|member| histories.get(member).map_or(Duration::ZERO, idle_time))
-        .min()?;
+    let idle = family_idle(r, table, histories);
     if idle < IDLE_WINDOW {
         return None;
     }
@@ -163,6 +160,14 @@ fn idle_dev_server<'a>(
         duration(idle)
     );
     Some((SuspectKind::IdleDevServer, r, table.family_footprint(r), reason))
+}
+
+/// How long the process and everything it started have done nothing. One that is new
+/// or cannot be read counts as activity.
+fn family_idle<'a>(r: &'a Reading, table: &Table<'a>, histories: &Histories) -> Duration {
+    let family = table.family(r);
+    let idle = |member: &Reading| histories.get(member).map_or(Duration::ZERO, idle_time);
+    family.into_iter().map(idle).min().unwrap_or(Duration::ZERO)
 }
 
 /// How long the process has used next to no processor time, as far as is known.

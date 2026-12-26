@@ -3,6 +3,7 @@
 mod audit;
 mod dev;
 mod doctor;
+mod free;
 mod history;
 mod lens;
 mod models;
@@ -66,8 +67,8 @@ enum Command {
     /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
     Doctor(doctor::DoctorArgs),
     /// Show what uses the memory and what may be wasting it. Growing apps and idle
-    /// servers show up after 5 to 10 minutes of --watch. Read-only
-    Mem(WatchArgs),
+    /// servers show up after 5 to 10 minutes of --watch. Read-only, except for 'mem free'
+    Mem(MemArgs),
     /// Show how busy the processor, memory, disk and network are. Read-only
     Stats(WatchArgs),
     /// Work with the cleanup rules.
@@ -134,6 +135,22 @@ struct UndoArgs {
     /// Print the result as JSON
     #[arg(long)]
     json: bool,
+}
+
+#[derive(Args)]
+#[command(args_conflicts_with_subcommands = true)]
+struct MemArgs {
+    #[command(flatten)]
+    watch: WatchArgs,
+    #[command(subcommand)]
+    command: Option<MemCommand>,
+}
+
+#[derive(Subcommand)]
+enum MemCommand {
+    /// Free up memory: end idle servers, helpers left behind and simulators, and restart
+    /// growing apps without unsaved work. Only shows a preview unless you add --yes
+    Free(free::FreeArgs),
 }
 
 #[derive(Args)]
@@ -211,7 +228,10 @@ fn main() -> ExitCode {
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| doctor::run(&args, &home))
             .map(Output::from),
-        Command::Mem(args) => run_mem(&args).map(Output::from),
+        Command::Mem(MemArgs { command: Some(MemCommand::Free(args)), .. }) => {
+            home_guard().and_then(|guard| free::run(args, &guard))
+        }
+        Command::Mem(args) => run_mem(&args.watch).map(Output::from),
         Command::Stats(args) => stats::run(&args).map(Output::from),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();

@@ -207,7 +207,7 @@ extension HistoryOverview {
 extension HistorySession {
     var date: Date { Date(timeIntervalSince1970: Double(atUnixMs) / 1000) }
 
-    /// Only owner commands ran, which nothing can undo.
+    /// Otherwise only owner commands ran or processes ended, which nothing can undo.
     var isUndoable: Bool { items > 0 }
 
     var title: String { apps.joined(separator: ", ") }
@@ -221,6 +221,7 @@ extension HistorySession {
             let freed = freedBytes.map { "freed \(fileSize($0))" } ?? "freed space unknown"
             parts.append("\(counted(Int(commands), "command")), \(freed)")
         }
+        if processes > 0 { parts.append("\(processCount(Int(processes))) asked to end") }
         return parts.joined(separator: " · ")
     }
 

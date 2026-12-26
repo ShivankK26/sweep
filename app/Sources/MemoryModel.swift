@@ -2,8 +2,7 @@ import Foundation
 import Observation
 import SweepEngine
 
-/// The latest look at the memory, shared by all screens. Starts watching when the
-/// Memory screen is first opened.
+/// The latest look at the memory, shared by all screens.
 @MainActor
 @Observable
 final class MemoryModel {
@@ -12,8 +11,16 @@ final class MemoryModel {
     private(set) var failure: String?
 
     /// Remembers earlier samples, which is how it notices growing and idle processes.
-    @ObservationIgnored private let monitor = MemoryMonitor()
+    @ObservationIgnored let monitor = MemoryMonitor()
+    /// Gets every new report.
+    @ObservationIgnored var onReport: (@MainActor (MemoryReport) -> Void)?
     @ObservationIgnored private var watching: Task<Void, Never>?
+
+    /// From the start of the app, because Free Up Memory has to know what was idle for a
+    /// while. One look takes a few milliseconds.
+    func startWatching() {
+        watch(every: .seconds(30), firstAfter: .seconds(5))
+    }
 
     func screenAppeared() {
         watch(every: .seconds(3), firstAfter: .zero)
@@ -44,6 +51,7 @@ final class MemoryModel {
         case .success(let report):
             self.report = report
             failure = nil
+            onReport?(report)
         case .failure(EngineError.Memory(let message)):
             failure = message
         case .failure(let error):

@@ -3,6 +3,9 @@
 # every change Sweep makes itself, and `tool.rs`, which runs owner tools. Tests,
 # benchmarks and build scripts opt out explicitly with
 # `#![allow(clippy::disallowed_methods)]`.
+#
+# In the same way, only `processes.rs` ends other processes. `tool.rs` may stop a
+# program that it started itself.
 disallowed-methods = [
   { path = "std::fs::remove_file", reason = "only disk.rs changes the disk" },
   { path = "std::fs::remove_dir", reason = "only disk.rs changes the disk" },
@@ -28,4 +31,9 @@ disallowed-methods = [
   { path = "rustix::fs::renameat_with", reason = "only disk.rs changes the disk" },
   { path = "rustix::fs::unlink", reason = "only disk.rs changes the disk" },
   { path = "rustix::fs::unlinkat", reason = "only disk.rs changes the disk" },
+  { path = "rustix::process::kill_process", reason = "only processes.rs ends processes" },
+  { path = "rustix::process::kill_process_group", reason = "only processes.rs ends processes" },
+  { path = "rustix::process::kill_current_process_group", reason = "only processes.rs ends processes" },
+  { path = "libc::kill", reason = "only processes.rs ends processes", allow-invalid = true },
+  { path = "libc::killpg", reason = "only processes.rs ends processes", allow-invalid = true },
 ]

@@ -633,6 +633,74 @@ fn mem_json_can_be_watched_line_by_line() {
     assert!(lines[1]["watched_secs"].as_u64() >= Some(1));
 }
 
+/// Nothing here can end a process of whoever runs the tests: Sweep selects nothing that
+/// it has not watched for 15 minutes.
+#[test]
+fn mem_free_only_previews_unless_told_otherwise() {
+    let home = tempfile::tempdir().unwrap();
+    add_tools(home.path());
+    for args in [&["mem", "free"][..], &["mem", "free", "--dry-run"]] {
+        let out = sweep(args, home.path());
+        let text = text(&out.stdout);
+        assert!(out.status.success(), "{text}");
+        for expected in [
+            "Preview: nothing was changed.",
+            "Memory pressure:",
+            "Swap used:",
+            "Not available yet: Emptying the file cache with 'purge'",
+            "--watch 15",
+        ] {
+            assert!(text.contains(expected), "missing '{expected}' in:\n{text}");
+        }
+        assert!(!text.contains("[x]"), "{text}");
+    }
+    assert!(!home.path().join("Library/Application Support/Sweep").exists());
+
+    let out = sweep(&["mem", "free", "--json"], home.path());
+    let plan: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(plan["report_version"], 1);
+    assert_eq!(plan["purge"]["available"], false);
+    assert!(plan["system"]["total_bytes"].as_u64() > Some(0));
+    assert!(plan["candidates"].is_array() && plan["left_alone"].is_array());
+}
+
+#[test]
+fn mem_free_without_anything_idle_ends_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    add_tools(home.path());
+    for args in [&["mem", "free", "--quick"][..], &["mem", "free", "--yes"]] {
+        let out = sweep(args, home.path());
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        assert!(text(&out.stdout).starts_with("There was nothing to end."), "{args:?}");
+    }
+    let out = sweep(&["mem", "free", "--quick", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["results"].as_array().map(Vec::len), Some(0));
+    assert!(report["before"]["pressure"].is_string() && report["after"].is_object());
+    assert!(text(&sweep(&["history"], home.path()).stdout).contains("not cleaned anything"));
+}
+
+#[test]
+fn mem_free_refuses_unclear_orders() {
+    let home = tempfile::tempdir().unwrap();
+    add_tools(home.path());
+    for (args, message) in [
+        (&["--only", "helper-1", "--yes"][..], "see 'sweep mem free'"),
+        (&["--only", "server-1"], "--watch"),
+        (&["--dry-run", "--yes"], "cannot be used with"),
+        (&["--dry-run", "--quick"], "cannot be used with"),
+        (&["--quick", "--only", "server-1"], "cannot be used with"),
+        // Quick never uses a command, so this would promise too much.
+        (&["--quick", "--allow-commands"], "cannot be used with"),
+        (&["--watch", "0"], "not in 1..=60"),
+    ] {
+        let out = sweep(&[&["mem", "free"], args].concat(), home.path());
+        assert!(!out.status.success(), "{args:?}");
+        assert!(text(&out.stderr).contains(message), "{args:?}: {}", text(&out.stderr));
+    }
+    assert!(!sweep(&["mem", "--watch", "free"], home.path()).status.success());
+}
+
 #[test]
 fn stats_prints_every_part() {
     let out = sweep(&["stats"], Path::new("/nonexistent"));

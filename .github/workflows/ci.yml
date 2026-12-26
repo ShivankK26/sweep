@@ -36,8 +36,46 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      # What a user would do in a dialog. The machine is thrown away afterwards.
+      - name: Let the tests ask TextEdit about its documents
+        if: runner.os == 'macOS'
+        run: |
+          db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          sqlite3 "$db" "
+            create temp table t as select * from access
+              where service = 'kTCCServiceAppleEvents'
+              and indirect_object_identifier = 'com.apple.finder';
+            update t set indirect_object_identifier = 'com.apple.TextEdit',
+              indirect_object_code_identity = NULL;
+            insert or replace into access select * from t;"
+          echo SWEEP_MAY_ASK_TEXTEDIT=1 >> "$GITHUB_ENV"
       - name: Test
         run: cargo test --locked --workspace
+      # Idle servers only show after 5 minutes, so other steps run in the meantime.
+      - name: Start something to free up
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=~/Applications/SweepOrphan.app
+          mkdir -p "$app/Contents/Helpers" "$RUNNER_TEMP/www"
+          cp target/debug/sweep "$app/Contents/Helpers/ChatHelper"
+          /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
+            -c "Add CFBundleIdentifier string com.example.sweep-orphan" \
+            -c "Add CFBundleExecutable string SweepOrphan"
+          # In a shell that ends at once, so that nobody is their parent.
+          (nohup "$app/Contents/Helpers/ChatHelper" mem --watch --interval 60 \
+            > /dev/null 2>&1 & echo $! > "$RUNNER_TEMP/helper.pid")
+          # Not Python, or pip's cache would be in use in the next steps.
+          echo 'require("http").createServer((_, r) => r.end("hi")).listen(8731, "127.0.0.1")' \
+            > "$RUNNER_TEMP/www/vite.js"
+          (nohup node "$RUNNER_TEMP/www/vite.js" > /dev/null 2>&1 &
+            echo $! > "$RUNNER_TEMP/server.pid")
+          sleep 3
+          curl --silent --fail http://127.0.0.1:8731/ > /dev/null
+          cp target/debug/sweep "$RUNNER_TEMP/sweep"
+          server=server-$(cat "$RUNNER_TEMP/server.pid")
+          nohup "$RUNNER_TEMP/sweep" mem free --watch 7 --only "$server" --yes \
+            > "$RUNNER_TEMP/freed.txt" 2>&1 &
       - name: Scan this machine (read-only)
         run: |
           cargo run --locked --quiet -p sweep-cli -- scan
@@ -124,6 +162,52 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- stats
           cargo run --locked --quiet -p sweep-cli -- stats --json --watch --interval 2 --count 3 |
             python3 -c 'import json, sys; assert all([json.loads(line)["cpu"] for line in sys.stdin])'
+      - name: Free up memory
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          helper=$(cat "$RUNNER_TEMP/helper.pid")
+          sweep mem free | tee preview.txt
+          grep "\[ \] helper-$helper " preview.txt
+          grep "cannot prove that it is from the same developer" preview.txt
+          # Not selected, so it stays.
+          sweep mem free --quick
+          kill -0 "$helper"
+          sweep mem free --only "helper-$helper" --yes | tee result.txt
+          grep "Ended 1 of 1 process" result.txt
+          if kill -0 "$helper"; then exit 1; fi
+          # The other Sweep has watched the server since the tests.
+          for _ in $(seq 90); do
+            if grep "Swap used" "$RUNNER_TEMP/freed.txt"; then break; fi
+            sleep 5
+          done
+          cat "$RUNNER_TEMP/freed.txt"
+          grep "vite  .*  done" "$RUNNER_TEMP/freed.txt"
+          if kill -0 "$(cat "$RUNNER_TEMP/server.pid")"; then exit 1; fi
+          sweep history | tee history.txt
+          grep "1 process  *not undoable  *free_memory" history.txt
+      # Booting one on a busy runner can take too long.
+      - name: Shut down a simulator
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          id=$(xcrun simctl list -j devices available | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print([d["udid"] for k, v in devices.items() if "iOS" in k for d in v][0])')
+          xcrun simctl boot "$id"
+          sleep 15
+          sweep mem free | tee preview.txt
+          grep "\[ \] simulator-$id " preview.txt
+          if sweep mem free --only "simulator-$id" --yes; then exit 1; fi
+          xcrun simctl list devices | grep "$id.*Booted"
+          sweep mem free --only "simulator-$id" --yes --allow-commands
+          if xcrun simctl list devices | grep "$id.*Booted"; then exit 1; fi
+          echo "The simulator was shut down"
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts
@@ -197,6 +281,20 @@ jobs:
             -c "Add CFBundleIdentifier string com.example.sweep-demo"
           # For Smart Scan in the app.
           add_logs server client worker
+      # For Free Up Memory: a server that nobody uses, and a helper without its app.
+      - name: Forget something
+        continue-on-error: true
+        run: |
+          app=~/Applications/SweepChat.app
+          mkdir -p "$app/Contents/Helpers" "$RUNNER_TEMP/shop"
+          (cd core && cargo build --locked --quiet -p sweep-cli)
+          cp core/target/debug/sweep "$app/Contents/Helpers/Chat Helper"
+          /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
+            -c "Add CFBundleIdentifier string com.example.sweep-chat"
+          (nohup "$app/Contents/Helpers/Chat Helper" mem --watch --interval 60 \
+            > /dev/null 2>&1 &)
+          (cd "$RUNNER_TEMP/shop" && nohup python3 -m http.server 8080 --bind 127.0.0.1 \
+            > /dev/null 2>&1 &)
       # A real Ollama with a small model. Needs the network, so it may fail.
       - name: Remove a model with Ollama
         continue-on-error: true
@@ -241,7 +339,7 @@ jobs:
           sleep 15
           screencapture -x screenshots/scan.png
           # Clean something with Smart Scan, like a user would.
-          press() { osascript .github/press.applescript "$1"; }
+          press() { osascript .github/press.applescript "$@"; }
           # The "Check…" button of Homebrew.
           osascript -e 'tell application "System Events" to tell process "Sweep" to click at {918, 285}'
           sleep 15
@@ -328,6 +426,21 @@ jobs:
           osascript -e 'tell application "System Events" to key code 125'
           sleep 10
           screencapture -x screenshots/uninstaller-app.png
+          # Free Up Memory: Return shows the preview. Idle servers need 5 minutes.
+          osascript -e 'tell application "System Events" to keystroke "6" using command down'
+          sleep 60
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 10
+          screencapture -x screenshots/free-preview.png
+          # The last checkbox is the switch for automatic mode.
+          press AXCheckBox 2 && sleep 1
+          screencapture -x screenshots/free-selected.png
+          osascript -e 'tell application "System Events" to key code 36 using command down'
+          sleep 15
+          screencapture -x screenshots/free-result.png
+          osascript -e 'tell application "System Events" to keystroke "9" using command down'
+          sleep 3
+          screencapture -x screenshots/free-history.png
           # Every program on the runner has Full Disk Access, so the app has to pretend.
           pkill -x Sweep
           sleep 2
@@ -368,7 +481,8 @@ jobs:
           tell 'click menu bar item 1 of menu bar 2'
           sleep 3
           screencapture -x screenshots/menubar-closed.png
-          # The buttons of the panel, from the last one: Quit, Trash, Memory, Smart Scan, Open.
+          # The buttons of the panel, from the last one: Quit, Trash, Memory, Free Up Memory,
+          # Smart Scan, Open.
           press_in_panel() {
             tell 'click menu bar item 1 of menu bar 2'
             sleep 2
@@ -379,6 +493,12 @@ jobs:
           screencapture -x screenshots/menubar-trash.png
           press_in_panel 3
           screencapture -x screenshots/menubar-memory.png
+          # Ends nothing: this Sweep has only just started to watch.
+          press_in_panel 4
+          sleep 4
+          screencapture -x screenshots/menubar-free.png
+          tell 'click menu bar item 1 of menu bar 2'
+          sleep 2
           press_in_panel 1
           if pgrep -x Sweep; then echo 'Quit did not work'; exit 1; fi
           # Turn the icon off. Then closing the window ends the app.

@@ -20,6 +20,12 @@ pub struct Reading {
     /// other users.
     pub usage: Option<Usage>,
     pub role: Role,
+    /// The user it runs as. `None` if that is unknown, or if it was started by one
+    /// user and runs with the rights of another.
+    pub owner: Option<u32>,
+    /// Whether it is what a terminal shows and sends the keys to: the prompt of a
+    /// shell, or the command that was typed there last.
+    pub foreground: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

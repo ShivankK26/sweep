@@ -208,7 +208,9 @@ def main():
     else:
         raise SystemExit(__doc__)
     for item in sources():
-        if item.is_localized() and item.is_for_people() and item.text not in known:
+        # Also texts that are only a value: the compiler lists `Text("\\(count)")` too.
+        matters = item.is_for_people() or "\0" in item.text
+        if item.is_localized() and matters and item.text not in known:
             text = item.text.replace("\0", "…").replace("\n", " ")
             problems.append(f"{item.file}:{item.line}: \"{text}\" {why}")
 

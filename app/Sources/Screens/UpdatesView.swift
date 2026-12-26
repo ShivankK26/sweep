@@ -112,7 +112,7 @@ private struct GroupCard: View {
                         .accessibilityHidden(true)
                     Text(group.kind.title).font(.headline)
                     Spacer()
-                    Text("\(group.apps.count)").monospacedDigit().foregroundStyle(.secondary)
+                    Text(group.apps.count.formatted()).monospacedDigit().foregroundStyle(.secondary)
                     Image(systemName: "chevron.right")
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                         .foregroundStyle(.secondary)

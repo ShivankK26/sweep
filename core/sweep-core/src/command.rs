@@ -40,7 +40,8 @@ const PREVIEW_LINES: usize = 50;
 /// Simulators live here. `simctl` can use other places, but only if told to.
 const SIMULATORS: &str = "Library/Developer/CoreSimulator/Devices";
 
-/// A command that passed all checks. Only [`Cleaner::plan`] can make one.
+/// A command that passed all checks. Only [`Cleaner::plan`] and
+/// [`Cleaner::plan_models`] can make one.
 #[derive(Clone, Debug, Serialize)]
 pub struct PlannedCommand {
     pub rule_id: String,
@@ -48,8 +49,8 @@ pub struct PlannedCommand {
     pub tier: Tier,
     pub command: Vec<String>,
     /// Always `false`.
-    undoable: bool,
-    space_returns: SpaceReturns,
+    pub(crate) undoable: bool,
+    pub(crate) space_returns: SpaceReturns,
     /// The program that would run, and its version.
     pub program: PathBuf,
     pub version: String,
@@ -102,6 +103,17 @@ pub struct Ran {
     /// How much smaller the rule's folders are now, or what the tool reports.
     /// `None` if unknown. The space is free already.
     pub freed_bytes: Option<u64>,
+}
+
+/// What to run, and what the journal says about it.
+pub(crate) struct CommandOrder<'a> {
+    pub rule_id: &'a str,
+    pub tier: Tier,
+    pub command: &'a [String],
+    pub program: &'a Path,
+    pub version: &'a str,
+    /// Of what the command works on. `None` if unknown.
+    pub size_before: Option<u64>,
 }
 
 /// The answers of a tool.
@@ -211,27 +223,45 @@ impl Cleaner<'_> {
         };
         self.check_idle(rule, &planned.paths.iter().collect::<Vec<_>>(), activity)?;
 
-        let mut record = |event| journal.append(run_id, &planned.rule_id, planned.tier, event);
+        let order = CommandOrder {
+            rule_id: &planned.rule_id,
+            tier: planned.tier,
+            command: &planned.command,
+            program,
+            version: &answers.version,
+            size_before: before,
+        };
+        self.execute(&order, run_id, journal, || match rule.size.method {
+            SizeMethod::DuAllocated => self.folder_size(rule, &planned.paths).ok(),
+            SizeMethod::Command => self.reported_size(rule, program).ok().flatten(),
+        })
+    }
+
+    /// Runs a command that passed all checks, with a record before and after.
+    pub(crate) fn execute(
+        &self,
+        order: &CommandOrder,
+        run_id: &str,
+        journal: &mut Journal,
+        size_after: impl FnOnce() -> Option<u64>,
+    ) -> Result<Ran, Stop> {
+        let mut record = |event| journal.append(run_id, order.rule_id, order.tier, event);
         let intent_id = record(Event::CommandIntent {
-            command: planned.command.clone(),
-            program: program.display().to_string(),
-            version: answers.version.clone(),
+            command: order.command.to_vec(),
+            program: order.program.display().to_string(),
+            version: order.version.into(),
         })?;
-        let result = self.tools.clean(program, &planned.command);
+        let result = self.tools.clean(order.program, order.command);
         let (exit_code, error) = match &result {
             Ok(finished) => (finished.exit_code, finished.problem.clone()),
             Err(not_started) => (None, Some(not_started.clone())),
         };
-        let after = match rule.size.method {
-            _ if result.is_err() => None,
-            SizeMethod::DuAllocated => self.folder_size(rule, &planned.paths).ok(),
-            SizeMethod::Command => self.reported_size(rule, program).ok().flatten(),
-        };
+        let after = if result.is_ok() { size_after() } else { None };
         let freed_bytes =
-            before.zip(after).map(|(before, after): (u64, u64)| before.saturating_sub(after));
+            order.size_before.zip(after).map(|(before, after)| before.saturating_sub(after));
         let id = record(Event::CommandRan {
             intent_id,
-            command: planned.command.clone(),
+            command: order.command.to_vec(),
             exit_code,
             freed_bytes,
             error: error.clone(),
@@ -239,9 +269,9 @@ impl Cleaner<'_> {
         result.map_err(SkipReason::Failed)?;
         Ok(Ran {
             id,
-            rule_id: planned.rule_id.clone(),
-            tier: planned.tier,
-            command: planned.command.clone(),
+            rule_id: order.rule_id.into(),
+            tier: order.tier,
+            command: order.command.to_vec(),
             exit_code,
             error,
             freed_bytes,
@@ -257,15 +287,7 @@ impl Cleaner<'_> {
         for_preview: bool,
     ) -> Result<Answers, SkipReason> {
         let tool = rule.tool.as_ref().ok_or(SkipReason::ReviewOnly)?;
-        let (program, version) = self.detect(tool)?;
-        for check in &tool.checks {
-            let answer = self.tools.ask(&program, &check.command).map_err(SkipReason::ToolCheck)?;
-            let pattern = Regex::new(&check.pattern)
-                .map_err(|e| SkipReason::ToolCheck(format!("bad rule: {e}")))?;
-            if !pattern.is_match(answer.stdout.trim()) {
-                return Err(SkipReason::ToolCheck(check.otherwise.clone()));
-            }
-        }
+        let (program, version) = self.check_tool(tool)?;
         for location in &tool.locations {
             self.check_location(&program, location, paths)?;
         }
@@ -276,6 +298,20 @@ impl Cleaner<'_> {
             _ => None,
         };
         Ok(Answers { program, version, dry_run })
+    }
+
+    /// Finds the tool, and checks its version and everything else that has to be true.
+    pub(crate) fn check_tool(&self, tool: &Tool) -> Result<(PathBuf, String), SkipReason> {
+        let (program, version) = self.detect(tool)?;
+        for check in &tool.checks {
+            let answer = self.tools.ask(&program, &check.command).map_err(SkipReason::ToolCheck)?;
+            let pattern = Regex::new(&check.pattern)
+                .map_err(|e| SkipReason::ToolCheck(format!("bad rule: {e}")))?;
+            if !pattern.is_match(answer.stdout.trim()) {
+                return Err(SkipReason::ToolCheck(check.otherwise.clone()));
+            }
+        }
+        Ok((program, version))
     }
 
     /// Finds the first copy of the tool that works, like a shell would.
@@ -406,7 +442,11 @@ impl Cleaner<'_> {
     }
 
     /// Checks and measures the rule's folders. A missing one counts as empty.
-    fn folder_size(&self, rule: &Rule, paths: &[GuardedPath]) -> Result<u64, SkipReason> {
+    pub(crate) fn folder_size(
+        &self,
+        rule: &Rule,
+        paths: &[GuardedPath],
+    ) -> Result<u64, SkipReason> {
         let never_touch = self.never_touch(rule)?;
         let mut meter = Meter::default();
         let mut total = 0;

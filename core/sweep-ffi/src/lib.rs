@@ -5,9 +5,11 @@
 
 mod access;
 mod audit;
+mod developer;
 mod history;
 mod lens;
 mod memory;
+mod models;
 mod smart_scan;
 mod uninstall;
 

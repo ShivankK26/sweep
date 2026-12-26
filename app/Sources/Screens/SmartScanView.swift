@@ -36,10 +36,12 @@ struct SmartScanView: View {
             Task { await scan.refresh() }
         }
         .sheet(item: $scan.request) { request in
-            CleanSheet(request: request)
+            CleanSheet(request: request) { await scan.clean(request) }
         }
         .sheet(isPresented: isAskingAboutCommand) {
-            if let command = scan.command { CommandSheet(command: command) }
+            if let command = scan.command {
+                CommandSheet(command: command) { await scan.run(command, userAgreed: $0) }
+            }
         }
     }
 
@@ -239,7 +241,7 @@ private struct TierCard: View {
     }
 }
 
-private struct Chevron: View {
+struct Chevron: View {
     let isOpen: Bool
 
     var body: some View {
@@ -501,9 +503,9 @@ private struct SelectionBar: View {
 
 // MARK: Confirming
 
-private struct CleanSheet: View {
+struct CleanSheet: View {
     let request: CleanupRequest
-    @Environment(ScanModel.self) private var scan
+    let clean: () async -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -538,7 +540,7 @@ private struct CleanSheet: View {
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Move to Trash") { Task { await scan.clean(request) } }
+                Button("Move to Trash") { Task { await clean() } }
                     .buttonStyle(.borderedProminent)
             }
         }
@@ -548,9 +550,10 @@ private struct CleanSheet: View {
 }
 
 /// For owner commands, which delete right away.
-private struct CommandSheet: View {
+struct CommandSheet: View {
     let command: OwnerCommand
-    @Environment(ScanModel.self) private var scan
+    /// Takes whether the user agreed.
+    let run: (Bool) async -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var userAgreed = false
 
@@ -575,15 +578,7 @@ private struct CommandSheet: View {
             .fixedSize(horizontal: false, vertical: true)
             if let dryRun = command.dryRun {
                 Text("What the tool says it would do:").font(.subheadline)
-                ScrollView {
-                    Text(dryRunText(dryRun))
-                        .font(.caption.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
-                }
-                .frame(minHeight: 40, maxHeight: 180)
-                .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+                DryRunView(dryRun: dryRun)
             } else {
                 Text("This tool cannot say in advance what exactly it will delete.")
                     .font(.subheadline)
@@ -595,7 +590,7 @@ private struct CommandSheet: View {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Delete for Good", role: .destructive) {
-                    Task { await scan.run(command, userAgreed: userAgreed) }
+                    Task { await run(userAgreed) }
                 }
                 .disabled(!userAgreed)
             }
@@ -608,8 +603,24 @@ private struct CommandSheet: View {
         guard let bytes = command.reclaimableBytes else { return "Size unknown" }
         return command.upperBound ? "Up to \(fileSize(bytes))" : fileSize(bytes)
     }
+}
 
-    private func dryRunText(_ dryRun: DryRunOutput) -> String {
+struct DryRunView: View {
+    let dryRun: DryRunOutput
+
+    var body: some View {
+        ScrollView {
+            Text(text)
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+        }
+        .frame(minHeight: 40, maxHeight: 180)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+    }
+
+    private var text: String {
         var lines = dryRun.lines.map(\.revealingHiddenCharacters)
         if lines.isEmpty { lines = ["(nothing)"] }
         if dryRun.moreLines > 0 { lines.append("… and \(dryRun.moreLines) more lines") }
@@ -686,7 +697,7 @@ private struct OutcomeView: View {
 }
 
 extension SafetyTier {
-    fileprivate var color: Color {
+    var color: Color {
         switch self {
         case .safest: .green
         case .checkFirst: .yellow

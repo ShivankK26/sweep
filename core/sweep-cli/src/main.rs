@@ -1,9 +1,11 @@
 //! `sweep`: the command line version of Sweep.
 
 mod audit;
+mod dev;
 mod doctor;
 mod history;
 mod lens;
+mod models;
 mod table;
 mod uninstall;
 
@@ -20,11 +22,12 @@ use std::{
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use sweep_core::{
-    Catalog, CleanReport, Cleaner, Commands, History, Journal, PathGuard, Plan, Preview, Sampler,
-    ScanOptions, ScanReport, Selection, SmartScan, SystemProbe, Tier, UndoOutcome, UndoTarget,
+    Catalog, CleanReport, Cleaner, Commands, History, Journal, PathGuard, Plan, Preview, Rule,
+    Sampler, ScanOptions, ScanReport, Selection, SmartScan, SystemProbe, Tier, UndoOutcome,
+    UndoTarget,
     action::SpaceReturns,
     full_disk_access, preview_undo,
-    rule::ActionType,
+    rule::{ActionType, Category},
     system_trash, undo,
     undo::{past_commands, undoable_items},
 };
@@ -43,6 +46,11 @@ enum Command {
     Scan(ScanArgs),
     /// Move caches and junk to the Trash. Only shows a preview unless you add --yes
     Clean(CleanArgs),
+    /// List caches of developer tools and the commands that clean them. Read-only
+    /// unless you add --yes
+    Dev(dev::DevArgs),
+    /// List AI models with their size and when they were last opened, or remove some
+    Models(models::ModelsArgs),
     /// Put things back that 'clean' moved to the Trash
     Undo(UndoArgs),
     /// List past cleanups and what can still be put back. Read-only
@@ -181,7 +189,9 @@ impl From<String> for Output {
 fn main() -> ExitCode {
     let output = match Cli::parse().command {
         Command::Scan(args) => run_scan(args).map(Output::from),
-        Command::Clean(args) => run_clean(args),
+        Command::Clean(args) => run_clean(args, None),
+        Command::Dev(args) => home_guard().and_then(|guard| dev::run(args, &guard)),
+        Command::Models(args) => home_guard().and_then(|guard| models::run(args, &guard)),
         Command::Undo(args) => run_undo(args),
         Command::History(args) => {
             home_guard().and_then(|guard| history::run(&args, &guard)).map(Output::from)
@@ -268,10 +278,17 @@ fn json(value: &impl Serialize) -> Result<String, Box<dyn Error>> {
     Ok(serde_json::to_string_pretty(value)? + "\n")
 }
 
-fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
+/// Cleans everything, or only one category.
+fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<dyn Error>> {
     let catalog = Catalog::embedded()?;
     check_rule_ids(&catalog, &args.rules)?;
+    let is_included = |rule: &Rule| category.is_none_or(|category| rule.category == category);
     for rule in args.rules.iter().filter_map(|id| catalog.get(id)) {
+        if !is_included(rule) {
+            return Err(
+                format!("{} is not about developer tools, see 'sweep clean'", rule.id).into()
+            );
+        }
         let tier = rule.effective_tier();
         if !tier.is_actionable() {
             return Err(
@@ -294,7 +311,13 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
             (true, true) => Selection::default_policy().tiers,
             (true, false) => vec![Tier::Safest, Tier::CheckFirst],
         },
-        rules: (!args.rules.is_empty()).then_some(args.rules),
+        rules: match category {
+            Some(_) if args.rules.is_empty() => {
+                let rules = catalog.rules().iter().filter(|rule| is_included(rule));
+                Some(rules.map(|rule| rule.id.clone()).collect())
+            }
+            _ => (!args.rules.is_empty()).then_some(args.rules),
+        },
     };
 
     let guard = home_guard()?;
@@ -309,9 +332,13 @@ fn run_clean(args: CleanArgs) -> Result<Output, Box<dyn Error>> {
         trash: &*trash,
         tools: &options.tools,
     };
-    let plan = cleaner.plan(scan.report(), &selection);
+    let mut plan = cleaner.plan(scan.report(), &selection);
+    plan.skipped.retain(|skipped| catalog.get(&skipped.rule_id).is_some_and(is_included));
     if !args.yes {
         let mut preview = scan.preview(&cleaner);
+        if let Some(category) = category {
+            preview.retain(category);
+        }
         preview.select(&plan);
         return Ok(if args.json {
             json(&PlanOutput { plan: &plan, preview })?

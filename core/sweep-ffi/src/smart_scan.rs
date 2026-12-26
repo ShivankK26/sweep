@@ -10,6 +10,7 @@ use sweep_core::{
     CancelToken, Catalog, CleanReport, Cleaner, InUseProbe, Journal, JournalError, PathGuard,
     ScanError, Selection, SmartScan as CoreScan, SmartScanError as CoreError, StepProgress,
     SystemProbe, Tier, Tools, Watch,
+    clean::Skipped,
     progress::Phase,
     rule::ActionType,
     smart_scan::{CategoryGroup, Preview, PreviewItem, RuleGroup, TierGroup},
@@ -162,6 +163,8 @@ pub struct CleanupEntry {
 pub struct CleanupItem {
     pub path: String,
     pub reclaimable_bytes: u64,
+    /// When anything in it was last written to. `None` if unknown.
+    pub changed_unix_ms: Option<u64>,
     pub complete: bool,
     /// Whether the user may choose it.
     pub selectable: bool,
@@ -232,6 +235,7 @@ impl From<PreviewItem> for CleanupItem {
         Self {
             path: item.path,
             reclaimable_bytes: item.reclaimable_bytes,
+            changed_unix_ms: item.changed_unix_ms,
             complete: item.complete,
             selectable: item.selectable,
             preselected: item.selected,
@@ -261,6 +265,16 @@ pub struct StayedItem {
     pub reason: String,
     /// Whether something went wrong, as opposed to Sweep being careful.
     pub failed: bool,
+}
+
+impl From<&Skipped> for StayedItem {
+    fn from(skipped: &Skipped) -> Self {
+        Self {
+            path: skipped.path.clone().unwrap_or_else(|| skipped.rule_id.clone()),
+            reason: skipped.reason.to_string(),
+            failed: skipped.reason.is_failure(),
+        }
+    }
 }
 
 type Probe = Arc<dyn InUseProbe + Send + Sync>;
@@ -323,7 +337,7 @@ impl SmartScan {
 /// What a [`SmartScan`] found.
 #[derive(uniffi::Object)]
 pub struct SmartScanResults {
-    scan: CoreScan,
+    pub(crate) scan: CoreScan,
     guard: PathGuard,
     catalog: Catalog,
     probe: Probe,
@@ -353,7 +367,7 @@ impl SmartScanResults {
 }
 
 impl SmartScanResults {
-    fn with_cleaner<T>(&self, work: impl FnOnce(&Cleaner) -> T) -> T {
+    pub(crate) fn with_cleaner<T>(&self, work: impl FnOnce(&Cleaner) -> T) -> T {
         work(&Cleaner {
             catalog: &self.catalog,
             guard: &self.guard,
@@ -410,15 +424,7 @@ impl SmartCleanup {
             moved_items: report.moved.len() as u64,
             moved_bytes: report.moved_bytes(),
             not_reached: self.paths.len().saturating_sub(reached) as u64,
-            stayed: report
-                .skipped
-                .into_iter()
-                .map(|skipped| StayedItem {
-                    path: skipped.path.unwrap_or(skipped.rule_id),
-                    reason: skipped.reason.to_string(),
-                    failed: skipped.reason.is_failure(),
-                })
-                .collect(),
+            stayed: report.skipped.iter().map(StayedItem::from).collect(),
             stopped: report.stopped,
             session_id: (!report.moved.is_empty()).then_some(report.run_id),
         }
@@ -427,7 +433,7 @@ impl SmartCleanup {
 
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
-mod tests {
+pub(crate) mod tests {
     use std::{fs, path::Path};
 
     use super::*;
@@ -436,14 +442,14 @@ mod tests {
         tests::{Idle, home_with_go},
     };
 
-    fn add(home: &Path, file: &str) -> String {
+    pub(crate) fn add(home: &Path, file: &str) -> String {
         let path = home.canonicalize().unwrap().join(file);
         fs::create_dir_all(&path).unwrap();
         fs::write(path.join("x"), [1; 9000]).unwrap();
         path.to_str().unwrap().into()
     }
 
-    fn scan(home: &Path) -> Arc<SmartScanResults> {
+    pub(crate) fn scan(home: &Path) -> Arc<SmartScanResults> {
         let tools = Tools::in_dirs(home, [home.join("bin")]);
         let scan = SmartScan::new(home.display().to_string());
         let results = scan.run_with(Arc::new(Idle), Some(tools)).unwrap();

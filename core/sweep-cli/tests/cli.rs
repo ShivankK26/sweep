@@ -838,3 +838,91 @@ fn uninstall_refuses_what_it_should() {
         files(home.path()).into_iter().filter(|f| !f.ends_with("journal.jsonl")).collect();
     assert_eq!(left, before);
 }
+
+#[test]
+fn dev_lists_caches_by_app_and_commands_without_starting_them() {
+    let home = home_with_brew();
+    for dir in ["Library/Developer/Xcode/DerivedData/App", ".gradle/caches", ".ollama/models"] {
+        fs::create_dir_all(home.path().join(dir)).unwrap();
+        fs::write(home.path().join(dir).join("x"), [1; 9000]).unwrap();
+    }
+    let out = sweep(&["dev", "--items"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in [
+        "Xcode ",
+        "xcode.derived_data",
+        "DerivedData/App",
+        "gradle.caches",
+        "just now",
+        "brew cleanup --prune=all",
+        "Not installed: ",
+        "not undoable",
+        "No tool was started.",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    assert!(!stdout.contains("ollama"), "{stdout}");
+
+    let out = sweep(&["dev", "--json"], home.path());
+    let list: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let brew = list["tools"].as_array().unwrap().iter().find(|t| t["tool"] == "brew").unwrap();
+    assert_eq!((&brew["undoable"], &brew["worth_asking"]), (&false.into(), &true.into()));
+}
+
+#[test]
+fn dev_cleans_only_developer_rules_and_only_when_told_to() {
+    let home = home_with_brew();
+    let app = home.path().join("Library/Developer/Xcode/DerivedData/App/x");
+    fs::create_dir_all(app.parent().unwrap()).unwrap();
+    fs::write(&app, [1; 9000]).unwrap();
+    let log = add_old_log(home.path());
+
+    let out = sweep(&["dev", "--dry-run"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("Preview: nothing was changed."), "{stdout}");
+    assert!(stdout.contains("xcode.derived_data") && !stdout.contains("user.old_logs"), "{stdout}");
+    let out = sweep(&["dev", "--rule", "user.old_logs", "--yes"], home.path());
+    assert!(!out.status.success());
+    assert!(text(&out.stderr).contains("not about developer tools"));
+    let out = sweep(&["dev", "--rule", "homebrew.cache", "--yes"], home.path());
+    assert!(text(&out.stderr).contains("--allow-commands"));
+
+    let out = sweep(&["dev", "--tier", "2", "--yes"], home.path());
+    assert!(!home.path().join("brew-ran").exists() && log.exists());
+    // Without a list of open files, as on Linux, nothing may move.
+    assert_eq!(app.exists(), !cfg!(target_os = "macos"), "{}", text(&out.stdout));
+}
+
+#[test]
+fn models_are_listed_and_removed_one_by_one() {
+    let home = tempfile::tempdir().unwrap();
+    for model in ["org/Tiny", "org/Other"] {
+        let dir = home.path().join(".lmstudio/models").join(model);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("x.gguf"), [1; 9000]).unwrap();
+    }
+    let before = snapshot(home.path());
+    let out = sweep(&["models"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in
+        ["LM Studio: ", "lm-studio:org/Tiny", "undoable", "Not found on this Mac: Hugging Face"]
+    {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    let out = sweep(&["models", "--json"], home.path());
+    let list: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(list["stores"][1]["models"][0]["name"], "org/Other");
+
+    let out = sweep(&["models", "remove", "nope"], home.path());
+    assert!(!out.status.success() && text(&out.stderr).contains("there is no model 'nope'"));
+    let out = sweep(&["models", "remove", "org/Tiny"], home.path());
+    assert!(text(&out.stdout).starts_with("Preview: nothing was changed."));
+    assert_eq!(snapshot(home.path()), before);
+
+    let out = sweep(&["models", "rm", "org/Tiny", "--yes"], home.path());
+    let tiny = home.path().join(".lmstudio/models/org/Tiny");
+    assert_eq!(tiny.exists(), !cfg!(target_os = "macos"), "{}", text(&out.stdout));
+    assert!(home.path().join(".lmstudio/models/org/Other/x.gguf").exists());
+}

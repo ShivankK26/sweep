@@ -416,9 +416,21 @@ impl Cleaner<'_> {
         journal: &mut Journal,
         activity: &mut Activity,
     ) -> Result<Moved, Stop> {
-        let item = &planned.item;
-        let path = item.path.as_path();
         let rule = self.rule(&planned.rule_id, ActionType::Trash)?;
+        self.move_item(rule, planned.tier, &planned.item, run_id, journal, activity)
+    }
+
+    /// Checks an item again and moves it. The caller knows that it may move at all.
+    pub(crate) fn move_item(
+        &self,
+        rule: &Rule,
+        tier: Tier,
+        item: &Item,
+        run_id: &str,
+        journal: &mut Journal,
+        activity: &mut Activity,
+    ) -> Result<Moved, Stop> {
+        let path = item.path.as_path();
         self.guard.admit(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
         // Taken before looking inside, so a swap during the look is noticed.
         let id = ItemId::at(path).map_err(|_| SkipReason::Changed)?;
@@ -430,13 +442,13 @@ impl Cleaner<'_> {
             path,
             id,
             allocated_bytes: item.allocated_bytes,
-            rule_id: &planned.rule_id,
-            tier: planned.tier,
+            rule_id: &rule.id,
+            tier,
         })?;
         Ok(Moved {
             id: done.id,
-            rule_id: planned.rule_id.clone(),
-            tier: planned.tier,
+            rule_id: rule.id.clone(),
+            tier,
             original_path: done.original_path,
             trashed_path: done.trashed_path,
             reclaimable_bytes: item.reclaimable_bytes,

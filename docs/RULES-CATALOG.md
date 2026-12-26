@@ -57,8 +57,8 @@
 | Browser profile data | `History`, `Cookies`, `Login Data`, `IndexedDB`, `Local Storage` | Keep, blocked by the path guard since P1-04 | 4 | Irreplaceable | — |
 | Electron chat apps (Slack, Discord, Teams, Zoom) | `{Cache,Code Cache,GPUCache,Service Worker/CacheStorage}` | Trash | 1 | Low | App process |
 | Spotify | Streaming cache (T1); offline `PersistentCache` (T3) | Streaming cache only | 1/3 | — | `Spotify` |
-| Hugging Face | `~/.cache/huggingface/hub`, `hf cache ls` | Review; `hf cache prune` / `hf cache rm` (raw deletion breaks shared Xet blobs) | 3 | Large | Python using it |
-| Ollama / LM Studio / Whisper / Draw Things | `ollama list`, `~/.lmstudio/models`, `~/.cache/whisper`, Draw Things container Models | Review; `ollama rm <m>`. Fine-tuned models irreplaceable | 3 | GBs | `ollama serve`, LM Studio |
+| Hugging Face | `~/.cache/huggingface/hub`, `hf cache ls` | Review; single downloads to the Trash since P1-09, with shared files that nothing else links to | 3 | Large | Python using it |
+| Ollama / LM Studio / Whisper / Draw Things | `ollama list`, `~/.lmstudio/models`, `~/.cache/whisper`, Draw Things container Models | Review; single models since P1-09: `ollama rm <m>`, LM Studio to the Trash. Fine-tuned models irreplaceable | 3 | GBs | `ollama serve`, LM Studio |
 | AI agent clutter (Claude, Codex, Gemini, Cursor) | caches/logs vs transcripts vs credentials | Caches T1, transcripts T3, credentials T4 | 1/3/4 | — | Agent process |
 | Adobe media cache | `~/Library/Application Support/Adobe/Common/Media Cache Files` | Trash, app closed | 1 | Re-conform | Adobe processes |
 | Final Cut render/proxy | inside `*.fcpbundle` | Open FCP → "Delete Generated Library Files". Never touch bundle | 2 | Re-render | FCP |

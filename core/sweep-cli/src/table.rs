@@ -48,7 +48,7 @@ fn finding_size(finding: &Finding) -> String {
     hedged_size(finding.reclaimable_bytes, complete, finding.upper_bound)
 }
 
-fn hedged_size(bytes: u64, complete: bool, upper_bound: bool) -> String {
+pub fn hedged_size(bytes: u64, complete: bool, upper_bound: bool) -> String {
     let size = size(bytes);
     match (complete, upper_bound) {
         (true, false) => size,
@@ -58,7 +58,7 @@ fn hedged_size(bytes: u64, complete: bool, upper_bound: bool) -> String {
     }
 }
 
-fn action(action: ActionType, tier: Tier) -> &'static str {
+pub fn action(action: ActionType, tier: Tier) -> &'static str {
     match action {
         ActionType::Trash => "Trash (undoable)",
         ActionType::NativeCommand => "command (not undoable)",
@@ -285,7 +285,7 @@ pub fn commands(n: usize) -> String {
     if n == 1 { "1 command".into() } else { format!("{n} commands") }
 }
 
-fn planned_command(out: &mut String, planned: &PlannedCommand) {
+pub fn planned_command(out: &mut String, planned: &PlannedCommand) {
     let size = match (planned.reclaimable_bytes, planned.upper_bound) {
         (None, _) => "size unknown".into(),
         (Some(bytes), false) => size(bytes),
@@ -432,7 +432,7 @@ pub fn plan(plan: &Plan, preview: &Preview) -> String {
     out
 }
 
-fn skipped<'a>(out: &mut String, skipped: impl IntoIterator<Item = &'a Skipped>) {
+pub fn skipped<'a>(out: &mut String, skipped: impl IntoIterator<Item = &'a Skipped>) {
     let skipped: Vec<_> = skipped.into_iter().collect();
     notes(
         out,

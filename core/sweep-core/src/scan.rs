@@ -170,6 +170,8 @@ pub struct Item {
     /// hard links or APFS clones elsewhere, or snapshots, may keep.
     pub reclaimable_bytes: u64,
     pub files: u64,
+    /// When anything in it was last written to. `None` if unknown.
+    pub changed_unix_ms: Option<u64>,
     /// `false` if parts could not be read, so the real size is larger.
     pub complete: bool,
     /// Tells a cleanup whether anything changed since the scan.
@@ -370,6 +372,7 @@ pub fn scan(
                 allocated_bytes: m.allocated,
                 reclaimable_bytes: m.reclaimable,
                 files: m.files,
+                changed_unix_ms: m.newest.and_then(unix_ms),
                 complete,
                 fingerprint: m.fingerprint,
             });
@@ -475,6 +478,12 @@ fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
         upper_bound: rule.size.upper_bound,
         items,
     }
+}
+
+/// `None` for times before 1970, which no real file has.
+pub(crate) fn unix_ms(time: SystemTime) -> Option<u64> {
+    let since = time.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+    u64::try_from(since.as_millis()).ok()
 }
 
 /// An unreadable age counts as "too new".

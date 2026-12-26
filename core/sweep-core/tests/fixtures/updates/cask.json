@@ -1,0 +1,13 @@
+[
+  {"token": "chat", "full_token": "chat", "name": ["Chat"], "homepage": "https://chat.example/",
+   "url": "https://chat.example/Chat.dmg", "version": "5.2,20261201", "sha256": "no_check",
+   "auto_updates": true, "deprecated": false, "disabled": false, "depends_on": {"macos": {">=": ["13"]}},
+   "artifacts": [{"uninstall": [{"quit": "com.example.chat"}]}, {"app": ["Chat.app"], "target": "/Applications/Chat.app"},
+     {"zap": [{"trash": ["~/Library/Preferences/com.example.chat.plist"]}]}]},
+  {"token": "editor", "name": ["Editor"], "homepage": "https://editor.example/", "version": "1.9",
+   "disabled": false, "depends_on": {}, "artifacts": [{"app": ["Editor.app"]},
+     {"zap": [{"trash": "~/Library/Preferences/com.example.editor.plist"}]}]},
+  {"token": "rolling", "name": ["Rolling"], "homepage": "https://rolling.example/", "version": "latest",
+   "artifacts": [{"app": ["Rolling.app"]}, {"uninstall": [{"quit": "com.example.rolling"}]}]},
+  {"token": "broken-entry", "version": null, "artifacts": 3}
+]

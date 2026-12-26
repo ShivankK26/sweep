@@ -6,9 +6,10 @@ use clap::Args;
 use sweep_core::{
     AuditPlaces, AuditReport, SystemSignatures,
     audit::{AuditFinding, Severity, audit},
+    browsers::NEEDS_CONSENT,
 };
 
-use crate::table::printable;
+use crate::{BrowserArgs, table::printable};
 
 #[derive(Args)]
 pub struct AuditArgs {
@@ -16,13 +17,16 @@ pub struct AuditArgs {
     /// can include passwords: look at it before you share it
     #[arg(long)]
     json: bool,
+    #[command(flatten)]
+    browsers: BrowserArgs,
 }
 
 pub fn run(args: &AuditArgs, home: PathBuf) -> Result<String, Box<dyn Error>> {
     if !cfg!(target_os = "macos") {
         return Err("'sweep audit' needs a Mac: it looks at launch agents and signatures".into());
     }
-    let report = audit(&AuditPlaces::new(home), &SystemSignatures)?;
+    let report =
+        audit(&AuditPlaces::new(home).with_browsers(args.browsers.access()), &SystemSignatures)?;
     if args.json { crate::json(&report) } else { Ok(table(&report)) }
 }
 
@@ -63,6 +67,9 @@ fn table(report: &AuditReport) -> String {
         .collect();
     if !gaps.is_empty() {
         let _ = writeln!(out, "Not checked completely:\n{}\n", gaps.join("\n"));
+    }
+    if gaps.iter().any(|gap| gap.contains(NEEDS_CONSENT)) {
+        out.push_str("To allow it, add --read-profiles.\n\n");
     }
     out.push_str(
         "This is an audit, not a virus scan. \"Review\" is normal on most Macs: it only means that \

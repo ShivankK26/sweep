@@ -1,0 +1,15 @@
+id: privacy.fish_history
+app: {name: History of fish}
+category: system
+# Tidying, not protection. The user can move it by hand on the Privacy screen.
+tier: 3
+targets:
+  - {path: "~/.local/share/fish/fish_history", search: file}
+# A running shell keeps the list in memory and would write it again when it ends.
+in_use: {processes: [fish]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "The shell starts a new, empty list"}
+explanation: "The commands you typed in fish. Passwords that were part of a command are in there too."
+warning: "The arrow keys and searching no longer find old commands. Your settings stay."
+references:
+  - https://fishshell.com/docs/current/cmds/history.html

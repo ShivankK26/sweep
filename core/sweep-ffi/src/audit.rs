@@ -7,7 +7,7 @@ use sweep_core::{
     audit::{AuditFinding, Kind, Severity, audit},
 };
 
-use crate::EngineError;
+use crate::{EngineError, browsers::profile_access};
 
 /// Mirrors [`sweep_core::audit::Severity`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, uniffi::Enum)]
@@ -25,6 +25,7 @@ pub enum AuditKind {
     LaunchDaemon,
     SystemExtension,
     KernelExtension,
+    BrowserExtension,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -87,10 +88,16 @@ pub struct AuditSummary {
     pub gaps: Vec<AuditGap>,
 }
 
-/// Lists what starts by itself and who signed it. Read-only.
+/// Lists what starts by itself and who signed it. Read-only. Browser extensions are only
+/// included if the user allowed Sweep to read browser profiles.
 #[uniffi::export]
-pub fn security_audit(home: String) -> Result<AuditSummary, EngineError> {
-    let report = audit(&AuditPlaces::new(PathBuf::from(home)), &SystemSignatures)?;
+pub fn security_audit(
+    home: String,
+    may_read_browser_profiles: bool,
+) -> Result<AuditSummary, EngineError> {
+    let places = AuditPlaces::new(PathBuf::from(home))
+        .with_browsers(profile_access(may_read_browser_profiles));
+    let report = audit(&places, &SystemSignatures)?;
     Ok(AuditSummary {
         items: report.findings.into_iter().map(AuditItem::from).collect(),
         gaps: report
@@ -119,6 +126,7 @@ impl From<Kind> for AuditKind {
             Kind::LaunchDaemon => Self::LaunchDaemon,
             Kind::SystemExtension => Self::SystemExtension,
             Kind::KernelExtension => Self::KernelExtension,
+            Kind::BrowserExtension => Self::BrowserExtension,
         }
     }
 }
@@ -174,7 +182,7 @@ mod tests {
              </array></dict></plist>";
         std::fs::write(folder.join("t.gone.plist"), agent).unwrap();
 
-        let summary = security_audit(home.path().display().to_string()).unwrap();
+        let summary = security_audit(home.path().display().to_string(), false).unwrap();
         let item = summary.items.iter().find(|i| i.name == "t.gone").unwrap();
         assert_eq!((item.kind, item.severity), (AuditKind::LaunchAgent, AuditSeverity::Review));
         assert_eq!(
@@ -183,6 +191,6 @@ mod tests {
         );
         assert!(!item.all_users && item.reveal.is_some());
         assert!(!summary.gaps.is_empty());
-        assert!(security_audit("/nonexistent".into()).is_err());
+        assert!(security_audit("/nonexistent".into(), false).is_err());
     }
 }

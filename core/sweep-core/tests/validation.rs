@@ -190,6 +190,7 @@ fn typos_and_bad_metadata_are_refused() {
     let with = |extra: &str| load(&format!("{GOOD}{extra}\n")).unwrap_err();
     assert!(with("never_tuch: ['~/x']").contains("unknown field"));
     assert!(with("never_touch: [x]").contains("must start with"));
+    refuses("in_use", r#"in_use: {lock_files: ["~/a-{b,c}"]}"#, "cannot use braces");
     assert!(with("references: ['http://example.com']").contains("https"));
     assert!(
         with("verified: {macos: '15', measured_bytes: 0, date: '2026-01-01'}")

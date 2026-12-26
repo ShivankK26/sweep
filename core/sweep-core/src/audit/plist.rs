@@ -50,6 +50,11 @@ impl From<io::Error> for ReadError {
 }
 
 pub fn read(path: &Path, max: u64) -> Result<Value, ReadError> {
+    parse(&read_bytes(path, max)?)
+}
+
+/// The content of an ordinary file, unless it is larger than `max` bytes.
+pub fn read_bytes(path: &Path, max: u64) -> Result<Vec<u8>, ReadError> {
     if is_on_network(path) {
         return Err(ReadError::OnServer);
     }
@@ -62,7 +67,7 @@ pub fn read(path: &Path, max: u64) -> Result<Value, ReadError> {
     if bytes.len() as u64 > max {
         return Err(ReadError::TooLarge);
     }
-    parse(&bytes)
+    Ok(bytes)
 }
 
 pub fn parse(bytes: &[u8]) -> Result<Value, ReadError> {

@@ -112,7 +112,7 @@ private struct AppsView: View {
     }
 }
 
-private struct AppIcon: View {
+struct AppIcon: View {
     let path: String
     let side: CGFloat
 
@@ -342,7 +342,7 @@ private struct UnreadableCard: View {
     }
 }
 
-private struct FailureView: View {
+struct FailureView: View {
     let message: String
     let retry: () async -> Void
 

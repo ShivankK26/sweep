@@ -14,6 +14,11 @@ final class AuditModel {
     }
 
     private(set) var state = State.idle
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     var isRunning: Bool {
         if case .running = state { true } else { false }
@@ -24,10 +29,14 @@ final class AuditModel {
     func start(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> Task<Void, Never>? {
         guard !isRunning else { return nil }
         state = .running
+        let browsers = BrowserConsent.isGiven(defaults)
         return Task {
             // The engine blocks, so it must not run on the main thread.
             let result = await Task.detached(priority: .userInitiated) {
-                Result { try securityAudit(home: home.path(percentEncoded: false)) }
+                Result {
+                    try securityAudit(
+                        home: home.path(percentEncoded: false), mayReadBrowserProfiles: browsers)
+                }
             }.value
             state = switch result {
             case .success(let summary): .finished(summary)
@@ -82,6 +91,7 @@ extension AuditSeverity {
 extension AuditKind {
     static let inOrder: [AuditKind] = [
         .loginItem, .launchAgent, .launchDaemon, .systemExtension, .kernelExtension,
+        .browserExtension,
     ]
 
     var title: String {
@@ -91,6 +101,7 @@ extension AuditKind {
         case .launchDaemon: "Launch Daemons"
         case .systemExtension: "System Extensions"
         case .kernelExtension: "Kernel Extensions"
+        case .browserExtension: "Browser Extensions"
         }
     }
 
@@ -101,6 +112,7 @@ extension AuditKind {
         case .launchDaemon: "Run in the background for the whole Mac"
         case .systemExtension: "Add network, security or driver features"
         case .kernelExtension: "Run inside the core of macOS"
+        case .browserExtension: "Work on the pages you open"
         }
     }
 }

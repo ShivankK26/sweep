@@ -86,6 +86,8 @@ extension Error {
                 PickedFilesError.Busy(let message), PickedFilesError.Refused(let message),
                 PickedFilesError.Unavailable(let message),
                 PickedFilesError.Cancelled(let message),
+                PrivacyError.Busy(let message), PrivacyError.Refused(let message),
+                PrivacyError.Unavailable(let message),
                 HistoryError.Busy(let message), HistoryError.UnknownId(let message),
                 HistoryError.AlreadyRestored(let message), HistoryError.NotUndoable(let message),
                 HistoryError.Unavailable(let message), EngineError.Command(let message),

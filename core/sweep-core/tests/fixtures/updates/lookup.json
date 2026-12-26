@@ -1,0 +1,8 @@
+
+
+
+{
+ "resultCount":1,
+ "results": [
+{"kind":"mac-software", "bundleId":"com.example.notes", "trackId":1234567890, "trackName":"Notes+", "version":"4.0", "minimumOsVersion":"14.0", "trackViewUrl":"https://apps.apple.com/us/app/notes/id1234567890?mt=12&uo=4", "currentVersionReleaseDate":"2026-12-01T08:00:00Z", "price":0.00, "formattedPrice":"Free"}]
+}

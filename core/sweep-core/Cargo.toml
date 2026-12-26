@@ -13,11 +13,14 @@ blake3.workspace = true
 globset.workspace = true
 plist.workspace = true
 regex.workspace = true
+roxmltree.workspace = true
+rusqlite.workspace = true
 rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml_ng.workspace = true
 thiserror.workspace = true
+ureq.workspace = true
 yara-x.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]

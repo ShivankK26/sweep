@@ -308,3 +308,39 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Not yet:** empty folders, types and sources of files, and grouping by download. The `node_modules` finder needs another way in, because this one takes no folders.
 - **Only the content is compared,** not Finder tags, other attributes or old resource forks. The Trash keeps those of the file that goes.
 - **Known gap:** a package that Sweep does not know by its name and that has no `Contents/Info.plist` looks like a folder.
+
+### App updates, browser extensions and privacy (P2-04)
+
+**App updates**
+
+- **Sweep only tells.** It downloads and installs no app. The user gets the page of the app, its place in the App Store, or the `brew` command to paste. Sweep does not run that command.
+- **Going online is off by default, and never happens by itself.** In the app it needs a switch and then a click on Check Now. In a terminal it needs `--online` each time. Everything else in Sweep stays offline.
+- **Only [`network.rs`](../core/sweep-core/src/network.rs) uses the network,** as only `disk.rs` changes the disk. `clippy.toml` bans the calls elsewhere. It can only read public `https` addresses, and checks each redirect too, because apps choose the addresses of their feeds. Feeds without encryption are reported and not read.
+- **What others learn:** Apple gets the bundle ids of apps from the App Store. The developer of an app gets a request for its feed, as from the app itself. Homebrew gets a request for its whole list, about 2 MB, which Sweep searches on the Mac, so Homebrew does not learn which apps there are. Every request says only "Sweep", without a version.
+- **Who is asked:** the App Store for apps with its receipt, Homebrew for apps that it installed, then the feed of the app (Sparkle), then Homebrew's list for the rest.
+- **The same name is not enough.** Homebrew's list counts for an app that Homebrew did not install only if the list also mentions its bundle id.
+- **Not offered:** test versions, and versions that need a newer macOS. An app that nobody could answer for is listed with the reason, never as up to date.
+- **The answers are kept in `updates.json`** next to the journal, with the time. They are compared with the installed versions again each time. Links and commands in the file are checked when it is read.
+- **New crates:** `ureq` with `rustls`, `roxmltree`, and `rusqlite` with SQLite included. All have permissive licences. The list of root certificates (`webpki-roots`) is under CDLA-Permissive-2.0. A release has to ship the notices (P1-15).
+
+**Browser extensions**
+
+- **One consent for all browser profiles,** separate from Full Disk Access. The Privacy screen asks for it and can take it back, and the security audit goes by the same answer. In a terminal it is `--read-profiles`, each time. Without it nothing in a profile is read, and the answer is "not checked".
+- **They are on the Privacy screen,** because the main question is what they may do. With the consent they are also findings in the security audit.
+- **Only the part about extensions is kept** from the settings of a profile. Error messages never quote a file.
+- **Review only.** The path guard protects profiles, and it now also covers Vivaldi, Opera and the test versions of Edge. Only the browser can remove an extension cleanly, so Sweep opens it.
+- **"Review", never "warning".** Installed by a policy, added by another program, loaded from a folder, or changing the search engine: these need a look. Access to all pages is normal for an ad blocker and is only mentioned.
+- **An extension loaded from a folder is not looked into,** because the folder can be anywhere, such as in the user's documents.
+- **Known gaps:** Opera, Orion and browsers with profiles in custom places. Safari's list of what is on is undocumented. Firefox and Safari do not let other apps open their extensions page, and a browser built on Chromium may show an empty page instead.
+
+**Privacy**
+
+- **App permissions come from macOS's own database (`TCC.db`),** and need Full Disk Access. Sweep copies the file into memory and opens the copy, because SQLite would lock the real one. Changes that macOS still has in a log next to it may be missing, and then the report says so.
+- **Sweep changes no permission.** `tccutil reset` is not used. Each permission has a button that opens its page in System Settings.
+- **Traces are labelled "tidying, not protection".** They are tier 3 rules that no cleanup can take. The user names a single one, only by an id from Sweep's own list, as with AI models. Then it goes through the path guard, the tier 4 rules, the in-use check, the Trash and the journal, and all of it is checked again right before the move.
+- **Only the download history and shell histories can be moved.** The others are shown with how to remove them:
+  - Thumbnails are in a folder that macOS manages and the path guard refuses. `qlmanage -r cache` empties it.
+  - Browser history and cookies are in protected profiles. Their size is measured only while the browser is closed, and nothing in them is read.
+- **A shell history stays while that shell runs,** because the shell would write it again. So `sweep` cannot move the history of the shell it was started from, but the app can.
+- **The number of past downloads is shown, never which.**
+- **Known gaps:** histories in custom places (`HISTFILE`), old Wi-Fi networks, and permissions that a company sets by a profile.

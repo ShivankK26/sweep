@@ -1,0 +1,16 @@
+id: privacy.zsh_history
+app: {name: History of zsh}
+category: system
+# Tidying, not protection. The user can move it by hand on the Privacy screen.
+tier: 3
+targets:
+  - {path: "~/.zsh_history", search: file}
+  - {path: "~/.zsh_sessions", search: file}
+# A running shell keeps the list in memory and would write it again when it ends.
+in_use: {processes: [zsh]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "The shell starts a new, empty list"}
+explanation: "The commands you typed in Terminal, and what each window of it had. Passwords that were part of a command are in there too."
+warning: "The arrow keys and searching no longer find old commands. Your settings stay."
+references:
+  - https://zsh.sourceforge.io/Doc/Release/Options.html#History

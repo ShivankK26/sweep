@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Paint Changelog</title>
+    <link>https://paint.example/appcast.xml</link>
+    <item>
+      <title>3.0 beta</title>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:version>300</sparkle:version>
+      <sparkle:shortVersionString>3.0b1</sparkle:shortVersionString>
+      <enclosure url="https://paint.example/Paint-3.0b1.zip" length="1" type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>2.1</title>
+      <link>https://paint.example/news/2.1</link>
+      <sparkle:version>210</sparkle:version>
+      <sparkle:shortVersionString>2.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>New</h2><script>alert(1)</script>]]></description>
+      <enclosure url="https://paint.example/Paint-2.1.zip" length="1" type="application/octet-stream" sparkle:edSignature="x"/>
+    </item>
+    <item>
+      <title>2.0</title>
+      <enclosure url="https://paint.example/Paint-2.0.zip" sparkle:version="200" sparkle:shortVersionString="2.0" length="1" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>

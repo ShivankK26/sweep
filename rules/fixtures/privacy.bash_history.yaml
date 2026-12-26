@@ -1,0 +1,8 @@
+files:
+  - {path: .bash_history, size: 20000}
+  - {path: .bash_sessions/ABC.history}
+  - {path: .bashrc}
+  - {path: .bash_profile}
+expect:
+  tier: 3
+  items: [.bash_history, .bash_sessions]

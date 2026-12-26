@@ -1,0 +1,7 @@
+files:
+  - {path: .local/share/fish/fish_history, size: 20000}
+  - {path: .local/share/fish/generated_completions/git.fish}
+  - {path: .config/fish/config.fish}
+expect:
+  tier: 3
+  items: [.local/share/fish/fish_history]

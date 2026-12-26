@@ -28,6 +28,10 @@ use self::{
     assess::Subject,
     plist::{MAX_CONFIG, ReadError},
 };
+use crate::{
+    access::full_disk_access,
+    browsers::{self, BrowserPlaces, Extension, NEEDS_CONSENT, ProfileAccess},
+};
 pub use signature::{Signature, SignatureProbe, SystemSignatures, Trust};
 
 /// How much attention something deserves.
@@ -60,15 +64,18 @@ pub enum Kind {
     LaunchDaemon,
     SystemExtension,
     KernelExtension,
+    /// Only with the consent of the user, see [`AuditPlaces::with_browsers`].
+    BrowserExtension,
 }
 
 impl Kind {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::LoginItem,
         Self::LaunchAgent,
         Self::LaunchDaemon,
         Self::SystemExtension,
         Self::KernelExtension,
+        Self::BrowserExtension,
     ];
 
     /// The same name as in the JSON output.
@@ -79,6 +86,7 @@ impl Kind {
             Self::LaunchDaemon => "launch_daemon",
             Self::SystemExtension => "system_extension",
             Self::KernelExtension => "kernel_extension",
+            Self::BrowserExtension => "browser_extension",
         }
     }
 
@@ -89,6 +97,7 @@ impl Kind {
             Self::LaunchDaemon => "Launch daemons",
             Self::SystemExtension => "System extensions",
             Self::KernelExtension => "Kernel extensions",
+            Self::BrowserExtension => "Browser extensions",
         }
     }
 
@@ -99,6 +108,7 @@ impl Kind {
             Self::LaunchDaemon => "launch daemon",
             Self::SystemExtension => "system extension",
             Self::KernelExtension => "kernel extension",
+            Self::BrowserExtension => "browser extension",
         }
     }
 }
@@ -135,6 +145,12 @@ pub enum ReasonCode {
     NoProgram,
     BadSettings,
     NotChecked,
+    ExtensionFromStore,
+    ExtensionByPolicy,
+    ExtensionByProgram,
+    ExtensionFromFile,
+    ExtensionChangesBrowser,
+    ExtensionOnAllSites,
 }
 
 /// One thing Sweep noticed, in plain words.
@@ -154,6 +170,8 @@ pub enum Recommendation {
     LookAtIt,
     /// Turn it off unless the user knows it.
     TurnOffIfUnknown,
+    /// Browsers manage their extensions themselves.
+    OpenBrowser,
 }
 
 impl Recommendation {
@@ -172,6 +190,9 @@ impl Recommendation {
             Self::TurnOffIfUnknown => {
                 "If you do not know what this is, turn it off in System Settings > General > \
                  Login Items & Extensions. Sweep cannot turn things off yet."
+            }
+            Self::OpenBrowser => {
+                "Check that you know it. If not, remove it on the extensions page of the browser."
             }
         }
     }
@@ -239,11 +260,19 @@ pub struct AuditPlaces {
     home: PathBuf,
     /// Holds `Library` and `private/var/db`.
     system: PathBuf,
+    browsers: ProfileAccess,
 }
 
 impl AuditPlaces {
     pub fn new(home: impl Into<PathBuf>) -> Self {
-        Self { home: home.into(), system: PathBuf::from("/") }
+        Self { home: home.into(), system: PathBuf::from("/"), browsers: ProfileAccess::NotAllowed }
+    }
+
+    /// Whether to list browser extensions too. They are in the profiles, so the user has
+    /// to agree.
+    pub fn with_browsers(mut self, access: ProfileAccess) -> Self {
+        self.browsers = access;
+        self
     }
 
     /// Looks below `system` instead of `/`. The paths of programs are not changed.
@@ -309,13 +338,24 @@ pub fn audit(
     let (subjects, result) = extensions::kernel(&library.join("Extensions"));
     run.subjects.extend(subjects);
     run.cover("Kernel extensions", result);
-    run.coverage.push(Coverage {
-        what: "Browser extensions".into(),
-        problem: Some("Only the malware scan looks at them".into()),
-    });
+    let applications = vec![places.system.join("Applications"), home.join("Applications")];
+    let browsers = BrowserPlaces::new(&home, applications, full_disk_access(&home));
+    let browsers = browsers::extensions(&browsers, places.browsers);
+    if browsers.checked {
+        run.coverage.extend(browsers.coverage.into_iter().map(|browser| Coverage {
+            what: format!("Extensions of {}", browser.what),
+            problem: browser.problem,
+        }));
+    } else {
+        run.coverage.push(Coverage {
+            what: "Browser extensions".into(),
+            problem: Some(NEEDS_CONSENT.into()),
+        });
+    }
 
     let assessor = Assessor::new(signatures);
     let mut findings: Vec<_> = run.subjects.into_iter().map(|s| assessor.assess(s)).collect();
+    findings.extend(browsers.extensions.into_iter().map(Extension::finding));
     findings.sort_by(|a, b| {
         (b.severity, a.kind, &a.name, &a.id).cmp(&(a.severity, b.kind, &b.name, &b.id))
     });

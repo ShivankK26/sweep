@@ -1364,3 +1364,112 @@ fn large_lists_by_size_and_says_how_it_knows_the_last_use() {
     assert_eq!(report["min_bytes"], 1_000_000);
     assert_eq!(snapshot(home.path()), before);
 }
+
+fn fake_app(home: &Path, name: &str, id: &str, more: &str) {
+    let folder = home.join(format!("Applications/{name}.app/Contents"));
+    fs::create_dir_all(&folder).unwrap();
+    let info = format!(
+        "<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>{id}</string>\
+         <key>CFBundleShortVersionString</key><string>1.2</string>{more}</dict></plist>"
+    );
+    fs::write(folder.join("Info.plist"), info).unwrap();
+}
+
+/// The feed does not exist, so trying it would show up as a problem.
+#[test]
+fn updates_stays_offline_unless_asked() {
+    let home = tempfile::tempdir().unwrap();
+    let feed = "<key>SUFeedURL</key><string>https://sweep-test.example/feed.xml</string>";
+    fake_app(home.path(), "SweepPaint", "com.example.sweep-paint", feed);
+    let out = sweep(&["updates"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in [
+        "has not looked for new versions yet",
+        "Not checked yet",
+        "SweepPaint ",
+        "sweep updates --online",
+        "downloads and installs no app",
+    ] {
+        assert!(stdout.contains(expected), "missing {expected:?} in:\n{stdout}");
+    }
+    assert!(!home.path().join("Library").exists(), "nothing is written");
+
+    let out = sweep(&["updates", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(report["checked_at_unix_ms"].is_null());
+    let apps = report["apps"].as_array().unwrap();
+    let app = apps.iter().find(|app| app["name"] == "SweepPaint").unwrap();
+    assert_eq!((&app["status"], &app["channel"]), (&"not_checked".into(), &"sparkle".into()));
+    assert_eq!(app["version"], "1.2");
+}
+
+#[test]
+fn extensions_needs_the_consent_to_read_profiles() {
+    let home = tempfile::tempdir().unwrap();
+    let id = "a".repeat(32);
+    let profile = home.path().join("Library/Application Support/Google/Chrome/Default");
+    fs::create_dir_all(&profile).unwrap();
+    fs::write(
+        profile.join("Preferences"),
+        format!(
+            r#"{{"extensions": {{"settings": {{"{id}": {{"location": 7, "manifest":
+               {{"name": "Shop Helper", "version": "4", "permissions": ["tabs", "<all_urls>"]}}}}}}}}}}"#
+        ),
+    )
+    .unwrap();
+
+    let out = sweep(&["extensions"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(stdout.contains("not checked") && stdout.contains("--read-profiles"), "{stdout}");
+    assert!(!stdout.contains("Shop Helper"));
+
+    let out = sweep(&["extensions", "--read-profiles"], home.path());
+    let stdout = text(&out.stdout);
+    for expected in [
+        "Chrome, Default",
+        "Shop Helper 4  on",
+        "Installed by a policy",
+        "- Read and change every page you open",
+        "- See the addresses of your open tabs",
+        "Only the browser can remove an extension",
+    ] {
+        assert!(stdout.contains(expected), "missing {expected:?} in:\n{stdout}");
+    }
+}
+
+#[test]
+fn privacy_lists_traces_and_takes_one_at_a_time() {
+    let home = tempfile::tempdir().unwrap();
+    for file in [".zsh_history", ".bash_history"] {
+        fs::write(home.path().join(file), "ls\n").unwrap();
+    }
+    let id = "privacy.zsh_history:.zsh_history";
+    let out = sweep(&["privacy"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in [
+        "What apps may do",
+        "Input monitoring: See what you type in every app",
+        "tidying, not protection",
+        "Shell history (zsh)",
+        &format!("sweep privacy remove {id}"),
+        "add --read-profiles",
+        "Nothing was changed.",
+    ] {
+        assert!(stdout.contains(expected), "missing {expected:?} in:\n{stdout}");
+    }
+
+    let several = ["privacy", "remove", id, "privacy.bash_history:.bash_history"];
+    assert!(!sweep(&several, home.path()).status.success());
+    let out = sweep(&["privacy", "remove", ".zshrc", "--yes"], home.path());
+    assert!(text(&out.stderr).contains("there is no '.zshrc' in the list"));
+    // Linux cannot tell what is in use, so nothing moves there.
+    if !cfg!(target_os = "macos") {
+        let out = sweep(&["privacy", "remove", id, "--yes"], home.path());
+        assert!(!out.status.success());
+        assert!(text(&out.stderr).contains("cannot tell whether it is in use"));
+    }
+    assert!(home.path().join(".zsh_history").exists());
+}

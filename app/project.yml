@@ -86,6 +86,8 @@ targets:
       - Sources/HistoryModel.swift
       - Sources/UninstallerModel.swift
       - Sources/UserFilesModel.swift
+      - Sources/UpdatesModel.swift
+      - Sources/PrivacyModel.swift
     dependencies:
       - target: SweepEngine
     settings:

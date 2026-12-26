@@ -3,15 +3,18 @@
 mod audit;
 mod dev;
 mod doctor;
+mod extensions;
 mod free;
 mod history;
 mod lens;
 mod malware;
 mod models;
 mod picked;
+mod privacy;
 mod stats;
 mod table;
 mod uninstall;
+mod updates;
 
 use std::{
     env,
@@ -30,6 +33,7 @@ use sweep_core::{
     Sampler, ScanOptions, ScanReport, Selection, SmartScan, SystemProbe, Tier, UndoOutcome,
     UndoTarget,
     action::SpaceReturns,
+    browsers::ProfileAccess,
     full_disk_access, preview_undo,
     rule::{ActionType, Category},
     system_trash, undo,
@@ -70,11 +74,19 @@ enum Command {
     /// Move an app and the files it leaves behind to the Trash. Only shows a preview
     /// unless you add --yes
     Uninstall(uninstall::UninstallArgs),
+    /// List installed apps and which have a newer version. Goes online only with --online,
+    /// and never downloads or installs an app
+    Updates(updates::UpdatesArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
     /// Look for malware and adware with YARA rules
     #[command(subcommand)]
     Malware(malware::MalwareCommand),
+    /// List browser extensions and what they may do. Read-only
+    Extensions(extensions::ExtensionsArgs),
+    /// List which apps may use the camera, the screen and so on, and traces such as the
+    /// download history. Read-only, except for 'privacy remove'
+    Privacy(privacy::PrivacyArgs),
     /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
     Doctor(doctor::DoctorArgs),
     /// Show what uses the memory and what may be wasting it. Growing apps and idle
@@ -233,6 +245,13 @@ fn main() -> ExitCode {
         Command::Dupes(args) => home_guard().and_then(|guard| picked::dupes(args, &guard)),
         Command::Large(args) => home_guard().and_then(|guard| picked::large(args, &guard)),
         Command::Uninstall(args) => home_guard().and_then(|guard| uninstall::run(&args, &guard)),
+        Command::Updates(args) => {
+            home_guard().and_then(|guard| updates::run(&args, &guard)).map(Output::from)
+        }
+        Command::Extensions(args) => {
+            home_guard().and_then(|guard| extensions::run(&args, &guard)).map(Output::from)
+        }
+        Command::Privacy(args) => home_guard().and_then(|guard| privacy::run(&args, &guard)),
         Command::Audit(args) => home()
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))
@@ -297,6 +316,21 @@ fn check_rule_ids(catalog: &Catalog, ids: &[String]) -> Result<(), Box<dyn Error
 
 fn home() -> Option<PathBuf> {
     env::var_os("HOME").filter(|home| !home.is_empty()).map(PathBuf::from)
+}
+
+/// The consent to read browser profiles, for every command that can use it.
+#[derive(Args)]
+struct BrowserArgs {
+    /// Let Sweep read your browser profiles, which it needs to see extensions. It keeps
+    /// nothing from them and sends nothing anywhere
+    #[arg(long)]
+    read_profiles: bool,
+}
+
+impl BrowserArgs {
+    fn access(&self) -> ProfileAccess {
+        if self.read_profiles { ProfileAccess::Allowed } else { ProfileAccess::NotAllowed }
+    }
 }
 
 /// Skips what macOS would not let this program read.

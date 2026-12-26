@@ -150,7 +150,8 @@ private struct AuditRow: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name.revealingHiddenCharacters).lineLimit(1).truncationMode(.middle)
-                Text(item.signature?.trust ?? "No signature to check")
+                Text(item.signature?.trust ?? item.reasons.first?.text ?? "")
+                    .lineLimit(1)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -191,22 +192,24 @@ private struct AuditDetailView: View {
                         }
                     }
                 }
-                card {
-                    Text("Signature").font(.headline)
-                    if let signature = item.signature {
-                        row("Signed by", signature.trust)
-                        row("Certificate", signature.signer)
-                        row("Team ID", signature.teamId)
-                        row("Identifier", signature.identifier)
-                        if signature.identified, signature.trust != "Apple" {
-                            row(
-                                "Notarized",
-                                signature.notarized == true ? "Yes" : "No proof on this Mac")
+                if item.kind != .browserExtension {
+                    card {
+                        Text("Signature").font(.headline)
+                        if let signature = item.signature {
+                            row("Signed by", signature.trust)
+                            row("Certificate", signature.signer)
+                            row("Team ID", signature.teamId)
+                            row("Identifier", signature.identifier)
+                            if signature.identified, signature.trust != "Apple" {
+                                row(
+                                    "Notarized",
+                                    signature.notarized == true ? "Yes" : "No proof on this Mac")
+                            }
+                            row("Problem", signature.error)
+                        } else {
+                            Text("There is no program whose signature could be checked.")
+                                .foregroundStyle(.secondary)
                         }
-                        row("Problem", signature.error)
-                    } else {
-                        Text("There is no program whose signature could be checked.")
-                            .foregroundStyle(.secondary)
                     }
                 }
                 card {

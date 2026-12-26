@@ -20,6 +20,8 @@ struct SweepApp: App {
     @State private var history = HistoryModel()
     @State private var uninstaller = UninstallerModel()
     @State private var userFiles = UserFilesModel()
+    @State private var updates = UpdatesModel()
+    @State private var privacy = PrivacyModel()
 
     init() {
         let memory = MemoryModel()
@@ -48,6 +50,8 @@ struct SweepApp: App {
                 .environment(history)
                 .environment(uninstaller)
                 .environment(userFiles)
+                .environment(updates)
+                .environment(privacy)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 980, height: 640)

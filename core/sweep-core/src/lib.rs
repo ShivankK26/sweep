@@ -28,6 +28,12 @@
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
 //! * [`MalwareScanner`]: looks for malware with YARA rules. Read-only. [`MalwareTrash`]
 //!   moves what the user picks from the result to the Trash, in the same way.
+//! * [`browsers`]: browser extensions and what they may do. Read-only, and only if the
+//!   user lets Sweep read browser profiles.
+//! * [`privacy`]: what apps may do, and traces such as the download history. The user can
+//!   move single ones to the Trash.
+//! * [`updates`]: which apps have a newer version. Only this can go online, only if asked
+//!   to, and it installs nothing.
 //! * [`Sampler`]: reads memory use. It has no way to change anything.
 //! * [`MemoryCleaner`]: Free Up Memory. Asks processes to end that nobody needs, and
 //!   leaves alone everything it does not know enough about.
@@ -35,15 +41,17 @@
 //!
 //! **Sweep itself never deletes user data.** All its changes to the disk are in
 //! `disk.rs` and `trash.rs`, and only `tool.rs` starts programs. Only
-//! `processes.rs` ends processes. `clippy.toml` bans the calls that could do any of that
-//! elsewhere.
+//! `processes.rs` ends processes, and only `network.rs` uses the network. `clippy.toml`
+//! bans the calls that could do any of that elsewhere.
 
 pub mod access;
 pub mod action;
 pub mod audit;
+pub mod browsers;
 pub mod catalog;
 pub mod clean;
 pub mod command;
+mod database;
 pub mod developer;
 mod disk;
 pub mod free;
@@ -57,8 +65,10 @@ mod measure;
 pub mod memory;
 pub mod models;
 mod mover;
+pub mod network;
 mod pattern;
 pub mod picked;
+pub mod privacy;
 pub mod processes;
 pub mod progress;
 pub mod rule;
@@ -70,6 +80,7 @@ pub mod tool;
 pub mod trash;
 pub mod undo;
 pub mod uninstall;
+pub mod updates;
 pub mod validate;
 pub mod walk;
 

@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, and look for malware. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
 
 ## The safety promise
 
@@ -66,10 +66,16 @@ cargo run --release -- uninstall <app> --dry-run    # what belongs to an app, an
 cargo run --release -- uninstall <app> --yes        # move it to the Trash
 cargo run --release -- uninstall --orphans          # files of apps that are gone
 
+cargo run --release -- updates                # installed apps, and what the last check found
+cargo run --release -- updates --online       # go online and look for newer versions; installs nothing
+
 cargo run --release -- audit           # what starts by itself, and who signed it
 cargo run --release -- malware scan              # look for malware and adware; --path looks at one file or folder
 cargo run --release -- malware remove <path>     # preview; --yes moves it to the Trash
 cargo run --release -- malware rules             # what it looks for, and how old the rules are
+cargo run --release -- extensions --read-profiles   # browser extensions and what they may do
+cargo run --release -- privacy                      # app permissions, and traces such as the download history
+cargo run --release -- privacy remove <id>          # preview; --yes moves that one to the Trash
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 ```
 
@@ -84,6 +90,10 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 `audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
 
 `malware scan` runs [YARA](https://virustotal.github.io/yara-x/) rules over startup items and what they start, the programs in your applications folders, browser extensions and downloads. It uses [Sweep's own rules](rules/yara) and, on a Mac, Apple's XProtect list. Together with the signature that makes a level: *Known threat*, *Suspicious*, *Review* or *Info*, always with the reasons. It is a second opinion and no protection: it runs when you ask, matches can be wrong, and new malware can be missed. `malware remove` takes only what the scan offers. A launch agent is turned off by moving its settings file to the Trash, and what runs already stops at the next logout. What Apple made, what belongs to all users, and your documents always stay.
+
+`updates` is the only command that can go online, and only with `--online`. It asks the App Store about the apps from there, reads the update feeds that apps name, and downloads Homebrew's list of all apps. [What each of them learns.](docs/DECISIONS.md#app-updates-browser-extensions-and-privacy-p2-04) Sweep shows where to get a new version, and downloads and installs nothing.
+
+`extensions` lists the extensions of Safari, Firefox, Chrome and the browsers built on it, with their permissions, size and origin. They are in your browser profiles, so Sweep looks only if you add `--read-profiles`. `audit` takes the same option. `privacy` shows which apps may use the camera, the microphone or the screen, which needs Full Disk Access. It also lists the download history, shell histories and other traces. Removing those is tidying, not protection. No cleanup ever takes them: you name each one, and it goes to the Trash.
 
 Without Full Disk Access, Sweep works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Sweep look. What it may clean stays the same.
 

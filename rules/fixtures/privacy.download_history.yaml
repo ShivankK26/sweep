@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2, size: 50000}
+  - {path: Library/Preferences/com.apple.LaunchServices.plist}
+  - {path: Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist}
+expect:
+  tier: 3
+  items: [Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2]

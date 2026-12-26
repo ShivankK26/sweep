@@ -2,7 +2,7 @@
 //! to the macOS Trash (`trash.rs`). Keep it small: this is the code to audit.
 //!
 //! There is no way to delete user data here. Items are renamed, never copied and
-//! removed, and a rename never replaces anything.
+//! removed, and a rename never replaces anything except for Sweep's own notes.
 #![allow(clippy::disallowed_methods)]
 
 use std::{
@@ -153,6 +153,20 @@ pub fn remove_note(dir: impl AsFd, name: &str) -> io::Result<()> {
     Ok(rustix::fs::unlinkat(dir, name, AtFlags::empty())?)
 }
 
+/// Writes one of Sweep's own notes, replacing the last one. Whoever reads it sees the old
+/// or the new one, never a part. `dir` is Sweep's own folder.
+pub fn save_note(dir: &Path, name: &str, contents: &[u8]) -> io::Result<()> {
+    let folder = open_real_dir(dir, true)?;
+    let new = format!("{name}.new");
+    // Left behind if Sweep was interrupted here before.
+    match rustix::fs::unlinkat(&folder, &*new, AtFlags::empty()) {
+        Ok(()) | Err(rustix::io::Errno::NOENT) => {}
+        Err(e) => return Err(e.into()),
+    }
+    create_file(&folder, &new, contents)?;
+    Ok(rustix::fs::renameat(&folder, &*new, &folder, name)?)
+}
+
 /// Opens Sweep's journal for adding lines, creating it if needed.
 /// `WouldBlock` means another process holds it.
 pub fn open_journal(dir: &Path, name: &str) -> io::Result<File> {
@@ -216,6 +230,25 @@ mod tests {
         assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
         assert_eq!(fs::read_to_string(dir.join("b")).unwrap(), "b");
         assert!(create_file(&to, "b", b"x").is_err());
+    }
+
+    #[test]
+    fn a_note_replaces_only_the_last_one_and_follows_no_link() {
+        let (_tmp, dir) = temp();
+        let folder = dir.join("own");
+        save_note(&folder, "note", b"one").unwrap();
+        fs::write(folder.join("note.new"), "interrupted").unwrap();
+        save_note(&folder, "note", b"two").unwrap();
+        assert_eq!(fs::read(folder.join("note")).unwrap(), b"two");
+        assert!(!folder.join("note.new").exists());
+
+        fs::write(dir.join("precious"), "x").unwrap();
+        fs::remove_file(folder.join("note")).unwrap();
+        symlink(dir.join("precious"), folder.join("note")).unwrap();
+        save_note(&folder, "note", b"three").unwrap();
+        assert_eq!(fs::read_to_string(dir.join("precious")).unwrap(), "x");
+        symlink(&folder, dir.join("link")).unwrap();
+        assert!(save_note(&dir.join("link"), "note", b"four").is_err());
     }
 
     #[test]

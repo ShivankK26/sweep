@@ -24,13 +24,20 @@ objc2-security = { version = "0.3.2", default-features = false, features = ["std
 # can expand to. The crate asks for "~" when it is used.
 plist = { version = "~1.11.0", default-features = false, features = ["enable_unstable_features_that_may_break_with_minor_version_bumps"] }
 regex = "1.13"
+# Reads the update feeds of apps. Refuses document types, so no entity can expand.
+roxmltree = "0.21"
+# Only reads copies in memory, see `database.rs`. Bundled, so that every Mac and the
+# tests use the same version.
+rusqlite = { version = "0.40", default-features = false, features = ["bundled", "serialize"] }
 rustix = { version = "1.1", features = ["fs", "param", "process"] }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["raw_value"] }
 serde_yaml_ng = "0.10"
 tempfile = "3.27"
 thiserror = "2.0"
 uniffi = "0.33"
+# The only way to the network, see `network.rs`.
+ureq = { version = "3.1", default-features = false, features = ["gzip", "rustls"] }
 # Exact, because a new version may read rules differently. Only the parts that our
 # rules and Apple's need: every other module is a parser for hostile files. "pulley"
 # interprets the rules. Without it they become machine code at run time, which the

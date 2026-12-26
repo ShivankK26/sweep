@@ -1,0 +1,18 @@
+id: privacy.download_history
+app: {name: Download history}
+category: system
+# Tidying, not protection. The user can move it by hand on the Privacy screen.
+tier: 3
+targets:
+  - {path: "~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2", search: file}
+# Exists only while macOS writes to it.
+in_use:
+  lock_files:
+    - "~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2-journal"
+    - "~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2-wal"
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "macOS starts a new, empty list with the next download"}
+explanation: "A list of files you downloaded, with the time and often the address they came from. macOS adds to it and never empties it."
+warning: "The files themselves stay, and so does the mark that makes macOS check them. But macOS can no longer tell where an old download came from."
+references:
+  - https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac

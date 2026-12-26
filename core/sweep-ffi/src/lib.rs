@@ -5,6 +5,7 @@
 
 mod access;
 mod audit;
+mod browsers;
 mod developer;
 mod history;
 mod lens;
@@ -12,9 +13,11 @@ mod malware;
 mod memory;
 mod models;
 mod picked;
+mod privacy;
 mod smart_scan;
 mod stats;
 mod uninstall;
+mod updates;
 
 use std::path::{Path, PathBuf};
 

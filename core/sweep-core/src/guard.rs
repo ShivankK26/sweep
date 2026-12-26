@@ -148,6 +148,11 @@ const HOME_TREES: &[&str] = &[
     "Library/Application Support/Google/Chrome Canary",
     "Library/Application Support/Google/Chrome Dev",
     "Library/Application Support/Microsoft Edge",
+    "Library/Application Support/Microsoft Edge Beta",
+    "Library/Application Support/Microsoft Edge Canary",
+    "Library/Application Support/Microsoft Edge Dev",
+    "Library/Application Support/Vivaldi",
+    "Library/Application Support/com.operasoftware.Opera",
     "Library/Containers/com.apple.Safari",
     "Library/Safari",
     // Chats with local models.

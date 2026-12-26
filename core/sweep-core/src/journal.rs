@@ -24,7 +24,7 @@ use crate::{
 pub const JOURNAL_VERSION: u32 = 1;
 
 /// Below the home folder. The path guard protects it.
-const FOLDER: &str = "Library/Application Support/Sweep";
+pub(crate) const FOLDER: &str = "Library/Application Support/Sweep";
 const FILE: &str = "journal.jsonl";
 
 /// One line of the journal (JSON Lines).
@@ -387,7 +387,7 @@ impl Journal {
     }
 }
 
-fn now_unix_ms() -> u64 {
+pub(crate) fn now_unix_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX / 2))

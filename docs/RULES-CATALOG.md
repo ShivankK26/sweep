@@ -29,7 +29,9 @@
 | User logs / crash reports | `~/Library/Logs/*`, `~/Library/Logs/DiagnosticReports` | Trash files older than N days | 1 | None | — |
 | System logs | `/Library/Logs/DiagnosticReports`, `/private/var/log/*.log` (admin) | Same | 2 | None | — |
 | Unified log, `/private/var/folders`, `/System/Library/Caches` | `getconf DARWIN_USER_CACHE_DIR` | Keep, macOS manages them | 4 | — | — |
-| QuickLook thumbnails | `$DARWIN_USER_CACHE_DIR/com.apple.QuickLook.thumbnailcache` | `qlmanage -r cache` | 1 | Low | — |
+| Download history | `~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2` | Review; the user can move it to the Trash by hand since P2-04 | 3 | Gone for good | Its `-journal` or `-wal` file |
+| Shell history | `~/.zsh_history`, `~/.zsh_sessions`, the same for bash, `~/.local/share/fish/fish_history` | Same | 3 | Gone for good | The shell |
+| QuickLook thumbnails | `$DARWIN_USER_CACHE_DIR/com.apple.QuickLook.thumbnailcache` | `qlmanage -r cache` by hand. Only shown, the path guard refuses the folder | 1 | Low | — |
 | Font caches | ATS databases | `atsutil databases -removeUser` (a fix, not a space saver) | 2 | Reboot | — |
 | Spotlight index | `/.Spotlight-V100` | Keep; `mdutil -E` only to repair | 4 | Hours | — |
 | Trash | `~/.Trash`, `/Volumes/*/.Trashes/$UID` | Empty via Finder | 2 | Gone for good | — |

@@ -5,7 +5,7 @@
 # `#![allow(clippy::disallowed_methods)]`.
 #
 # In the same way, only `processes.rs` ends other processes. `tool.rs` may stop a
-# program that it started itself.
+# program that it started itself. And only `network.rs` uses the network.
 disallowed-methods = [
   { path = "std::fs::remove_file", reason = "only disk.rs changes the disk" },
   { path = "std::fs::remove_dir", reason = "only disk.rs changes the disk" },
@@ -36,4 +36,13 @@ disallowed-methods = [
   { path = "rustix::process::kill_current_process_group", reason = "only processes.rs ends processes" },
   { path = "libc::kill", reason = "only processes.rs ends processes", allow-invalid = true },
   { path = "libc::killpg", reason = "only processes.rs ends processes", allow-invalid = true },
+  { path = "std::net::TcpStream::connect", reason = "only network.rs uses the network" },
+  { path = "std::net::TcpStream::connect_timeout", reason = "only network.rs uses the network" },
+  { path = "std::net::UdpSocket::bind", reason = "only network.rs uses the network" },
+  { path = "ureq::agent", reason = "only network.rs uses the network", allow-invalid = true },
+  { path = "ureq::get", reason = "only network.rs uses the network", allow-invalid = true },
+  { path = "ureq::post", reason = "only network.rs uses the network", allow-invalid = true },
+  { path = "ureq::Agent::config_builder", reason = "only network.rs uses the network", allow-invalid = true },
+  { path = "ureq::Agent::new_with_config", reason = "only network.rs uses the network", allow-invalid = true },
+  { path = "ureq::Agent::new_with_defaults", reason = "only network.rs uses the network", allow-invalid = true },
 ]

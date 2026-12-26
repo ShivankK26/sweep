@@ -230,6 +230,48 @@ jobs:
           sweep undo last
           test -f "$agent"
           rm "$agent"
+      - name: List apps, extensions and permissions of this machine (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep updates | tee updates.txt
+          grep "has not looked for new versions yet" updates.txt
+          sweep extensions | grep "not checked"
+          sweep extensions --read-profiles
+          sweep extensions --read-profiles --json | python3 -m json.tool > /dev/null
+          sweep privacy
+          sweep privacy --read-profiles --json | python3 -m json.tool > /dev/null
+      - name: Move a trace to the Trash and undo it
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          echo "ls" > ~/.zsh_history
+          sweep privacy | grep "sweep privacy remove privacy.zsh_history:.zsh_history"
+          sweep privacy remove privacy.zsh_history:.zsh_history | grep "nothing was changed"
+          test -e ~/.zsh_history
+          # A shell that runs would write it again.
+          zsh -c 'sleep 60; true' &
+          sleep 1
+          if sweep privacy remove privacy.zsh_history:.zsh_history --yes; then exit 1; fi
+          kill $!; wait || true
+          test -e ~/.zsh_history
+          sweep privacy remove privacy.zsh_history:.zsh_history --yes
+          test ! -e ~/.zsh_history
+          sweep undo last
+          test -e ~/.zsh_history
+          rm ~/.zsh_history
+      # The only step that goes online, so it may fail. The tests use recorded answers.
+      - name: Look for app updates online
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep updates --online | tee updates.txt
+          grep "Last checked online: just now" updates.txt
+          sweep updates --json | python3 -m json.tool > /dev/null
       # Today's runners let every program read everything, so this says "granted".
       - name: Check Full Disk Access (read-only)
         if: runner.os == 'macOS'
@@ -536,6 +578,40 @@ jobs:
           osascript -e 'tell application "System Events" to key code 125'
           sleep 10
           screencapture -x screenshots/uninstaller-app.png
+          # Updates: offline first, then online, which may fail.
+          osascript -e 'tell application "System Events" to keystroke "u" using command down'
+          sleep 15
+          screencapture -x screenshots/updates-offline.png
+          press AXCheckBox && sleep 1 # Let Sweep go online
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 45
+          screencapture -x screenshots/updates.png
+          # Privacy: permissions, extensions before and after the consent, and traces.
+          chrome=~/Library/"Application Support"/Google/Chrome/Default
+          mkdir -p "$chrome" ~/.local/share/fish
+          python3 - "$chrome/Preferences" <<'END'
+          import json, sys
+          def item(name, location, permissions, **more):
+              manifest = {"name": name, "version": "1.4", "permissions": permissions}
+              return {"location": location, "from_webstore": location == 1, "manifest": manifest, **more}
+          settings = {
+              "a" * 32: item("Example Ad Blocker", 1, ["<all_urls>", "webRequest", "storage"]),
+              "b" * 32: item("Example Notes", 1, ["storage"], disable_reasons=[1]),
+              "c" * 32: item("Example Shop Helper", 7, ["<all_urls>", "tabs", "cookies"]),
+          }
+          json.dump({"extensions": {"settings": settings}}, open(sys.argv[1], "w"))
+          END
+          echo "- cmd: ls" > ~/.local/share/fish/fish_history
+          osascript -e 'tell application "System Events" to keystroke "p" using command down'
+          sleep 6
+          screencapture -x screenshots/privacy-permissions.png
+          press AXRadioButton 2 && sleep 2
+          screencapture -x screenshots/privacy-consent.png
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 6
+          screencapture -x screenshots/privacy-extensions.png
+          press AXRadioButton 1 && sleep 4
+          screencapture -x screenshots/privacy-tidying.png
           # Free Up Memory: Return shows the preview. Idle servers need 5 minutes.
           osascript -e 'tell application "System Events" to keystroke "6" using command down'
           sleep 60
@@ -565,6 +641,9 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "r" using command down'
           sleep 8
           screencapture -x screenshots/partial-scan.png
+          osascript -e 'tell application "System Events" to keystroke "p" using command down'
+          sleep 4
+          screencapture -x screenshots/partial-privacy.png
       # With a launch agent that does nothing and the harmless EICAR file.
       - name: Use the malware scan
         continue-on-error: true

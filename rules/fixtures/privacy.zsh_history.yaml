@@ -1,0 +1,12 @@
+files:
+  - {path: .zsh_history, size: 20000}
+  - {path: .zsh_sessions/ABC.history}
+  - {path: .zsh_sessions/ABC.session}
+  - {path: .zshrc}
+  - {path: .zprofile}
+  - {path: .zcompdump}
+  - {path: .ssh/known_hosts}
+expect:
+  tier: 3
+  items: [.zsh_history, .zsh_sessions]
+  denied: [.ssh/known_hosts]

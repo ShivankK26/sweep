@@ -288,11 +288,20 @@ pub struct SkippedItem {
     pub reason: SkipReason,
 }
 
+/// All installed apps. Without sizes, because those take a while.
+pub fn installed_apps(
+    places: &Places,
+    guard: &PathGuard,
+    signatures: &(dyn SignatureProbe + Sync),
+) -> AppList {
+    let (apps, gaps) = apps::installed(&places.applications, guard, signatures);
+    AppList { apps, gaps }
+}
+
 impl Uninstaller<'_> {
-    /// All installed apps. Without sizes, because those take a while.
+    /// See [`installed_apps`].
     pub fn apps(&self) -> AppList {
-        let (apps, gaps) = apps::installed(&self.places.applications, self.guard, self.signatures);
-        AppList { apps, gaps }
+        installed_apps(self.places, self.guard, self.signatures)
     }
 
     /// Everything that belongs, or may belong, to `app`. Apple's apps have none,

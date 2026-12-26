@@ -78,6 +78,10 @@ pub fn rule(file: &str, rule: &Rule) -> Vec<Problem> {
             messages.push(format!("'{glob}': {message}"));
         }
     }
+    // Taken literally, so such a lock would never be found.
+    if let Some(glob) = rule.in_use.lock_files.iter().find(|glob| glob.contains(['{', '}'])) {
+        messages.push(format!("'{glob}': lock_files cannot use braces, list each file"));
+    }
     messages.into_iter().map(|message| Problem::new(file, message)).collect()
 }
 

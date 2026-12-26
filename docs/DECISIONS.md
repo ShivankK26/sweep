@@ -306,4 +306,5 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **`sweep dupes` and `sweep large` only look.** `--keep`, `--keep-in` or `--pick` select and show a preview. Only `--yes` moves, and it needs one of those.
 - **Tier 3 in the journal,** because these are the user's own files. No rule of that tier is ever cleaned, and that did not change.
 - **Not yet:** empty folders, types and sources of files, and grouping by download. The `node_modules` finder needs another way in, because this one takes no folders.
+- **Only the content is compared,** not Finder tags, other attributes or old resource forks. The Trash keeps those of the file that goes.
 - **Known gap:** a package that Sweep does not know by its name and that has no `Contents/Info.plist` looks like a folder.

@@ -167,8 +167,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("a");
         fs::write(&path, "x").unwrap();
-        // Later than its creation, whatever the clock says.
-        let (soon, later) = (9_000_000_000, 9_500_000_000);
+        // Later than its creation, and not too late for APFS, which ends in 2262.
+        let (soon, later) = (5_000_000_000, 6_000_000_000);
         set_times(&path, later, soon);
         assert_eq!(last_used(&path, &entry(&path)), Some((later * 1000, UsedBasis::Read)));
         set_times(&path, soon, later);

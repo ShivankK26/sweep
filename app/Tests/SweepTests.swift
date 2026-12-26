@@ -488,6 +488,140 @@ final class MemoryModelTests: XCTestCase {
     }
 }
 
+/// The real sampler once, made-up numbers otherwise.
+@MainActor
+final class StatsModelTests: XCTestCase {
+    private var suite = ""
+    private var defaults: UserDefaults!
+
+    override func setUp() async throws {
+        suite = "sweep-tests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    private nonisolated static func report(
+        cpu: Double? = nil, network: NetworkRate? = nil
+    ) -> StatsReport {
+        StatsReport(
+            cpuPercent: cpu, coresPercent: cpu.map { [$0] } ?? [], memory: nil, disk: nil,
+            network: network)
+    }
+
+    private func quietModel() -> StatsModel {
+        StatsModel(defaults: defaults) { Self.report() }
+    }
+
+    func testTheRealSamplerKnowsThisMac() async throws {
+        defaults.set(false, forKey: StatsModel.settingKey)
+        let model = StatsModel(defaults: defaults)
+        await model.refresh()
+        XCTAssertNil(model.report?.cpuPercent, "one sample is not enough")
+        try await Task.sleep(for: .milliseconds(400))
+        await model.refresh()
+
+        let report = try XCTUnwrap(model.report)
+        XCTAssertTrue((0...100).contains(try XCTUnwrap(report.cpuPercent)))
+        XCTAssertEqual(report.coresPercent.count, ProcessInfo.processInfo.processorCount)
+        XCTAssertEqual(report.memory?.totalBytes, ProcessInfo.processInfo.physicalMemory)
+        XCTAssertNotNil(report.memory?.takenPercent)
+        XCTAssertNotNil(report.network)
+        let disk = try XCTUnwrap(report.disk)
+        let volume = try URL(filePath: "/").resourceValues(forKeys: [.volumeTotalCapacityKey])
+        XCTAssertEqual(disk.totalBytes, UInt64(try XCTUnwrap(volume.volumeTotalCapacity)))
+        XCTAssertLessThan(disk.freeBytes, disk.totalBytes)
+        XCTAssertEqual(model.points.count, 2)
+    }
+
+    func testItSlowsDownWhenNobodyLooks() {
+        let model = quietModel()
+        XCTAssertEqual(model.interval, StatsModel.whileHidden)
+        model.setSeen(true, in: .panel)
+        XCTAssertEqual(model.interval, StatsModel.whileSeen)
+        model.setSeen(true, in: .screen)
+        model.setSeen(false, in: .panel)
+        XCTAssertEqual(model.interval, StatsModel.whileSeen, "the screen is still there")
+        model.setSeen(false, in: .screen)
+        XCTAssertEqual(model.interval, StatsModel.whileHidden)
+        model.showsMenuBarExtra = false
+        XCTAssertNil(model.interval, "nobody needs it")
+        model.setSeen(true, in: .screen)
+        XCTAssertEqual(model.interval, StatsModel.whileSeen)
+    }
+
+    func testOpeningThePanelSamplesAtOnce() async throws {
+        defaults.set(false, forKey: StatsModel.settingKey)
+        let model = quietModel()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(model.report, "off means no samples")
+        model.setSeen(true, in: .panel)
+        for _ in 0..<100 where model.report == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertNotNil(model.report)
+        model.setSeen(false, in: .panel)
+    }
+
+    func testTheMenuBarIsOnByDefaultAndTheSettingIsKept() {
+        XCTAssertTrue(StatsModel.showsMenuBarExtra(in: defaults))
+        let model = quietModel()
+        XCTAssertTrue(model.showsMenuBarExtra)
+        model.showsMenuBarExtra = false
+        XCTAssertFalse(StatsModel.showsMenuBarExtra(in: defaults))
+        XCTAssertFalse(quietModel().showsMenuBarExtra)
+    }
+
+    func testOnlyTheLastMinutesAreKept() {
+        defaults.set(false, forKey: StatsModel.settingKey)
+        let model = quietModel()
+        let start = ContinuousClock.now
+        for minute in 0..<10 {
+            model.record(Self.report(cpu: Double(minute)), at: start + .seconds(60 * minute))
+        }
+        XCTAssertEqual(model.points.map(\.cpu), [4, 5, 6, 7, 8, 9])
+    }
+
+    func testCurvesAreDrawnByTimeAndStopWhereNothingIsKnown() {
+        let start = ContinuousClock.now
+        let samples: [(Int, Double?)] = [(0, 0), (150, 50), (200, nil), (250, 200), (300, 100)]
+        let points = samples.map { StatsPoint(at: start + .seconds($0.0), cpu: $0.1) }
+        let lines = Sparkline.lines(points, top: 100, value: \.cpu)
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines[0], [CGPoint(x: 0, y: 0), CGPoint(x: 0.5, y: 0.5)])
+        XCTAssertEqual(lines[1].map(\.y), [1, 1], "never outside of the frame")
+        XCTAssertEqual(lines[1][1].x, 1)
+        XCTAssertTrue(Sparkline.lines(points, top: 100, value: \.sent).isEmpty)
+        XCTAssertEqual(Sparkline.highest(points, [\.cpu, \.sent]), 200)
+        XCTAssertNil(Sparkline.highest([StatsPoint(at: start, cpu: 0)], [\.cpu]))
+    }
+
+    func testNumbersAsText() {
+        XCTAssertEqual(StatsText.percent(12.6), "13%")
+        XCTAssertEqual(StatsText.percent(100.4), "100%")
+        for text in [StatsText.percent(nil), StatsText.rate(nil), StatsText.disk(nil)] {
+            XCTAssertEqual(text, "–", "unknown is not 0")
+        }
+        XCTAssertEqual(StatsText.rate(0), "0 kB/s")
+        XCTAssertEqual(StatsText.rate(700), "1 kB/s")
+        XCTAssertEqual(StatsText.rate(999_499), "999 kB/s")
+        // The decimal point depends on the region of the Mac.
+        for (rate, unit) in [(UInt64(999_500), "MB/s"), (3_400_000, "MB/s"), (.max, "GB/s")] {
+            XCTAssertTrue(StatsText.rate(rate).hasSuffix(" \(unit)"), StatsText.rate(rate))
+        }
+        XCTAssertTrue(StatsText.disk(250_000_000_000).contains("250"))
+    }
+
+    func testTheSymbolInTheMenuBarExists() {
+        for symbol in ["gauge.with.dots.needle.33percent", "cpu", "network", "internaldrive"] {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: symbol, accessibilityDescription: nil), symbol)
+        }
+    }
+}
+
 private struct UnexpectedState: Error {
     let state: String
 }

@@ -39,9 +39,9 @@ struct RootView: View {
                     case .aiModels: AIModelsView()
                     case .securityAudit: SecurityAuditView()
                     case .memory: MemoryView()
+                    case .menuBar: MenuBarView()
                     case .history: HistoryView()
                     case .uninstaller: UninstallerView()
-                    default: PlaceholderView(screen: screen)
                     }
                 }
                 // Keeps the banner at the top when a screen has little to show.

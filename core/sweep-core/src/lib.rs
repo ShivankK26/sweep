@@ -25,6 +25,7 @@
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
 //! * [`Sampler`]: reads memory use. It has no way to change anything.
+//! * [`SystemSampler`]: how busy the Mac is, for the menu bar. Nor has this one.
 //!
 //! **Sweep itself never deletes user data.** All its changes to the disk are in
 //! `disk.rs` and `trash.rs`, and only `tool.rs` starts programs. `clippy.toml`
@@ -52,6 +53,7 @@ pub mod progress;
 pub mod rule;
 pub mod scan;
 pub mod smart_scan;
+pub mod stats;
 mod tier;
 pub mod tool;
 pub mod trash;
@@ -79,6 +81,7 @@ pub use progress::StepProgress;
 pub use rule::Rule;
 pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};
 pub use smart_scan::{Preview, SmartScan, SmartScanError};
+pub use stats::{StatsSnapshot, SystemSampler};
 pub use tier::Tier;
 pub use tool::Tools;
 pub use trash::{FolderTrash, Trash, system_trash};

@@ -119,6 +119,11 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- mem
           cargo run --locked --quiet -p sweep-cli -- mem --json --watch --interval 2 --count 3 |
             python3 -c 'import json, sys; assert len([json.loads(line) for line in sys.stdin]) == 3'
+      - name: Look at how busy this machine is (read-only)
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- stats
+          cargo run --locked --quiet -p sweep-cli -- stats --json --watch --interval 2 --count 3 |
+            python3 -c 'import json, sys; assert all([json.loads(line)["cpu"] for line in sys.stdin])'
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts
@@ -337,6 +342,61 @@ jobs:
           osascript -e 'tell application "System Events" to keystroke "r" using command down'
           sleep 8
           screencapture -x screenshots/partial-scan.png
+      - name: Use the menu bar
+        continue-on-error: true
+        run: |
+          tell() { osascript -e "tell application \"System Events\" to tell process \"Sweep\" to $1"; }
+          pkill -x Sweep
+          sleep 2
+          log stream --level debug --predicate 'subsystem == "io.github.shivankk26.sweep"' >> sampling.txt &
+          trap 'kill %1; cat sampling.txt' EXIT
+          sleep 2
+          open app/build/Build/Products/Debug/Sweep.app
+          sleep 6
+          tell 'keystroke "7" using command down'
+          sleep 12
+          screencapture -x screenshots/menubar-screen.png
+          # Closing the window must not end the app.
+          tell 'keystroke "w" using command down'
+          sleep 3
+          pgrep -x Sweep
+          echo "--- panel opens" >> sampling.txt
+          tell 'click menu bar item 1 of menu bar 2'
+          sleep 9
+          screencapture -x screenshots/menubar-panel.png
+          echo "--- panel closes" >> sampling.txt
+          tell 'click menu bar item 1 of menu bar 2'
+          sleep 3
+          screencapture -x screenshots/menubar-closed.png
+          # The buttons of the panel, from the last one: Quit, Trash, Memory, Smart Scan, Open.
+          press_in_panel() {
+            tell 'click menu bar item 1 of menu bar 2'
+            sleep 2
+            osascript .github/press.applescript AXButton "$1"
+            sleep 4
+          }
+          press_in_panel 2
+          screencapture -x screenshots/menubar-trash.png
+          press_in_panel 3
+          screencapture -x screenshots/menubar-memory.png
+          press_in_panel 1
+          if pgrep -x Sweep; then echo 'Quit did not work'; exit 1; fi
+          # Turn the icon off. Then closing the window ends the app.
+          open app/build/Build/Products/Debug/Sweep.app
+          sleep 6
+          tell 'keystroke "7" using command down'
+          sleep 2
+          osascript .github/press.applescript AXCheckBox
+          sleep 2
+          screencapture -x screenshots/menubar-off.png
+          tell 'keystroke "w" using command down'
+          sleep 3
+          if pgrep -x Sweep; then echo 'Closing the window did not quit'; exit 1; fi
+          test "$(defaults read io.github.shivankk26.sweep showsMenuBarExtra)" = 0
+          open app/build/Build/Products/Debug/Sweep.app
+          sleep 6
+          screencapture -x screenshots/menubar-still-off.png
+          echo "The menu bar works"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

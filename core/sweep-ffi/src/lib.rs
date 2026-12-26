@@ -11,6 +11,7 @@ mod lens;
 mod memory;
 mod models;
 mod smart_scan;
+mod stats;
 mod uninstall;
 
 use std::path::{Path, PathBuf};

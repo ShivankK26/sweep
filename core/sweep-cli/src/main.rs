@@ -6,6 +6,7 @@ mod doctor;
 mod history;
 mod lens;
 mod models;
+mod stats;
 mod table;
 mod uninstall;
 
@@ -64,8 +65,11 @@ enum Command {
     Audit(audit::AuditArgs),
     /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
     Doctor(doctor::DoctorArgs),
-    /// Show what uses the memory and what may be wasting it. Read-only
-    Mem(MemArgs),
+    /// Show what uses the memory and what may be wasting it. Growing apps and idle
+    /// servers show up after 5 to 10 minutes of --watch. Read-only
+    Mem(WatchArgs),
+    /// Show how busy the processor, memory, disk and network are. Read-only
+    Stats(WatchArgs),
     /// Work with the cleanup rules.
     #[command(subcommand)]
     Rules(RulesCommand),
@@ -133,12 +137,11 @@ struct UndoArgs {
 }
 
 #[derive(Args)]
-struct MemArgs {
+struct WatchArgs {
     /// Print everything as JSON; with --watch, one line per sample
     #[arg(long)]
     json: bool,
-    /// Keep looking until you press Ctrl-C. Growing apps and idle servers show up
-    /// after 5 to 10 minutes
+    /// Keep looking until you press Ctrl-C
     #[arg(long)]
     watch: bool,
     /// Seconds between two looks
@@ -208,7 +211,8 @@ fn main() -> ExitCode {
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| doctor::run(&args, &home))
             .map(Output::from),
-        Command::Mem(args) => run_mem(args).map(Output::from),
+        Command::Mem(args) => run_mem(&args).map(Output::from),
+        Command::Stats(args) => stats::run(&args).map(Output::from),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
             format!(
@@ -480,7 +484,7 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
 /// Processor use is measured between two looks, so even a single report needs two.
 const FIRST_LOOK: Duration = Duration::from_millis(500);
 
-fn run_mem(args: MemArgs) -> Result<String, Box<dyn Error>> {
+fn run_mem(args: &WatchArgs) -> Result<String, Box<dyn Error>> {
     let mut sampler = Sampler::new();
     sampler.sample()?;
     thread::sleep(FIRST_LOOK);
@@ -489,15 +493,25 @@ fn run_mem(args: MemArgs) -> Result<String, Box<dyn Error>> {
         return Ok(if args.json { json(&snapshot)? } else { table::memory(&snapshot, false) });
     }
 
-    let clear = io::stdout().is_terminal() && !args.json;
-    let mut left = args.count;
-    loop {
+    watch(args, || {
         let snapshot = sampler.sample()?;
-        let text = if args.json {
+        Ok(if args.json {
             serde_json::to_string(&snapshot)? + "\n"
         } else {
             table::memory(&snapshot, true)
-        };
+        })
+    })
+}
+
+/// Prints one look after the other, until there were enough or nobody reads them.
+fn watch(
+    args: &WatchArgs,
+    mut look: impl FnMut() -> Result<String, Box<dyn Error>>,
+) -> Result<String, Box<dyn Error>> {
+    let clear = io::stdout().is_terminal() && !args.json;
+    let mut left = args.count;
+    loop {
+        let text = look()?;
         // Clears the screen, but not what one can scroll back to.
         let start = if clear { "\x1b[H\x1b[2J" } else { "" };
         left = left.map(|n| n - 1);

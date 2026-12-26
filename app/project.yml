@@ -71,6 +71,8 @@ targets:
       - Sources/AIModelsModel.swift
       - Sources/AuditModel.swift
       - Sources/MemoryModel.swift
+      - Sources/StatsModel.swift
+      - Sources/Sparkline.swift
       - Sources/HistoryModel.swift
       - Sources/UninstallerModel.swift
     dependencies:

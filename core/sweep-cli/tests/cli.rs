@@ -261,6 +261,7 @@ fn errors_go_to_stderr_with_a_failing_exit_code() {
         (&["clean", "--rule", "nope"], "no rule named 'nope'"),
         (&["mem", "--count", "2"], "--watch"),
         (&["mem", "--watch", "--interval", "0"], "not in 1..=60"),
+        (&["stats", "--count", "2"], "--watch"),
         (&["undo"], "required"),
         (&["undo", "last"], "nothing to undo"),
         (&["undo", "nope"], "no entry 'nope'"),
@@ -630,6 +631,54 @@ fn mem_json_can_be_watched_line_by_line() {
         text(&out.stdout).lines().map(|line| serde_json::from_str(line).unwrap()).collect();
     assert_eq!(lines.len(), 2);
     assert!(lines[1]["watched_secs"].as_u64() >= Some(1));
+}
+
+#[test]
+fn stats_prints_every_part() {
+    let out = sweep(&["stats"], Path::new("/nonexistent"));
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in
+        ["CPU", "cores: ", "Memory pressure", "Memory used", "Disk free", "Network in", "/s"]
+    {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    assert!(!stdout.contains("unknown"), "{stdout}");
+}
+
+/// If this changes on purpose, raise `report_version` if scripts have to change too.
+#[test]
+fn stats_json_has_a_stable_shape() {
+    fn keys(value: &serde_json::Value) -> Vec<&str> {
+        value.as_object().unwrap().keys().map(String::as_str).collect()
+    }
+    let out = sweep(&["stats", "--json"], Path::new("/nonexistent"));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        keys(&report),
+        ["cpu", "disk", "interval_ms", "memory", "network", "report_version"]
+    );
+    assert_eq!(report["report_version"], 1);
+    assert!(report["interval_ms"].as_u64() >= Some(500));
+    assert_eq!(keys(&report["cpu"]), ["cores_percent", "percent"]);
+    let percent = report["cpu"]["percent"].as_f64().unwrap();
+    assert!((0.0..=100.0).contains(&percent));
+    assert!(report["cpu"]["cores_percent"][0].is_number());
+    assert_eq!(keys(&report["disk"]), ["free_bytes", "purgeable_bytes", "total_bytes"]);
+    assert!(report["disk"]["free_bytes"].as_u64() <= report["disk"]["total_bytes"].as_u64());
+    assert_eq!(keys(&report["network"]), ["received_per_second", "sent_per_second"]);
+    assert!(report["network"]["received_per_second"].is_u64());
+    // The same as in `sweep mem`.
+    assert!(report["memory"]["total_bytes"].as_u64() > Some(0));
+    assert!(report["memory"]["pressure"].is_string());
+    assert!(report["memory"]["swap"]["used_bytes"].is_u64());
+
+    let args = ["stats", "--json", "--watch", "--interval", "1", "--count", "2"];
+    let out = sweep(&args, Path::new("/nonexistent"));
+    let lines: Vec<serde_json::Value> =
+        text(&out.stdout).lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    assert_eq!(lines.len(), 2);
+    assert!(lines[1]["interval_ms"].as_u64() >= Some(1000), "{}", lines[1]);
 }
 
 /// A home for `sweep lens`. The sizes on the disk depend on the file system, the

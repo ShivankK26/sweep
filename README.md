@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
 
 ## The safety promise
 
@@ -42,6 +42,7 @@ cargo run --release -- models remove <id>        # preview; --yes moves it to th
 
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
+cargo run --release -- stats           # how busy processor, memory, disk and network are
 
 cargo run --release -- clean                  # preview of the default selection, changes nothing
 cargo run --release -- clean --tier 2         # preview with tier 2 selected

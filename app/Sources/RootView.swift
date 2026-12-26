@@ -42,6 +42,7 @@ struct RootView: View {
                     case .menuBar: MenuBarView()
                     case .history: HistoryView()
                     case .uninstaller: UninstallerView()
+                    case .userFiles: UserFilesView()
                     }
                 }
                 // Keeps the banner at the top when a screen has little to show.

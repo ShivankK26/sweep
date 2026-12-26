@@ -565,7 +565,7 @@ mod tests {
 
         let (documents, downloads) = (format!("{home}/Documents/a"), format!("{home}/Downloads/a"));
         let keep = KeepRule::InFolder { path: format!("{home}/Downloads") };
-        assert_eq!(list.suggest(keep), [documents.clone()]);
+        assert_eq!(list.suggest(keep), std::slice::from_ref(&documents));
         assert_eq!(list.suggest(KeepRule::Newest).len(), 1);
 
         for (paths, expected) in [

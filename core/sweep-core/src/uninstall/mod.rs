@@ -610,6 +610,7 @@ impl Uninstaller<'_> {
         let mut mover = Mover { guard: self.guard, trash: self.trash, journal, run_id };
         let done = mover.run(&Order {
             path,
+            pick: None,
             id,
             allocated_bytes: planned.size.allocated_bytes,
             rule_id: &planned.rule_id,

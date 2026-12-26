@@ -128,7 +128,7 @@ pub fn sessions(guard: &PathGuard, trash: &dyn Trash, history: &History) -> Vec<
                     ItemStatus::Restored
                 } else {
                     let (original, trashed) = (Path::new(original_path), Path::new(trashed_path));
-                    undo::check(guard, trash, original, trashed, item).into()
+                    undo::check(guard, trash, &entry.rule_id, original, trashed, item).into()
                 };
                 session.add(entry, original_path, *allocated_bytes, status);
             }

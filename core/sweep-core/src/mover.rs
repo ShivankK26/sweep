@@ -14,6 +14,7 @@ use crate::{
     PathGuard, SkipReason, Tier,
     disk::{self, ItemId},
     journal::{Event, Journal, JournalError},
+    picked::Pick,
     trash::Trash,
 };
 
@@ -46,6 +47,9 @@ pub(crate) struct Mover<'a> {
 /// What to move, and what the journal says about it.
 pub(crate) struct Order<'a> {
     pub path: &'a Path,
+    /// The permission of the user, if they picked this one file. It replaces the general
+    /// path guard with the one in `guard/picked.rs`. `None` for everything else.
+    pub pick: Option<&'a Pick>,
     /// Taken before the caller's checks, so a swap during them is noticed.
     pub id: ItemId,
     pub allocated_bytes: u64,
@@ -70,7 +74,7 @@ impl Mover<'_> {
             allocated_bytes: order.allocated_bytes,
             item: order.id,
         })?;
-        match put(self.guard, self.trash, order.path, &order.id) {
+        match put(self.guard, self.trash, order) {
             Ok((trashed, item)) => {
                 let trashed_path = trashed.display().to_string();
                 let id = record(Event::Trashed {
@@ -101,12 +105,16 @@ impl Mover<'_> {
 fn put(
     guard: &PathGuard,
     trash: &dyn Trash,
-    path: &Path,
-    id: &ItemId,
+    order: &Order,
 ) -> Result<(PathBuf, ItemId), SkipReason> {
     let failed = |e: io::Error| SkipReason::Failed(e.to_string());
+    let (path, id) = (order.path, &order.id);
 
-    let guarded = guard.admit(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
+    let guarded = match order.pick {
+        None => guard.admit(path),
+        Some(pick) => pick.admit(guard, path),
+    };
+    let guarded = guarded.map_err(|why| SkipReason::Guard(why.to_string()))?;
     if !ItemId::at(path).is_ok_and(|now| now.matches(id)) {
         return Err(SkipReason::Changed);
     }

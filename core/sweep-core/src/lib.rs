@@ -19,6 +19,8 @@
 //!   to the Trash, through the same guard and journal.
 //! * [`Uninstaller`]: finds what belongs to an app and moves it to the Trash in
 //!   the same way.
+//! * [`picked`]: finds duplicates and large files, and moves single ones that the user
+//!   picked, also in their documents.
 //! * [`ModelLibrary`]: the AI models on this Mac, one by one. [`Cleaner::plan_models`]
 //!   checks those that the user wants to remove.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
@@ -56,6 +58,7 @@ pub mod memory;
 pub mod models;
 mod mover;
 mod pattern;
+pub mod picked;
 pub mod processes;
 pub mod progress;
 pub mod rule;

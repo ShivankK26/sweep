@@ -105,6 +105,19 @@ pub fn open_dir_to_read(path: &Path) -> io::Result<OwnedFd> {
     Ok(rustix::fs::open(path, flags, Mode::empty())?)
 }
 
+/// Opens a file to read its contents, for comparing files. Fails if `path` itself is a
+/// symbolic link, and never waits, even if it is a pipe by now. Tries to leave no trace
+/// in the time of last access; see also `picked/duplicates.rs`.
+pub fn open_file_to_read(path: &Path) -> io::Result<File> {
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+    // Only the owner of a file may ask for this.
+    #[cfg(target_os = "linux")]
+    if let Ok(file) = rustix::fs::open(path, flags | OFlags::NOATIME, Mode::empty()) {
+        return Ok(File::from(file));
+    }
+    Ok(File::from(rustix::fs::open(path, flags, Mode::empty())?))
+}
+
 /// Splits a path into its parent, opened with [`open_real_dir`], and its name.
 fn open_parent(path: &Path) -> io::Result<(OwnedFd, &std::ffi::OsStr)> {
     match (path.parent(), path.file_name()) {

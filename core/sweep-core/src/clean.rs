@@ -169,6 +169,9 @@ pub enum SkipReason {
     Guard(String),
     #[error("it changed since the scan")]
     Changed,
+    /// Only for duplicates.
+    #[error("no other unchanged copy of it is left")]
+    LastCopy,
     #[error("it failed: {0}")]
     Failed(String),
 }
@@ -440,6 +443,7 @@ impl Cleaner<'_> {
         let mut mover = Mover { guard: self.guard, trash: self.trash, journal, run_id };
         let done = mover.run(&Order {
             path,
+            pick: None,
             id,
             allocated_bytes: item.allocated_bytes,
             rule_id: &rule.id,

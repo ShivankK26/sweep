@@ -11,6 +11,7 @@ mod lens;
 mod malware;
 mod memory;
 mod models;
+mod picked;
 mod smart_scan;
 mod stats;
 mod uninstall;

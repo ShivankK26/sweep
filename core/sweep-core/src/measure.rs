@@ -11,7 +11,7 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    hash::{Hash, Hasher},
+    hash::{DefaultHasher, Hash, Hasher},
     io,
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
@@ -253,6 +253,15 @@ impl Meter {
     }
 }
 
+/// What removing all of these files together gives back.
+pub(crate) fn reclaimable<'a>(files: impl IntoIterator<Item = &'a Entry>) -> u64 {
+    let mut tally = Tally::default();
+    for file in files {
+        tally.add(file, Place { folder: None, hasher: &DefaultHasher::new() });
+    }
+    Meter::default().settle(tally).reclaimable
+}
+
 /// The part of a file that surely nothing else uses.
 pub(crate) fn private(file: &SharedFile) -> u64 {
     file.sharing.map_or(file.allocated, |sharing| sharing.private.min(file.allocated))
@@ -301,7 +310,7 @@ pub fn is_cloud_placeholder(_: &fs::Metadata) -> bool {
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
 mod tests {
-    use std::{hash::DefaultHasher, os::unix::fs::MetadataExt, process::Command};
+    use std::{os::unix::fs::MetadataExt, process::Command};
 
     use super::*;
 

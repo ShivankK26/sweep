@@ -10,14 +10,6 @@ struct UserFilesView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             SearchBar()
-            if let outcome = model.outcome {
-                ActionOutcomeCard(
-                    outcome: outcome, isBusy: model.isWorking,
-                    undo: { await model.undo() }, dismiss: model.dismissOutcome
-                )
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
-            }
             Group {
                 switch model.kind {
                 case .duplicates:
@@ -172,32 +164,58 @@ private struct StateView<Value, Content: View>: View {
     }
 }
 
+/// A list, with how the last move went on top of it.
+private struct ResultList<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(UserFilesModel.self) private var model
+
+    private static var top: String { "top" }
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                // In here, because the card can be higher than the window.
+                VStack(alignment: .leading, spacing: 14) {
+                    if let outcome = model.outcome {
+                        ActionOutcomeCard(
+                            outcome: outcome, isBusy: model.isWorking,
+                            undo: { await model.undo() }, dismiss: model.dismissOutcome)
+                    }
+                    LazyVStack(alignment: .leading, spacing: 14) { content }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+                .id(Self.top)
+            }
+            .onChange(of: model.outcome?.message) { _, message in
+                if message != nil { reader.scrollTo(Self.top, anchor: .top) }
+            }
+        }
+    }
+}
+
 private struct DuplicatesList: View {
     let result: DuplicateResult
     @Environment(UserFilesModel.self) private var model
 
     var body: some View {
         let sets = model.shownSets
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                Card {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(sets.isEmpty ? "No duplicates" : counted(sets.count, "set") + " of equal files")
-                                .font(.headline)
-                            Text(summary(sets))
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer()
-                        if !sets.isEmpty { SelectMenu() }
+        ResultList {
+            Card {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(sets.isEmpty ? "No duplicates" : counted(sets.count, "set") + " of equal files")
+                            .font(.headline)
+                        Text(summary(sets))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    Spacer()
+                    if !sets.isEmpty { SelectMenu() }
                 }
-                ForEach(sets, id: \.hash) { SetCard(group: $0) }
-                NotesCard(notes: result.notes)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            ForEach(sets, id: \.hash) { SetCard(group: $0) }
+            NotesCard(notes: result.notes)
         }
     }
 
@@ -275,36 +293,32 @@ private struct LargeList: View {
 
     var body: some View {
         let files = model.shownFiles
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                Card {
-                    Text(result.matchingFiles == 0 ? "No such files" : counted(Int(result.matchingFiles), "file"))
-                        .font(.headline)
-                    Text(
-                        "\(fileSize(result.matchingBytes)) on the disk. macOS does not note every use of a file, and a backup can count as one."
-                    )
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    if result.matchingFiles > result.files.count {
-                        Text("These are the \(result.files.count) largest.").foregroundStyle(.secondary)
-                    }
+        ResultList {
+            Card {
+                Text(result.matchingFiles == 0 ? "No such files" : counted(Int(result.matchingFiles), "file"))
+                    .font(.headline)
+                Text(
+                    "\(fileSize(result.matchingBytes)) on the disk. macOS does not note every use of a file, and a backup can count as one."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if result.matchingFiles > result.files.count {
+                    Text("These are the \(result.files.count) largest.").foregroundStyle(.secondary)
                 }
-                if !files.isEmpty {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(files, id: \.file.path) { large in
-                            if large.file.path != files.first?.file.path { Divider() }
-                            FileRow(file: large.file, group: nil, detail: large.usage) {
-                                Text(fileSize(large.file.allocatedBytes)).monospacedDigit()
-                            }
+            }
+            if !files.isEmpty {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(files, id: \.file.path) { large in
+                        if large.file.path != files.first?.file.path { Divider() }
+                        FileRow(file: large.file, group: nil, detail: large.usage) {
+                            Text(fileSize(large.file.allocatedBytes)).monospacedDigit()
                         }
                     }
-                    .padding(14)
-                    .glassCard()
                 }
-                NotesCard(notes: result.notes)
+                .padding(14)
+                .glassCard()
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            NotesCard(notes: result.notes)
         }
     }
 }

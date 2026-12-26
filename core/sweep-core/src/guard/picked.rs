@@ -228,11 +228,11 @@ fn extension(name: &str) -> Option<&str> {
     name.rsplit_once('.').map(|(_, extension)| extension)
 }
 
-/// Whether a folder is a bundle, for all the kinds that [`PACKAGES`] does not know. Only
-/// names with a dot are looked at.
+/// Whether a folder is a bundle, for all the kinds that [`PACKAGES`] does not know. Not
+/// every bundle has a name that says so: a Java runtime can be in a folder called `arm64`.
 fn deny_bundle(folder: &Path) -> Result<(), DenyReason> {
-    let name = folder.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
-    if name.contains('.') && folder.join("Contents/Info.plist").symlink_metadata().is_ok() {
+    if folder.join("Contents/Info.plist").symlink_metadata().is_ok() {
+        let name = folder.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
         return Err(DenyReason::Protected(format!("the inside of '{name}'")));
     }
     Ok(())
@@ -373,13 +373,20 @@ mod tests {
 
     fn disk() -> Disk {
         let tmp = tempfile::tempdir().unwrap();
-        for dir in ["home/Documents/inner", "home/Documents/Odd.thing/Contents", "outside"] {
+        for dir in [
+            "home/Documents/inner",
+            "home/Documents/Odd.thing/Contents",
+            "home/java/arm64/Contents/Home/lib",
+            "outside",
+        ] {
             fs::create_dir_all(tmp.path().join(dir)).unwrap();
         }
         for file in [
             "home/Documents/inner/a",
             "home/Documents/Odd.thing/data",
             "home/Documents/Odd.thing/Contents/Info.plist",
+            "home/java/arm64/Contents/Info.plist",
+            "home/java/arm64/Contents/Home/lib/ct.sym",
             "outside/a",
         ] {
             fs::write(tmp.path().join(file), "x").unwrap();
@@ -402,7 +409,9 @@ mod tests {
         assert_eq!(admit("Documents/inner"), Err(DenyReason::NotAFile));
         assert_eq!(admit("Documents/file-link"), Err(DenyReason::NotAFile));
         assert_eq!(admit("Documents/link/a"), Err(DenyReason::SymlinkedParent));
-        assert!(matches!(admit("Documents/Odd.thing/data"), Err(DenyReason::Protected(_))));
+        for inside in ["Documents/Odd.thing/data", "java/arm64/Contents/Home/lib/ct.sym"] {
+            assert!(matches!(admit(inside), Err(DenyReason::Protected(_))), "{inside}");
+        }
         assert_eq!(
             admit("Documents/inner/missing"),
             Err(DenyReason::Unverifiable(io::ErrorKind::NotFound))
@@ -426,6 +435,8 @@ mod tests {
             ("Documents", true),
             ("Documents/inner", true),
             ("Documents/Odd.thing", false),
+            ("java", true),
+            ("java/arm64", false),
             ("Documents/a.photoslibrary", false),
             ("Library", false),
             (".cache", false),

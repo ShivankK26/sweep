@@ -26,7 +26,7 @@ struct RootView: View {
             List(Screen.allCases, selection: $screen) { item in
                 Label(item.title, systemImage: item.symbol)
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 230)
         } detail: {
             let screen = screen ?? .smartScan
             VStack(spacing: 0) {

@@ -290,7 +290,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Files that share their storage are one copy.** Removing a clone or hard link gives back nothing. A set of only those is counted but not listed, and Sweep never suggests removing one if the file it shares with stays.
 - **"At least" for the space to gain.** It assumes that the copy with the most to gain stays, and follows the "too low rather than too high" rule of P1-02.
 - **One copy always stays, and the engine sees to it.** Selecting every copy is refused as a whole. Before each move, a copy that was not selected has to be there, with the same size, times and inode as when its content was read. The change time counts too, which programs cannot set.
-- **Nothing is selected at first.** "Keep the newest", "oldest" or "those in a folder" select the others, and the user sees the list before anything moves.
+- **Nothing is selected at first.** "Keep the newest", "oldest" or "those in a folder" select the others, and the user sees the list before anything moves. Equal files are not always superfluous: a program or project may need its copy where it is, and the question says so.
 - **Reading is not using.** macOS is told not to note the access, because it would spoil the list of unused files, and not to download what is only in iCloud. Those files are counted and left out.
 - **Similar images are not in yet.** They need decoders for untrusted files. On a Mac, ImageIO and Vision can do that without a new dependency. `--similar-images` says so.
 

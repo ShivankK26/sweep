@@ -522,7 +522,8 @@ jobs:
           sleep 30
           screencapture -x screenshots/files-duplicates.png
           press AXCheckBox && sleep 1
-          press AXButton && sleep 5
+          osascript -e 'tell application "System Events" to key code 36'
+          sleep 5
           screencapture -x screenshots/files-confirm.png
           press AXButton && sleep 6
           screencapture -x screenshots/files-moved.png

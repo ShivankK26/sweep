@@ -405,6 +405,8 @@ private struct SelectionBar: View {
             Button("Move to Trash…") { Task { await model.askToMove() } }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+                // Only asks. The question itself is not answered by Return.
+                .keyboardShortcut(.defaultAction)
                 .disabled(selected.isEmpty || model.isWorking)
         }
         .padding(14)
@@ -452,6 +454,11 @@ private struct MoveSheet: View {
             }
             .frame(height: 220)
             .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+            if request.files.contains(where: { $0.stayingCopy != nil }) {
+                Text("A program or project may need its copy exactly where it is.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             if !request.synced.isEmpty {
                 let names = request.synced.map { ($0 as NSString).lastPathComponent }
                 Label(

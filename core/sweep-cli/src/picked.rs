@@ -450,6 +450,9 @@ fn preview(plan: &PickPlan, places: &Places) -> String {
             synced.join(" and ")
         );
     }
+    if plan.files().iter().any(|planned| planned.staying_copy.is_some()) {
+        out.push_str("A program or project may need its copy exactly where it is.\n");
+    }
     if !plan.files().is_empty() {
         out.push_str(SPACE_NOTE);
         out.push_str("Add --yes to move them. 'sweep undo last' puts them back.\n");

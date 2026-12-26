@@ -36,7 +36,7 @@ LOCALIZING = {
 TECHNICAL_LABELS = {
     "category", "forKey", "forResource", "format", "id", "identifier", "of", "path", "string",
     "subsystem", "suiteName", "symbol", "systemImage", "systemName", "systemSymbolName",
-    "with", "withExtension",
+    "verbatim", "with", "withExtension",
 }
 ALL_LITERALS = re.compile(r"\s*(?:[^§]*?\s\?\s*§\s*:\s*)*§\s*", re.DOTALL)
 # Calls that are for developers.

@@ -56,7 +56,9 @@ struct MenuBarPanel: View {
 
     private func showMainWindow() {
         openWindow(id: SweepApp.mainWindow)
-        NSApp.activate()
+        // The plain `activate()` asks the app in front, which may keep its place. Then
+        // the window opens behind it.
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// Emptying is up to Finder and the user. Sweep never does it.

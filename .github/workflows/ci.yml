@@ -379,9 +379,24 @@ jobs:
           screencapture -x screenshots/menubar-trash.png
           press_in_panel 3
           screencapture -x screenshots/menubar-memory.png
-          defaults read io.github.shivankk26.sweep
           press_in_panel 1
           if pgrep -x Sweep; then echo 'Quit did not work'; exit 1; fi
+          # Turn the icon off. Then closing the window ends the app.
+          open app/build/Build/Products/Debug/Sweep.app
+          sleep 6
+          tell 'keystroke "7" using command down'
+          sleep 2
+          osascript .github/press.applescript AXCheckBox
+          sleep 2
+          screencapture -x screenshots/menubar-off.png
+          tell 'keystroke "w" using command down'
+          sleep 3
+          if pgrep -x Sweep; then echo 'Closing the window did not quit'; exit 1; fi
+          test "$(defaults read io.github.shivankk26.sweep showsMenuBarExtra)" = 0
+          open app/build/Build/Products/Debug/Sweep.app
+          sleep 6
+          screencapture -x screenshots/menubar-still-off.png
+          echo "The menu bar works"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

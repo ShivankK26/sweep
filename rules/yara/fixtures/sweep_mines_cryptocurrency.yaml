@@ -1,0 +1,7 @@
+hits:
+  - name: a miner
+    mach_o: "xmrig/6.0|stratum+tcp://pool.example.invalid:3333|--donate-level|randomx"
+  - {name: starts by itself, launch: [/opt/example/xmrig, -o, "stratum+ssl://pool.example.invalid:443", --donate-level, "1"]}
+misses:
+  - name: a scanner that knows one name
+    mach_o: "blocked: stratum+tcp://pool.example.invalid"

@@ -8,6 +8,7 @@ mod audit;
 mod developer;
 mod history;
 mod lens;
+mod malware;
 mod memory;
 mod models;
 mod smart_scan;

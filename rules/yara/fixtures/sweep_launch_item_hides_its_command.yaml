@@ -1,0 +1,8 @@
+hits:
+  - {name: base64 to a shell, launch: [/bin/sh, -c, "echo ZWNobyBoaQ== | base64 -D | sh"]}
+  - {name: long option, launch: [/bin/zsh, -c, "echo ZWNobyBoaQ== | base64 --decode | /bin/zsh"]}
+  - {name: python, launch: [python3, -c, "import base64;exec(base64.b64decode('cHJpbnQoMSk='))"]}
+  - {name: hexadecimal, launch: [/bin/sh, -c, "echo 6563686f | xxd -r -p | sh"]}
+misses:
+  - {name: decodes a file, launch: [/bin/sh, -c, "base64 -d /Users/alex/a.b64 > /Users/alex/a.png"]}
+  - {name: encodes a backup, launch: [/usr/bin/openssl, enc, -aes-256-cbc, -in, /Users/alex/a, -out, /Users/alex/b]}

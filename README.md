@@ -2,11 +2,11 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, and list what starts by itself on your Mac. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, and look for malware. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. There is no release to download.
 
 ## The safety promise
 
-1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, and never starts another program. Freeing up memory is a step of its own that you start.
+1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Freeing up memory is a step of its own that you start.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override.
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
@@ -61,6 +61,9 @@ cargo run --release -- uninstall <app> --yes        # move it to the Trash
 cargo run --release -- uninstall --orphans          # files of apps that are gone
 
 cargo run --release -- audit           # what starts by itself, and who signed it
+cargo run --release -- malware scan              # look for malware and adware; --path looks at one file or folder
+cargo run --release -- malware remove <path>     # preview; --yes moves it to the Trash
+cargo run --release -- malware rules             # what it looks for, and how old the rules are
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 ```
 
@@ -70,7 +73,9 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 
 `uninstall` takes the app and the files with its exact bundle id. Files that only share the developer or the name are listed with the reason, and stay unless you name them with `--include`. Quit the app first. Apps made by Apple stay, and so do apps that need an administrator, such as those from the App Store.
 
-`audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It is not a virus scanner, and it turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
+`audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
+
+`malware scan` runs [YARA](https://virustotal.github.io/yara-x/) rules over startup items and what they start, the programs in your applications folders, browser extensions and downloads. It uses [Sweep's own rules](rules/yara) and, on a Mac, Apple's XProtect list. Together with the signature that makes a level: *Known threat*, *Suspicious*, *Review* or *Info*, always with the reasons. It is a second opinion and no protection: it runs when you ask, matches can be wrong, and new malware can be missed. `malware remove` takes only what the scan offers. A launch agent is turned off by moving its settings file to the Trash, and what runs already stops at the next logout. What Apple made, what belongs to all users, and your documents always stay.
 
 Without Full Disk Access, Sweep works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Sweep look. What it may clean stays the same.
 
@@ -115,10 +120,10 @@ Sweep runs a command only if the tool has a version the rule was written for, wo
 | [`core/`](core) | Rust engine (`sweep-core`), the `sweep` command, and the Swift bindings (`sweep-ffi`) |
 | [`app/`](app) | SwiftUI app for macOS 14 and later |
 | [`helper/`](helper) | Placeholder for the privileged helper |
-| [`rules/`](rules) | What can be cleaned, as YAML files anyone can add to |
+| [`rules/`](rules) | What can be cleaned, as YAML files anyone can add to, and the YARA rules of the malware scan |
 | [`docs/`](docs) | Plan, decisions and formats |
 
-The engine builds and tests on Linux too. Only the app, the in-use checks and the audit need macOS.
+The engine builds and tests on Linux too. Only the app, the in-use checks, the audit and signatures need macOS.
 
 ## Contributing
 

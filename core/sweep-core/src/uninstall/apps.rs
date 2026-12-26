@@ -86,17 +86,23 @@ impl Gap {
     }
 }
 
+/// The bundles of all apps in these folders. Links are not followed.
+pub(crate) fn find_apps(folders: &[PathBuf]) -> (Vec<PathBuf>, Vec<Gap>) {
+    let mut bundles = Vec::new();
+    let mut gaps = Vec::new();
+    for folder in folders {
+        find(folder, MAX_DEPTH, &mut bundles, &mut gaps);
+    }
+    (bundles, gaps)
+}
+
 /// All apps in these folders, by name. Links are not followed.
 pub(super) fn installed(
     folders: &[PathBuf],
     guard: &PathGuard,
     signatures: &(dyn SignatureProbe + Sync),
 ) -> (Vec<App>, Vec<Gap>) {
-    let mut bundles = Vec::new();
-    let mut gaps = Vec::new();
-    for folder in folders {
-        find(folder, MAX_DEPTH, &mut bundles, &mut gaps);
-    }
+    let (bundles, gaps) = find_apps(folders);
     // Checking a signature reads the whole program.
     let threads = thread::available_parallelism().map_or(1, usize::from).min(8);
     let size = bundles.len().div_ceil(threads).max(1);

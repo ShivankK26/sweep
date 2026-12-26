@@ -5,7 +5,7 @@ use std::path::Path;
 
 use sweep_core::{
     Catalog, History, ItemStatus, Journal, JournalError, PathGuard, Session, UndoError,
-    UndoOutcome, UndoTarget, free, lens, session, sessions, system_trash, undo, uninstall,
+    UndoOutcome, UndoTarget, free, lens, malware, session, sessions, system_trash, undo, uninstall,
 };
 
 use crate::memory::FreeUpKind;
@@ -280,6 +280,9 @@ impl Apps {
         }
         if rule_id == free::RULE_ID {
             return "Free Up Memory".into();
+        }
+        if rule_id == malware::RULE_ID {
+            return "Malware scan".into();
         }
         if let Some(id) = rule_id.strip_prefix(uninstall::RULE_PREFIX) {
             return format!("Uninstall of {id}");

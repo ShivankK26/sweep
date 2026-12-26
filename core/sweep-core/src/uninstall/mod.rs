@@ -22,6 +22,7 @@ use std::{
 
 use serde::Serialize;
 
+pub(crate) use self::apps::find_apps;
 use self::matcher::{Claim, Entry, claim, entries, maker};
 pub use self::{
     apps::{App, Blocked, Gap},

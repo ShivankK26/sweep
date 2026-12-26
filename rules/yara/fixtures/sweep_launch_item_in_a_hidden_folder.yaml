@@ -1,0 +1,7 @@
+hits:
+  - {name: hidden and shared, launch: [/Users/Shared/.sweep-example/run]}
+  - {name: hidden in the library, launch: ["/Users/alex/Library/Application Support/.sweep-example/agent"]}
+misses:
+  - {name: ordinary folder, launch: ["/Users/alex/Library/Application Support/Example/agent"]}
+  - {name: tools in hidden folders of their own, launch: [/Users/alex/.local/bin/example, --config, /Users/alex/.config/example.toml]}
+  - {name: shared folder, launch: [/Users/Shared/Example/run]}

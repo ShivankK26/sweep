@@ -13,6 +13,7 @@ struct SweepApp: App {
     @State private var developer = DeveloperModel()
     @State private var models = AIModelsModel()
     @State private var audit = AuditModel()
+    @State private var malware = MalwareModel()
     @State private var memory: MemoryModel
     @State private var free: FreeMemoryModel
     @State private var stats = StatsModel()
@@ -39,6 +40,7 @@ struct SweepApp: App {
                 .environment(developer)
                 .environment(models)
                 .environment(audit)
+                .environment(malware)
                 .environment(memory)
                 .environment(free)
                 .environment(stats)

@@ -1,0 +1,27 @@
+hits:
+  - name: decrypts itself
+    script: |
+      #!/bin/bash
+      dir="$(mktemp -d /tmp/XXXXXX)"
+      tail -c +4242 "$0" | openssl enc -aes-256-cbc -d -A -k 1234567 > "$dir/a"
+      chmod +x "$dir/a"
+      nohup "$dir/a" > /dev/null 2>&1 &
+  - name: decodes itself
+    script: |
+      #!/bin/sh
+      out=/tmp/example
+      tail -n +12 "$0" | base64 --decode > $out
+      chmod 777 $out && $out > /dev/null 2>&1 &
+misses:
+  - name: an installer
+    script: |
+      #!/bin/sh
+      set -e
+      tmp="$(mktemp -d)"
+      curl -fsSL https://example.com/tool.tar.gz | tar xz -C "$tmp"
+      chmod +x "$tmp/tool"
+      mv "$tmp/tool" /usr/local/bin/tool
+  - name: restores a backup
+    script: |
+      #!/bin/sh
+      openssl enc -d -aes-256-cbc -pbkdf2 -pass file:key -in backup.enc -out backup.tar

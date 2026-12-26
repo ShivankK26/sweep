@@ -50,7 +50,7 @@ enum Screen: String, CaseIterable, Identifiable {
         case .uninstaller: "Remove apps together with the files they leave behind."
         case .memory: "Check memory pressure and free up memory."
         case .menuBar: "Keep an eye on your Mac from the menu bar."
-        case .securityAudit: "Review what starts by itself and who signed it."
+        case .securityAudit: "Review what starts by itself and who signed it, and look for malware."
         case .history: "Look back at every cleanup and put files back."
         }
     }

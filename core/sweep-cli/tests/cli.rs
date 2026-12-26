@@ -718,7 +718,9 @@ fn stats_prints_every_part() {
 #[test]
 fn stats_json_has_a_stable_shape() {
     fn keys(value: &serde_json::Value) -> Vec<&str> {
-        value.as_object().unwrap().keys().map(String::as_str).collect()
+        let mut keys: Vec<_> = value.as_object().unwrap().keys().map(String::as_str).collect();
+        keys.sort();
+        keys
     }
     let out = sweep(&["stats", "--json"], Path::new("/nonexistent"));
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -803,8 +805,10 @@ fn lens_json_matches_the_snapshot() {
     for key in ["apfs_clones_detected", "full_disk_access"] {
         report[key] = "checked".into();
     }
-    let now = serde_json::to_string_pretty(&report).unwrap() + "\n";
-    assert_eq!(now, include_str!("snapshots/lens.json"), "{now}");
+    // As values, because the order of the keys means nothing.
+    let before: serde_json::Value =
+        serde_json::from_str(include_str!("snapshots/lens.json")).unwrap();
+    assert_eq!(report, before, "{}", serde_json::to_string_pretty(&report).unwrap());
 }
 
 #[test]
@@ -1042,4 +1046,136 @@ fn models_are_listed_and_removed_one_by_one() {
     let tiny = home.path().join(".lmstudio/models/org/Tiny");
     assert_eq!(tiny.exists(), !cfg!(target_os = "macos"), "{}", text(&out.stdout));
     assert!(home.path().join(".lmstudio/models/org/Other/x.gguf").exists());
+}
+
+/// The harmless EICAR file, put together here so that no scanner stumbles over this
+/// one.
+fn home_with_a_test_file() -> (tempfile::TempDir, PathBuf) {
+    let home = tempfile::tempdir().unwrap();
+    let file = home.path().canonicalize().unwrap().join("Documents/samples/test.com");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let eicar = [r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-", "STANDARD-ANTIVIRUS-", "TEST-FILE!$H+H*"];
+    fs::write(&file, eicar.concat()).unwrap();
+    fs::write(file.with_file_name("notes.txt"), "sweep-example").unwrap();
+    (home, file)
+}
+
+#[test]
+fn malware_scan_explains_what_it_found_and_changes_nothing() {
+    let (home, file) = home_with_a_test_file();
+    let before = files(home.path());
+    let folder = file.parent().unwrap().to_str().unwrap();
+    let out = sweep(&["malware", "scan", "--path", folder], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in [
+        "Known threat (1)\n  test.com  (file, 100 points)",
+        "EICAR test file. It is harmless",
+        "Rules: ",
+        // On a Mac, Apple's rules know the file too.
+        "sweep_eicar_test_file",
+        // The user's documents are off limits, whatever a rule says.
+        "Has to stay: ",
+        "~/Documents is protected",
+        "Checked 2 items with 2 files.",
+        "Sweep's rules: ",
+        "last updated 20",
+        "Nothing was changed.",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+
+    let out = sweep(&["malware", "scan", "--json", "--path", folder], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let finding = &report["findings"][0];
+    assert_eq!((&finding["level"], &finding["score"]), (&"known_bad".into(), &100.into()));
+    let hits = finding["hits"].as_array().unwrap();
+    assert!(hits.iter().any(|hit| hit["rule"]["name"] == "sweep_eicar_test_file"), "{hits:?}");
+    assert!(finding["steps"][0]["blocked"].is_string());
+    assert_eq!(report["rules"][0]["origin"], "sweep");
+    assert_eq!(files(home.path()), before);
+}
+
+#[test]
+fn malware_scan_uses_the_rules_in_a_folder() {
+    let (home, file) = home_with_a_test_file();
+    let folder = file.parent().unwrap().to_str().unwrap();
+    let rules = tempfile::tempdir().unwrap();
+    let own = rules.path().to_str().unwrap();
+    let rule = "rule mine { strings: $a = \"sweep-example\" condition: $a }";
+    fs::write(rules.path().join("a.yar"), rule).unwrap();
+    let out = sweep(&["malware", "scan", "--rules", own, "--path", folder], home.path());
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("notes.txt") && stdout.contains("Rules: mine"), "{stdout}");
+    assert!(stdout.contains("Your rules: 1 rules"), "{stdout}");
+    assert!(!stdout.contains("sweep_eicar_test_file"), "Sweep's rules are not used: {stdout}");
+
+    let out = sweep(&["malware", "rules", "--rules", own], home.path());
+    assert!(text(&out.stdout).contains("mine"), "{}", text(&out.stdout));
+    fs::write(rules.path().join("b.yar"), "rule broken {").unwrap();
+    let out = sweep(&["malware", "rules", "--rules", own], home.path());
+    assert!(!out.status.success() && text(&out.stderr).contains("b.yar"), "{}", text(&out.stderr));
+
+    let out = sweep(&["malware", "rules", "--json"], home.path());
+    let list: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(list["rules"].as_array().unwrap().len() > 10);
+    assert_eq!(list["warnings"].as_array().unwrap().len(), 0, "{}", list["warnings"]);
+}
+
+#[test]
+fn malware_remove_needs_consent_and_only_takes_what_the_scan_found() {
+    let (home, protected) = home_with_a_test_file();
+    let real = home.path().canonicalize().unwrap();
+    let file = real.join("samples/test.com");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::copy(&protected, &file).unwrap();
+    let notes = protected.with_file_name("notes.txt");
+    let before = files(home.path());
+    let remove = |item: &Path, more: &[&str]| {
+        let look = ["--path", real.to_str().unwrap()];
+        let args = [&["malware", "remove", item.to_str().unwrap()], &look[..], more].concat();
+        sweep(&args, home.path())
+    };
+    for more in [&[][..], &["--dry-run"]] {
+        let out = remove(&file, more);
+        let stdout = text(&out.stdout);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        assert!(stdout.contains("Would move to the Trash: 1 item"), "{stdout}");
+        assert!(stdout.contains("Nothing was changed."), "{stdout}");
+    }
+    for (item, why) in [
+        (protected.as_path(), "has to stay"),
+        (&notes, "did not offer to remove"),
+        (Path::new("/etc/hosts"), "did not offer to remove"),
+        (&real, "did not offer to remove"),
+    ] {
+        let out = remove(item, &["--yes"]);
+        assert!(!out.status.success(), "{item:?}");
+        assert!(text(&out.stderr).contains(why), "{item:?}: {}", text(&out.stderr));
+    }
+    assert!(!remove(&file, &["--yes", "--dry-run"]).status.success());
+    assert!(!sweep(&["malware", "remove", "--yes"], home.path()).status.success());
+    assert_eq!(files(home.path()), before);
+
+    let out = remove(&file, &["--yes"]);
+    if cfg!(target_os = "macos") {
+        assert!(out.status.success(), "{}{}", text(&out.stdout), text(&out.stderr));
+        assert!(!file.exists() && text(&out.stdout).contains("sweep undo "));
+        let out = sweep(&["undo", "last"], home.path());
+        assert!(out.status.success() && file.exists(), "{}", text(&out.stderr));
+    } else {
+        // Sweep cannot tell whether anybody uses it.
+        assert!(!out.status.success() && file.exists());
+        assert!(text(&out.stdout).contains("cannot tell whether it is in use"));
+    }
+    assert!(protected.exists() && notes.exists());
+}
+
+/// Sweep contains the texts that its rules look for, but not in plain form.
+#[test]
+fn malware_scan_does_not_suspect_sweep() {
+    let home = tempfile::tempdir().unwrap();
+    let args = ["malware", "scan", "--path", env!("CARGO_BIN_EXE_sweep")];
+    let out = sweep(&args, home.path());
+    assert!(text(&out.stdout).contains("Nothing found."), "{}", text(&out.stdout));
 }

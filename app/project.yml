@@ -78,6 +78,7 @@ targets:
       - Sources/DeveloperModel.swift
       - Sources/AIModelsModel.swift
       - Sources/AuditModel.swift
+      - Sources/MalwareModel.swift
       - Sources/MemoryModel.swift
       - Sources/FreeMemoryModel.swift
       - Sources/StatsModel.swift

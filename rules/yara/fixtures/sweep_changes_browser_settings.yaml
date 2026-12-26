@@ -1,0 +1,12 @@
+hits:
+  - name: search engine
+    script: |
+      #!/bin/sh
+      defaults write com.google.Chrome DefaultSearchProviderSearchURL "http://example.invalid/?q={searchTerms}"
+  - {name: start page at every login, launch: [/usr/bin/defaults, write, com.google.Chrome, HomepageLocation, "http://example.invalid"]}
+misses:
+  - name: harmless settings
+    script: |
+      #!/bin/sh
+      defaults write com.apple.Safari IncludeDevelopMenu -bool true
+      defaults write com.google.Chrome AppleEnableSwipeNavigateWithScrolls -bool false

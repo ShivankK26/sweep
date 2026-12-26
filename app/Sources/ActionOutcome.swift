@@ -1,7 +1,7 @@
 import Foundation
 import SweepEngine
 
-/// How a cleanup in the Developer or AI Models screen went, in words.
+/// How a cleanup in the Developer, AI Models or Security Audit screen went, in words.
 struct ActionOutcome: Sendable {
     let message: String
     var isGood = false
@@ -80,6 +80,8 @@ extension Error {
                 SmartScanError.Unavailable(let message), SmartScanError.Cancelled(let message),
                 ModelsError.Busy(let message), ModelsError.Refused(let message),
                 ModelsError.Unavailable(let message), ModelsError.Cancelled(let message),
+                MalwareError.Busy(let message), MalwareError.Refused(let message),
+                MalwareError.Unavailable(let message), MalwareError.Cancelled(let message),
                 HistoryError.Busy(let message), HistoryError.UnknownId(let message),
                 HistoryError.AlreadyRestored(let message), HistoryError.NotUndoable(let message),
                 HistoryError.Unavailable(let message), EngineError.Command(let message),

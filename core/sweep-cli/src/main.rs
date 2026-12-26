@@ -6,6 +6,7 @@ mod doctor;
 mod free;
 mod history;
 mod lens;
+mod malware;
 mod models;
 mod stats;
 mod table;
@@ -64,6 +65,9 @@ enum Command {
     Uninstall(uninstall::UninstallArgs),
     /// List what starts by itself and who signed it. Read-only.
     Audit(audit::AuditArgs),
+    /// Look for malware and adware with YARA rules
+    #[command(subcommand)]
+    Malware(malware::MalwareCommand),
     /// Check whether macOS lets Sweep look everywhere (Full Disk Access). Read-only
     Doctor(doctor::DoctorArgs),
     /// Show what uses the memory and what may be wasting it. Growing apps and idle
@@ -224,6 +228,7 @@ fn main() -> ExitCode {
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| audit::run(&args, home))
             .map(Output::from),
+        Command::Malware(command) => home_guard().and_then(|guard| malware::run(command, &guard)),
         Command::Doctor(args) => home()
             .ok_or_else(|| "$HOME is not set".into())
             .and_then(|home| doctor::run(&args, &home))

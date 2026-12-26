@@ -23,9 +23,9 @@ use std::{
 
 use serde::Serialize;
 
-pub(crate) use self::assess::is_on_network;
+pub(crate) use self::assess::{Assessor, is_foreign, is_mach_o, is_on_network, is_quarantined};
 use self::{
-    assess::{Assessor, Subject},
+    assess::Subject,
     plist::{MAX_CONFIG, ReadError},
 };
 pub use signature::{Signature, SignatureProbe, SystemSignatures, Trust};
@@ -311,7 +311,7 @@ pub fn audit(
     run.cover("Kernel extensions", result);
     run.coverage.push(Coverage {
         what: "Browser extensions".into(),
-        problem: Some("Sweep does not check them yet".into()),
+        problem: Some("Only the malware scan looks at them".into()),
     });
 
     let assessor = Assessor::new(signatures);

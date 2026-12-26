@@ -1,0 +1,16 @@
+hits:
+  - name: search and every page
+    text: |
+      {"manifest_version": 3, "name": "Example", "version": "1",
+       "permissions": ["webRequest"], "host_permissions": ["<all_urls>"],
+       "chrome_settings_overrides": {"search_provider": {"name": "x", "is_default": true,
+         "search_url": "https://example.invalid/?q={searchTerms}"}}}
+misses:
+  - name: a content blocker
+    text: |
+      {"manifest_version": 3, "name": "Blocker", "version": "1",
+       "permissions": ["declarativeNetRequest", "scripting"], "host_permissions": ["<all_urls>"]}
+  - name: only a search engine
+    text: |
+      {"manifest_version": 3, "name": "Search", "version": "1",
+       "chrome_settings_overrides": {"search_provider": {"name": "x", "is_default": true}}}

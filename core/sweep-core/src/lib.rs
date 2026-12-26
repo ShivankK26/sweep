@@ -24,6 +24,8 @@
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
+//! * [`MalwareScanner`]: looks for malware with YARA rules. Read-only. [`MalwareTrash`]
+//!   moves what the user picks from the result to the Trash, in the same way.
 //! * [`Sampler`]: reads memory use. It has no way to change anything.
 //! * [`MemoryCleaner`]: Free Up Memory. Asks processes to end that nobody needs, and
 //!   leaves alone everything it does not know enough about.
@@ -48,6 +50,7 @@ pub mod history;
 pub mod in_use;
 pub mod journal;
 pub mod lens;
+pub mod malware;
 mod measure;
 pub mod memory;
 pub mod models;
@@ -81,6 +84,7 @@ pub use history::{ItemStatus, Session, session, sessions};
 pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
 pub use journal::{History, Journal, JournalError};
 pub use lens::{LensError, LensTrash, SizeTree};
+pub use malware::{MalwareError, MalwareScanner, MalwareTrash, RuleSet};
 pub use memory::{MemorySnapshot, Sampler};
 pub use models::{ModelError, ModelLibrary, RemovalPlan};
 pub use processes::SystemControl;

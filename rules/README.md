@@ -2,6 +2,8 @@
 
 Each file in `catalog/` describes one thing that takes up space: where it is, how safe it is to remove, and what that costs. The rules are [CC0](LICENSE), so any tool may use them.
 
+The YARA rules of the malware scan are something else. They are in [`yara/`](yara/README.md).
+
 Every rule needs a fixture with the same name in `fixtures/`. CI builds a fake home folder from it and checks that the rule matches exactly the listed items.
 
 ```yaml

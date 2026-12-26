@@ -5,7 +5,7 @@ members = ["sweep-core", "sweep-cli", "sweep-ffi"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.95"
 license = "Apache-2.0"
 repository = "https://github.com/ShivankK26/sweep"
 publish = false
@@ -30,6 +30,11 @@ serde_yaml_ng = "0.10"
 tempfile = "3.27"
 thiserror = "2.0"
 uniffi = "0.33"
+# Exact, because a new version may read rules differently. Only the parts that our
+# rules and Apple's need: every other module is a parser for hostile files. "pulley"
+# interprets the rules. Without it they become machine code at run time, which the
+# hardened runtime of the app forbids.
+yara-x = { version = "=1.25.0", default-features = false, features = ["constant-folding", "exact-atoms", "fast-regexp", "hash-module", "math-module", "pulley", "string-module"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

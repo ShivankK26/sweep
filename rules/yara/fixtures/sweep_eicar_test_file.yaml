@@ -1,0 +1,5 @@
+# The official test file, in parts so that this file does not set off other scanners.
+hits:
+  - {name: test file, parts: ['X5O!P%@AP[4\PZX54(P^)7CC)7}', '$EICAR-STANDARD-', 'ANTIVIRUS-TEST-FILE!$H+H*']}
+misses:
+  - {name: a text about it, parts: ['The text $EICAR-STANDARD-', 'ANTIVIRUS-TEST-FILE!$ is harmless.']}

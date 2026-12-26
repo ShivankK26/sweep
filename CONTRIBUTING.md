@@ -16,6 +16,8 @@ Thanks for helping. Sweep will delete people's files one day, so we would rather
 
 When unsure about a tier, pick the higher number.
 
+For the malware scan, see [`rules/yara/README.md`](rules/yara/README.md). Never send us real malware, not even a part of it.
+
 ## Verify a rule on your Mac
 
 A tier 1 rule acts as tier 2 until someone has measured it. To verify one:
@@ -45,6 +47,7 @@ cargo test --workspace
 Do not copy from these projects, whose licences do not fit ours. Reading a GPL project for ideas is fine, copying its code or rule files is not.
 
 - **Pearcleaner** (Commons Clause), **Cork**, and PureMac's `Logic/Scanning/*`
+- Apple's **XProtect** rules, and YARA collections such as Elastic's (ELv2) or YARA-Forge (a different licence for each rule)
 - GPL projects, including **Mole after V1.42.0**, BleachBit, Lemon Cleaner and the Objective-See tools
 
 Mole up to V1.42.0 is MIT, so its rules can be reused with attribution. The full list is in [PLAN.md §6](docs/PLAN.md#6-reuse-map).

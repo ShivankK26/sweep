@@ -1,0 +1,27 @@
+# Ordinary files that no rule may match.
+misses:
+  - {name: a Homebrew service, label: homebrew.mxcl.postgresql, launch: [/opt/homebrew/opt/postgresql/bin/postgres, -D, /opt/homebrew/var/postgresql]}
+  - {name: an updater, label: com.example.updater.agent, launch: ["/Users/alex/Library/Application Support/Example/Updater.app/Contents/MacOS/Updater", --wake]}
+  - {name: a script every night, label: local.backup, launch: [/bin/zsh, -lc, "rsync -a ~/Work /Volumes/Backup > /tmp/backup.log 2>&1"]}
+  - {name: node, label: com.example.server, launch: [/usr/local/bin/node, /Users/alex/server/index.js]}
+  - name: an installer with a check
+    script: |
+      #!/bin/bash
+      set -euo pipefail
+      if [[ "$(uname)" != "Darwin" ]]; then exit 1; fi
+      curl -fsSL "https://example.com/v1/tool" -o /tmp/tool
+      echo "$sum  /tmp/tool" | shasum -a 256 -c -
+      xattr -d com.apple.quarantine /tmp/tool || true
+      sudo install -m 755 /tmp/tool /usr/local/bin/tool
+  - name: AppleScript for windows
+    script: |
+      tell application "Finder"
+        set the bounds of the first window to {0, 0, 800, 600}
+        display dialog "Done"
+      end tell
+  - name: a minified page
+    text: |
+      <!doctype html><script>!function(e){fetch("/api").then(e=>e.json()).then(render)}(window)</script>
+  - name: a program that talks about shells
+    mach_o: "curl -fsSL %s | sh|base64 --decode|/bin/bash|spctl --assess|chmod +x"
+  - {name: an empty file, text: ""}

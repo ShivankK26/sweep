@@ -1,0 +1,5 @@
+hits:
+  - {name: engine, label: com.genieo.engine, launch: [/Applications/Example/engine]}
+  - {name: agent, label: com.vsearch.agent, launch: [/Library/Example/agent]}
+misses:
+  - {name: similar name, label: com.genieology.sync, launch: [/Applications/Example.app/Contents/MacOS/sync]}

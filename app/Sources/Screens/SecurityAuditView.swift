@@ -2,7 +2,32 @@ import AppKit
 import SweepEngine
 import SwiftUI
 
+/// What starts by itself, and the malware scan.
 struct SecurityAuditView: View {
+    private enum Part: Hashable {
+        case startup, malware
+    }
+
+    @State private var part = Part.startup
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Show", selection: $part) {
+                Text("Startup Items").tag(Part.startup)
+                Text("Malware Scan").tag(Part.malware)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(12)
+            switch part {
+            case .startup: StartupAuditView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .malware: MalwareView()
+            }
+        }
+    }
+}
+
+private struct StartupAuditView: View {
     @Environment(AuditModel.self) private var audit
 
     var body: some View {
@@ -12,7 +37,7 @@ struct SecurityAuditView: View {
                 Label("Security Audit", systemImage: Screen.securityAudit.symbol)
             } description: {
                 Text(Screen.securityAudit.plan)
-                Text("Sweep only looks. This is an audit, not a virus scan.")
+                Text("Sweep only looks. It does not judge what the programs do.")
             } actions: {
                 Button("Start Audit") { audit.start() }
                     .buttonStyle(.borderedProminent)
@@ -62,7 +87,8 @@ private struct AuditResultsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
 
             HStack(spacing: 0) {
                 list.frame(minWidth: 260, maxWidth: .infinity)

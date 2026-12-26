@@ -201,6 +201,13 @@ impl<'a> Assessor<'a> {
         }
     }
 
+    /// Looks at a program in the same way that does not start by itself.
+    pub fn look(&self, path: &Path) -> (Program, Option<Signature>, Vec<Reason>) {
+        let mut reasons = Reasons::default();
+        let (program, signature) = self.program("", &text(path), Vec::new(), &mut reasons);
+        (program, signature, reasons.0)
+    }
+
     fn program(
         &self,
         name: &str,
@@ -329,7 +336,7 @@ impl<'a> Assessor<'a> {
 }
 
 /// Whether an argument names a file outside of macOS, or an address.
-fn is_foreign(argument: &str) -> bool {
+pub fn is_foreign(argument: &str) -> bool {
     argument.contains("://")
         || argument.starts_with('/')
             && (!is_in(Path::new(argument), &SYSTEM) || is_in(Path::new(argument), &["/usr/local"]))
@@ -374,7 +381,7 @@ fn look_at(path: &Path) -> Found {
 }
 
 /// From <mach-o/loader.h> and <mach-o/fat.h>, in both byte orders.
-fn is_mach_o(start: [u8; 4]) -> bool {
+pub fn is_mach_o(start: [u8; 4]) -> bool {
     const MAGIC: [u32; 4] = [0xfeed_face, 0xfeed_facf, 0xcafe_babe, 0xcafe_babf];
     MAGIC.contains(&u32::from_be_bytes(start)) || MAGIC.contains(&u32::from_le_bytes(start))
 }
@@ -385,7 +392,7 @@ fn disk_is_missing(path: &Path) -> bool {
 }
 
 /// Whether the file is marked as downloaded. `None` if that cannot be read.
-fn is_quarantined(path: &Path) -> Option<bool> {
+pub fn is_quarantined(path: &Path) -> Option<bool> {
     if !cfg!(target_os = "macos") || is_on_network(path) {
         return None;
     }

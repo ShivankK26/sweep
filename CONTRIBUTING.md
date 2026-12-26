@@ -42,6 +42,17 @@ cargo test --workspace
 - Put macOS-only code behind `cfg(target_os = "macos")` so the engine keeps building on Linux.
 - For the app, see [`app/README.md`](app/README.md).
 
+## CI rules
+
+Every failed run sends the owner an email, and macOS runners are scarce. This holds for people and for AI agents.
+
+- **Check before every push,** in `core`: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings` and `cargo test --workspace`.
+- **Push rarely.** Collect your fixes and push them together.
+- **Never push a throwaway branch or an extra workflow** to try something out, such as a `probe` or `diag` branch.
+- **To learn how macOS behaves,** add a step with `continue-on-error: true` to the CI of your own pull request. Remove it before the merge.
+- **A push to main runs only the Linux checks.** The macOS checks run on pull requests, so rebase on the latest main before you merge. For a full run at any time: `gh workflow run ci.yml --ref <branch>`.
+- **If a job got no runner,** CI tries again once by itself. Never rerun a real failure until it passes: find the reason.
+
 ## Code we cannot accept
 
 Do not copy from these projects, whose licences do not fit ours. Reading a GPL project for ideas is fine, copying its code or rule files is not.

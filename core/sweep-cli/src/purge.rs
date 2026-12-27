@@ -1,0 +1,446 @@
+//! `sweep purge`: what build tools leave in the user's projects.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    env,
+    error::Error,
+    fmt::Write,
+    io,
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime},
+};
+
+use clap::Args;
+use serde::Serialize;
+use sweep_core::{
+    Catalog, Journal, PathGuard, SystemProbe, Tools, WalkOptions, Watch,
+    access::OffLimits,
+    action::SpaceReturns,
+    full_disk_access,
+    purge::{
+        Artifact, Project, PurgeReport, PurgeResult, Purger, ResolvedRoots, Roots, Stays,
+        UnusedRoot,
+    },
+    system_trash,
+};
+
+use crate::{
+    Output,
+    picked::parse_age,
+    table::{SPACE_NOTE, ago, columns, journal_notes, notes, printable, size},
+};
+
+#[derive(Args)]
+pub struct PurgeArgs {
+    /// Also look into this folder, now and from now on (can be repeated). Always looked
+    /// into, if they are there: ~/code ~/Projects ~/Developer ~/src ~/work ~/dev ~/GitHub
+    #[arg(long = "root", value_name = "FOLDER")]
+    roots: Vec<PathBuf>,
+    /// No longer look into this folder that you added with --root (can be repeated)
+    #[arg(long = "forget-root", value_name = "FOLDER")]
+    forget: Vec<PathBuf>,
+    /// Only projects that were not used for this long, e.g. 30d, 6m or 1y. 0d takes all
+    #[arg(long, value_name = "AGE", default_value = "7d", value_parser = parse_min_age)]
+    older_than: Duration,
+    /// Choose from a list what moves to the Trash
+    #[arg(long, conflicts_with_all = ["yes", "json"])]
+    pick: bool,
+    /// Move everything that can go to the Trash, without asking
+    #[arg(long)]
+    yes: bool,
+    /// Only show what is there. This is the default
+    #[arg(long, conflicts_with_all = ["yes", "pick"])]
+    dry_run: bool,
+    /// Print the list or the result as JSON
+    #[arg(long)]
+    json: bool,
+}
+
+fn parse_min_age(text: &str) -> Result<Duration, String> {
+    if text == "0d" { Ok(Duration::ZERO) } else { parse_age(text) }
+}
+
+#[derive(Serialize)]
+struct Versioned<T: Serialize> {
+    report_version: u32,
+    #[serde(flatten)]
+    content: T,
+}
+
+fn json(content: impl Serialize) -> Result<String, Box<dyn Error>> {
+    crate::json(&Versioned { report_version: 1, content })
+}
+
+/// `purge --json`.
+#[derive(Serialize)]
+struct Listed<'a> {
+    roots: &'a ResolvedRoots,
+    /// Folders that seem to hold projects, but are not looked into.
+    suggested_roots: Vec<PathBuf>,
+    #[serde(flatten)]
+    report: &'a PurgeReport,
+    /// What `--yes` would move.
+    ready: Total,
+}
+
+#[derive(Serialize)]
+struct Total {
+    artifacts: usize,
+    reclaimable_bytes: u64,
+}
+
+/// `purge --json --yes`.
+#[derive(Serialize)]
+struct Moved<'a> {
+    /// `None` if there was nothing to do.
+    #[serde(flatten)]
+    result: Option<&'a PurgeResult>,
+    /// When `moved_bytes` are free again.
+    space_returns: SpaceReturns,
+}
+
+pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>> {
+    let roots = Roots::new(guard);
+    for folder in &args.forget {
+        roots.forget(&absolute(folder)?)?;
+    }
+    roots.add(&args.roots)?;
+    let resolved = roots.resolve()?;
+
+    let catalog = Catalog::embedded()?;
+    let trash = system_trash(guard.home());
+    let tools = Tools::system(guard.home());
+    let off_limits = OffLimits::new(full_disk_access(guard.home()), guard.home());
+    let purger = Purger {
+        catalog: &catalog,
+        guard,
+        probe: &SystemProbe,
+        trash: &*trash,
+        tools: &tools,
+        walk: WalkOptions { off_limits, ..Default::default() },
+    };
+    let report = purger.find(&resolved.used, args.older_than, SystemTime::now())?;
+
+    let picks = if args.yes {
+        paths(report.ready())
+    } else if args.pick {
+        match choose(&report)? {
+            Choice::Move(paths) => paths,
+            Choice::Nothing(text) => return Ok(text.into()),
+        }
+    } else {
+        let suggested = roots.suggest(&resolved.used);
+        let text = if args.json {
+            let (artifacts, reclaimable_bytes) = total(report.ready());
+            json(Listed {
+                roots: &resolved,
+                suggested_roots: suggested,
+                report: &report,
+                ready: Total { artifacts, reclaimable_bytes },
+            })?
+        } else {
+            list(&resolved, &suggested, &report)
+        };
+        return Ok(text.into());
+    };
+
+    if picks.is_empty() {
+        let text = if args.json {
+            json(Moved { result: None, space_returns: SpaceReturns::WhenTrashIsEmptied })?
+        } else {
+            staying(&report) + "Nothing can go right now. Nothing was changed.\n"
+        };
+        return Ok(text.into());
+    }
+    let mut journal = Journal::open(guard.home())?;
+    let result = purger.run(&report, &picks, &mut journal, &Watch::default())?;
+    let text = if args.json {
+        json(Moved { result: Some(&result), space_returns: SpaceReturns::WhenTrashIsEmptied })?
+    } else {
+        moved(&result) + &journal_notes(&journal)
+    };
+    Ok(Output { text, ok: result.is_ok() })
+}
+
+/// Of a folder that may be gone.
+fn absolute(folder: &Path) -> io::Result<PathBuf> {
+    Ok(if folder.is_absolute() { folder.into() } else { env::current_dir()?.join(folder) })
+}
+
+fn paths<'a>(artifacts: impl Iterator<Item = &'a Artifact>) -> Vec<PathBuf> {
+    artifacts.map(|artifact| artifact.path().into()).collect()
+}
+
+fn total<'a>(artifacts: impl Iterator<Item = &'a Artifact>) -> (usize, u64) {
+    artifacts.fold((0, 0), |(n, bytes), a| (n + 1, bytes + a.reclaimable_bytes))
+}
+
+fn folders(n: usize) -> String {
+    if n == 1 { "1 folder".into() } else { format!("{n} folders") }
+}
+
+fn shown(path: &Path) -> String {
+    printable(&path.display().to_string())
+}
+
+/// Artifacts of a project that people want to see as one: `__pycache__` can be in hundreds
+/// of its folders.
+struct Group<'a> {
+    project: &'a Project,
+    artifacts: Vec<&'a Artifact>,
+}
+
+impl Group<'_> {
+    fn name(&self) -> String {
+        match self.artifacts.as_slice() {
+            [one] => shown(one.path().strip_prefix(&self.project.path).unwrap_or(one.path())),
+            many => format!("{} × {}", many[0].kind().name, many.len()),
+        }
+    }
+
+    fn size(&self) -> String {
+        size(total(self.artifacts.iter().copied()).1)
+    }
+
+    fn stays(&self) -> Option<&Stays> {
+        self.artifacts[0].stays.as_ref()
+    }
+}
+
+/// By name and by why they stay, the largest first.
+fn groups(project: &Project) -> Vec<Group<'_>> {
+    let mut groups: BTreeMap<(&str, Option<String>), Vec<&Artifact>> = BTreeMap::new();
+    for artifact in &project.artifacts {
+        // Something that is shown because of itself is shown by itself.
+        let name = if artifact.tier().is_actionable() {
+            artifact.kind().name
+        } else {
+            artifact.path().to_str().unwrap_or_default()
+        };
+        let why = artifact.stays.as_ref().map(Stays::to_string);
+        groups.entry((name, why)).or_default().push(artifact);
+    }
+    let mut groups: Vec<_> =
+        groups.into_values().map(|artifacts| Group { project, artifacts }).collect();
+    groups.sort_by_key(|group| std::cmp::Reverse(total(group.artifacts.iter().copied()).1));
+    groups
+}
+
+fn last_used(project: &Project) -> String {
+    project.last_used_unix_ms.map_or_else(|| "unknown".into(), ago)
+}
+
+fn list(roots: &ResolvedRoots, suggested: &[PathBuf], report: &PurgeReport) -> String {
+    let mut out = String::new();
+    if roots.used.is_empty() {
+        out.push_str("No folder with projects is known. Add one with --root <folder>.\n\n");
+    } else {
+        let used: Vec<_> = roots.used.iter().map(|root| shown(&root.path)).collect();
+        let _ = writeln!(out, "Sweep looked for projects in {}\n", used.join(", "));
+    }
+    if !report.projects.is_empty() {
+        let mut rows = vec![["LAST USED", "SIZE", "PROJECT"].map(String::from).to_vec()];
+        for project in &report.projects {
+            let all: u64 = project.artifacts.iter().map(|a| a.reclaimable_bytes).sum();
+            rows.push(vec![last_used(project), size(all), shown(&project.path)]);
+            for group in groups(project) {
+                let why = group.stays().map_or_else(String::new, |why| {
+                    format!("  [stays: {}]", printable(&why.to_string()))
+                });
+                rows.push(vec![String::new(), group.size(), format!("  {}{why}", group.name())]);
+            }
+        }
+        columns(&mut out, &rows);
+        out.push('\n');
+    } else if !roots.used.is_empty() {
+        out.push_str("No build artifacts.\n\n");
+    }
+    not_seen(&mut out, &roots.unused, suggested, report);
+
+    let (n, bytes) = total(report.ready());
+    let (all, all_bytes) = total(report.artifacts());
+    if all > 0 {
+        let ready = match (n, report.min_age_days) {
+            (0, _) => "None can go now.".into(),
+            (_, 0) => format!("{} with {} can go now.", folders(n), size(bytes)),
+            (_, days) => format!(
+                "{} with {} can go now, of projects not used for {days} days.",
+                folders(n),
+                size(bytes)
+            ),
+        };
+        let _ = writeln!(out, "{} with {}. {ready}", folders(all), size(all_bytes));
+    }
+    if n > 0 {
+        out.push_str(REBUILD_NOTE);
+        out.push_str(SPACE_NOTE);
+        out.push_str("Choose with --pick, or move everything that can go with --yes.\n");
+    }
+    out.push_str("Nothing was changed.\n");
+    out
+}
+
+const REBUILD_NOTE: &str = "Tier 2: your tools make these again, but that takes time and often a \
+                            download.\n";
+
+/// What is missing from the list, and why.
+fn not_seen(out: &mut String, unused: &[UnusedRoot], suggested: &[PathBuf], report: &PurgeReport) {
+    let lines = unused
+        .iter()
+        .map(|root| format!("{}: {}", shown(&root.path), printable(&root.why.to_string())));
+    notes(out, "Not looked into", lines);
+    notes(
+        out,
+        "These seem to hold projects too. Add them with --root",
+        suggested.iter().map(|path| shown(path)),
+    );
+    let gaps = report.unmeasured.iter();
+    notes(out, "Not read", gaps.map(|gap| format!("{}: {}", shown(&gap.path), gap.reason.label())));
+}
+
+fn staying(report: &PurgeReport) -> String {
+    let mut out = String::new();
+    let lines: Vec<_> = report
+        .projects
+        .iter()
+        .flat_map(groups)
+        .filter_map(|group| {
+            let why = printable(&group.stays()?.to_string());
+            let project = shown(&group.project.path);
+            Some(format!("{} in {project} ({}): {why}", group.name(), group.size()))
+        })
+        .collect();
+    notes(&mut out, "Staying where it is", lines.into_iter());
+    out
+}
+
+enum Choice {
+    Move(Vec<PathBuf>),
+    /// What to say instead.
+    Nothing(String),
+}
+
+/// Shows a numbered list and asks. The end of the input means "nothing".
+fn choose(report: &PurgeReport) -> Result<Choice, Box<dyn Error>> {
+    let nothing = |start: &str| Ok(Choice::Nothing(format!("{start}Nothing was changed.\n")));
+    let groups: Vec<Group> =
+        report.projects.iter().flat_map(groups).filter(|group| group.stays().is_none()).collect();
+    let stays = staying(report);
+    if groups.is_empty() {
+        return nothing(&format!("{stays}Nothing can go right now. "));
+    }
+    let mut out = stays;
+    let mut rows = vec![["", "SIZE", "WHAT", "LAST USED", "PROJECT"].map(String::from).to_vec()];
+    rows.extend(groups.iter().zip(1..).map(|(group, n)| {
+        let project = shown(&group.project.path);
+        vec![n.to_string(), group.size(), group.name(), last_used(group.project), project]
+    }));
+    columns(&mut out, &rows);
+    out.push('\n');
+    out.push_str(REBUILD_NOTE);
+
+    let numbers = loop {
+        out.push_str("Which ones? For example 1 3-5, or all. Nothing means none: ");
+        // Nobody reads this, so nobody can answer either.
+        if !crate::print(&out)? {
+            return nothing("");
+        }
+        let Some(answer) = read_line()? else { return nothing("\n") };
+        match parse_numbers(&answer, groups.len()) {
+            Ok(numbers) if numbers.is_empty() => return nothing(""),
+            Ok(numbers) => break numbers,
+            Err(why) => out = format!("{}. ", printable(&why)),
+        }
+    };
+    let chosen: Vec<&Artifact> =
+        numbers.iter().flat_map(|n| groups[n - 1].artifacts.iter().copied()).collect();
+    let (n, bytes) = total(chosen.iter().copied());
+    let question = format!("Move {} with {} to the Trash? [y/N] ", folders(n), size(bytes));
+    if !crate::print(&question)? {
+        return nothing("");
+    }
+    let answer = read_line()?;
+    if answer.is_some_and(|a| ["y", "yes"].contains(&a.trim().to_lowercase().as_str())) {
+        Ok(Choice::Move(paths(chosen.into_iter())))
+    } else {
+        nothing("")
+    }
+}
+
+/// `None` at the end of the input.
+fn read_line() -> io::Result<Option<String>> {
+    let mut line = String::new();
+    Ok((io::stdin().read_line(&mut line)? > 0).then_some(line))
+}
+
+/// Reads "1 3-5" or "all". Numbers go from 1 to `last`.
+fn parse_numbers(text: &str, last: usize) -> Result<BTreeSet<usize>, String> {
+    if text.trim().eq_ignore_ascii_case("all") {
+        return Ok((1..=last).collect());
+    }
+    let mut numbers = BTreeSet::new();
+    for part in text.split(|c: char| c.is_whitespace() || c == ',').filter(|p| !p.is_empty()) {
+        let number = |text: &str| {
+            text.parse::<usize>()
+                .ok()
+                .filter(|n| (1..=last).contains(n))
+                .ok_or_else(|| format!("'{part}' is not in the list, which goes from 1 to {last}"))
+        };
+        let (from, to) = part.split_once('-').unwrap_or((part, part));
+        let (from, to) = (number(from)?, number(to)?);
+        if from > to {
+            return Err(format!("'{part}' goes backwards"));
+        }
+        numbers.extend(from..=to);
+    }
+    Ok(numbers)
+}
+
+fn moved(result: &PurgeResult) -> String {
+    let mut out = String::new();
+    if result.moved.is_empty() {
+        out.push_str("Nothing was moved.\n\n");
+    } else {
+        let title = format!("Moved {} to the Trash", size(result.moved_bytes));
+        let lines = result.moved.iter().map(|moved| {
+            format!("{} ({})", printable(&moved.original_path), size(moved.reclaimable_bytes))
+        });
+        notes(&mut out, &title, lines);
+    }
+    let stayed = result.stayed.iter().map(|stayed| {
+        let why = printable(&stayed.why.to_string());
+        format!("{} ({}): {why}", shown(&stayed.path), size(stayed.reclaimable_bytes))
+    });
+    notes(&mut out, "Staying where it is", stayed);
+    if let Some(stopped) = &result.stopped {
+        let _ = writeln!(out, "Stopped early: {}.\n", printable(stopped));
+    }
+    if !result.moved.is_empty() {
+        out.push_str(SPACE_NOTE);
+        let _ = writeln!(out, "Put everything back with: sweep undo {}", result.run_id);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_are_read_without_guessing() {
+        let read = |text| parse_numbers(text, 9).map(|n| n.into_iter().collect::<Vec<_>>());
+        assert_eq!(read(" 3, 1 5-7 6\n"), Ok(vec![1, 3, 5, 6, 7]));
+        assert_eq!(read("All\n").unwrap().len(), 9);
+        assert_eq!(read(" \n"), Ok(vec![]));
+        for wrong in ["0", "10", "1-10", "5-3", "-3", "1-", "x", "1 all", "1.5", "1-2-3"] {
+            assert!(read(wrong).is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn a_minimum_age_can_be_none() {
+        assert_eq!(parse_min_age("0d"), Ok(Duration::ZERO));
+        assert_eq!(parse_min_age("90d"), Ok(Duration::from_secs(90 * 86_400)));
+        assert!(parse_min_age("0w").is_err() && parse_min_age("soon").is_err());
+    }
+}

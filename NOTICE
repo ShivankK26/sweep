@@ -8,8 +8,12 @@ projects below.
 Mole V1.42.0, https://github.com/tw93/Mole/tree/V1.42.0
 
 Used for docs/COVERAGE.md and scripts/mole-targets.py: the list of places and commands that
-Mole cleans, from lib/clean, lib/optimize and bin, with some of its descriptions. Later
-versions of Mole have another licence, and nothing was taken from them.
+Mole cleans, from lib/clean, lib/optimize and bin, with some of its descriptions.
+
+Used for `sweep purge` (core/sweep-core/src/purge): the names of build artifacts and of the
+files that mark a project, from lib/clean/purge_shared.sh and lib/clean/project.sh.
+
+Later versions of Mole have another licence, and nothing was taken from them.
 
 MIT License
 

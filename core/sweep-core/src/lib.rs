@@ -21,6 +21,8 @@
 //!   the same way.
 //! * [`picked`]: finds duplicates and large files, and moves single ones that the user
 //!   picked, also in their documents.
+//! * [`purge`]: finds what build tools leave in the user's projects, such as `node_modules`,
+//!   and moves what the user chose.
 //! * [`ModelLibrary`]: the AI models on this Mac, one by one. [`Cleaner::plan_models`]
 //!   checks those that the user wants to remove.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
@@ -73,6 +75,7 @@ pub mod picked;
 pub mod privacy;
 pub mod processes;
 pub mod progress;
+pub mod purge;
 mod read_only;
 pub mod rule;
 pub mod scan;

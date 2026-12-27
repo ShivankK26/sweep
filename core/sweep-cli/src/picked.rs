@@ -105,7 +105,7 @@ fn parse_size(text: &str) -> Result<u64, String> {
 }
 
 /// A month counts as 30 days and a year as 365.
-fn parse_age(text: &str) -> Result<Duration, String> {
+pub fn parse_age(text: &str) -> Result<Duration, String> {
     let help = "use a number with d, w, m or y, for days, weeks, months or years";
     let unit = text.chars().last().ok_or(help)?;
     let days = match unit {

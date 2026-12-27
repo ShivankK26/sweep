@@ -277,6 +277,13 @@ pub(crate) struct Listing {
     failed: Vec<(OsString, io::Error)>,
 }
 
+impl Listing {
+    /// Whether nothing about its entries is missing.
+    pub fn is_complete(&self) -> bool {
+        self.failed.is_empty()
+    }
+}
+
 /// Notices when a folder reports the same name again. macOS 15 can repeat
 /// entries without end on some network volumes.
 #[derive(Default)]

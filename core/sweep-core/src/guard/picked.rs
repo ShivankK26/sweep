@@ -205,11 +205,7 @@ fn check_names(names: &[String]) -> Result<(), DenyReason> {
     if let Some(hidden) = names.iter().find(|name| name.starts_with('.')) {
         return Err(DenyReason::Protected(format!("the hidden '{hidden}'")));
     }
-    let is_managed = |name: &&String| {
-        PROGRAM_FOLDERS.contains(&name.as_str())
-            || extension(name).is_some_and(|extension| PACKAGES.contains(&extension))
-    };
-    if let Some(folder) = folders.iter().find(is_managed) {
+    if let Some(folder) = folders.iter().find(|name| is_managed_name(name)) {
         return Err(DenyReason::Protected(format!("the inside of '{folder}'")));
     }
     // 1Password and Apple's old keychains can be folders too.
@@ -221,6 +217,14 @@ fn check_names(names: &[String]) -> Result<(), DenyReason> {
         return Err(DenyReason::Protected(format!("'{file}', which may hold keys or passwords,")));
     }
     Ok(())
+}
+
+/// Whether a folder with this name belongs to a program as a whole, such as an app, a photo
+/// library or `site-packages`.
+pub(crate) fn is_managed_name(name: &str) -> bool {
+    let name = super::fold(name);
+    PROGRAM_FOLDERS.contains(&name.as_str())
+        || extension(&name).is_some_and(|extension| PACKAGES.contains(&extension))
 }
 
 /// What is after the last dot of a folded name.

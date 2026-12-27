@@ -608,8 +608,18 @@ pub(crate) fn kept_places(
     guard: &PathGuard,
     off_limits: &OffLimits,
 ) -> Result<Vec<(PathBuf, String)>, ScanError> {
+    places_of_tier(Tier::Keep, catalog, guard, off_limits)
+}
+
+/// What the rules of one tier are about, with the name of the app.
+pub(crate) fn places_of_tier(
+    tier: Tier,
+    catalog: &Catalog,
+    guard: &PathGuard,
+    off_limits: &OffLimits,
+) -> Result<Vec<(PathBuf, String)>, ScanError> {
     let mut places = Vec::new();
-    for rule in catalog.rules().iter().filter(|rule| rule.effective_tier() == Tier::Keep) {
+    for rule in catalog.rules().iter().filter(|rule| rule.effective_tier() == tier) {
         let cancel = CancelToken::default();
         let mut matcher = Matcher {
             guard,

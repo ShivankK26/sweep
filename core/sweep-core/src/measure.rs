@@ -267,7 +267,7 @@ pub(crate) fn private(file: &SharedFile) -> u64 {
     file.sharing.map_or(file.allocated, |sharing| sharing.private.min(file.allocated))
 }
 
-fn system_time((seconds, nanos): (i64, i64)) -> Option<SystemTime> {
+pub(crate) fn system_time((seconds, nanos): (i64, i64)) -> Option<SystemTime> {
     let whole = Duration::from_secs(seconds.unsigned_abs());
     let time = if seconds < 0 {
         SystemTime::UNIX_EPOCH.checked_sub(whole)

@@ -753,45 +753,45 @@ From `user.sh`. The folders in `Application Support` are browser profiles, with 
 
 ## Purge
 
-From `purge_shared.sh`, `project.sh`, `caches.sh` and `bin/purge.sh`: build artifacts in the user's projects. Mole looks in `~/www`, `~/dev`, `~/Projects`, `~/GitHub`, `~/Code`, `~/Workspace`, `~/Repos`, `~/Development` and `~/Library/CloudStorage`, and in folders with a project file in the home folder.
+From `purge_shared.sh`, `project.sh`, `caches.sh` and `bin/purge.sh`: build artifacts in the user's projects. Mole looks in `~/www`, `~/dev`, `~/Projects`, `~/GitHub`, `~/Code`, `~/Workspace`, `~/Repos`, `~/Development` and `~/Library/CloudStorage`, and in folders with a project file in the home folder. Sweep looks in the folders that `sweep purge --help` names and in those the user adds. It mentions other folders that seem to hold projects.
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `<project>/**/.next/cache/*` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Smaller than all of `.next`, and enough while the project is in use |
-| `<project>/**/__pycache__` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Not inside of a virtual environment |
-| `<project>/**/.dart_tool` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `pubspec.yaml` |
-| `<project>/**/build` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a project file. Some projects keep their own scripts in a folder of this name |
-| `<project>/**/node_modules` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `package.json` |
-| `<project>/**/target` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `Cargo.toml` or `pom.xml` |
-| `<project>/**/dist` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a project file. May be under version control |
-| `<project>/**/venv` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only with a `pyvenv.cfg` in it |
-| `<project>/**/.venv` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only with a `pyvenv.cfg` in it |
-| `<project>/**/.pytest_cache` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.mypy_cache` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.tox` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.nox` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.ruff_cache` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.gradle` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Of a project, never `~/.gradle` |
-| `<project>/**/.next` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.nuxt` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.output` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a `package.json` |
-| `<project>/**/vendor` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a `composer.json`. Go and Rails projects keep it under version control |
-| `<project>/**/bin` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a .NET project file, and with `Debug` or `Release` in it |
-| `<project>/**/obj` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a .NET project file |
-| `<project>/**/.turbo` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.parcel-cache` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.zig-cache` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/zig-out` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `build.zig` |
-| `<project>/**/.angular` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.svelte-kit` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/.astro` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule |
-| `<project>/**/coverage` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Only next to a project file. May be source code |
-| `<project>/**/DerivedData` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Of a project, never the one of Xcode |
-| `<project>/**/Pods` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `Podfile`. May be under version control |
-| `<project>/**/.cxx` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `build.gradle` |
-| `<project>/**/.expo` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Of a project, never `~/.expo` |
-| `<project>/**/.build` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Next to a `Package.swift` |
-| `<project>/**/<folder with CACHEDIR.TAG>` | gap | 2 | Planned: `sweep purge` (P3-06), so not for a rule. Tools mark their caches with this file. Check its first line |
+| `<project>/**/.next/cache/*` | partly `sweep purge` | 2 | Only together with all of `.next`, so not while the project is in use |
+| `<project>/**/__pycache__` | `sweep purge` | 2 | Not inside of a virtual environment |
+| `<project>/**/.dart_tool` | `sweep purge` | 2 | Next to a `pubspec.yaml` |
+| `<project>/**/build` | `sweep purge` | 2 | Only next to a project file. Some projects keep their own scripts in a folder of this name |
+| `<project>/**/node_modules` | `sweep purge` | 2 | Next to a `package.json` |
+| `<project>/**/target` | partly `sweep purge` | 2 | Next to a `Cargo.toml`. Missing: next to a `pom.xml` |
+| `<project>/**/dist` | `sweep purge` | 2 | Only next to a project file. May be under version control |
+| `<project>/**/venv` | `sweep purge` | 2 | Only with a `pyvenv.cfg` in it |
+| `<project>/**/.venv` | `sweep purge` | 2 | Only with a `pyvenv.cfg` in it |
+| `<project>/**/.pytest_cache` | `sweep purge` | 2 | |
+| `<project>/**/.mypy_cache` | `sweep purge` | 2 | |
+| `<project>/**/.tox` | `sweep purge` | 2 | |
+| `<project>/**/.nox` | `sweep purge` | 2 | |
+| `<project>/**/.ruff_cache` | `sweep purge` | 2 | |
+| `<project>/**/.gradle` | `sweep purge` | 2 | Of a project, never `~/.gradle` |
+| `<project>/**/.next` | `sweep purge` | 2 | |
+| `<project>/**/.nuxt` | `sweep purge` | 2 | |
+| `<project>/**/.output` | `sweep purge` | 2 | Only next to a `package.json` |
+| `<project>/**/vendor` | `sweep purge` | 2 | Only next to a `composer.json`. Go and Rails projects keep it under version control |
+| `<project>/**/bin` | `sweep purge` | 2 | Only next to a .NET project file, and with `Debug` or `Release` in it |
+| `<project>/**/obj` | `sweep purge` | 2 | Only next to a .NET project file |
+| `<project>/**/.turbo` | `sweep purge` | 2 | |
+| `<project>/**/.parcel-cache` | `sweep purge` | 2 | |
+| `<project>/**/.zig-cache` | `sweep purge` | 2 | |
+| `<project>/**/zig-out` | `sweep purge` | 2 | Next to a `build.zig` |
+| `<project>/**/.angular` | `sweep purge` | 2 | |
+| `<project>/**/.svelte-kit` | `sweep purge` | 2 | |
+| `<project>/**/.astro` | `sweep purge` | 2 | |
+| `<project>/**/coverage` | `sweep purge` | 2 | Only next to a project file. May be source code |
+| `<project>/**/DerivedData` | `sweep purge` | 2 | Of a project, never the one of Xcode |
+| `<project>/**/Pods` | `sweep purge` | 2 | Next to a `Podfile`. May be under version control |
+| `<project>/**/.cxx` | `sweep purge` | 2 | Next to a `build.gradle` |
+| `<project>/**/.expo` | `sweep purge` | 2 | Of a project, never `~/.expo` |
+| `<project>/**/.build` | `sweep purge` | 2 | Next to a `Package.swift` |
+| `<project>/**/<folder with CACHEDIR.TAG>` | `sweep purge` | 3 | Only shown. People also use this file to keep a folder out of their backups |
 
 ## Installers
 
@@ -892,7 +892,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Gradle's downloads | `gradle.caches` | 2 | |
 | uv, bun, Corepack, mise, conda, Go modules, Maven, NuGet and others | gap | 2 | The rows are in Developer |
 | Runtimes and tool versions, apart from the stores | partly `gradle.wrapper_dists` | 2 | Missing: Rust toolchains, Node, Python and Ruby versions, conda environments, Android NDKs. Each is a choice of its own |
-| Installed packages in projects, apart from the stores | gap | 2 | Planned: `sweep purge` (P3-06) |
+| Installed packages in projects, apart from the stores | `sweep purge` | 2 | |
 
 ## 5. Build outputs
 
@@ -900,7 +900,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 |---|---|---|---|
 | Results of builds in Xcode | `xcode.derived_data` | 1 | |
 | Search indexes of JetBrains IDEs | `jetbrains.caches` | 1 | |
-| Build folders in projects | gap | 2 | Planned: `sweep purge` (P3-06) |
+| Build folders in projects | `sweep purge` | 2 | |
 | Release archives and debug symbols stay | `xcode.archives` | 3 | Review only |
 | Debug symbols of connected devices | gap | 2 | The `DeviceSupport` rows are in Developer |
 

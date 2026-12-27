@@ -185,6 +185,39 @@ jobs:
           stat -f "%Sa %N" "$demo/a.bin" | tee accessed.txt
           grep 2020 accessed.txt
           rm -r "$demo"
+      # A listing never moves anything. The one added folder is all it writes down.
+      - name: List build artifacts of projects (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          root=~/SweepProjects
+          mkdir -p "$root"/{old/node_modules/a,new/dist,busy/target,photos/build,tracked/dist}
+          echo x | tee "$root"/{old/package.json,old/node_modules/a/x,new/package.json,new/dist/x} \
+            "$root"/{busy/Cargo.toml,busy/target/x,photos/build/x,tracked/package.json,tracked/dist/x}
+          git -C "$root/tracked" init --quiet
+          git -C "$root/tracked" add .
+          ln -s "$root/old" "$root/link"
+          find "$root" -not -path "$root/new*" -not -path "*/.git*" -exec touch -h -t 202501010000 {} +
+          (cd "$root/busy" && exec sleep 600) &
+          before=$(find "$root" | sort | cksum)
+          sweep purge --root "$root"
+          sweep purge --json | python3 -c '
+          import json, sys
+          report = json.load(sys.stdin)
+          why = {a["path"].split("/SweepProjects/")[1]: (a["stays"] or {}).get("reason")
+                 for p in report["projects"] for a in p["artifacts"] if "/SweepProjects/" in a["path"]}
+          print(why)
+          mac = sys.platform == "darwin"
+          assert why == {
+              "old/node_modules": None if mac else "in_use_unknown",
+              "new/dist": "used_lately" if mac else "in_use_unknown",
+              "busy/target": "in_use" if mac else "in_use_unknown",
+              "tracked/dist": "git_tracks",
+          }'
+          kill %1
+          test "$(find "$root" | sort | cksum)" = "$before"
+          sweep purge --forget-root "$root" | tail -n 1 | grep "^Nothing was changed.$"
+          rm -rf "$root"
       - name: Uninstall an app and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts

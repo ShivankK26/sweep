@@ -80,6 +80,7 @@ cargo run --release -- schedule show             # when the app looks by itself,
 cargo run --release -- schedule set weekly --on monday --at 10:00
 cargo run --release -- schedule run-now          # the same look right now
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
+cargo run --release -- coverage        # how much of what it should find Sweep does find; --gaps lists the rest
 ```
 
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
@@ -99,6 +100,15 @@ cargo run --release -- doctor          # may Sweep look everywhere? what does it
 `extensions` lists the extensions of Safari, Firefox, Chrome and the browsers built on it, with their permissions, size and origin. They are in your browser profiles, so Sweep looks only if you add `--read-profiles`. `audit` takes the same option. `privacy` shows which apps may use the camera, the microphone or the screen, which needs Full Disk Access. It also lists the download history, shell histories and other traces. Removing those is tidying, not protection. No cleanup ever takes them: you name each one, and it goes to the Trash.
 
 `schedule` lets the app look by itself every day, week or month: how much could be cleaned, whether the disk is almost full or the memory runs out, and for malware if you choose that. Such a check only looks. It never cleans anything, and a notification tells you if there is something to see. It works while the Sweep app is open, also with only its icon in the menu bar. A check that was missed is made up for once.
+
+`coverage` is about Sweep and not about your Mac. The aim is to find everything that [Mole](https://github.com/tw93/mole) V1.42.0 cleans and everything that a careful audit looks at. Today most of that is still missing:
+
+| List | Entries | Found | In part | Missing |
+|---|---|---|---|---|
+| What Mole V1.42.0 cleans or shows | 755 | 31 | 18 | 706 |
+| What an audit has to look at | 64 | 28 | 7 | 29 |
+
+As of 27 December 2026. `sweep coverage` has the current numbers, and [COVERAGE.md](docs/COVERAGE.md) has every entry with the rule that finds it, or what a rule for it has to look out for.
 
 Without Full Disk Access, Sweep works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Sweep look. What it may clean stays the same.
 
@@ -144,7 +154,7 @@ Sweep runs a command only if the tool has a version the rule was written for, wo
 | [`app/`](app) | SwiftUI app for macOS 14 and later |
 | [`helper/`](helper) | Placeholder for the privileged helper |
 | [`rules/`](rules) | What can be cleaned, as YAML files anyone can add to, and the YARA rules of the malware scan |
-| [`docs/`](docs) | Plan, decisions and formats |
+| [`docs/`](docs) | Plan, decisions, coverage and formats |
 
 The engine builds and tests on Linux too. Only the app, the in-use checks, the audit and signatures need macOS.
 
@@ -154,4 +164,4 @@ Rules are the easiest way in, and need no code. See [CONTRIBUTING.md](CONTRIBUTI
 
 ## Licence
 
-Code: [Apache-2.0](LICENSE). Everything in `rules/`: [CC0](rules/LICENSE), so other tools can use the rules too.
+Code: [Apache-2.0](LICENSE), with material from other projects listed in [NOTICE](NOTICE). Everything in `rules/`: [CC0](rules/LICENSE), so other tools can use the rules too.

@@ -1583,3 +1583,36 @@ fn schedule_run_now_only_looks() {
     assert_eq!(snapshot(home.path()), before, "nothing changed, not even the schedule");
     assert!(!home.path().join("brew-ran").exists());
 }
+
+#[test]
+fn coverage_counts_what_is_mapped_and_lists_the_gaps() {
+    let home = tempfile::tempdir().unwrap();
+    let out = sweep(&["coverage"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for expected in ["What Mole V1.42.0 cleans", "  Developer ", "  3. Browsers ", "  Total "] {
+        assert!(stdout.contains(expected), "missing {expected:?} in:\n{stdout}");
+    }
+    assert!(!stdout.contains(": missing"), "{stdout}");
+    assert!(
+        text(&sweep(&["coverage", "--gaps"], home.path()).stdout).contains("Optimize: missing")
+    );
+
+    let json = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_slice(&sweep(args, home.path()).stdout).unwrap()
+    };
+    let all = json(&["coverage", "--gaps", "--json"]);
+    for list in ["mole", "audit"] {
+        let list = &all["lists"][list];
+        let number = |of: &serde_json::Value, name: &str| of[name].as_u64().unwrap();
+        assert_eq!(
+            number(list, "total"),
+            number(list, "mapped") + number(list, "partly") + number(list, "gap")
+        );
+        for section in list["sections"].as_array().unwrap() {
+            let missing = number(section, "partly") + number(section, "gap");
+            assert_eq!(section["gaps"].as_array().unwrap().len() as u64, missing);
+        }
+    }
+    assert!(json(&["coverage", "--json"])["lists"]["mole"]["sections"][0].get("gaps").is_none());
+}

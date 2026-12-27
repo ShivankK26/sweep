@@ -361,3 +361,14 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **One String Catalog, with a check in CI.** [LOCALIZATION.md](LOCALIZATION.md) has the rules. The command line and the texts of the engine stay English.
 - **What was checked for accessibility** is in [ACCESSIBILITY.md](ACCESSIBILITY.md), and what was not.
 - **Known gaps:** no run while Sweep is closed, no "open at login", no quiet hours, and a check takes the same threads as a scan the user started.
+
+## Phase 3 decisions
+
+### Coverage map (P3-02)
+
+- **[COVERAGE.md](COVERAGE.md) is the map and the to-do list.** It is a document for people, and `sweep coverage` reads the same file, so there are not two versions of the truth.
+- **The list of what Mole V1.42.0 cleans comes from its source,** with [`mole-targets.py`](../scripts/mole-targets.py). The script is pinned to one commit and to the checksum of each file, because later versions are under the GPL. It fails if a function of Mole deletes something that the script does not know.
+- **Three states: mapped, partly, gap.** "Partly" keeps a rule that covers half of a target from looking finished. The note has to say what is missing.
+- **Mapped is not cleaned.** A tier 4 rule that says why something stays covers it too.
+- **The tests check what a machine can check:** that rules and commands exist, that every rule is in a row, and that tiers agree. Whether a rule really covers a target is for the review. That the first list is complete is checked by the script and not in CI, because it goes online.
+- **Some gaps will stay.** Mole goes into browser profiles, Mail, Messages and `/private/var/db`, which the path guard refuses. It also repairs settings, which frees no space. Those rows say so instead of looking like work.

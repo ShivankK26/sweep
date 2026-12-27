@@ -1,6 +1,7 @@
 //! `sweep`: the command line version of Sweep.
 
 mod audit;
+mod coverage;
 mod dev;
 mod doctor;
 mod extensions;
@@ -102,6 +103,8 @@ enum Command {
     /// Work with the cleanup rules.
     #[command(subcommand)]
     Rules(RulesCommand),
+    /// Show how much of what Sweep should find it does find, and what is missing. Read-only
+    Coverage(coverage::CoverageArgs),
 }
 
 #[derive(Args)]
@@ -280,6 +283,7 @@ fn main() -> ExitCode {
             )
             .into()
         }),
+        Command::Coverage(args) => coverage::run(&args).map(Output::from),
         Command::Rules(RulesCommand::List { dir }) => load(dir).map(|c| table::rules(&c).into()),
     };
     let result = output.and_then(|output| {

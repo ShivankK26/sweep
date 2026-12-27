@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Caches/com.microsoft.OneDrive/data.bin, size: 20000}
+  - {path: OneDrive/plan.docx}
+  - {path: OneDrive - Company/plan.docx}
+  - {path: Library/Application Support/OneDrive/settings/x.dat}
+  - {path: Library/Caches/com.microsoft.OneDriveUpdater/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.microsoft.OneDrive
+  denied:
+    - OneDrive/plan.docx

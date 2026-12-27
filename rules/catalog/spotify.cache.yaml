@@ -1,0 +1,19 @@
+id: spotify.cache
+app: {name: Spotify, bundle_ids: [com.spotify.client]}
+category: system
+tier: 1
+# Old versions had offline music in Storage. New ones have it in Application Support, see
+# spotify.offline_music.
+targets:
+  - {path: "~/Library/Caches/com.spotify.client", search: children, exclude: ['^(PersistentCache|Storage)$']}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/offline.bnk"
+  - "~/Library/Application Support/Spotify"
+in_use: {processes: [Spotify]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Songs load again when you play them"}
+explanation: "Parts of songs and covers that you streamed in Spotify. Music that you downloaded to play offline stays."
+references:
+  - https://support.spotify.com/us/article/storage-information/
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

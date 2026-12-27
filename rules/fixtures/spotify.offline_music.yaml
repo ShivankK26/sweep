@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Application Support/Spotify/PersistentCache/data.bin, size: 20000}
+  - {path: Library/Application Support/Spotify/prefs}
+  - {path: Library/Application Support/Spotify/Users/x-user/local-files.bnk}
+  - {path: Library/Caches/com.spotify.client/Data/x}
+expect:
+  tier: 3
+  items:
+    - Library/Application Support/Spotify/PersistentCache

@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.box.desktop/data.bin, size: 20000}
+  - {path: Box/plan.docx}
+  - {path: Library/Application Support/Box/Box/data/sync.db}
+  - {path: Library/CloudStorage/Box-Box/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.box.desktop
+  denied:
+    - Library/CloudStorage/Box-Box/x

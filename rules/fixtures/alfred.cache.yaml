@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.runningwithcrayons.Alfred/data.bin, size: 20000}
+  - {path: Library/Application Support/Alfred/Databases/clipboard.alfdb}
+  - {path: Library/Application Support/Alfred/Workflow Data/x/y}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.runningwithcrayons.Alfred

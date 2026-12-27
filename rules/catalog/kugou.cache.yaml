@@ -1,0 +1,14 @@
+id: kugou.cache
+app: {name: Kugou Music, bundle_ids: [com.kugou.mac]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.kugou.mac", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [KugouMusic, "酷狗音乐"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Kugou Music makes or downloads them again when they are needed"}
+explanation: "Temporary files that Kugou Music keeps to work faster. Downloaded songs stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

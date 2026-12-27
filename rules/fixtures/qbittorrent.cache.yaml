@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.qbittorrent.qBittorrent/data.bin, size: 20000}
+  - {path: Library/Application Support/qBittorrent/BT_backup/x.fastresume}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.qbittorrent.qBittorrent

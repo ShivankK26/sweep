@@ -1,0 +1,15 @@
+id: cleanshot.cache
+app: {name: CleanShot}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.cleanshot.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [CleanShot X, CleanShot]}
+action: {type: trash}
+rebuild: {cost: low, notes: "CleanShot makes or downloads them again when they are needed"}
+explanation: "Temporary files that CleanShot keeps to work faster. The history of your screenshots is somewhere else and stays."
+warning: "Save the screenshots and recordings that are still open first."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

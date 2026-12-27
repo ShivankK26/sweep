@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.runjuu.Input-Source-Pro/data.bin, size: 20000}
+  - {path: Library/Application Support/Input Source Pro/x.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.runjuu.Input-Source-Pro

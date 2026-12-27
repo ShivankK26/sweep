@@ -1,0 +1,14 @@
+id: bilibili.cache
+app: {name: Bilibili, bundle_ids: [tv.danmaku.bili]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/tv.danmaku.bili", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: ["哔哩哔哩", Bilibili, bilibili]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Bilibili makes or downloads them again when they are needed"}
+explanation: "Temporary files that Bilibili keeps to work faster. Downloaded videos and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

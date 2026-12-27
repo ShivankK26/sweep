@@ -1,0 +1,17 @@
+id: lunar_client.cache
+app: {name: Lunar Client}
+category: system
+tier: 1
+targets:
+  - {path: "~/.lunarclient/{game-cache,launcher-cache}", search: file}
+  - {path: "~/.lunarclient/logs", search: children}
+  - {path: "~/.lunarclient/offline/{*,files/*}/logs", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/.lunarclient/{settings,screenshots}"
+in_use: {processes: [Lunar Client, java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Lunar Client downloads its parts again at the next start. Logs do not come back"}
+explanation: "Downloaded parts and logs of Lunar Client, a launcher for Minecraft. Settings, mods and worlds stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

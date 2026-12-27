@@ -1,0 +1,16 @@
+id: sketch.cache
+app: {name: Sketch, bundle_ids: [com.bohemiancoding.sketch3]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.bohemiancoding.sketch3", search: file}
+  - {path: "~/Library/Application Support/com.bohemiancoding.sketch3/cache", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/com.bohemiancoding.sketch3/{Libraries,Plugins,Templates}"
+in_use: {processes: [Sketch]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Sketch makes or downloads them again when they are needed"}
+explanation: "Temporary files that Sketch keeps to work faster. Documents, libraries, plugins and saved versions stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

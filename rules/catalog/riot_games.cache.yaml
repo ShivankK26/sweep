@@ -1,0 +1,15 @@
+id: riot_games.cache
+app: {name: Riot Games}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.riotgames.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use:
+  processes: [RiotClientServices, Riot Client, RiotClientUx, LeagueClient, LeagueClientUx, LeagueofLegends]
+action: {type: trash}
+rebuild: {cost: low, notes: "Riot Games makes or downloads them again when they are needed"}
+explanation: "Temporary files that the Riot Client and League of Legends keep to work faster. Games and settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

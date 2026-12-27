@@ -1,0 +1,14 @@
+id: virtualbox.cache
+app: {name: VirtualBox, bundle_ids: [org.virtualbox.app.VirtualBox]}
+category: system
+tier: 2
+targets:
+  - {path: "~/VirtualBox VMs/.cache", search: file}
+never_touch:
+  - "**/*.{hdd,iso,pvm,qcow2,vdi,vmdk,vmwarevm}"
+in_use: {processes: [VirtualBox, VirtualBoxVM, VBoxHeadless, VBoxSVC]}
+action: {type: trash}
+rebuild: {cost: low, notes: "VirtualBox makes or downloads them again when they are needed"}
+explanation: "Temporary files next to the virtual machines of VirtualBox. The machines and their disks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

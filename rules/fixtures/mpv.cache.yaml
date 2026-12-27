@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/io.mpv/data.bin, size: 20000}
+  - {path: .config/mpv/watch_later/x}
+  - {path: .config/mpv/mpv.conf}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/io.mpv

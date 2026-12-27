@@ -1,0 +1,14 @@
+id: anydesk.cache
+app: {name: AnyDesk}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.anydesk.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [AnyDesk]}
+action: {type: trash}
+rebuild: {cost: low, notes: "AnyDesk makes or downloads them again when they are needed"}
+explanation: "Temporary files that AnyDesk keeps to work faster. Your address and settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Caches/com.microsoft.Excel/data.bin, size: 20000}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Caches/com.microsoft.Excel/data.bin}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Logs/a.log}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Preferences/AutoRecovery/AutoRecovery save of Report.asd}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Application Support/Microsoft/Report.xlsx}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Documents/Report.xlsx}
+  - {path: Library/Containers/com.microsoft.Excel/Data/tmp/x.tmp}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Caches/Copy of Report.xlsx}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.microsoft.Excel
+    - Library/Containers/com.microsoft.Excel/Data/Library/Caches/com.microsoft.Excel
+    - Library/Containers/com.microsoft.Excel/Data/Library/Logs/a.log

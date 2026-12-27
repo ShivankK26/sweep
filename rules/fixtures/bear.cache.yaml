@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.bear-writer.mac/data.bin, size: 20000}
+  - {path: Library/Group Containers/9K33E3U3T4.net.shinyfrog.bear/Application Data/database.sqlite}
+  - {path: Library/Caches/com.bear-writer/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.bear-writer.mac

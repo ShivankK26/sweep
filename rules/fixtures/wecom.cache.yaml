@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.tencent.WeWorkMac/data.bin, size: 20000}
+  - {path: Library/Containers/com.tencent.WeWorkMac/Data/Documents/Profiles/x/Msg.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.tencent.WeWorkMac

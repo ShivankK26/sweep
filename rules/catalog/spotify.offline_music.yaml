@@ -1,0 +1,13 @@
+id: spotify.offline_music
+app: {name: Spotify, bundle_ids: [com.spotify.client]}
+category: system
+tier: 3
+targets:
+  - {path: "~/Library/Application Support/Spotify/PersistentCache", search: file}
+in_use: {processes: [Spotify]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "You would have to download all of it again"}
+explanation: "Music and podcasts that you downloaded in Spotify to play offline, and parts of songs it keeps. Remove downloads in Spotify itself."
+references:
+  - https://support.spotify.com/us/article/storage-information/
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

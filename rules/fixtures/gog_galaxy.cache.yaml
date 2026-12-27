@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.gog.galaxy/data.bin, size: 20000}
+  - {path: Library/Application Support/GOG.com/Galaxy/Storage/galaxy-2.0.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.gog.galaxy

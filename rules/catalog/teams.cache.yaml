@@ -1,0 +1,16 @@
+id: teams.cache
+app: {name: Microsoft Teams, bundle_ids: [com.microsoft.teams2, com.microsoft.teams]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.microsoft.teams2", search: file}
+  - {path: "~/Library/Application Support/Microsoft/Teams/{Cache,Application Cache,Code Cache,GPUCache,logs,tmp}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Microsoft/Teams/{Backgrounds,Cookies,IndexedDB,Local Storage,Session Storage}"
+in_use: {processes: [MSTeams, Microsoft Teams, Teams]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Teams downloads them again when they are needed. The logs do not come back"}
+explanation: "Temporary files and logs of Microsoft Teams, both of the new app and of the old one. Chats, files and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,18 @@
+id: claude_desktop.cache
+app: {name: Claude, bundle_ids: [com.anthropic.claudefordesktop]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.anthropic.claudefordesktop", search: file}
+  - {path: "~/Library/Logs/Claude", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Claude"
+  - "~/.claude"
+in_use: {processes: [Claude]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Claude downloads the temporary files again. The logs do not come back"}
+explanation: "Temporary files and logs of the Claude desktop app. Your chats, settings and extensions stay."
+warning: "Keep the logs if you are looking for a problem with an MCP server."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

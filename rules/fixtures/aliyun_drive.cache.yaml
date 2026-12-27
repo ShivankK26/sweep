@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.alibaba.teambitiondisk/data.bin, size: 20000}
+  - {path: Library/Application Support/aDrive/IndexedDB/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.alibaba.teambitiondisk

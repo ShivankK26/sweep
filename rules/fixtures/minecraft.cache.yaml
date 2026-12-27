@@ -1,0 +1,19 @@
+files:
+  - {path: Library/Application Support/minecraft/webcache/Cache/data_0, size: 20000}
+  - {path: Library/Application Support/minecraft/webcache2/Default/GPUCache/data_0}
+  - {path: Library/Application Support/minecraft/logs/2026-01-01-1.log.gz}
+  - {path: Library/Application Support/minecraft/crash-reports/crash-old.txt, age_days: 40}
+  - {path: Library/Application Support/minecraft/crash-reports/crash-new.txt, age_days: 2}
+  - {path: Library/Application Support/minecraft/webcache2/Cookies}
+  - {path: Library/Application Support/minecraft/webcache2/Local Storage/x}
+  - {path: Library/Application Support/minecraft/saves/World/level.dat}
+  - {path: Library/Application Support/minecraft/screenshots/x.png}
+  - {path: Library/Application Support/minecraft/resourcepacks/x.zip}
+  - {path: Library/Application Support/minecraft/launcher_accounts.json}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/minecraft/webcache/Cache
+    - Library/Application Support/minecraft/webcache2/Default/GPUCache
+    - Library/Application Support/minecraft/logs/2026-01-01-1.log.gz
+    - Library/Application Support/minecraft/crash-reports/crash-old.txt

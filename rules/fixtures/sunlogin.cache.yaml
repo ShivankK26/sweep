@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.sunlogin.mac/data.bin, size: 20000}
+  - {path: Library/Application Support/Sunlogin/x}
+  - {path: Library/Caches/com.sunlogin/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.sunlogin.mac

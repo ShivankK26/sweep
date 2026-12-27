@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.openai.chat/data.bin, size: 20000}
+  - {path: Library/Application Support/com.openai.chat/conversations-v3-x/x.data}
+  - {path: Library/Caches/com.openai.codex/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.openai.chat

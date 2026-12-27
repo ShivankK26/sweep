@@ -1,0 +1,14 @@
+id: apple_tv.cache
+app: {name: Apple TV, bundle_ids: [com.apple.TV]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.apple.TV", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [TV]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Apple TV makes or downloads them again when they are needed"}
+explanation: "Temporary files that Apple TV keeps to work faster. Your library and downloaded films are in the Movies folder and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,14 @@
+id: zsh.completion_cache
+app: {name: zsh}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.zcompdump*", search: glob}
+# No check for zsh: Sweep itself is started from one, and a running shell has already
+# read the file.
+action: {type: trash}
+rebuild: {cost: low, notes: "The next shell builds it again, which takes about a second"}
+explanation: "The list of commands that zsh can complete. Your settings and history stay."
+references:
+  - https://zsh.sourceforge.io/Doc/Release/Completion-System.html
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

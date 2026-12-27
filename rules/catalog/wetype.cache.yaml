@@ -1,0 +1,14 @@
+id: wetype.cache
+app: {name: WeType, bundle_ids: [com.tencent.inputmethod.wetype]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/WeType/{com.onevcat.Kingfisher.ImageCache.WeType,DictUpdate}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [WeType, "微信输入法"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "WeType makes or downloads them again when they are needed"}
+explanation: "Pictures and downloaded updates of the input method WeType. The words it learned from you stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

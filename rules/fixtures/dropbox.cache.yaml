@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Caches/com.dropbox.DropboxMacUpdate/data.bin, size: 20000}
+  - {path: Library/Caches/com.getdropbox.dropbox/data.bin}
+  - {path: Dropbox/taxes.pdf}
+  - {path: .dropbox/info.json}
+  - {path: Library/CloudStorage/Dropbox/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.dropbox.DropboxMacUpdate
+    - Library/Caches/com.getdropbox.dropbox
+  denied:
+    - Dropbox/taxes.pdf
+    - Library/CloudStorage/Dropbox/x

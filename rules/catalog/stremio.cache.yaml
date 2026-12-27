@@ -1,0 +1,15 @@
+id: stremio.cache
+app: {name: Stremio}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/smart.stremio*", search: glob}
+  - {path: "~/Library/Application Support/stremio/stremio-server/stremio-cache", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Stremio, stremio, stremio-runtime, stremio-service]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Videos load again when you watch them"}
+explanation: "Parts of films and series that you streamed in Stremio. Your library and add-ons are in your account."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

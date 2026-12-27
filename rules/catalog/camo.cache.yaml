@@ -1,0 +1,14 @@
+id: camo.cache
+app: {name: Camo, bundle_ids: [com.reincubate.camo]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.reincubate.camo", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Camo, Camo Studio]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Camo makes or downloads them again when they are needed"}
+explanation: "Temporary files that Camo keeps to work faster. Settings and recordings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

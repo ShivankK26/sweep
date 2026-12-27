@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Caches/com.tencent.tenvideo/data.bin, size: 20000}
+  - {path: Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/Upgrade/old.dmg}
+  - {path: Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/VideoNative/a/data.bin}
+  - {path: Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/documentCache/b/data.bin}
+  - {path: Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/Download/x.qlv}
+  - {path: Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/user.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.tencent.tenvideo
+    - Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/Upgrade/old.dmg
+    - Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/VideoNative/a
+    - Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/documentCache/b

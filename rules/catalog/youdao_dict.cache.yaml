@@ -1,0 +1,14 @@
+id: youdao_dict.cache
+app: {name: Youdao Dictionary, bundle_ids: [com.youdao.YoudaoDict]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.youdao.YoudaoDict", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [YoudaoDict, "网易有道词典", "网易有道翻译"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Youdao Dictionary makes or downloads them again when they are needed"}
+explanation: "Temporary files that Youdao Dictionary keeps to work faster. Word lists stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

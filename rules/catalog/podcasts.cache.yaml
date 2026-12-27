@@ -1,0 +1,16 @@
+id: podcasts.cache
+app: {name: Podcasts, bundle_ids: [com.apple.podcasts]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.apple.podcasts", search: file}
+  - {path: "~/Library/Containers/com.apple.podcasts/Data/tmp/StreamedMedia", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Group Containers/243LU875E5.groups.com.apple.podcasts"
+in_use: {processes: [Podcasts]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Podcasts makes or downloads them again when they are needed"}
+explanation: "Pictures and episodes that you streamed in Apple's Podcasts app. Downloaded episodes and your shows are in a group container and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

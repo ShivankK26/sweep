@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.todoist.mac.Todoist/data.bin, size: 20000}
+  - {path: Library/Application Support/Todoist/IndexedDB/x}
+  - {path: Library/Containers/com.todoist.mac.Todoist/Data/Library/Application Support/x.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.todoist.mac.Todoist

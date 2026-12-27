@@ -1,0 +1,14 @@
+id: todoist.cache
+app: {name: Todoist, bundle_ids: [com.todoist.mac.Todoist]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.todoist.mac.Todoist", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Todoist]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Todoist makes or downloads them again when they are needed"}
+explanation: "Temporary files that Todoist keeps to work faster. Your tasks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

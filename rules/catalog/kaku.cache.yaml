@@ -1,0 +1,14 @@
+id: kaku.cache
+app: {name: Kaku}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/kaku", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [kaku, kaku-gui, Kaku]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Kaku makes or downloads them again when they are needed"}
+explanation: "Temporary files that the terminal Kaku keeps to start faster. Its settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

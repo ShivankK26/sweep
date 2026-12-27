@@ -1,0 +1,14 @@
+id: any_do.cache
+app: {name: Any.do}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.any.do.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Any.do, Any.DO]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Any.do makes or downloads them again when they are needed"}
+explanation: "Temporary files that Any.do keeps to work faster. Your tasks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

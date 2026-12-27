@@ -1,0 +1,12 @@
+id: kite.logs
+app: {name: Kite}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.kite/logs", search: children}
+in_use: {processes: [Kite, kited]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Logs do not come back"}
+explanation: "Logs of Kite, a code completion tool that is no longer developed. Its settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.huya.mac/data.bin, size: 20000}
+  - {path: Library/Application Support/Huya/x.db}
+  - {path: Library/Caches/com.huya/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.huya.mac

@@ -1,0 +1,7 @@
+files:
+  - {path: .cacher/logs/a.log, size: 20000}
+  - {path: .cacher/credentials.json}
+expect:
+  tier: 2
+  items:
+    - .cacher/logs/a.log

@@ -1,0 +1,16 @@
+id: epic_games.cache
+app: {name: Epic Games Launcher, bundle_ids: [com.epicgames.EpicGamesLauncher]}
+category: system
+tier: 1
+# The rest of webcache is cookies and the like.
+targets:
+  - {path: "~/Library/Caches/com.epicgames.EpicGamesLauncher", search: children, exclude: ['^webcache']}
+  - {path: "~/Library/Caches/com.epicgames.EpicGamesLauncher/webcache*/{Cache,Code Cache,GPUCache,DawnCache,DawnGraphiteCache,DawnWebGPUCache}", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [EpicGamesLauncher, EpicGamesLauncher-Mac-Shipping, Epic Games Launcher]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Epic Games Launcher makes or downloads them again when they are needed"}
+explanation: "Pictures and pages that the Epic Games Launcher keeps to load faster. Games and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

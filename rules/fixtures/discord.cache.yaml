@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Application Support/discord/Cache/data.bin, size: 20000}
+  - {path: Library/Application Support/discord/Code Cache/data.bin}
+  - {path: Library/Application Support/discord/GPUCache/data.bin}
+  - {path: Library/Application Support/discord/Cookies}
+  - {path: Library/Application Support/discord/IndexedDB/x.indexeddb.leveldb/000003.log}
+  - {path: Library/Application Support/discord/Local Storage/leveldb/000003.log}
+  - {path: Library/Application Support/discord/storage/root-state.json}
+  - {path: Library/Application Support/discord/Service Worker/Database/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/discord/Cache
+    - Library/Application Support/discord/Code Cache
+    - Library/Application Support/discord/GPUCache

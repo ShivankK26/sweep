@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/md.obsidian/data.bin, size: 20000}
+  - {path: Library/Application Support/obsidian/obsidian.json}
+  - {path: Library/Application Support/obsidian/IndexedDB/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/md.obsidian

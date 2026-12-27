@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.microsoft.Powerpoint/data.bin, size: 20000}
+  - {path: Library/Containers/com.microsoft.Powerpoint/Data/Library/Preferences/AutoRecovery/x.pptx}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.microsoft.Powerpoint

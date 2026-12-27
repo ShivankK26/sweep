@@ -1,0 +1,14 @@
+id: mpv.cache
+app: {name: mpv, bundle_ids: [io.mpv]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/io.mpv", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [mpv]}
+action: {type: trash}
+rebuild: {cost: low, notes: "mpv makes or downloads them again when they are needed"}
+explanation: "Temporary files that mpv keeps to work faster. Settings, and where you stopped watching, stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

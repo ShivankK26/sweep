@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.bohemiancoding.sketch3/data.bin, size: 20000}
+  - {path: Library/Application Support/com.bohemiancoding.sketch3/cache/data.bin}
+  - {path: Library/Application Support/com.bohemiancoding.sketch3/Plugins/x.sketchplugin/x}
+  - {path: Library/Application Support/com.bohemiancoding.sketch3/Libraries/x.sketch}
+  - {path: .DocumentRevisions-V100/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.bohemiancoding.sketch3
+    - Library/Application Support/com.bohemiancoding.sketch3/cache

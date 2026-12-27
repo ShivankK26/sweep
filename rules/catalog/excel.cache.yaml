@@ -1,0 +1,18 @@
+id: excel.cache
+app: {name: Microsoft Excel, bundle_ids: [com.microsoft.Excel]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.microsoft.Excel", search: file}
+  - {path: "~/Library/Containers/com.microsoft.Excel/Data/Library/Caches", search: children, exclude: ['(?i)\.(asd|doc|docm|docx|wbk|xls|xlsb|xlsm|xlsx|ppt|pptm|pptx)$']}
+  - {path: "~/Library/Containers/com.microsoft.Excel/Data/Library/Logs", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.microsoft.Excel/Data/{Documents,Library/Application Support,Library/Preferences}"
+  - "**/*.{asd,doc,docm,docx,wbk,xls,xlsb,xlsm,xlsx,ppt,pptm,pptx}"
+in_use: {processes: [Microsoft Excel]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Microsoft Excel makes the temporary files again. Logs do not come back"}
+explanation: "Temporary files and logs of Microsoft Excel. Documents, templates and what is there to recover them stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

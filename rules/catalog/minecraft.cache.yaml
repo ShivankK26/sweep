@@ -1,0 +1,20 @@
+id: minecraft.cache
+app: {name: Minecraft, bundle_ids: [com.mojang.minecraftlauncher]}
+category: system
+tier: 1
+# The rest of webcache is cookies and the like.
+targets:
+  - {path: "~/Library/Application Support/minecraft/{webcache,webcache2}/{Cache,Code Cache,GPUCache,DawnCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+  - {path: "~/Library/Application Support/minecraft/{webcache,webcache2}/Default/{Cache,Code Cache,GPUCache,DawnCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+  - {path: "~/Library/Application Support/minecraft/logs", search: children}
+  - {path: "~/Library/Application Support/minecraft/crash-reports", search: children, min_age_days: 30}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/minecraft/{mods,resourcepacks,saves,screenshots,shaderpacks}"
+# The game itself runs as java.
+in_use: {processes: [java, launcher, Minecraft Launcher, minecraft-launcher]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The launcher loads its pages again. Logs do not come back"}
+explanation: "Pages that Minecraft's launcher keeps, logs of the game, and crash reports older than 30 days. Worlds, screenshots, mods and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

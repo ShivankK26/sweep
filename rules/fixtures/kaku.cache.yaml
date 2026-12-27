@@ -1,0 +1,8 @@
+files:
+  - {path: .cache/kaku/data.bin, size: 20000}
+  - {path: .config/kaku/kaku.lua}
+  - {path: .cache/kaku2/x}
+expect:
+  tier: 2
+  items:
+    - .cache/kaku

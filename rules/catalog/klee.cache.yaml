@@ -1,0 +1,15 @@
+id: klee.cache
+app: {name: Klee, bundle_ids: [com.klee.desktop]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.klee.desktop", search: file}
+  - {path: "~/Library/Caches/klee_desktop", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Klee, klee_desktop]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Klee makes or downloads them again when they are needed"}
+explanation: "Temporary files that Klee keeps to work faster. Chats, documents and models stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

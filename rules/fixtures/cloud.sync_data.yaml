@@ -1,0 +1,19 @@
+files:
+  - {path: Library/Application Support/Box/Box/data.bin, size: 20000}
+  - {path: Library/Application Support/Dropbox/data.bin}
+  - {path: Library/Application Support/Google/DriveFS/data.bin}
+  - {path: Library/Application Support/OneDrive/data.bin}
+  - {path: .dropbox/data.bin}
+  - {path: Library/Containers/com.microsoft.OneDrive-mac/data.bin}
+  - {path: Library/Application Support/Google/Other/x}
+  - {path: Library/Caches/com.dropbox.DropboxMacUpdate/x}
+  - {path: Library/Application Support/Box/Box Edit/x}
+expect:
+  tier: 4
+  items:
+    - Library/Application Support/Box/Box
+    - Library/Application Support/Dropbox
+    - Library/Application Support/Google/DriveFS
+    - Library/Application Support/OneDrive
+    - .dropbox
+    - Library/Containers/com.microsoft.OneDrive-mac

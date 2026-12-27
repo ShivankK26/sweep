@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Application Support/WeType/com.onevcat.Kingfisher.ImageCache.WeType/data.bin, size: 20000}
+  - {path: Library/Application Support/WeType/DictUpdate/data.bin}
+  - {path: Library/Application Support/WeType/UserDict/x}
+  - {path: Library/Application Support/WeType/Engine/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/WeType/com.onevcat.Kingfisher.ImageCache.WeType
+    - Library/Application Support/WeType/DictUpdate

@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Caches/dd.work.exclusive4aliding/data.bin, size: 20000}
+  - {path: Library/Caches/com.alibaba.AliLang.osx/data.bin}
+  - {path: Library/Application Support/iDingTalk/log/a.log}
+  - {path: Library/Application Support/iDingTalk/holmeslogs/b/data.bin}
+  - {path: Library/Application Support/iDingTalk/db/message.db}
+  - {path: Library/Application Support/iDingTalk/globalStorage/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/dd.work.exclusive4aliding
+    - Library/Caches/com.alibaba.AliLang.osx
+    - Library/Application Support/iDingTalk/log/a.log
+    - Library/Application Support/iDingTalk/holmeslogs/b

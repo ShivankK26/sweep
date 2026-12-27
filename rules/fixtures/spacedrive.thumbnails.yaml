@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Application Support/spacedrive/thumbnails/data.bin, size: 20000}
+  - {path: Library/Application Support/spacedrive/libraries/x.db}
+  - {path: Library/Application Support/spacedrive/node_state.sdconfig}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/spacedrive/thumbnails

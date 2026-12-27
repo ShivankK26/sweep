@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/org.mozilla.thunderbird/data.bin, size: 20000}
+  - {path: Library/Thunderbird/Profiles/x.default/Mail/Local Folders/Inbox}
+  - {path: Library/Thunderbird/Profiles/x.default/logins.json}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/org.mozilla.thunderbird

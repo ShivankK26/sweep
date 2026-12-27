@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Caches/com.microsoft.Word/data.bin, size: 20000}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Caches/com.microsoft.Word/data.bin}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Logs/a.log}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Preferences/AutoRecovery/AutoRecovery save of Report.asd}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Application Support/Microsoft/Report.docx}
+  - {path: Library/Containers/com.microsoft.Word/Data/Documents/Report.docx}
+  - {path: Library/Containers/com.microsoft.Word/Data/tmp/x.tmp}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Caches/Copy of Report.docx}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.microsoft.Word
+    - Library/Containers/com.microsoft.Word/Data/Library/Caches/com.microsoft.Word
+    - Library/Containers/com.microsoft.Word/Data/Library/Logs/a.log

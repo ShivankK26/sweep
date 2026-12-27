@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.google.GoogleDrive/data.bin, size: 20000}
+  - {path: Library/Application Support/Google/DriveFS/1/content_cache/d1/x}
+  - {path: Library/CloudStorage/GoogleDrive-x/My Drive/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.google.GoogleDrive
+  denied:
+    - Library/CloudStorage/GoogleDrive-x/My Drive/x

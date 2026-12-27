@@ -1,0 +1,15 @@
+id: mindnode.cache
+app: {name: MindNode, bundle_ids: [com.ideasoncanvas.mindnode]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.ideasoncanvas.mindnode/Data/{Documents,Library/Application Support,Library/Preferences}"
+in_use: {processes: [MindNode, MindNode Classic, MindNode Next]}
+action: {type: trash}
+rebuild: {cost: low, notes: "MindNode makes or downloads them again when they are needed"}
+explanation: "Temporary files that MindNode keeps to work faster. Your mind maps stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

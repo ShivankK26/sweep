@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.apple.FinalCut/data.bin, size: 20000}
+  - {path: Movies/My.fcpbundle/Event/Render Files/High Quality Media/x.mov}
+  - {path: Movies/My.fcpbundle/Event/Original Media/a.mov}
+  - {path: Library/Caches/com.apple.FinalCutTrial/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.FinalCut
+  denied:
+    - Movies/My.fcpbundle

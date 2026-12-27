@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Caches/com.anthropic.claudefordesktop/data.bin, size: 20000}
+  - {path: Library/Logs/Claude/main.log}
+  - {path: Library/Logs/Claude/mcp-server-x.log}
+  - {path: Library/Application Support/Claude/claude_desktop_config.json}
+  - {path: Library/Application Support/Claude/IndexedDB/x}
+  - {path: .claude/projects/x/session.jsonl}
+  - {path: Library/Logs/Claude Backup/x.log}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.anthropic.claudefordesktop
+    - Library/Logs/Claude/main.log
+    - Library/Logs/Claude/mcp-server-x.log

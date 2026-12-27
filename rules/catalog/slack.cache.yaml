@@ -1,0 +1,16 @@
+id: slack.cache
+app: {name: Slack, bundle_ids: [com.tinyspeck.slackmacgap]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Slack/{Cache,Code Cache,GPUCache}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Slack/{IndexedDB,Local Storage,Session Storage,storage}"
+in_use: {processes: [Slack]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Slack downloads them again when they are needed"}
+explanation: "Images, scripts and pages that Slack keeps to load faster. Your sign-in, drafts and messages are somewhere else and stay."
+references:
+  - https://www.electronjs.org/docs/latest/api/app#appgetpathname
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

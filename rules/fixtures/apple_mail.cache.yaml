@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.apple.mail/data.bin, size: 20000}
+  - {path: Library/Mail/V10/x/INBOX.mbox/x.emlx}
+  - {path: Library/Containers/com.apple.mail/Data/Library/Mail Downloads/x/a.pdf}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.mail
+  denied:
+    - Library/Mail/V10/x/INBOX.mbox/x.emlx
+    - Library/Containers/com.apple.mail/Data/Library/Mail Downloads/x/a.pdf

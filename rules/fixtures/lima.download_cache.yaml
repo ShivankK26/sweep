@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/lima/download/by-url-sha256/ab12/data.bin, size: 20000}
+  - {path: .lima/default/diffdisk}
+  - {path: Library/Caches/lima/other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/lima/download/by-url-sha256/ab12

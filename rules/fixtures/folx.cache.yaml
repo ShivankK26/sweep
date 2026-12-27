@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.folx.mac/data.bin, size: 20000}
+  - {path: Library/Application Support/Eltima Software/Folx3/x.db}
+  - {path: Library/Caches/com.folx/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.folx.mac

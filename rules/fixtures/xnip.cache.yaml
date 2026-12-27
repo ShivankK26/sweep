@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.xnipapp.xnip/data.bin, size: 20000}
+  - {path: Pictures/Xnip/x.png}
+  - {path: Library/Caches/com.xnipapp.xnip2/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.xnipapp.xnip
+  denied:
+    - Pictures/Xnip

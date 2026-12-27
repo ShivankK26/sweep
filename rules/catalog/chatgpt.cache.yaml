@@ -1,0 +1,14 @@
+id: chatgpt.cache
+app: {name: ChatGPT, bundle_ids: [com.openai.chat]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.openai.chat", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [ChatGPT]}
+action: {type: trash}
+rebuild: {cost: low, notes: "ChatGPT makes or downloads them again when they are needed"}
+explanation: "Temporary files that ChatGPT keeps to work faster. Your chats are in your account, and what the app keeps of them on this Mac stays."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

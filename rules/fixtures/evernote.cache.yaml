@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.evernote.Evernote/data.bin, size: 20000}
+  - {path: Library/Application Support/com.evernote.Evernote/accounts/x/localNoteStore/LocalNoteStore.sqlite}
+  - {path: Library/Application Support/Evernote/conduit-storage/x.sql}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.evernote.Evernote

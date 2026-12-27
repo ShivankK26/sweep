@@ -1,0 +1,14 @@
+id: bob.cache
+app: {name: Bob, bundle_ids: [com.bob-build.Bob]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.bob-build.Bob", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Bob]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Bob makes or downloads them again when they are needed"}
+explanation: "Temporary files that Bob keeps to work faster. The history, settings and plugins stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

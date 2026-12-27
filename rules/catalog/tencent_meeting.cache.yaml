@@ -1,0 +1,14 @@
+id: tencent_meeting.cache
+app: {name: Tencent Meeting, bundle_ids: [com.tencent.meeting]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.tencent.meeting", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [TencentMeeting, VooV Meeting, "腾讯会议"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Tencent Meeting makes or downloads them again when they are needed"}
+explanation: "Temporary files that Tencent Meeting keeps to work faster. Recordings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,14 @@
+id: lm_studio.app_cache
+app: {name: LM Studio, bundle_ids: [com.lmstudio.lmstudio]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.lmstudio.lmstudio", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [LM Studio]}
+action: {type: trash}
+rebuild: {cost: low, notes: "LM Studio makes or downloads them again when they are needed"}
+explanation: "Temporary files that LM Studio keeps to work faster. Models and chats stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

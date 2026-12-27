@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Containers/com.microsoft.Word/Data/tmp/x.tmp, size: 20000}
+  - {path: Library/Containers/com.microsoft.Word/Data/tmp/TemporaryItems/data.bin}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Preferences/AutoRecovery/AutoRecovery save of Report.asd}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Application Support/Microsoft/Report.docx}
+  - {path: Library/Containers/com.microsoft.Word/Data/Documents/Report.docx}
+  - {path: Library/Containers/com.microsoft.Word/Data/tmp/Report.docx}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.microsoft.Word/Data/tmp/x.tmp
+    - Library/Containers/com.microsoft.Word/Data/tmp/TemporaryItems

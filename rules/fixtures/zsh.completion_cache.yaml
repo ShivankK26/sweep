@@ -1,0 +1,11 @@
+files:
+  - {path: .zcompdump, size: 20000}
+  - {path: .zcompdump-mac-5.9.zwc}
+  - {path: .zshrc}
+  - {path: .zsh_history}
+  - {path: .zcompcache/x}
+expect:
+  tier: 2
+  items:
+    - .zcompdump
+    - .zcompdump-mac-5.9.zwc

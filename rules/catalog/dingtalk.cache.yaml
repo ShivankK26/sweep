@@ -1,0 +1,16 @@
+id: dingtalk.cache
+app: {name: DingTalk, bundle_ids: [dd.work.exclusive4aliding, com.alibaba.AliLang.osx]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/{dd.work.exclusive4aliding,com.alibaba.AliLang.osx}", search: file}
+  - {path: "~/Library/Application Support/iDingTalk/{log,holmeslogs}", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/iDingTalk/{db,globalStorage}"
+in_use: {processes: [DingTalk, iDingTalk, AliDing, AliLang, "钉钉"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "DingTalk downloads the temporary files again. The logs do not come back"}
+explanation: "Temporary files and logs of DingTalk and of AliLang, the security component that comes with it. Messages and files stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.readdle.smartemail-Mac/data.bin, size: 20000}
+  - {path: Library/Containers/com.readdle.smartemail-Mac/Data/Library/Application Support/messages.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.readdle.smartemail-Mac

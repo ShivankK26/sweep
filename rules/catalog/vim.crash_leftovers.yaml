@@ -1,0 +1,12 @@
+id: vim.crash_leftovers
+app: {name: Vim}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.viminfo.tmp", search: file}
+in_use: {processes: [vim, nvim, view, MacVim, Vim]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Vim does not need it"}
+explanation: "What Vim was writing when it was stopped. The finished file, .viminfo, stays."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

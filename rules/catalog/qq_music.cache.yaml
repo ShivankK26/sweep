@@ -1,0 +1,18 @@
+id: qq_music.cache
+app: {name: QQ Music, bundle_ids: [com.tencent.QQMusic, com.tencent.QQMusicMac]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.tencent.QQMusic", search: file}
+  - {path: "~/Library/Caches/com.tencent.QQMusicMac", search: file}
+  - {path: "~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/{iRRCache,iLog}", search: children}
+  - {path: "~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Caches", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iDownloadProxy"
+in_use: {processes: [QQMusic, QQMusicMac, QQ音乐]}
+action: {type: trash}
+rebuild: {cost: low, notes: "QQ Music makes or downloads them again when they are needed"}
+explanation: "Parts of songs that you streamed in QQ Music, and its logs. Downloaded songs and your playlists stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

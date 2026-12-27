@@ -1,0 +1,14 @@
+id: filo.cache
+app: {name: Filo, bundle_ids: [com.filo.client]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.filo.client", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Filo]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Filo makes or downloads them again when they are needed"}
+explanation: "Temporary files that Filo keeps to work faster. Mail and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

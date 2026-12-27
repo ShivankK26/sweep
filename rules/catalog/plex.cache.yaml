@@ -1,0 +1,14 @@
+id: plex.cache
+app: {name: Plex, bundle_ids: [tv.plex.player.desktop]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/tv.plex.player.desktop", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Plex, Plex Media Player]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Plex makes or downloads them again when they are needed"}
+explanation: "Temporary files that Plex keeps to work faster. Downloads and the server's library stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,15 @@
+id: screenflow.cache
+app: {name: ScreenFlow, bundle_ids: [net.telestream.screenflow10]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/net.telestream.screenflow10", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*.{scc,screenflow}"
+in_use: {processes: [ScreenFlow]}
+action: {type: trash}
+rebuild: {cost: low, notes: "ScreenFlow makes or downloads them again when they are needed"}
+explanation: "Temporary files that ScreenFlow keeps to work faster. Documents and recordings are somewhere else and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

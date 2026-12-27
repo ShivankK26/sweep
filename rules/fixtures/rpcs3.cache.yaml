@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/net.rpcs3.rpcs3/data.bin, size: 20000}
+  - {path: Library/Application Support/rpcs3/logs/RPCS3.log}
+  - {path: Library/Application Support/rpcs3/dev_hdd0/home/00000001/savedata/x}
+  - {path: Library/Application Support/rpcs3/config.yml}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/net.rpcs3.rpcs3
+    - Library/Application Support/rpcs3/logs/RPCS3.log

@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.parallels.desktop.console/data.bin, size: 20000}
+  - {path: Parallels/Windows 11.pvm/harddisk.hdd/x.hds}
+  - {path: Library/Caches/com.parallels/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.parallels.desktop.console

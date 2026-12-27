@@ -1,0 +1,17 @@
+id: excel.temp_files
+app: {name: Microsoft Excel, bundle_ids: [com.microsoft.Excel]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.microsoft.Excel/Data/tmp", search: children, exclude: ['(?i)\.(asd|doc|docm|docx|wbk|xls|xlsb|xlsm|xlsx|ppt|pptm|pptx)$']}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.microsoft.Excel/Data/{Documents,Library/Application Support,Library/Preferences}"
+  - "**/*.{asd,doc,docm,docx,wbk,xls,xlsb,xlsm,xlsx,ppt,pptm,pptx}"
+in_use: {processes: [Microsoft Excel]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Not needed after the app was closed"}
+explanation: "What Microsoft Excel put aside while it worked. Documents, also those in this folder, stay."
+warning: "If Microsoft Excel crashed, open it first and look whether it offers to recover a document."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

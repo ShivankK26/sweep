@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iCache/x, size: 20000}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iTemp/y}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iDownloadProxy/x.mflac}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/qqmusic.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iCache/x
+    - Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iTemp/y

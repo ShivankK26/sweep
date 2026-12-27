@@ -1,0 +1,14 @@
+id: telegram.cache
+app: {name: Telegram, bundle_ids: [ru.keepcoder.Telegram]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/ru.keepcoder.Telegram", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Telegram]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Telegram makes or downloads them again when they are needed"}
+explanation: "Temporary files that Telegram keeps to work faster. Your account, messages and downloaded media are in Telegram's group container and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

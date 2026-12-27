@@ -1,0 +1,37 @@
+id: adobe.media_cache
+app: {name: Adobe}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Adobe/Common/Media Cache Files", search: file}
+  - {path: "~/Library/Caches/Adobe", search: children, exclude: ['(?i)recover']}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*{AutoRecover,Recovery}*"
+# The names of the programs end in a year. Files that a newer one has open are seen by
+# the check for open files.
+in_use:
+  processes: [
+    AdobeAcrobat, AdobeReader, After Effects, Adobe Illustrator, Adobe Lightroom, Adobe Lightroom Classic,
+    Adobe XD, Adobe Dimension, "Adobe Photoshop (Beta)", "Adobe Premiere Pro (Beta)",
+    Adobe After Effects 2022, Adobe After Effects 2023, Adobe After Effects 2024, Adobe After Effects 2025,
+    Adobe After Effects 2026, Adobe After Effects 2027, Adobe Animate 2022, Adobe Animate 2023,
+    Adobe Animate 2024, Adobe Animate 2025, Adobe Animate 2026, Adobe Animate 2027, Adobe Audition 2022,
+    Adobe Audition 2023, Adobe Audition 2024, Adobe Audition 2025, Adobe Audition 2026, Adobe Audition 2027,
+    Adobe Bridge 2022, Adobe Bridge 2023, Adobe Bridge 2024, Adobe Bridge 2025, Adobe Bridge 2026,
+    Adobe Bridge 2027, Adobe Character Animator 2022, Adobe Character Animator 2023,
+    Adobe Character Animator 2024, Adobe Character Animator 2025, Adobe Character Animator 2026,
+    Adobe Character Animator 2027, Adobe Illustrator 2022, Adobe Illustrator 2023, Adobe Illustrator 2024,
+    Adobe Illustrator 2025, Adobe Illustrator 2026, Adobe Illustrator 2027, Adobe InDesign 2022,
+    Adobe InDesign 2023, Adobe InDesign 2024, Adobe InDesign 2025, Adobe InDesign 2026, Adobe InDesign 2027,
+    Adobe Media Encoder 2022, Adobe Media Encoder 2023, Adobe Media Encoder 2024, Adobe Media Encoder 2025,
+    Adobe Media Encoder 2026, Adobe Media Encoder 2027, Adobe Photoshop 2022, Adobe Photoshop 2023,
+    Adobe Photoshop 2024, Adobe Photoshop 2025, Adobe Photoshop 2026, Adobe Photoshop 2027,
+    Adobe Premiere Pro 2022, Adobe Premiere Pro 2023, Adobe Premiere Pro 2024, Adobe Premiere Pro 2025,
+    Adobe Premiere Pro 2026, Adobe Premiere Pro 2027
+  ]
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next time you open a project, its media is converted again, which can take a while"}
+explanation: "Previews and converted audio and video that Premiere Pro, After Effects and other Adobe apps keep to play faster. Your projects, original media and automatically saved documents stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

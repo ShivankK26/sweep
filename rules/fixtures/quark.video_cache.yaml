@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Application Support/Quark/Cache/videoCache/data.bin, size: 20000}
+  - {path: Library/Application Support/Quark/Cookies}
+  - {path: Library/Application Support/Quark/Cache/other/x}
+  - {path: Library/Application Support/Quark/Default/Login Data}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Quark/Cache/videoCache

@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/ws.stash.app.mac/data.bin, size: 20000}
+  - {path: Library/Caches/ws.stash.app.mac.helper/x}
+  - {path: Library/Application Support/Stash/x.yaml}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/ws.stash.app.mac

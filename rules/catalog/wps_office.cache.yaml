@@ -1,0 +1,15 @@
+id: wps_office.cache
+app: {name: WPS Office, bundle_ids: [com.kingsoft.wpsoffice.mac]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.kingsoft.wpsoffice.mac", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*.{asd,doc,docm,docx,wbk,xls,xlsb,xlsm,xlsx,ppt,pptm,pptx}"
+in_use: {processes: [wpsoffice, WPS Office]}
+action: {type: trash}
+rebuild: {cost: low, notes: "WPS Office makes or downloads them again when they are needed"}
+explanation: "Temporary files that WPS Office keeps to work faster. Documents and their backups stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

@@ -1,0 +1,16 @@
+id: qq_music.temp_files
+app: {name: QQ Music, bundle_ids: [com.tencent.QQMusicMac]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/{iCache,iTemp}", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iDownloadProxy"
+in_use: {processes: [QQMusic, QQMusicMac, QQ音乐]}
+action: {type: trash}
+rebuild: {cost: low, notes: "QQ Music makes or downloads them again when they are needed"}
+explanation: "Covers, lyrics and temporary files of QQ Music. Downloaded songs are in another folder and stay."
+warning: "Nobody has checked on a Mac whether downloads that are not finished are in here."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

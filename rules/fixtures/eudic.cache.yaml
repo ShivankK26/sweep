@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.eudic.mac/data.bin, size: 20000}
+  - {path: Library/Eudic/x.mdx}
+  - {path: Library/Caches/com.eudic/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.eudic.mac

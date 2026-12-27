@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.todesk.mac/data.bin, size: 20000}
+  - {path: Library/Application Support/ToDesk/config.ini}
+  - {path: Library/Caches/com.todesk/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.todesk.mac

@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Containers/com.microsoft.Excel/Data/tmp/x.tmp, size: 20000}
+  - {path: Library/Containers/com.microsoft.Excel/Data/tmp/TemporaryItems/data.bin}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Preferences/AutoRecovery/AutoRecovery save of Report.asd}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Application Support/Microsoft/Report.xlsx}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Documents/Report.xlsx}
+  - {path: Library/Containers/com.microsoft.Excel/Data/tmp/Report.xlsx}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.microsoft.Excel/Data/tmp/x.tmp
+    - Library/Containers/com.microsoft.Excel/Data/tmp/TemporaryItems

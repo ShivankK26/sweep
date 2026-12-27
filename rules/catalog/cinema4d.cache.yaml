@@ -1,0 +1,14 @@
+id: cinema4d.cache
+app: {name: Cinema 4D, bundle_ids: [com.maxon.cinema4d]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.maxon.cinema4d", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Cinema 4D]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Cinema 4D makes or downloads them again when they are needed"}
+explanation: "Temporary files that Cinema 4D keeps to work faster. Projects, preferences and plugins stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

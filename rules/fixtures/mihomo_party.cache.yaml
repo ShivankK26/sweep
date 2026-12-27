@@ -1,0 +1,19 @@
+files:
+  - {path: Library/Application Support/mihomo-party/Cache/data.bin, size: 20000}
+  - {path: Library/Application Support/mihomo-party/Code Cache/data.bin}
+  - {path: Library/Application Support/mihomo-party/GPUCache/data.bin}
+  - {path: Library/Application Support/mihomo-party/DawnGraphiteCache/data.bin}
+  - {path: Library/Application Support/mihomo-party/DawnWebGPUCache/data.bin}
+  - {path: Library/Application Support/mihomo-party/logs/data.bin}
+  - {path: Library/Application Support/mihomo-party/profiles/x.yaml}
+  - {path: Library/Application Support/mihomo-party/config.yaml}
+  - {path: Library/Application Support/mihomo-party/Local Storage/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/mihomo-party/Cache
+    - Library/Application Support/mihomo-party/Code Cache
+    - Library/Application Support/mihomo-party/GPUCache
+    - Library/Application Support/mihomo-party/DawnGraphiteCache
+    - Library/Application Support/mihomo-party/DawnWebGPUCache
+    - Library/Application Support/mihomo-party/logs

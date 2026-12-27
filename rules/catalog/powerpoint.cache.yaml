@@ -1,0 +1,15 @@
+id: powerpoint.cache
+app: {name: Microsoft PowerPoint, bundle_ids: [com.microsoft.Powerpoint]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.microsoft.Powerpoint", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*.{asd,doc,docm,docx,wbk,xls,xlsb,xlsm,xlsx,ppt,pptm,pptx}"
+in_use: {processes: [Microsoft PowerPoint]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Microsoft PowerPoint makes or downloads them again when they are needed"}
+explanation: "Temporary files that Microsoft PowerPoint keeps to work faster. Documents and what is there to recover them stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

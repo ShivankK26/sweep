@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.sketchup.SketchUp.2026/data.bin, size: 20000}
+  - {path: Library/Application Support/SketchUp 2026/SketchUp/working/AutoSave_x.skp}
+  - {path: Library/Application Support/SketchUp 2026/SketchUp/Plugins/x.rb}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.sketchup.SketchUp.2026

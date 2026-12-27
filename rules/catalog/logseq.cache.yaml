@@ -1,0 +1,14 @@
+id: logseq.cache
+app: {name: Logseq}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.logseq.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Logseq]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Logseq makes or downloads them again when they are needed"}
+explanation: "Temporary files that Logseq keeps to work faster. Your graphs stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

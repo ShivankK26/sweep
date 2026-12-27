@@ -1,0 +1,15 @@
+id: sketchup.cache
+app: {name: SketchUp}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.sketchup.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*.skp"
+in_use: {processes: [SketchUp, LayOut, Style Builder]}
+action: {type: trash}
+rebuild: {cost: low, notes: "SketchUp makes or downloads them again when they are needed"}
+explanation: "Temporary files that SketchUp keeps to work faster. Models, components, plugins and recovered files stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

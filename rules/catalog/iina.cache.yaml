@@ -1,0 +1,14 @@
+id: iina.cache
+app: {name: IINA, bundle_ids: [com.colliderli.iina]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.colliderli.iina", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [IINA]}
+action: {type: trash}
+rebuild: {cost: low, notes: "IINA makes or downloads them again when they are needed"}
+explanation: "Temporary files that IINA keeps to work faster. The list of what you played, and where you stopped, stays."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,15 @@
+id: outlook.cache
+app: {name: Microsoft Outlook, bundle_ids: [com.microsoft.Outlook]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.microsoft.Outlook", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Microsoft Outlook]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Microsoft Outlook makes or downloads them again when they are needed"}
+explanation: "Temporary files that Microsoft Outlook keeps to work faster. Mail, calendars and accounts are in a group container and stay."
+warning: "Mail and pictures that you opened before may have to load again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

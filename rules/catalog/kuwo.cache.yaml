@@ -1,0 +1,14 @@
+id: kuwo.cache
+app: {name: Kuwo Music, bundle_ids: [com.kuwo.mac]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.kuwo.mac", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [KuwoMusic, "酷我音乐"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Kuwo Music makes or downloads them again when they are needed"}
+explanation: "Temporary files that Kuwo Music keeps to work faster. Downloaded songs stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

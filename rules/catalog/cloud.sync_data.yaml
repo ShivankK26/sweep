@@ -1,0 +1,11 @@
+id: cloud.sync_data
+app: {name: Cloud services}
+category: system
+tier: 4
+targets:
+  - {path: "~/Library/Application Support/{Box/Box,Dropbox,Google/DriveFS,OneDrive}", search: file}
+  - {path: "~/.dropbox", search: file}
+  - {path: "~/Library/Containers/com.microsoft.OneDrive-mac", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Changes that are not uploaded yet are lost"}
+explanation: "What Box, Dropbox, Google Drive and OneDrive know about your files, and changes that are not uploaded yet. Without it they would sync everything again, or lose those changes."

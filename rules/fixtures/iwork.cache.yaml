@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.apple.iWork.Pages/data.bin, size: 20000}
+  - {path: Library/Containers/com.apple.iWork.Pages/Data/Library/Autosave Information/x.pages/x}
+  - {path: "Library/Mobile Documents/com~apple~Pages/Documents/x.pages"}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.iWork.Pages
+  denied:
+    - "Library/Mobile Documents/com~apple~Pages/Documents/x.pages"

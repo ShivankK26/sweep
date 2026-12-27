@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Containers/com.apple.podcasts/Data/tmp/art.heic, size: 20000}
+  - {path: Library/Containers/com.apple.podcasts/Data/tmp/cover.img}
+  - {path: Library/Containers/com.apple.podcasts/Data/tmp/CFNetworkDownload_a1.tmp}
+  - {path: Library/Group Containers/243LU875E5.groups.com.apple.podcasts/Library/Cache/episode.mp3}
+  - {path: Library/Containers/com.apple.podcasts/Data/tmp/notes.txt}
+  - {path: Library/Containers/com.apple.podcasts/Data/Documents/x}
+  - {path: Library/Containers/com.apple.podcasts/Data/tmp/other.tmp}
+  - {path: Library/Containers/com.apple.podcasts/Data/tmp/StreamedMedia/x}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.apple.podcasts/Data/tmp/art.heic
+    - Library/Containers/com.apple.podcasts/Data/tmp/cover.img
+    - Library/Containers/com.apple.podcasts/Data/tmp/CFNetworkDownload_a1.tmp

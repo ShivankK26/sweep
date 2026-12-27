@@ -1,0 +1,8 @@
+files:
+  - {path: .kite/logs/client.log, size: 20000}
+  - {path: .kite/settings.json}
+  - {path: .kite/session.json}
+expect:
+  tier: 2
+  items:
+    - .kite/logs/client.log

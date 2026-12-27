@@ -1,0 +1,15 @@
+id: vmware_fusion.cache
+app: {name: VMware Fusion, bundle_ids: [com.vmware.fusion]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.vmware.fusion", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*.{hdd,iso,pvm,qcow2,vdi,vmdk,vmwarevm}"
+in_use: {processes: [VMware Fusion, vmware-vmx]}
+action: {type: trash}
+rebuild: {cost: low, notes: "VMware Fusion makes or downloads them again when they are needed"}
+explanation: "Temporary files that VMware Fusion keeps to work faster. Virtual machines and their disks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

@@ -1,0 +1,14 @@
+id: vagrant.temp_files
+app: {name: Vagrant}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.vagrant.d/tmp", search: children}
+never_touch:
+  - "~/.vagrant.d/{boxes,data,gems,insecure_private_key*}"
+in_use: {processes: [vagrant, ruby]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Vagrant starts the download again when you need the box"}
+explanation: "Downloads that Vagrant did not finish. Boxes and machines stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

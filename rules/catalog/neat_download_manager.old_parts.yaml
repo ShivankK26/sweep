@@ -1,0 +1,15 @@
+id: neat_download_manager.old_parts
+app: {name: Neat Download Manager, bundle_ids: [com.NeatDownloadManager]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Application Support/com.NeatDownloadManager", search: children, include: ['^\d+$'], min_age_days: 30}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/NeatDB.db*"
+in_use: {processes: [NeatDownloadManager, Neat Download Manager]}
+action: {type: trash}
+rebuild: {cost: low, notes: "You would have to start these downloads again"}
+explanation: "Parts of downloads that were never finished and have not changed for 30 days. The links of most downloads no longer work by then. Finished downloads and the list of them stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

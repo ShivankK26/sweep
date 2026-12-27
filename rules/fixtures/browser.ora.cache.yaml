@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.orabrowser.app/data.bin, size: 20000}
+  - {path: Library/Application Support/Ora/OraData.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.orabrowser.app

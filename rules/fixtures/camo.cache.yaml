@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.reincubate.camo/data.bin, size: 20000}
+  - {path: Movies/Camo/x.mov}
+  - {path: Library/Caches/com.reincubate.camo2/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.reincubate.camo
+  denied:
+    - Movies/Camo

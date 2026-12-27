@@ -1,0 +1,15 @@
+id: parallels.cache
+app: {name: Parallels Desktop}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.parallels.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "**/*.{hdd,iso,pvm,qcow2,vdi,vmdk,vmwarevm}"
+in_use: {processes: [prl_client_app, prl_disp_service, prl_vm_app]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Parallels Desktop makes or downloads them again when they are needed"}
+explanation: "Temporary files that Parallels Desktop keeps to work faster. Virtual machines and their disks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

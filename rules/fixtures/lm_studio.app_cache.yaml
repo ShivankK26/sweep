@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.lmstudio.lmstudio/data.bin, size: 20000}
+  - {path: .lmstudio/models/publisher/model/model.gguf}
+  - {path: .lmstudio/conversations/1.conversation.json}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.lmstudio.lmstudio
+  denied:
+    - .lmstudio/conversations/1.conversation.json

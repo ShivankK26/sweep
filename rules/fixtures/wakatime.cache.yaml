@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/macos-wakatime.WakaTime/data.bin, size: 20000}
+  - {path: .wakatime/offline_heartbeats.bdb}
+  - {path: .wakatime.cfg}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/macos-wakatime.WakaTime

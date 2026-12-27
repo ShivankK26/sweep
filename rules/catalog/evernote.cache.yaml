@@ -1,0 +1,14 @@
+id: evernote.cache
+app: {name: Evernote}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.evernote.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Evernote, Evernote Legacy]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Evernote makes or downloads them again when they are needed"}
+explanation: "Temporary files that Evernote keeps to work faster. Your notes stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

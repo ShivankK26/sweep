@@ -1,0 +1,13 @@
+files:
+  - {path: Library/Caches/dev.warp.Warp-Stable/data.bin, size: 20000}
+  - {path: Library/Caches/SentryCrash/Warp/data.bin}
+  - {path: Library/Logs/warp.log}
+  - {path: Library/Group Containers/2BBY89MBSN.dev.warp/Library/Application Support/dev.warp.Warp-Stable/warp.sqlite}
+  - {path: .warp/themes/x.yaml}
+  - {path: Library/Caches/SentryCrash/Other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/dev.warp.Warp-Stable
+    - Library/Caches/SentryCrash/Warp
+    - Library/Logs/warp.log

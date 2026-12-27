@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.logseq.logseq/data.bin, size: 20000}
+  - {path: .logseq/graphs/x.transit}
+  - {path: Library/Application Support/Logseq/IndexedDB/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.logseq.logseq

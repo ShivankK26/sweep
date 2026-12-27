@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.vmware.fusion/data.bin, size: 20000}
+  - {path: Virtual Machines.localized/Windows.vmwarevm/disk.vmdk}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.vmware.fusion

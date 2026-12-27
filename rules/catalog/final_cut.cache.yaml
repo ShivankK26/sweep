@@ -1,0 +1,15 @@
+id: final_cut.cache
+app: {name: Final Cut Pro, bundle_ids: [com.apple.FinalCut]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.apple.FinalCut", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Final Cut Pro, Final Cut Pro Trial]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Final Cut Pro makes or downloads them again when they are needed"}
+explanation: "Temporary files that Final Cut Pro keeps to work faster. Libraries, with everything in them, stay."
+references:
+  - https://support.apple.com/guide/final-cut-pro/welcome/mac
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

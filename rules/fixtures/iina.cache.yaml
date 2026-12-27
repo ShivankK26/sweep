@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.colliderli.iina/data.bin, size: 20000}
+  - {path: Library/Application Support/com.colliderli.iina/watch_later/x}
+  - {path: Library/Application Support/com.colliderli.iina/history.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.colliderli.iina

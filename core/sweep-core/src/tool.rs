@@ -8,6 +8,8 @@
 //!   be neither an option nor a path.
 //! * Two more end with an id that is checked in the same way: [`DOCUMENTS_QUESTION`]
 //!   with that of an app, and [`SIMULATOR_SHUTDOWN`] with that of a simulator.
+//! * [`GIT_QUESTION`] asks git about one repository. What is not written here is its folder, and
+//!   plain names of folders in it.
 //! * There is no shell. Arguments go to the program one by one, as written here.
 //! * Programs get a fresh environment, so variables such as `GOCACHE` cannot
 //!   point them somewhere else, and `HOME` is the home folder Sweep checked.
@@ -107,6 +109,27 @@ end run",
 /// Shuts down the simulator whose id follows.
 const SIMULATOR_SHUTDOWN: &[&str] = &["xcrun", "simctl", "shutdown"];
 
+/// Asks git which files it tracks (`H`), and which it neither tracks nor ignores (`?`).
+/// Before `ls-files` goes the folder of a repository, or one in it, and at the end the names
+/// of folders to ask about.
+///
+/// The settings of a repository can name a program that git starts to find changed files.
+/// The first options turn that off, and keep git from writing anything.
+const GIT_QUESTION: (&[&str], &[&str]) = (
+    &["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "--icase-pathspecs", "-C"],
+    &[
+        "ls-files",
+        "-z",
+        "-t",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--directory",
+        "--no-empty-directory",
+        "--",
+    ],
+);
+
 /// `simctl` also takes "all" and "booted" instead of an id, and names.
 static DEVICE_ID: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}$").expect("valid regex")
@@ -149,6 +172,7 @@ const FIXED_ENV: &[(&str, &str)] = &[
     ("npm_config_update_notifier", "false"),
     ("COREPACK_ENABLE_NETWORK", "0"),
     ("GOTOOLCHAIN", "local"),
+    ("GIT_NO_LAZY_FETCH", "1"),
     ("PIP_DISABLE_PIP_VERSION_CHECK", "1"),
     ("MISE_AUTO_INSTALL", "false"),
     ("MISE_NOT_FOUND_AUTO_INSTALL", "false"),
@@ -377,6 +401,37 @@ impl Tools {
         }
     }
 
+    /// Asks git about everything in folders with these names, wherever they are below
+    /// `folder`, see [`GIT_QUESTION`].
+    pub(crate) fn ask_git(
+        &self,
+        program: &Path,
+        folder: &Path,
+        names: &[&str],
+    ) -> Result<Finished, String> {
+        let folder = folder.to_str().filter(|_| folder.is_absolute());
+        let folder = folder.ok_or("its folder has no usable name")?;
+        // Without a pattern git would list everything, and these must not become one.
+        let is_plain = |name: &&str| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c))
+        };
+        if names.is_empty() || !names.iter().all(is_plain) {
+            return Err("these are not names of folders".into());
+        }
+        let (start, end) = GIT_QUESTION;
+        let mut argv = with_name(start, folder);
+        argv.extend(end.iter().map(|part| part.to_string()));
+        for name in names {
+            // Here `*` also stands for several folders.
+            argv.extend([name.to_string(), format!("*/{name}"), format!("*/{name}/*")]);
+        }
+        let finished = self.run(program, &argv, self.question_timeout, true)?;
+        match finished.problem {
+            Some(problem) => Err(problem),
+            None => Ok(finished),
+        }
+    }
+
     /// Only for `processes.rs`. `Err` means that it did not start.
     pub(crate) fn shut_down_simulator(
         &self,
@@ -396,8 +451,12 @@ impl Tools {
         timeout: Duration,
         own_group: bool,
     ) -> Result<Finished, String> {
-        // The script is long and says nothing to people.
-        let shown = if argv[0] == "osascript" { "osascript".into() } else { argv.join(" ") };
+        // These are long and say nothing to people.
+        let shown = match argv[0].as_str() {
+            "osascript" => "osascript".into(),
+            "git" => "git ls-files".into(),
+            _ => argv.join(" "),
+        };
         let child = self
             .start(program, &argv[1..], own_group)
             .map_err(|e| format!("'{shown}' could not be started: {e}"))?;
@@ -748,6 +807,21 @@ mod tests {
         }
         let error = tools.ask_about_documents("com.example\" & x").unwrap_err();
         assert!(error.contains("not the id of an app"), "{error}");
+    }
+
+    #[test]
+    fn git_is_asked_about_plain_names_in_one_folder_only() {
+        let tools = Tools::in_dirs(Path::new("/"), []);
+        let ask = |folder: &str, names: &[&str]| {
+            tools.ask_git(Path::new("/bin/sh"), Path::new(folder), names).unwrap_err()
+        };
+        assert!(ask("relative", &["build"]).contains("no usable name"));
+        for names in [&[][..], &[""], &["*"], &["build", ":(top)x"], &["a/b"]] {
+            assert!(ask("/tmp", names).contains("not names of folders"), "{names:?}");
+        }
+        // No rule can use it.
+        let argv = with_name(GIT_QUESTION.0, "/tmp");
+        assert!(!is_question(&argv) && !is_cleanup(&argv));
     }
 
     #[test]

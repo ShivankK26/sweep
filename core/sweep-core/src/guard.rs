@@ -18,6 +18,8 @@
 
 mod picked;
 
+pub(crate) use picked::is_managed_name;
+
 use std::{
     fmt, fs, io,
     path::{Component, Path, PathBuf},

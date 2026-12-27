@@ -46,6 +46,11 @@ cargo run --release -- large ~ --min-size 500MB                      # large fil
 cargo run --release -- large ~ --older-than 1y                       # files you did not use for a year
 cargo run --release -- large ~ --pick ~/Movies/old.mov               # preview; --yes moves it to the Trash
 
+cargo run --release -- purge                      # node_modules, target, build and so on in your projects
+cargo run --release -- purge --root ~/clients     # look there too, from now on
+cargo run --release -- purge --pick               # choose from a list what moves to the Trash
+cargo run --release -- purge --yes --older-than 90d   # everything of projects not used for 90 days
+
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
 cargo run --release -- mem free        # preview of what could be ended to free up memory
@@ -88,6 +93,8 @@ cargo run --release -- coverage        # how much of what it should find Sweep d
 `lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
 
 `dupes` and `large` look at your own files. They leave out hidden folders, `~/Library`, and what belongs to an app, such as a photo library. Of duplicates one copy always stays. Clones and hard links share their storage, so Sweep says that removing them gives nothing back.
+
+`purge` looks for what build tools leave in your projects: in `~/code`, `~/Projects`, `~/Developer`, `~/src`, `~/work`, `~/dev`, `~/GitHub` and the folders you add with `--root`. A folder called `build` counts only next to a file such as `package.json` that says which tool made it. It stays if git tracks files in it, if the project was used in the last 7 days, or if a program works in the project right now. Everything goes to the Trash. Your tools make it again, but that takes time.
 
 `uninstall` takes the app and the files with its exact bundle id. Files that only share the developer or the name are listed with the reason, and stay unless you name them with `--include`. Quit the app first. Apps made by Apple stay, and so do apps that need an administrator, such as those from the App Store.
 

@@ -12,6 +12,7 @@ mod malware;
 mod models;
 mod picked;
 mod privacy;
+mod purge;
 mod schedule;
 mod stats;
 mod table;
@@ -73,6 +74,9 @@ enum Command {
     /// List large files, or those you have not used for long, and move the ones you pick
     /// to the Trash. Only shows them unless you add --yes
     Large(picked::LargeArgs),
+    /// List what build tools left in your projects, such as node_modules, and move it to the
+    /// Trash. Only shows it unless you add --pick or --yes
+    Purge(purge::PurgeArgs),
     /// Move an app and the files it leaves behind to the Trash. Only shows a preview
     /// unless you add --yes
     Uninstall(uninstall::UninstallArgs),
@@ -252,6 +256,7 @@ fn main() -> ExitCode {
         }
         Command::Dupes(args) => home_guard().and_then(|guard| picked::dupes(args, &guard)),
         Command::Large(args) => home_guard().and_then(|guard| picked::large(args, &guard)),
+        Command::Purge(args) => home_guard().and_then(|guard| purge::run(&args, &guard)),
         Command::Uninstall(args) => home_guard().and_then(|guard| uninstall::run(&args, &guard)),
         Command::Updates(args) => {
             home_guard().and_then(|guard| updates::run(&args, &guard)).map(Output::from)

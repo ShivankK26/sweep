@@ -364,6 +364,21 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 
 ## Phase 3 decisions
 
+### What exists (P3-01)
+
+- **One scan, not two.** The probe that finds out what exists is the scan that `sweep scan`, `sweep clean`, `sweep dev` and the app already share. A second one would sooner or later disagree with what a cleanup does.
+- **Every beginning of a path is expanded once per scan** and kept for the other rules, and so is the listing of a folder. With hundreds of rules in the same few folders this matters more than threads. What is remembered ends with the scan: the check right before a cleanup looks again.
+- **Small items are measured side by side, large ones one after the other with all threads.** An item is small if it has at most 64 folders. More threads for both at once would only wait for each other.
+- **Whose data a hard link or clone is, is still decided in the order of the rules,** after measuring, so a report does not depend on which thread was faster.
+- **"Last used" is the latest time a file was written or read.** Reading is not in the fingerprint that tells a cleanup whether an item changed. Folders do not count, because the scan itself reads them.
+- **A scan now asks for open files as well,** once, for the state of each item. An item in use is never preselected. A scan cannot replace the check before a move, which stays as it was.
+- **Unknown folders are text, not items.** They have no guarded path and are in no finding, so no cleanup can take one, not even with every tier selected. Sweep says "Check first" and leaves it at that. The user can pick one in Space Lens in the app, which goes through the path guard, the tier 4 rules, the in-use check, the Trash and the journal, as before. The report says if even that would be refused. **The terminal has no way to pick a folder,** and the guard for picked files (`guard/picked.rs`) refuses everything in `~/Library` and everything hidden. That was not loosened.
+- **They are only looked for in `sweep scan` with all rules.** That reads much more of the disk than the rules need. `sweep clean` cannot do anything with the result, and with only some rules, what the others know would look unknown.
+- **What is known is left out of their size by device and inode,** so the spelling of a path does not matter. The other names of a hard-linked file are left out with it.
+- **Owners come from names, as in macOS:** the bundle id of a folder in `~/Library`, what macOS notes in a container whose name is a UUID, and the `Info.plist` of installed apps. The same name alone is marked as such (`app_name`).
+- **CI scans the runner's real home folder** and compares the report with the disk, with [`check-scan.py`](../scripts/check-scan.py). Two items, or one in ten, may be gone by then: a busy machine removes files all the time.
+- **Known gaps:** folders outside of the places above, such as `~/Library/Developer`, are not looked at for unknown ones. Neither are single large files; `sweep large` lists those outside of `~/Library`.
+
 ### Coverage map (P3-02)
 
 - **[COVERAGE.md](COVERAGE.md) is the map and the to-do list.** It is a document for people, and `sweep coverage` reads the same file, so there are not two versions of the truth.

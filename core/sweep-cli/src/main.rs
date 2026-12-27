@@ -39,6 +39,7 @@ use sweep_core::{
     browsers::ProfileAccess,
     full_disk_access, preview_undo,
     rule::{ActionType, Category},
+    scan::{Unmatched, unknown},
     system_trash, undo,
     undo::{past_commands, undoable_items},
 };
@@ -53,7 +54,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Measure known caches and junk. Read-only.
+    /// Find what exists of all known caches and junk, with sizes, and large folders that
+    /// Sweep does not know. Read-only
     Scan(ScanArgs),
     /// Move caches and junk to the Trash. Only shows a preview unless you add --yes
     Clean(CleanArgs),
@@ -119,9 +121,16 @@ struct ScanArgs {
     /// Print the full report as JSON
     #[arg(long)]
     json: bool,
-    /// List every item, not only totals per rule
+    /// List every item, not only the largest of each rule
     #[arg(long, conflicts_with = "json")]
     items: bool,
+    /// Also list the rules that found nothing, and where they looked
+    #[arg(long)]
+    all: bool,
+    /// List unknown folders from this size on, e.g. 50MB or 1GB [default: 200MB]
+    #[arg(long, value_name = "SIZE", value_parser = picked::parse_size,
+          conflicts_with_all = ["only", "rules"])]
+    unknown_min: Option<u64>,
     /// Only run this rule (can be repeated)
     #[arg(long = "rule", value_name = "ID")]
     only: Vec<String>,
@@ -451,6 +460,9 @@ fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<
 struct ScanOutput<'a> {
     #[serde(flatten)]
     report: &'a ScanReport,
+    /// Rules that found nothing. Only with `--all`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unmatched: Option<&'a [Unmatched]>,
     /// `None` if only some rules ran: the others may protect what these found.
     preview: Option<Preview>,
 }
@@ -541,7 +553,10 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
     }
     let root = args.root.or_else(home).ok_or("$HOME is not set, use --root")?;
 
-    let options = scan_options(&root);
+    let mut options = scan_options(&root);
+    // What the other rules know would be listed as unknown.
+    options.unknown_min_bytes =
+        all_rules.then_some(args.unknown_min.unwrap_or(unknown::DEFAULT_MIN_BYTES));
     let scan = SmartScan::run(&catalog, &options, &SystemProbe)?;
     let report = scan.report();
     let preview = if all_rules {
@@ -558,9 +573,9 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
         None
     };
     Ok(if args.json {
-        json(&ScanOutput { report, preview })?
+        json(&ScanOutput { report, unmatched: args.all.then_some(&report.unmatched), preview })?
     } else {
-        table::report(report, preview.as_ref(), args.items)
+        table::report(report, preview.as_ref(), args.items, args.all)
     })
 }
 

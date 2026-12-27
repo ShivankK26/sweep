@@ -110,6 +110,12 @@ jobs:
         run: |
           cargo run --locked --quiet -p sweep-cli -- scan
           cargo run --locked --quiet -p sweep-cli -- scan --json | python3 -m json.tool > /dev/null
+      - name: Compare a full scan of this machine with its disk (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- scan --all --unknown-min 50MB
+          cargo run --locked --quiet -p sweep-cli -- scan --all --json --unknown-min 50MB |
+            ../scripts/check-scan.py
       - name: Preview a cleanup of this machine (read-only)
         run: |
           cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
@@ -424,7 +430,9 @@ jobs:
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts
-        run: cargo bench --locked -p sweep-core --bench scan | tee -a "$GITHUB_STEP_SUMMARY"
+        run: >
+          cargo bench --locked -p sweep-core --bench scan --bench probe
+          | tee -a "$GITHUB_STEP_SUMMARY"
 
   rules:
     name: Rules

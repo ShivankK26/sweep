@@ -177,6 +177,95 @@ fn scan_json_is_complete_and_honours_root_and_rule() {
     assert_eq!(report["preview"], serde_json::Value::Null, "other rules may protect this");
 }
 
+#[test]
+fn scan_shows_only_paths_that_exist_and_all_shows_the_rest() {
+    let home = home_with_every_category();
+    for i in 0..5 {
+        let log = home.path().join(format!("Library/Developer/Xcode/DerivedData/App-{i}/x"));
+        fs::create_dir_all(log.parent().unwrap()).unwrap();
+        fs::write(log, vec![1; 10_000]).unwrap();
+    }
+    let out = sweep(&["scan"], home.path());
+    let stdout = text(&out.stdout);
+    for expected in [
+        "~/Library/Caches/com.hnc.Discord",
+        "~/.ollama/models",
+        "~/Library/Developer/Xcode/DerivedData/App-",
+        "… and 2 more, see --items",
+        "Unknown folders of 200.0 MB or more: none found",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    for missing in ["npm.cache", "_cacache", "Rules that found nothing", "Firefox"] {
+        assert!(!stdout.contains(missing), "'{missing}' in:\n{stdout}");
+    }
+
+    let out = sweep(&["scan", "--all"], home.path());
+    let stdout = text(&out.stdout);
+    for expected in ["Rules that found nothing", "npm.cache", "~/.npm/_cacache", "nothing there"] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+
+    let json = |args: &[&str]| -> serde_json::Value {
+        let out = sweep(args, home.path());
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", text(&out.stderr)))
+    };
+    assert!(json(&["scan", "--json"]).get("unmatched").is_none());
+    let report = json(&["scan", "--json", "--all"]);
+    let findings = report["findings"].as_array().unwrap();
+    let unmatched = report["unmatched"].as_array().unwrap();
+    assert_eq!(
+        findings.len() + unmatched.len(),
+        report["rules_checked"].as_u64().unwrap() as usize
+    );
+    for item in findings.iter().flat_map(|finding| finding["items"].as_array().unwrap()) {
+        assert!(Path::new(item["path"].as_str().unwrap()).symlink_metadata().is_ok(), "{item}");
+        assert!(item["files"].as_u64().unwrap() > 0 && item["last_used_unix_ms"].is_u64());
+        assert!(item["in_use"]["status"].is_string() && item["owner"]["name"].is_string());
+    }
+}
+
+#[test]
+fn scan_lists_unknown_folders_from_the_given_size_on() {
+    let home = fake_home();
+    let folder = home.path().join("Library/Application Support/com.example.unknown");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("x"), vec![1; 300_000]).unwrap();
+    let before = snapshot(home.path());
+
+    let out = sweep(&["scan", "--unknown-min", "200kB"], home.path());
+    let stdout = text(&out.stdout);
+    for expected in [
+        "Tier 2  Check first, unknown: ",
+        "Folders of 200.0 kB or more that no rule knows",
+        "~/Library/Application Support/com.example.unknown",
+        "com.example.unknown",
+    ] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+
+    let out = sweep(&["scan", "--json", "--unknown-min", "200kB"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let unknown = report["unknown"]["folders"].as_array().unwrap();
+    assert_eq!(unknown.len(), 1);
+    assert_eq!((&unknown[0]["tier"], &unknown[0]["files"]), (&2.into(), &1.into()));
+    assert_eq!(unknown[0]["owner"]["bundle_id"], "com.example.unknown");
+
+    // A cleanup never mentions it, and nothing selects it.
+    let out = sweep(&["clean", "--json", "--tier", "1", "--tier", "2"], home.path());
+    assert!(!text(&out.stdout).contains("com.example.unknown"));
+    // Without all rules, what the others know would look unknown.
+    let out = sweep(&["scan", "--rule", "npm.cache", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(report["unknown"].is_null());
+    assert!(
+        !sweep(&["scan", "--rule", "npm.cache", "--unknown-min", "1"], home.path())
+            .status
+            .success()
+    );
+    assert_eq!(snapshot(home.path()), before);
+}
+
 /// The same groups and the same default in `scan`, `clean` and the app.
 #[test]
 fn scan_and_clean_share_one_preview() {

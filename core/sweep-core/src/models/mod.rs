@@ -26,7 +26,8 @@ use serde::Serialize;
 use self::ollama::{Blobs, Lists};
 pub use self::remove::{ModelError, ModelMove, RemovalPlan};
 use crate::{
-    Catalog, GuardedPath, InUseProbe, PathGuard, Rule, ScanError, ScanOptions, ScanReport, Tier,
+    Catalog, GuardedPath, InUse, InUseProbe, PathGuard, Rule, ScanError, ScanOptions, ScanReport,
+    Tier,
     access::OffLimits,
     lens::{Kept, trash::Limits},
     measure::Meter,
@@ -403,6 +404,9 @@ impl Builder<'_> {
             reclaimable_bytes: now.reclaimable,
             files: now.files,
             changed_unix_ms: now.newest.and_then(unix_ms),
+            last_used_unix_ms: now.last_used.and_then(unix_ms),
+            owner: None,
+            in_use: InUse::Unknown { reason: "not checked yet".into() },
             complete: now.gaps.is_empty(),
             fingerprint: now.fingerprint,
         }))

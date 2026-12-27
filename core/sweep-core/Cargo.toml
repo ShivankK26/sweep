@@ -38,5 +38,9 @@ tempfile.workspace = true
 name = "scan"
 harness = false
 
+[[bench]]
+name = "probe"
+harness = false
+
 [lints]
 workspace = true

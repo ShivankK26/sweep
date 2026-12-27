@@ -16,6 +16,8 @@ Thanks for helping. Sweep will delete people's files one day, so we would rather
    cargo test -p sweep-cli coverage
    ```
 
+   On a Mac, `sweep scan --all` lists the rules that found nothing with the reason, and large folders that no rule knows. `sweep scan --all --json | scripts/check-scan.py` compares the report with the disk.
+
 When unsure about a tier, pick the higher number.
 
 For the malware scan, see [`rules/yara/README.md`](rules/yara/README.md). Never send us real malware, not even a part of it.

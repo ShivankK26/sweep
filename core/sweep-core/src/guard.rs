@@ -295,6 +295,11 @@ impl PathGuard {
         Ok(())
     }
 
+    /// The places in the home folder that are off limits with everything in them.
+    pub(crate) fn protected_places(&self) -> impl Iterator<Item = PathBuf> {
+        HOME_TREES.iter().map(|tree| self.home.join(tree))
+    }
+
     /// Full check of something on disk: the deny list, then where the path
     /// really leads, then macOS file flags. Only reads metadata.
     pub fn admit(&self, path: &Path) -> Result<GuardedPath, DenyReason> {

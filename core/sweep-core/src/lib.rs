@@ -6,8 +6,9 @@
 //! * [`PathGuard`]: the one place that decides whether a path may ever be
 //!   offered for cleanup. Only the guard can create a [`GuardedPath`], and both
 //!   scan items and planned actions require one.
-//! * [`scan`]: strictly read-only. What it cannot measure is reported as
-//!   [`Unmeasured`], never guessed.
+//! * [`scan`]: strictly read-only. Finds out what of the catalog exists, how large it is,
+//!   whose it is and who uses it. What it cannot measure is reported as [`Unmeasured`],
+//!   never guessed. An [`UnknownFolder`] is only to look at.
 //! * [`full_disk_access()`]: whether macOS lets a scan see everything. If not, the
 //!   scan skips what needs it and says so.
 //! * [`Cleaner`]: moves scanned items to the [`Trash`] after checking each one
@@ -72,6 +73,7 @@ mod mover;
 pub mod network;
 mod pattern;
 pub mod picked;
+mod pool;
 pub mod privacy;
 pub mod processes;
 pub mod progress;
@@ -111,7 +113,9 @@ pub use models::{ModelError, ModelLibrary, RemovalPlan};
 pub use processes::SystemControl;
 pub use progress::StepProgress;
 pub use rule::Rule;
-pub use scan::{ScanError, ScanOptions, ScanReport, Unmeasured, UnmeasuredReason, scan};
+pub use scan::{
+    ScanError, ScanOptions, ScanReport, UnknownFolder, Unmeasured, UnmeasuredReason, scan,
+};
 pub use schedule::{CheckReport, Checkup, Planner, Schedule, ScheduleError};
 pub use smart_scan::{Preview, SmartScan, SmartScanError};
 pub use stats::{StatsSnapshot, SystemSampler};

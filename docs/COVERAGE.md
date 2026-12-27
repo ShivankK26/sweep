@@ -952,7 +952,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
 | Open files and running programs before anything moves | `sweep clean` | - | Checked again right before each move. Not knowing counts as in use |
-| Who uses it: program, parent, working folder, ports | partly `sweep mem` | - | For development servers. Missing: the same for a file or folder in `sweep scan` |
+| Who uses it: program, parent, working folder, ports | partly `sweep scan`, `sweep mem` | - | `sweep scan` names the program that has something open in an item, `sweep mem` has all of it for development servers. Missing: parent, working folder and ports for an item |
 
 ## 12. Personal media and cloud
 
@@ -983,7 +983,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
 | Free space and the most important finding first | gap | - | At the top of `sweep scan` |
-| A table by tier, the largest first | `sweep scan` | - | Within a tier it groups by category |
+| A table by tier, the largest first | `sweep scan` | - | Within a tier it groups by category. Large folders that no rule knows come after them, with the app they seem to belong to |
 | Estimates are marked | `sweep scan` | - | "≥" if something could not be read, "≤" if the action may free less |
 | Say that nothing was changed | `sweep scan` | - | The last line |
 

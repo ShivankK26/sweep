@@ -257,13 +257,17 @@ impl Entry {
             None if self.location == Location::GroupContainers => (&**owner, Confidence::Related),
             None => (&**owner, Confidence::Exact),
         };
-        let (first, _) = id.split_once('.')?;
-        let looks_real = is_bundle_id(id)
-            && id.split('.').count() >= 3
-            && (2..=6).contains(&first.len())
-            && first.bytes().all(|b| b.is_ascii_lowercase());
-        looks_real.then_some((id, confidence))
+        is_real_bundle_id(id).then_some((id, confidence))
     }
+}
+
+/// Whether this is more likely the bundle id of an app than a name with dots in it.
+pub(crate) fn is_real_bundle_id(id: &str) -> bool {
+    is_bundle_id(id)
+        && id.split('.').count() >= 3
+        && id.split('.').next().is_some_and(|first| {
+            (2..=6).contains(&first.len()) && first.bytes().all(|b| b.is_ascii_lowercase())
+        })
 }
 
 /// How well an entry fits an app.
@@ -377,7 +381,7 @@ fn is_team_id(text: &str) -> bool {
 }
 
 /// Removes `group.` or a Team ID from the front.
-fn without_group(owner: &str) -> Option<&str> {
+pub(crate) fn without_group(owner: &str) -> Option<&str> {
     let (first, rest) = owner.split_once('.')?;
     (first == "group" || is_team_id(first)).then(|| rest.strip_prefix("group.").unwrap_or(rest))
 }
@@ -428,6 +432,11 @@ const COMMON_NAMES: &[&str] = &[
     "updater",
     "user",
 ];
+
+/// Whether a name, as [`plain`] writes it, says nothing about the owner of a folder.
+pub(crate) fn is_common_name(name: &str) -> bool {
+    name.chars().count() < MIN_NAME || COMMON_NAMES.contains(&name)
+}
 
 /// What macOS keeps in the same folders without `com.apple.` in the name.
 /// Compared like [`plain`] does.
@@ -517,7 +526,7 @@ fn claim_by_name(app: &App, owner: &str) -> Option<Claim> {
 }
 
 /// Lower case letters and digits only: "Sublime Text" is also "sublime-text".
-fn plain(name: &str) -> String {
+pub(crate) fn plain(name: &str) -> String {
     name.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 

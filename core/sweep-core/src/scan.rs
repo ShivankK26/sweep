@@ -1,28 +1,42 @@
-//! The read-only scan: apply the catalog to a home folder and report sizes.
+//! The read-only scan: find out what of the catalog exists in a home folder, and report
+//! it with its size, its owner and whether anybody uses it.
 //!
-//! Steps: match rules to paths, settle overlaps between rules, then measure.
+//! 1. `scan/expand.rs` turns the paths of all rules into what is on the disk, several
+//!    rules at a time.
+//! 2. Overlaps between rules are settled, and the path guard and `never_touch` checked.
+//! 3. What is left is measured, several items at a time.
+//! 4. If asked to, `scan/unknown.rs` lists large folders that no rule knows.
+
+pub(crate) mod expand;
+pub mod owner;
+pub mod unknown;
 
 use std::{
     cmp::Reverse,
     collections::HashMap,
     fs, io,
-    os::unix::fs::MetadataExt,
-    path::{Path, PathBuf},
+    path::PathBuf,
     time::{Duration, SystemTime},
 };
 
-use regex::Regex;
 use serde::Serialize;
 
+use self::expand::{Expander, Matches, matches};
+pub use self::{
+    owner::{KnownBy, Owner},
+    unknown::{UnknownFolder, UnknownFolders},
+};
 use crate::{
     Catalog, FullDiskAccess, GuardedPath, InUse, InUseProbe, PathGuard, ProtectedArea, Rule, Tier,
     Tools,
-    access::{OffLimits, skipped, skipped_areas},
+    access::{OffLimits, skipped_areas},
     guard::path_key,
-    measure::{Meter, is_cloud_placeholder, list, reason_for},
+    in_use::OpenFiles,
+    measure::{Measurement, Meter},
     pattern::{self, PathSet},
+    pool,
     progress::{Phase, StepProgress},
-    rule::{ActionType, Category, RebuildCost, Search, SizeMethod, Target},
+    rule::{ActionType, Category, RebuildCost, SizeMethod},
     walk::{CancelToken, Cancelled, WalkOptions},
 };
 
@@ -42,6 +56,11 @@ pub struct ScanOptions {
     pub walk: WalkOptions,
     /// Where to look for owner tools. A scan does not start them.
     pub tools: Tools,
+    /// Also list folders of at least this size that no rule knows. That reads much more
+    /// of the disk. Needs the whole catalog, or what the other rules know is listed too.
+    pub unknown_min_bytes: Option<u64>,
+    /// Where apps are, to name the owners of those folders.
+    pub applications: Vec<PathBuf>,
     pub progress: StepProgress,
 }
 
@@ -50,6 +69,12 @@ impl ScanOptions {
         let root = root.into();
         Self {
             tools: Tools::system(&root),
+            unknown_min_bytes: None,
+            applications: vec![
+                "/Applications".into(),
+                "/System/Applications".into(),
+                root.join("Applications"),
+            ],
             root,
             now: SystemTime::now(),
             full_disk_access: FullDiskAccess::default(),
@@ -97,6 +122,12 @@ pub struct ScanReport {
     /// What `unmeasured` lacks only because Full Disk Access is missing. Not empty
     /// means that this was a scan in partial mode.
     pub skipped_areas: Vec<ProtectedArea>,
+    /// Rules without a finding, by id.
+    #[serde(skip)]
+    pub unmatched: Vec<Unmatched>,
+    /// Large folders that no rule knows. In no total and never cleaned. `None` if nobody
+    /// asked, see [`ScanOptions::unknown_min_bytes`].
+    pub unknown: Option<UnknownFolders>,
 }
 
 /// How sizes were calculated, so readers know what they can rely on.
@@ -159,9 +190,11 @@ pub struct Finding {
     pub items: Vec<Item>,
 }
 
+/// Something that is on the disk. What is not has no item.
 #[derive(Clone, Debug, Serialize)]
 pub struct Item {
     pub path: GuardedPath,
+    pub owner: Option<Owner>,
     /// Length of all files, like Finder's "Size". Hard links count once.
     pub logical_bytes: u64,
     /// Blocks in use, like `du`. Data shared between clones counts once.
@@ -172,6 +205,12 @@ pub struct Item {
     pub files: u64,
     /// When anything in it was last written to. `None` if unknown.
     pub changed_unix_ms: Option<u64>,
+    /// When a file in it was last read or written to, as far as the disk knows. A backup
+    /// or a virus scanner reads files too, and macOS does not note every use.
+    pub last_used_unix_ms: Option<u64>,
+    /// Whether the app that owns it runs, or any program has something in it open, at the
+    /// time of the scan. A cleanup checks again.
+    pub in_use: InUse,
     /// `false` if parts could not be read, so the real size is larger.
     pub complete: bool,
     /// Tells a cleanup whether anything changed since the scan.
@@ -196,6 +235,68 @@ pub enum WithheldReason {
     NeverTouch(String),
     /// Another rule covers the same place more carefully.
     CoveredByRule(String),
+}
+
+/// A rule that found nothing, and why. To find out whether a path in it is wrong.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Unmatched {
+    pub rule_id: String,
+    pub app: String,
+    pub tier: Tier,
+    pub reason: UnmatchedReason,
+    /// Where it looked, as the rule says it.
+    pub looked_at: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnmatchedReason {
+    /// None of its paths exist.
+    NothingThere,
+    /// Everything it found is newer than the rule allows.
+    TooRecent,
+    /// See `withheld` of the report.
+    Withheld,
+    /// Something may be there. See `unmeasured` of the report.
+    Unmeasured,
+    /// Only the owner tool knows, and there is none on this Mac.
+    ToolNotInstalled,
+}
+
+impl UnmatchedReason {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::NothingThere => "nothing there",
+            Self::TooRecent => "too recent",
+            Self::Withheld => "found but not offered",
+            Self::Unmeasured => "could not look",
+            Self::ToolNotInstalled => "tool not installed",
+        }
+    }
+}
+
+impl Unmatched {
+    fn new(
+        rule: &Rule,
+        reason: UnmatchedReason,
+        withheld: &[Withheld],
+        unmeasured: &[Unmeasured],
+    ) -> Self {
+        let reason = if withheld.iter().any(|w| w.rule_id == rule.id) {
+            UnmatchedReason::Withheld
+        } else if unmeasured.iter().any(|gap| gap.rule_id == rule.id) {
+            UnmatchedReason::Unmeasured
+        } else {
+            reason
+        };
+        Self {
+            rule_id: rule.id.clone(),
+            app: rule.app.name.clone(),
+            tier: rule.effective_tier(),
+            reason,
+            looked_at: rule.targets.iter().map(|target| target.path.clone()).collect(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -244,8 +345,9 @@ impl ScanReport {
     }
 }
 
-/// Scans `options.root`. Reads metadata only: it changes nothing, opens no file
-/// contents and starts no programs.
+/// Scans `options.root`. It changes nothing and starts no programs. It reads metadata and
+/// no contents of files, except for two kinds of property list that name the owner of a
+/// folder: `Info.plist` of installed apps, and what macOS notes about a container.
 pub fn scan(
     catalog: &Catalog,
     options: &ScanOptions,
@@ -259,47 +361,48 @@ pub fn scan(
 
     let off_limits = OffLimits::new(options.full_disk_access, guard.home());
     let walk = WalkOptions { off_limits: off_limits.clone(), ..options.walk.clone() };
+    let expander = Expander::new(guard.home(), &off_limits);
+    let rules = catalog.rules();
 
-    let mut withheld = Vec::new();
     let mut unmeasured = Vec::new();
     let mut candidates = Vec::new();
-    options.progress.begin(Phase::Searching, catalog.rules().len());
-    for (index, rule) in catalog.rules().iter().enumerate() {
+    let mut unmatched = Vec::new();
+    options.progress.begin(Phase::Searching, rules.len());
+    let searched = pool::map(rules, options.walk.threads, |rule| {
         options.progress.next(&rule.app.name);
-        let installed = |rule: &Rule| {
-            rule.tool.as_ref().is_some_and(|tool| !options.tools.find(&tool.name).is_empty())
-        };
-        if rule.size.method == SizeMethod::Command && installed(rule) {
+        let installed =
+            rule.tool.as_ref().is_some_and(|tool| !options.tools.find(&tool.name).is_empty());
+        (matches(rule, &expander, &options.walk.cancel), installed)
+    });
+    // The matcher just stops, so its result means nothing then.
+    if options.walk.cancel.is_cancelled() {
+        return Err(ScanError::Cancelled);
+    }
+    for (index, (rule, (matches, installed))) in rules.iter().zip(searched).enumerate() {
+        let Matches { found, gaps } =
+            matches.map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
+        let only_the_tool_knows = rule.size.method == SizeMethod::Command;
+        if only_the_tool_knows && installed {
             unmeasured.push(Unmeasured {
                 rule_id: rule.id.clone(),
                 path: None,
                 reason: UnmeasuredReason::NeedsCommand,
             });
         }
-        let mut matcher = Matcher {
-            guard: &guard,
-            rule,
-            off_limits: &off_limits,
-            cancel: &options.walk.cancel,
-            found: Vec::new(),
-            gaps: Vec::new(),
-        };
-        for target in &rule.targets {
-            matcher
-                .run(target)
-                .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
-        }
-        // The matcher just stops, so its result means nothing then.
-        if options.walk.cancel.is_cancelled() {
-            return Err(ScanError::Cancelled);
-        }
-        candidates.extend(matcher.found.into_iter().map(|(path, min_age)| Candidate {
+        unmatched.push(if only_the_tool_knows && !installed {
+            UnmatchedReason::ToolNotInstalled
+        } else if found.is_empty() {
+            UnmatchedReason::NothingThere
+        } else {
+            UnmatchedReason::TooRecent
+        });
+        candidates.extend(found.into_iter().map(|(path, min_age)| Candidate {
             rule: index,
             tier: rule.effective_tier(),
             path,
             min_age,
         }));
-        for (path, reason) in matcher.gaps {
+        for (path, reason) in gaps {
             let gap = Unmeasured {
                 rule_id: rule.id.clone(),
                 path: Some(path.display().to_string()),
@@ -312,76 +415,134 @@ pub fn scan(
         }
     }
 
-    let candidates = settle_overlaps(candidates, catalog.rules(), &mut withheld);
-    let processes = probe.running_processes();
-    let mut meter = Meter::new(walk);
-    let mut clones_detected = cfg!(target_os = "macos");
-    let mut findings = Vec::new();
+    // Whatever becomes of it, a rule knows it.
+    let known: Vec<PathBuf> = match options.unknown_min_bytes {
+        Some(_) => candidates.iter().map(|candidate| candidate.path.clone()).collect(),
+        None => Vec::new(),
+    };
+    let mut withheld = Vec::new();
+    let candidates = settle_overlaps(candidates, rules, &mut withheld);
+    let bad = |rule: &Rule, e: globset::Error| ScanError::BadRule {
+        rule: rule.id.clone(),
+        message: e.to_string(),
+    };
+    let never_touch = rules
+        .iter()
+        .map(|rule| PathSet::new(&rule.never_touch, guard.home()).map_err(|e| bad(rule, e)))
+        .collect::<Result<Vec<_>, _>>()?;
 
+    let processes = probe.running_processes();
+    let open = OpenFiles::take(probe);
     options.progress.begin(Phase::Measuring, candidates.len());
-    for (index, rule) in catalog.rules().iter().enumerate() {
-        let bad = |e: globset::Error| ScanError::BadRule {
-            rule: rule.id.clone(),
-            message: e.to_string(),
-        };
-        let never_touch = PathSet::new(&rule.never_touch, guard.home()).map_err(bad)?;
-        let mut items = Vec::new();
-        for candidate in candidates.iter().filter(|c| c.rule == index) {
-            let path = &candidate.path;
-            options.progress.next(&rule.app.name);
-            let mut withhold = |reason| {
-                withheld.push(Withheld {
-                    rule_id: rule.id.clone(),
-                    path: path.display().to_string(),
-                    reason,
-                });
-            };
-            if never_touch.covers(path) {
-                withhold(WithheldReason::NeverTouch(path.display().to_string()));
-                continue;
-            }
-            let guarded = match guard.admit(path) {
-                Ok(guarded) => guarded,
-                Err(why) => {
-                    withhold(WithheldReason::Guard(why.to_string()));
-                    continue;
-                }
-            };
-            let m = meter.measure(path, &never_touch)?;
-            clones_detected &= m.clones_detected;
-            if let Some(inner) = m.forbidden {
-                withhold(WithheldReason::NeverTouch(inner.display().to_string()));
-                continue;
-            }
-            let complete = m.gaps.is_empty();
-            unmeasured.extend(m.gaps.into_iter().map(|(path, reason)| Unmeasured {
+    let checked = pool::map(&candidates, options.walk.threads, |candidate| {
+        let path = &candidate.path;
+        if never_touch[candidate.rule].covers(path) {
+            return Err(WithheldReason::NeverTouch(path.display().to_string()));
+        }
+        guard.admit(path).map_err(|why| WithheldReason::Guard(why.to_string()))
+    });
+    let mut meter = Meter::new(walk.clone());
+    let mut measured: Vec<Measurement> = Vec::new();
+    let allowed: Vec<&Candidate> =
+        candidates.iter().zip(&checked).filter(|(_, c)| c.is_ok()).map(|(c, _)| c).collect();
+    meter.measure_all(
+        &allowed,
+        |candidate| (candidate.path.as_path(), &never_touch[candidate.rule]),
+        |candidate, m| {
+            options.progress.next(&rules[candidate.rule].app.name);
+            options.progress.add(if m.forbidden.is_none() { m.reclaimable } else { 0 });
+            measured.push(m);
+        },
+    )?;
+
+    let mut clones_detected = cfg!(target_os = "macos");
+    let mut measured = measured.into_iter();
+    let mut items: Vec<Vec<Item>> = rules.iter().map(|_| Vec::new()).collect();
+    for (candidate, checked) in candidates.iter().zip(checked) {
+        let rule = &rules[candidate.rule];
+        let path = &candidate.path;
+        let mut withhold = |reason| {
+            withheld.push(Withheld {
                 rule_id: rule.id.clone(),
-                path: Some(path.display().to_string()),
+                path: path.display().to_string(),
                 reason,
-            }));
-            // Without the full content the newest file is unknown, so an age
-            // limit cannot be met.
-            let old = old_enough(m.newest, candidate.min_age, options.now);
-            if candidate.min_age.is_some() && !(complete && old) {
+            });
+        };
+        let guarded = match checked {
+            Ok(guarded) => guarded,
+            Err(reason) => {
+                withhold(reason);
                 continue;
             }
-            options.progress.add(m.reclaimable);
-            items.push(Item {
-                path: guarded,
-                logical_bytes: m.logical,
-                allocated_bytes: m.allocated,
-                reclaimable_bytes: m.reclaimable,
-                files: m.files,
-                changed_unix_ms: m.newest.and_then(unix_ms),
-                complete,
-                fingerprint: m.fingerprint,
-            });
+        };
+        let m = measured.next().expect("one for every allowed candidate");
+        clones_detected &= m.clones_detected;
+        if let Some(inner) = m.forbidden {
+            withhold(WithheldReason::NeverTouch(inner.display().to_string()));
+            continue;
         }
-        if !items.is_empty() {
-            let in_use = check_in_use(rule, &guard, &off_limits, &processes).map_err(bad)?;
-            findings.push(finding(rule, in_use, items));
+        let complete = m.gaps.is_empty();
+        if complete && m.files + m.folders == 0 {
+            // Its owner removed it in the meantime.
+            continue;
         }
+        unmeasured.extend(m.gaps.into_iter().map(|(path, reason)| Unmeasured {
+            rule_id: rule.id.clone(),
+            path: Some(path.display().to_string()),
+            reason,
+        }));
+        // Without the full content the newest file is unknown, so an age
+        // limit cannot be met.
+        let old = old_enough(m.newest, candidate.min_age, options.now);
+        if candidate.min_age.is_some() && !(complete && old) {
+            continue;
+        }
+        items[candidate.rule].push(Item {
+            path: guarded,
+            owner: Some(owner::of_rule(rule, path, guard.home())),
+            logical_bytes: m.logical,
+            allocated_bytes: m.allocated,
+            reclaimable_bytes: m.reclaimable,
+            files: m.files,
+            changed_unix_ms: m.newest.and_then(unix_ms),
+            last_used_unix_ms: m.last_used.and_then(unix_ms),
+            in_use: InUse::NotApplicable,
+            complete,
+            fingerprint: m.fingerprint,
+        });
     }
+
+    let mut findings = Vec::new();
+    let mut not_found = Vec::new();
+    for ((rule, mut items), reason) in rules.iter().zip(items).zip(unmatched) {
+        if items.is_empty() {
+            not_found.push(Unmatched::new(rule, reason, &withheld, &unmeasured));
+            continue;
+        }
+        let in_use = check_in_use(rule, &expander, &processes).map_err(|e| bad(rule, e))?;
+        for item in &mut items {
+            item.in_use =
+                if in_use.is_clear() { open.check(item.path.as_path()) } else { in_use.clone() };
+        }
+        findings.push(finding(rule, in_use, items));
+    }
+
+    let mut unknown = match options.unknown_min_bytes {
+        None => None,
+        Some(min_bytes) => {
+            let search = unknown::Search {
+                guard: &guard,
+                catalog,
+                off_limits: &off_limits,
+                expander: &expander,
+                known: &known,
+                open: &open,
+                applications: &options.applications,
+                min_bytes,
+            };
+            Some(search.run(&walk, &mut meter)?)
+        }
+    };
 
     let mut group_sizes: HashMap<(Tier, Category), u64> = HashMap::new();
     for f in &findings {
@@ -393,12 +554,22 @@ pub fn scan(
     });
     if options.full_disk_access == FullDiskAccess::Granted {
         // Then it is something nobody but macOS may read.
-        for gap in &mut unmeasured {
-            if gap.reason == UnmeasuredReason::NeedsFullDiskAccess {
-                gap.reason = UnmeasuredReason::PermissionDenied;
+        let others = unknown.iter_mut().flat_map(|unknown| &mut unknown.unmeasured);
+        let reasons =
+            unmeasured.iter_mut().map(|gap| &mut gap.reason).chain(others.map(|g| &mut g.reason));
+        for reason in reasons {
+            if *reason == UnmeasuredReason::NeedsFullDiskAccess {
+                *reason = UnmeasuredReason::PermissionDenied;
             }
         }
     }
+    let mut gaps = unmeasured.clone();
+    gaps.extend(unknown.iter().flat_map(|unknown| &unknown.unmeasured).map(|gap| Unmeasured {
+        rule_id: String::new(),
+        path: Some(gap.path.clone()),
+        reason: gap.reason,
+    }));
+    let skipped_areas = skipped_areas(guard.home(), &gaps);
     Ok(ScanReport {
         report_version: REPORT_VERSION,
         root: guard.home().display().to_string(),
@@ -419,8 +590,10 @@ pub fn scan(
         findings,
         withheld,
         full_disk_access: options.full_disk_access,
-        skipped_areas: skipped_areas(guard.home(), &unmeasured),
+        skipped_areas,
         unmeasured,
+        unmatched: not_found,
+        unknown,
     })
 }
 
@@ -470,6 +643,7 @@ fn finding(rule: &Rule, in_use: InUse, mut items: Vec<Item>) -> Finding {
         preselected: tier.may_preselect()
             && rule.action.kind == ActionType::Trash
             && in_use.is_clear()
+            && !items.iter().any(|item| matches!(item.in_use, InUse::Yes { .. }))
             && complete,
         in_use,
         logical_bytes: items.iter().map(|item| item.logical_bytes).sum(),
@@ -494,16 +668,14 @@ fn old_enough(newest: Option<SystemTime>, min_age: Option<Duration>, now: System
 
 pub(crate) fn check_in_use(
     rule: &Rule,
-    guard: &PathGuard,
-    off_limits: &OffLimits,
+    expander: &Expander,
     processes: &io::Result<Vec<String>>,
 ) -> Result<InUse, globset::Error> {
     let check = &rule.in_use;
     for pattern in &check.lock_files {
-        let locks =
-            expand_glob(&pattern::expand_home(pattern, guard.home()), guard.home(), off_limits)?;
+        let locks = expander.expand(&pattern::expand_home(pattern, expander.home()))?;
         if let Some(lock) = locks.found.first() {
-            return Ok(InUse::Yes { evidence: format!("{} exists", lock.display()) });
+            return Ok(InUse::Yes { evidence: format!("{} exists", lock.path.display()) });
         }
         if let Some((path, why)) = locks.gaps.first() {
             return Ok(InUse::Unknown { reason: format!("{}: {}", path.display(), why.label()) });
@@ -618,248 +790,14 @@ pub(crate) fn places_of_tier(
     guard: &PathGuard,
     off_limits: &OffLimits,
 ) -> Result<Vec<(PathBuf, String)>, ScanError> {
+    let expander = Expander::new(guard.home(), off_limits);
     let mut places = Vec::new();
     for rule in catalog.rules().iter().filter(|rule| rule.effective_tier() == tier) {
-        let cancel = CancelToken::default();
-        let mut matcher = Matcher {
-            guard,
-            rule,
-            off_limits,
-            cancel: &cancel,
-            found: Vec::new(),
-            gaps: Vec::new(),
-        };
-        for target in &rule.targets {
-            matcher
-                .run(target)
-                .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
-        }
-        let found = matcher.found.into_iter().map(|(path, _)| path);
-        let gaps = matcher.gaps.into_iter().map(|(path, _)| path);
+        let Matches { found, gaps } = matches(rule, &expander, &CancelToken::default())
+            .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
+        let found = found.into_iter().map(|(path, _)| path);
+        let gaps = gaps.into_iter().map(|(path, _)| path);
         places.extend(found.chain(gaps).map(|path| (path, rule.app.name.clone())));
     }
     Ok(places)
-}
-
-/// Finds the paths one rule's targets match.
-struct Matcher<'a> {
-    guard: &'a PathGuard,
-    rule: &'a Rule,
-    off_limits: &'a OffLimits,
-    cancel: &'a CancelToken,
-    found: Vec<(PathBuf, Option<Duration>)>,
-    gaps: Vec<(PathBuf, UnmeasuredReason)>,
-}
-
-impl Matcher<'_> {
-    fn run(&mut self, target: &Target) -> Result<(), String> {
-        let compile = |list: &[String]| {
-            list.iter()
-                .map(|r| Regex::new(r))
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| e.to_string())
-        };
-        let filter =
-            Filter { include: compile(&target.include)?, exclude: compile(&target.exclude)? };
-        let min_age =
-            target.min_age_days.map(|days| Duration::from_secs(u64::from(days) * 24 * 60 * 60));
-
-        let paths = pattern::expand_braces(&target.path).ok_or("unbalanced braces")?;
-        for path in paths {
-            let full = pattern::expand_home(&path, self.guard.home());
-            let expanded = expand_glob(&full, self.guard.home(), self.off_limits)
-                .map_err(|e| e.to_string())?;
-            self.gaps.extend(expanded.gaps);
-            for base in expanded.found {
-                match target.search {
-                    Search::File | Search::Glob => {
-                        let name = base.file_name().unwrap_or_default().to_string_lossy();
-                        if filter.accepts(&name) {
-                            self.add(base.clone(), min_age);
-                        }
-                    }
-                    Search::Children => self.walk(&base, &filter, min_age, 1, 1, false),
-                    Search::Walk => {
-                        let (min, max) = (target.min_depth, target.max_depth);
-                        self.walk(
-                            &base,
-                            &filter,
-                            min_age,
-                            min.unwrap_or(1),
-                            max.unwrap_or(usize::MAX),
-                            true,
-                        );
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// Adds entries `min..=max` levels below `base`; files only if `files_only`.
-    fn walk(
-        &mut self,
-        base: &Path,
-        filter: &Filter,
-        min_age: Option<Duration>,
-        min: usize,
-        max: usize,
-        files_only: bool,
-    ) {
-        let device = fs::symlink_metadata(base).map(|meta| meta.dev()).ok();
-        let mut stack = vec![(base.to_path_buf(), 0)];
-        while let Some((dir, depth)) = stack.pop() {
-            if self.cancel.is_cancelled() {
-                return;
-            }
-            let Some(children) = self.open(&dir) else { continue };
-            for child in children {
-                let is_dir = match fs::symlink_metadata(&child) {
-                    Ok(meta) if Some(meta.dev()) != device => {
-                        self.gaps.push((child, UnmeasuredReason::OtherVolume));
-                        continue;
-                    }
-                    Ok(meta) => meta.is_dir(),
-                    Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                    Err(e) => {
-                        self.gaps.push((child, reason_for(&e)));
-                        continue;
-                    }
-                };
-                let depth = depth + 1;
-                if is_dir && files_only {
-                    if depth < max && !self.skip(&child) {
-                        stack.push((child, depth));
-                    }
-                    continue;
-                }
-                let relative = child.strip_prefix(base).unwrap_or(&child).to_string_lossy();
-                if depth >= min && filter.accepts(&relative) {
-                    self.add(child.clone(), min_age);
-                }
-            }
-        }
-    }
-
-    /// Lists a folder, or records why it cannot.
-    fn open(&mut self, dir: &Path) -> Option<Vec<PathBuf>> {
-        let result = fs::symlink_metadata(dir).and_then(|meta| {
-            if meta.is_symlink() {
-                return Ok(Err(UnmeasuredReason::SymbolicLink));
-            }
-            if is_cloud_placeholder(&meta) {
-                return Ok(Err(UnmeasuredReason::CloudPlaceholder));
-            }
-            if !meta.is_dir() { Ok(Ok(Vec::new())) } else { list(dir).map(Ok) }
-        });
-        match result {
-            Ok(Ok(children)) => Some(children),
-            Ok(Err(reason)) => {
-                self.gaps.push((dir.to_path_buf(), reason));
-                None
-            }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-            Err(e) => {
-                self.gaps.push((dir.to_path_buf(), reason_for(&e)));
-                None
-            }
-        }
-    }
-
-    /// Whether `path` needs Full Disk Access, which is missing. Records that.
-    fn skip(&mut self, path: &Path) -> bool {
-        let place = self.off_limits.covering(path);
-        self.gaps.extend(place.and_then(skipped));
-        place.is_some()
-    }
-
-    fn add(&mut self, path: PathBuf, min_age: Option<Duration>) {
-        if self.skip(&path) {
-            return;
-        }
-        // A link's own size is next to nothing and what it points to may not
-        // be ours, so say so instead of reporting a tiny number.
-        let is_link = fs::symlink_metadata(&path).is_ok_and(|meta| meta.is_symlink());
-        if is_link && self.rule.effective_tier() != Tier::Keep {
-            self.gaps.push((path, UnmeasuredReason::SymbolicLink));
-        } else {
-            self.found.push((path, min_age));
-        }
-    }
-}
-
-struct Filter {
-    include: Vec<Regex>,
-    exclude: Vec<Regex>,
-}
-
-impl Filter {
-    fn accepts(&self, name: &str) -> bool {
-        (self.include.is_empty() || self.include.iter().any(|r| r.is_match(name)))
-            && !self.exclude.iter().any(|r| r.is_match(name))
-    }
-}
-
-#[derive(Default)]
-struct Expanded {
-    found: Vec<PathBuf>,
-    gaps: Vec<(PathBuf, UnmeasuredReason)>,
-}
-
-/// Expands wildcards in `path` against the disk and keeps what exists. Symlinked
-/// folders on the way are not followed. `home` itself is always literal. Nothing in
-/// `off_limits` is looked at.
-fn expand_glob(
-    path: &Path,
-    home: &Path,
-    off_limits: &OffLimits,
-) -> Result<Expanded, globset::Error> {
-    let (start, rest) = match path.strip_prefix(home) {
-        Ok(rest) => (home.to_path_buf(), rest),
-        Err(_) => (PathBuf::from("/"), path.strip_prefix("/").unwrap_or(path)),
-    };
-    let mut out = Expanded { found: vec![start.clone()], ..Default::default() };
-    for part in rest.components() {
-        let part = part.as_os_str().to_string_lossy();
-        let matcher =
-            pattern::is_glob(&part).then(|| pattern::component_glob(&part)).transpose()?;
-        let mut next = Vec::new();
-        for dir in std::mem::take(&mut out.found) {
-            if dir != start && fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_symlink()) {
-                out.gaps.push((dir, UnmeasuredReason::SymbolicLink));
-                continue;
-            }
-            let Some(matcher) = &matcher else {
-                next.push(dir.join(&*part));
-                continue;
-            };
-            match list(&dir) {
-                Ok(children) => next.extend(children.into_iter().filter(|child| {
-                    child.file_name().is_some_and(|name| matcher.is_match(Path::new(name)))
-                })),
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
-                    ) => {}
-                Err(e) => out.gaps.push((dir, reason_for(&e))),
-            }
-        }
-        for candidate in next {
-            if let Some(place) = off_limits.covering(&candidate) {
-                out.gaps.extend(skipped(place));
-                continue;
-            }
-            match fs::symlink_metadata(&candidate) {
-                Ok(_) => out.found.push(candidate),
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
-                    ) => {}
-                Err(e) => out.gaps.push((candidate, reason_for(&e))),
-            }
-        }
-    }
-    Ok(out)
 }

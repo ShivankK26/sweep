@@ -4,14 +4,16 @@ Thanks for helping. Sweep will delete people's files one day, so we would rather
 
 ## Add a rule
 
-1. Read [`rules/README.md`](rules/README.md).
+1. Pick a gap from [COVERAGE.md](docs/COVERAGE.md), and read [`rules/README.md`](rules/README.md).
 2. Add `rules/catalog/<id>.yaml` and `rules/fixtures/<id>.yaml`.
-3. Check them:
+3. Put the id of the rule into its rows in COVERAGE.md. A test fails if a rule is in none.
+4. Check them:
 
    ```sh
    cd core
    cargo run -- rules validate ../rules/catalog
    cargo test -p sweep-core --test rule_fixtures
+   cargo test -p sweep-cli coverage
    ```
 
 When unsure about a tier, pick the higher number.

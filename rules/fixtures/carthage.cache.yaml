@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/org.carthage.CarthageKit/dependencies/x}
+  - {path: Library/Caches/carthage/x}
+  - {path: code/app/Carthage/Build/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/carthage
+    - Library/Caches/org.carthage.CarthageKit

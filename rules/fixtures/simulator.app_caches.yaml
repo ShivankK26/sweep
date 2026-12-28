@@ -8,9 +8,11 @@ files:
   - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Library/Keychains/keychain-2-debug.db}
   - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Media/DCIM/100APPLE/IMG_0001.HEIC}
   - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/device.plist}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/tmp/com.apple.example/x}
 expect:
   tier: 2
   items:
     - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Caches/com.example.app
     - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/tmp/upload.part
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/tmp/com.apple.example
   denied: [Library/Developer/CoreSimulator/Devices]

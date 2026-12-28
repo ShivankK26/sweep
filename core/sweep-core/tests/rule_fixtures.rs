@@ -12,7 +12,7 @@ use std::{
 use serde::Deserialize;
 use sweep_core::{
     Catalog, InUseProbe, PathGuard, ScanOptions, ScanReport, Tier,
-    rule::{Category, SizeMethod},
+    rule::{ActionType, Category, SizeMethod},
     scan,
 };
 
@@ -61,8 +61,21 @@ fn rules_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rules")
 }
 
+/// In a fixture, this folder stands for the whole disk: `system/Library/x` is `/Library/x`.
+const SYSTEM: &str = "system";
+
+/// The rules, looking in [`SYSTEM`] of the fake home for what is outside of a home. So
+/// a test finds only what its fixture made, also on a real Mac.
 fn catalog() -> Catalog {
-    Catalog::from_dir(&rules_dir().join("catalog")).unwrap()
+    let mut sources = Vec::new();
+    for entry in fs::read_dir(rules_dir().join("catalog")).unwrap() {
+        let path = entry.unwrap().path();
+        let text = fs::read_to_string(&path).unwrap();
+        let name = path.file_name().unwrap().to_str().unwrap().to_string();
+        sources.push((name, text.replace("\"/", &format!("\"~/{SYSTEM}/"))));
+    }
+    Catalog::from_sources(sources.iter().map(|(name, text)| (name.as_str(), text.as_str())))
+        .unwrap()
 }
 
 fn fixture(id: &str) -> Fixture {
@@ -157,6 +170,10 @@ fn the_path_guard_accepts_every_item_and_refuses_its_neighbours() {
         let guard = PathGuard::for_home(home.path()).unwrap();
         for item in &fixture.expect.items {
             assert!(guard.admit(&guard.home().join(item)).is_ok(), "{}: {item}", rule.id);
+            if let Ok(outside) = Path::new(item).strip_prefix(SYSTEM) {
+                let real = Path::new("/").join(outside);
+                assert!(guard.check(&real).is_ok(), "{}: {}", rule.id, real.display());
+            }
         }
         for denied in &fixture.expect.denied {
             let path = guard.home().join(denied);
@@ -231,4 +248,18 @@ fn rules_never_offer_what_another_rule_protects() {
 fn the_embedded_catalog_is_the_one_in_the_repository() {
     let ids = |c: &Catalog| c.rules().iter().map(|r| r.id.clone()).collect::<Vec<_>>();
     assert_eq!(ids(&Catalog::embedded().unwrap()), ids(&catalog()));
+    // `catalog` changes paths, so the files themselves have to be valid too.
+    Catalog::from_dir(&rules_dir().join("catalog")).unwrap();
+}
+
+/// Sweep never asks for a password, so it can only show what belongs to the system.
+#[test]
+fn rules_outside_of_the_home_folder_never_clean() {
+    let embedded = Catalog::embedded().unwrap();
+    let outside =
+        embedded.rules().iter().filter(|r| r.targets.iter().any(|t| t.path.starts_with('/')));
+    for rule in outside {
+        let shown_only = rule.action.kind == ActionType::ReviewOnly || rule.action.requires_admin;
+        assert!(shown_only, "{}", rule.id);
+    }
 }

@@ -1,0 +1,11 @@
+files:
+  - {path: .gradle/notifications/8.10/x}
+  - {path: .gradle/workers/x}
+  - {path: .gradle/gradle.properties}
+  - {path: .gradle/jdks/temurin-17/bin/java}
+expect:
+  tier: 2
+  items:
+    - .gradle/notifications
+    - .gradle/workers
+  denied: [.gradle/gradle.properties]

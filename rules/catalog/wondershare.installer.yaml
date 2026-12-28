@@ -1,0 +1,12 @@
+id: wondershare.installer
+app: {name: Wondershare}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Application Support/com.wondershare.Installer", search: file}
+in_use: {processes: [Wondershare Installer]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when you install a Wondershare app again"}
+explanation: "What the installer of Wondershare apps left behind. Installed apps are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

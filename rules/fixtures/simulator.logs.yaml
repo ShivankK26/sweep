@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Logs/CoreSimulator/CoreSimulator.log}
+  - {path: Library/Logs/CoreSimulator/00000000-0000-0000-0000-000000000001/system.log}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/device.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Logs/CoreSimulator/00000000-0000-0000-0000-000000000001
+    - Library/Logs/CoreSimulator/CoreSimulator.log

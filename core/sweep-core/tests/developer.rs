@@ -8,7 +8,7 @@ use std::{
 
 use sweep_core::{
     Catalog, Cleaner, DeveloperPreview, FolderTrash, FullDiskAccess, InUseProbe, Journal, OpenPath,
-    PathGuard, ScanOptions, SmartScan, SmartScanError, Tier, Tools, Watch,
+    PathGuard, Rule, ScanOptions, SmartScan, SmartScanError, Tier, Tools, Watch,
     developer::{DeveloperGroup, DeveloperTool},
 };
 
@@ -22,6 +22,13 @@ impl InUseProbe for Idle {
     fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
         Ok(Vec::new())
     }
+}
+
+/// The built-in rules, without those that also look outside of the home folder. A Mac has
+/// real files there.
+fn rules_for_a_home() -> Catalog {
+    let in_home = |rule: &Rule| rule.targets.iter().all(|target| target.path.starts_with("~/"));
+    Catalog::embedded().unwrap().filtered(in_home)
 }
 
 struct Home {
@@ -52,7 +59,7 @@ impl Home {
         Self {
             trash: FolderTrash::new(guard.home()),
             tools: Tools::in_dirs(guard.home(), [bin]),
-            catalog: Catalog::embedded().unwrap(),
+            catalog: rules_for_a_home(),
             access: FullDiskAccess::Granted,
             guard,
             _tmp: tmp,
@@ -136,9 +143,10 @@ fn caches_are_grouped_by_app_and_commands_apart() {
         .map(|t| (t.tool.as_str(), t.program.is_some(), t.worth_asking))
         .collect();
     assert_eq!(order[..2], [("go", true, true), ("docker", true, true)]);
-    assert_eq!(order[2], ("npm", true, false));
-    assert!(order[3..].iter().all(|&(_, installed, ask)| !installed && !ask));
-    assert_eq!(order.len(), 7);
+    // One rule for its builds and one for its modules.
+    assert_eq!(order[2..4], [("go", true, false), ("npm", true, false)]);
+    assert!(order[4..].iter().all(|&(_, installed, ask)| !installed && !ask));
+    assert_eq!(order.len(), 9);
     let go = tool(&preview, "go.build_cache");
     assert!(go.rule.reclaimable_bytes.unwrap() >= 300_000);
     assert_eq!(go.rule.undoable, Some(false));

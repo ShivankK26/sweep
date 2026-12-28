@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Application Support/com.wondershare.Installer/x}
+  - {path: Library/Application Support/Wondershare/Filmora/project.wfp}
+expect:
+  tier: 2
+  items: [Library/Application Support/com.wondershare.Installer]

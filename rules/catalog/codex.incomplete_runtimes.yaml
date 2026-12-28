@@ -1,0 +1,12 @@
+id: codex.incomplete_runtimes
+app: {name: Codex}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.cache/codex-runtimes/{tmp*,temp*,*.tmp,incomplete*,*.incomplete,*-incomplete,partial*,*.partial}", search: glob}
+in_use: {processes: [codex, Codex]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Codex starts the download again when it needs it"}
+explanation: "Copies of Node and Python that Codex did not finish downloading. Complete ones stay, because Codex runs programs with them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

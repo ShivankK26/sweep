@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/ccache/0/x}
+  - {path: .ccache/0/x}
+  - {path: .ccache/ccache.conf}
+  - {path: Library/Preferences/ccache/ccache.conf}
+expect:
+  tier: 2
+  items:
+    - .ccache/0
+    - Library/Caches/ccache/0

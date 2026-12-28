@@ -1,0 +1,14 @@
+id: huggingface.datasets
+app: {name: Hugging Face}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.cache/huggingface/{datasets,xet,assets,modules}", search: file}
+in_use: {processes: [Python, python, python3]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Downloaded and prepared again when a program needs them, which can take hours"}
+explanation: "Datasets in the form that Python programs use, parts of downloads, and other files of Hugging Face's tools. The downloads themselves are in 'huggingface.hub'."
+warning: "Datasets you made yourself can be in there too."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://huggingface.co/docs/datasets/cache

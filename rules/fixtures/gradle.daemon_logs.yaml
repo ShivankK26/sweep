@@ -1,11 +1,14 @@
 files:
   - {path: .gradle/daemon/8.10/daemon-4242.out.log, size: 20000}
   - {path: .gradle/daemon/8.10/registry.bin}
+  - {path: .gradle/daemon/8.10/notes.txt}
   - {path: .gradle/gradle.properties}
   - {path: .gradle/init.d/mirror.gradle}
 expect:
   tier: 2
-  items: [.gradle/daemon/8.10/daemon-4242.out.log]
+  items:
+    - .gradle/daemon/8.10/daemon-4242.out.log
+    - .gradle/daemon/8.10/registry.bin
   denied:
     - .gradle
     - .gradle/gradle.properties

@@ -1,0 +1,13 @@
+id: carthage.cache
+app: {name: Carthage}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/org.carthage.CarthageKit", search: file}
+  - {path: "~/Library/Caches/carthage", search: file}
+in_use: {processes: [carthage, xcodebuild]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Dependencies are downloaded and built again"}
+explanation: "Downloads and builds that Carthage keeps for all projects. The Carthage folders in your projects are not affected."
+references:
+  - https://github.com/Carthage/Carthage

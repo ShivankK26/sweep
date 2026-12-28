@@ -1,0 +1,9 @@
+files:
+  - {path: .gitconfig.lock}
+  - {path: .gitconfig.bak}
+  - {path: .gitconfig}
+expect:
+  tier: 3
+  items:
+    - .gitconfig.bak
+    - .gitconfig.lock

@@ -1,0 +1,6 @@
+files:
+  - {path: system/nix/store/1a2b-hello/bin/hello}
+  - {path: system/nix/var/nix/profiles/x}
+expect:
+  tier: 2
+  items: [system/nix/store]

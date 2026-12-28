@@ -1,0 +1,10 @@
+files:
+  - {path: .cache/wandb/artifacts/x}
+  - {path: Library/Caches/wandb/artifacts/x}
+  - {path: .config/wandb/settings}
+  - {path: code/model/wandb/run-1/x}
+expect:
+  tier: 2
+  items:
+    - .cache/wandb
+    - Library/Caches/wandb

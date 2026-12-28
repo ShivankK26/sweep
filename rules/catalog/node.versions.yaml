@@ -1,0 +1,14 @@
+id: node.versions
+app: {name: Node.js versions}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.nvm/versions/node/*", search: glob}
+  - {path: "~/{Library/Application Support,.local/share}/fnm/node-versions/*", search: glob}
+  - {path: "~/.volta/tools/image/{node,npm,yarn,pnpm}/*", search: glob}
+  - {path: "~/n/n/versions/node/*", search: glob}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again with the same tool, with global packages one by one"}
+explanation: "Versions of Node.js that nvm, fnm, Volta or n installed, with their global packages. Projects may need a certain one. Remove one with 'nvm uninstall <version>' or the same command of the other tools."
+references:
+  - https://github.com/nvm-sh/nvm#usage

@@ -1,0 +1,13 @@
+id: rustup.downloads
+app: {name: Rust}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.rustup/{downloads,tmp}", search: file}
+never_touch: ["~/.rustup/toolchains"]
+in_use: {processes: [rustup, rustup-init]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when an update needs them"}
+explanation: "Downloads of the Rust installer that were not finished or not cleaned up. Installed toolchains are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,12 @@
+id: bazelisk.downloads
+app: {name: Bazelisk}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/bazelisk", search: file}
+in_use: {processes: [bazel, bazelisk]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Bazelisk downloads the version again that a project asks for"}
+explanation: "Versions of Bazel that Bazelisk has downloaded."
+references:
+  - https://github.com/bazelbuild/bazelisk

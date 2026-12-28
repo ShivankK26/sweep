@@ -1,0 +1,7 @@
+files:
+  - {path: .bun/install/cache/react/x}
+  - {path: .bun/bin/bun}
+  - {path: .bun/install/global/node_modules/x}
+expect:
+  tier: 2
+  items: [.bun/install/cache]

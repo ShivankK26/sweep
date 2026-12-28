@@ -1,0 +1,16 @@
+files:
+  - {path: .cache/huggingface/datasets/squad/x.arrow}
+  - {path: .cache/huggingface/xet/https___cas/chunk-cache/x}
+  - {path: .cache/huggingface/assets/x}
+  - {path: .cache/huggingface/modules/datasets_modules/x}
+  - {path: .cache/huggingface/token}
+  - {path: .cache/huggingface/stored_tokens}
+  - {path: .cache/huggingface/hub/version.txt}
+expect:
+  tier: 3
+  items:
+    - .cache/huggingface/assets
+    - .cache/huggingface/datasets
+    - .cache/huggingface/modules
+    - .cache/huggingface/xet
+  denied: [.cache/huggingface/token, .cache/huggingface/stored_tokens]

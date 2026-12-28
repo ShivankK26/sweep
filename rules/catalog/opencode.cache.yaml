@@ -1,0 +1,14 @@
+id: opencode.cache
+app: {name: OpenCode}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/opencode", search: file}
+  - {path: "~/.local/share/opencode/log", search: file}
+never_touch: ["~/.local/share/opencode/{auth.json,snapshot,storage}"]
+in_use: {processes: [opencode]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "OpenCode downloads them again. The logs do not come back"}
+explanation: "Packages that OpenCode has downloaded, and its logs. Sessions, settings and your sign-in are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

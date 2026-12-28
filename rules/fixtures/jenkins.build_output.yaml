@@ -1,0 +1,8 @@
+files:
+  - {path: .jenkins/workspace/app/target/x}
+  - {path: .jenkins/workspace/app/src/x}
+  - {path: .jenkins/jobs/app/builds/1/log}
+  - {path: .jenkins/secrets/master.key}
+expect:
+  tier: 2
+  items: [.jenkins/workspace/app/target]

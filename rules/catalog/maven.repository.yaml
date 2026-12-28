@@ -1,0 +1,13 @@
+id: maven.repository
+app: {name: Maven}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.m2/repository", search: file}
+in_use: {processes: [java]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Libraries are downloaded again on the next build. Packages you installed yourself are gone"}
+explanation: "Libraries that Maven has downloaded, and packages that you put there yourself with 'mvn install'. Those may be the only copy, and Sweep cannot tell them apart."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/maven.sh
+  - https://maven.apache.org/guides/introduction/introduction-to-repositories.html

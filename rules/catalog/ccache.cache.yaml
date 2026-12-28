@@ -1,0 +1,12 @@
+id: ccache.cache
+app: {name: ccache}
+category: developer
+tier: 1
+targets:
+  - {path: "~/{Library/Caches/ccache,.ccache}", search: children, exclude: ['^ccache\.conf$']}
+in_use: {processes: [ccache, clang, gcc]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next build of each project compiles everything again"}
+explanation: "Results of earlier C and C++ builds. Your settings for ccache are not affected."
+references:
+  - https://ccache.dev/manual/latest.html

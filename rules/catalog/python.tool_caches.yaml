@@ -1,0 +1,13 @@
+id: python.tool_caches
+app: {name: Python tools}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/{ruff,mypy}", search: file}
+  - {path: "~/.pytest_cache", search: file}
+in_use: {processes: [Python, python, python3, ruff, mypy, dmypy]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The next check or test takes longer"}
+explanation: "Earlier results of Ruff, mypy and pytest. Caches inside of projects are not in this list."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

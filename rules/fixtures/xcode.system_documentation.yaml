@@ -1,0 +1,9 @@
+files:
+  - {path: system/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation.index/x}
+  - {path: system/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation2.index/x}
+  - {path: system/Library/Developer/Xcode/DocumentationCache/other/x}
+expect:
+  tier: 2
+  items:
+    - system/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation.index
+    - system/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation2.index

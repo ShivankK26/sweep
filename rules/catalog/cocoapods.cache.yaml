@@ -1,0 +1,13 @@
+id: cocoapods.cache
+app: {name: CocoaPods}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/CocoaPods", search: file}
+never_touch: ["~/.cocoapods"]
+in_use: {processes: [ruby]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Pods are downloaded again on the next 'pod install'"}
+explanation: "Copies of the pods that your projects use. The Pods folders in your projects are not affected."
+references:
+  - https://guides.cocoapods.org/terminal/commands.html#pod_cache_clean

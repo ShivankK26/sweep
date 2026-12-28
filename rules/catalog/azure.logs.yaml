@@ -1,0 +1,13 @@
+id: azure.logs
+app: {name: Azure CLI}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.azure/logs", search: file}
+never_touch: ["~/.azure/*.json"]
+in_use: {processes: [Python, python, python3, az]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of Azure's command line tool. Your sign-in is not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

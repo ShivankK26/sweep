@@ -1,0 +1,20 @@
+files:
+  - {path: .expo/expo-go/x}
+  - {path: .expo/android-apk-cache/x}
+  - {path: .expo/ios-simulator-app-cache/x}
+  - {path: .expo/native-modules-cache/x}
+  - {path: .expo/schema-cache/x}
+  - {path: .expo/template-cache/x}
+  - {path: .expo/versions-cache/x}
+  - {path: .expo/state.json}
+  - {path: .expo/codesigning/key.pem}
+expect:
+  tier: 2
+  items:
+    - .expo/android-apk-cache
+    - .expo/expo-go
+    - .expo/ios-simulator-app-cache
+    - .expo/native-modules-cache
+    - .expo/schema-cache
+    - .expo/template-cache
+    - .expo/versions-cache

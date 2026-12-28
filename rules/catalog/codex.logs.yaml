@@ -1,0 +1,15 @@
+id: codex.logs
+app: {name: Codex}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.codex/log", search: file}
+never_touch:
+  - "~/.codex/{auth.json,config.toml,sessions,archived_sessions}"
+  - "~/.codex/*.sqlite*"
+in_use: {processes: [codex, Codex]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of Codex. Sessions, settings and your sign-in are not affected."
+references:
+  - https://developers.openai.com/codex/

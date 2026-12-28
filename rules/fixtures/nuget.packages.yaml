@@ -1,0 +1,6 @@
+files:
+  - {path: .nuget/packages/newtonsoft.json/13.0.3/x}
+  - {path: .nuget/NuGet/NuGet.Config}
+expect:
+  tier: 2
+  items: [.nuget/packages]

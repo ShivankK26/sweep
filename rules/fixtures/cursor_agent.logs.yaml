@@ -1,0 +1,8 @@
+files:
+  - {path: .local/share/cursor-agent/logs/old.log, age_days: 10}
+  - {path: .local/share/cursor-agent/logs/new.log, age_days: 1}
+  - {path: .local/share/cursor-agent/versions/2025.12.01-1a2b/x.log, age_days: 10}
+  - {path: .cursor/chats/1a2b/store.db}
+expect:
+  tier: 2
+  items: [.local/share/cursor-agent/logs/old.log]

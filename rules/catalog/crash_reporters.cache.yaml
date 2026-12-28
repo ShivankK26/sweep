@@ -1,0 +1,13 @@
+id: crash_reporters.cache
+app: {name: Crash reports of apps}
+category: system
+tier: 1
+targets:
+  # Those of Warp are in warp.cache, which knows whether it runs.
+  - {path: "~/Library/Caches/{SentryCrash,KSCrash,com.crashlytics.data}", search: children, exclude: ['^Warp$']}
+action: {type: trash}
+rebuild: {cost: none, notes: "They are not made again, and you do not need them"}
+explanation: "Crash reports that apps have collected for their developers and not sent yet."
+warning: "The developers of those apps do not get these reports."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

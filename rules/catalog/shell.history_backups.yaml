@@ -1,0 +1,13 @@
+id: shell.history_backups
+app: {name: Shell history}
+category: system
+tier: 3
+targets:
+  - {path: "~/.config/fish/fish_history.bak*", search: glob}
+  - {path: "~/.bash_history.bak*", search: glob}
+  - {path: "~/.zsh_history.bak*", search: glob}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Copies of what you typed in the terminal. They can contain passwords."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

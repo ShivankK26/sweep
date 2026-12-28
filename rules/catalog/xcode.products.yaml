@@ -1,0 +1,16 @@
+id: xcode.products
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Developer/Xcode/Products", search: children, exclude: ['\.(xcarchive|dSYM)$']}
+never_touch:
+  - "**/*.xcarchive"
+  - "**/*.dSYM"
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Built again from the project"}
+explanation: "Finished builds that Xcode put into its own Products folder. Archives and debug symbols in there stay."
+warning: "Keep a build that you gave to somebody and cannot make again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,6 @@
+files:
+  - {path: .cache/prisma/master/x/libquery_engine}
+  - {path: .cache/prisma-other/x}
+expect:
+  tier: 2
+  items: [.cache/prisma]

@@ -1,0 +1,25 @@
+files:
+  - {path: Library/Caches/com.sequel-ace.sequel-ace/x}
+  - {path: Library/Caches/com.eggerapps.Sequel-Pro/x}
+  - {path: Library/Caches/redis-desktop-manager/x}
+  - {path: Library/Caches/com.navicat.Premium/x}
+  - {path: Library/Caches/com.dbeaver.Premium/x}
+  - {path: Library/Caches/org.jkiss.dbeaver.core.product/x}
+  - {path: Library/Caches/com.redis.RedisInsight/x}
+  - {path: Library/Caches/com.tinyapp.TablePlus/x}
+  - {path: Library/Caches/com.mongodb.compass/x}
+  - {path: Library/Caches/com.dbeaver.app.ShipIt/update.zip}
+  - {path: Library/DBeaverData/workspace6/General/Scripts/x.sql}
+  - {path: Library/Application Support/com.tinyapp.TablePlus/Data/Connections.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.dbeaver.Premium
+    - Library/Caches/com.eggerapps.Sequel-Pro
+    - Library/Caches/com.mongodb.compass
+    - Library/Caches/com.navicat.Premium
+    - Library/Caches/com.redis.RedisInsight
+    - Library/Caches/com.sequel-ace.sequel-ace
+    - Library/Caches/com.tinyapp.TablePlus
+    - Library/Caches/org.jkiss.dbeaver.core.product
+    - Library/Caches/redis-desktop-manager

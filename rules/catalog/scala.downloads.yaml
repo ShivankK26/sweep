@@ -1,0 +1,21 @@
+id: scala.downloads
+app: {name: Scala tools}
+category: developer
+tier: 1
+targets:
+  # Of Coursier only v1: it runs Java and installed programs from the folders next to it.
+  - {path: "~/.sbt/{boot,launchers}", search: file}
+  - {path: "~/.ivy2/cache", search: file}
+  - {path: "~/Library/Caches/Coursier/v1", search: file}
+never_touch:
+  - "~/.ivy2/{local,.credentials}"
+  - "~/.sbt/{0.13,1.0}"
+  - "~/Library/Caches/Coursier/{arc,jvm}"
+in_use: {processes: [java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again on the next build"}
+explanation: "Versions of sbt and Scala, and libraries that your Scala projects use. Packages that you published on this Mac yourself are not affected."
+warning: "Offline builds stop working until the libraries are downloaded again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://get-coursier.io/docs/cache

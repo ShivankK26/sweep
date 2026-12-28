@@ -1,0 +1,13 @@
+id: zed.cache
+app: {name: Zed, bundle_ids: [dev.zed.Zed]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Zed", search: file}
+  - {path: "~/Library/Logs/Zed", search: file}
+in_use: {processes: [zed, Zed]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Zed makes the temporary files again. The logs do not come back"}
+explanation: "Temporary files and logs of the Zed editor. Your settings and extensions are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

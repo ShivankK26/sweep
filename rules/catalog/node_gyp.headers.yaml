@@ -1,0 +1,15 @@
+id: node_gyp.headers
+app: {name: node-gyp}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/node-gyp", search: file}
+  - {path: "~/.cache/node-gyp", search: file}
+  - {path: "~/.node-gyp", search: file}
+in_use: {processes: [node]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when a package has to be compiled"}
+explanation: "Files of Node.js that are needed to compile packages with native code."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://github.com/nodejs/node-gyp

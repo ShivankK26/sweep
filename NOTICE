@@ -16,6 +16,9 @@ lib/clean/app_caches.sh and lib/clean/user.sh. Each rule links to its file.
 Used for `sweep purge` (core/sweep-core/src/purge): the names of build artifacts and of the
 files that mark a project, from lib/clean/purge_shared.sh and lib/clean/project.sh.
 
+Used for the developer tool rules in rules/catalog: the places they look in, from
+lib/clean/dev.sh, lib/clean/maven.sh and lib/clean/app_caches.sh. Each rule links to its file.
+
 Later versions of Mole have another licence, and nothing was taken from them.
 
 MIT License

@@ -1,0 +1,22 @@
+files:
+  - {path: Library/Application Support/Qoder/Cache/x}
+  - {path: Library/Application Support/Qoder/Code Cache/x}
+  - {path: Library/Application Support/Qoder/GPUCache/x}
+  - {path: Library/Application Support/Qoder/DawnGraphiteCache/x}
+  - {path: Library/Application Support/Qoder/DawnWebGPUCache/x}
+  - {path: Library/Application Support/Qoder/logs/x}
+  - {path: Library/Application Support/Qoder/CachedData/x}
+  - {path: Library/Application Support/Qoder/CachedExtensionVSIXs/x}
+  - {path: Library/Application Support/Qoder/User/globalStorage/state.vscdb}
+  - {path: Library/Application Support/Qoder/Local Storage/leveldb/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Qoder/Cache
+    - Library/Application Support/Qoder/CachedData
+    - Library/Application Support/Qoder/CachedExtensionVSIXs
+    - Library/Application Support/Qoder/Code Cache
+    - Library/Application Support/Qoder/DawnGraphiteCache
+    - Library/Application Support/Qoder/DawnWebGPUCache
+    - Library/Application Support/Qoder/GPUCache
+    - Library/Application Support/Qoder/logs

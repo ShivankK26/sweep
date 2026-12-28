@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Caches/Mozilla.sccache/0/x}
+  - {path: Library/Application Support/Mozilla.sccache/config}
+expect:
+  tier: 2
+  items: [Library/Caches/Mozilla.sccache]

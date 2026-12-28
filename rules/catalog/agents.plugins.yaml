@@ -1,0 +1,16 @@
+id: agents.plugins
+app: {name: AI agents}
+category: developer
+tier: 4
+targets:
+  - {path: "~/.claude/{agents,commands,hooks,plugins,skills}", search: file}
+  - {path: "~/.codex/{memories,plugins,prompts,rules,skills}", search: file}
+  - {path: "~/.cursor/{commands,plugins,rules,skills}", search: file}
+  - {path: "~/.gemini/{commands,extensions,skills}", search: file}
+  - {path: "~/.agents/skills", search: file}
+  - {path: "~/.cache/codex-runtimes/*", search: glob, exclude: ['^(tmp|temp|incomplete|partial)', '(\.tmp|[.-]incomplete|\.partial)$']}
+action: {type: review_only}
+rebuild: {cost: high, notes: "The agents stop working as you set them up"}
+explanation: "Plugins, skills and instructions of AI agents, and the copies of Node and Python that Codex runs. They sit next to caches, but the agents need them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,12 @@
+id: cursor_agent.logs
+app: {name: Cursor Agent}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.local/share/cursor-agent", search: walk, include: ['\.log$'], exclude: ['^versions/'], min_age_days: 7}
+in_use: {processes: [cursor-agent]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of Cursor's command line agent that are older than 7 days."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

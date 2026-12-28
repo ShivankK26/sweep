@@ -1,0 +1,15 @@
+id: pre_commit.cache
+app: {name: pre-commit}
+category: developer
+tier: 1
+targets:
+  # patch* are changes that were not committed. After a crash they may be the only copy.
+  - {path: "~/.cache/pre-commit", search: children, exclude: ['^patch']}
+never_touch: ["~/.cache/pre-commit/patch*"]
+in_use: {processes: [Python, python, python3, pre-commit]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next commit in each project takes some minutes, because the tools are installed again"}
+explanation: "Tools that pre-commit installed to check your code. Changes of yours that it set aside stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://pre-commit.com/

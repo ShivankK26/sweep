@@ -1,0 +1,9 @@
+files:
+  - {path: .copilot/pkg/universal/1.0.1/index.js}
+  - {path: .copilot/pkg/universal/1.0.0/index.js}
+  - {path: .copilot/config.json}
+expect:
+  tier: 2
+  items:
+    - .copilot/pkg/universal/1.0.0
+    - .copilot/pkg/universal/1.0.1

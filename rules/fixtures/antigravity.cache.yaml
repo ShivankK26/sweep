@@ -1,0 +1,35 @@
+files:
+  - {path: Library/Application Support/Antigravity/Cache/x}
+  - {path: Library/Application Support/Antigravity/Code Cache/x}
+  - {path: Library/Application Support/Antigravity/GPUCache/x}
+  - {path: Library/Application Support/Antigravity/DawnGraphiteCache/x}
+  - {path: Library/Application Support/Antigravity/DawnWebGPUCache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/Cache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/Code Cache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/GPUCache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/DawnGraphiteCache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/DawnWebGPUCache/x}
+  - {path: .gemini/antigravity-browser-profile/GraphiteDawnCache/x}
+  - {path: .gemini/antigravity-browser-profile/component_crx_cache/x}
+  - {path: .gemini/antigravity-browser-profile/extensions_crx_cache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/Cookies}
+  - {path: .gemini/antigravity-browser-profile/Default/Login Data}
+  - {path: .gemini/antigravity-browser-profile/Default/Extensions/x}
+  - {path: Library/Application Support/Antigravity/User/globalStorage/state.vscdb}
+  - {path: .gemini/oauth_creds.json}
+expect:
+  tier: 2
+  items:
+    - .gemini/antigravity-browser-profile/Default/Cache
+    - .gemini/antigravity-browser-profile/Default/Code Cache
+    - .gemini/antigravity-browser-profile/Default/DawnGraphiteCache
+    - .gemini/antigravity-browser-profile/Default/DawnWebGPUCache
+    - .gemini/antigravity-browser-profile/Default/GPUCache
+    - .gemini/antigravity-browser-profile/GraphiteDawnCache
+    - .gemini/antigravity-browser-profile/component_crx_cache
+    - .gemini/antigravity-browser-profile/extensions_crx_cache
+    - Library/Application Support/Antigravity/Cache
+    - Library/Application Support/Antigravity/Code Cache
+    - Library/Application Support/Antigravity/DawnGraphiteCache
+    - Library/Application Support/Antigravity/DawnWebGPUCache
+    - Library/Application Support/Antigravity/GPUCache

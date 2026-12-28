@@ -1,0 +1,15 @@
+id: wandb.cache
+app: {name: Weights & Biases}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.cache/wandb", search: file}
+  - {path: "~/Library/Caches/wandb", search: file}
+in_use: {processes: [Python, python, python3, wandb]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again when a program needs them"}
+explanation: "Copies of files that you use from Weights & Biases or uploaded there. The results of your runs are in your projects and stay."
+warning: "Keep it while an upload is not finished."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.wandb.ai/guides/artifacts/

@@ -1,0 +1,14 @@
+id: dart.packages
+app: {name: Dart and Flutter}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.pub-cache/{hosted,hosted-hashes,git}", search: file}
+never_touch: ["~/.pub-cache/{bin,global_packages}"]
+in_use: {processes: [dart, flutter, dartaotruntime]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Run 'dart pub get' or 'flutter pub get' in each project to download them again"}
+explanation: "Packages that your Dart and Flutter projects use straight from this folder. Installed command line tools stay, but may need to be activated again."
+warning: "Projects do not build until their packages are there again."
+references:
+  - https://dart.dev/tools/pub/cmd/pub-cache

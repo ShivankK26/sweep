@@ -1,0 +1,11 @@
+id: claude_code.chats
+app: {name: Claude Code}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.claude/{projects,sessions,history.jsonl,todos,tasks,plans,file-history,paste-cache,image-cache,backups}", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Your chats with Claude Code, with what it needs to undo its changes, its memory of your projects, and pictures you pasted. Claude Code removes chats itself after a while, 30 days unless you changed it."
+references:
+  - https://code.claude.com/docs/en/settings

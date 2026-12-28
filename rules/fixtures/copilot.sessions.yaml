@@ -1,0 +1,6 @@
+files:
+  - {path: .copilot/session-state/1a2b/events.jsonl}
+  - {path: .copilot/config.json}
+expect:
+  tier: 3
+  items: [.copilot/session-state]

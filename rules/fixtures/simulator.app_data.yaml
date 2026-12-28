@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Documents/notes.sqlite}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Application Support/store.sqlite}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Shared/AppGroup/x}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Media/DCIM/100APPLE/IMG_0001.HEIC}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Caches/com.example.app/Cache.db}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Library/Caches/com.apple.mobile/x}
+expect:
+  tier: 3
+  items:
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Documents
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Data/Application/11111111-0000-0000-0000-000000000001/Library/Application Support
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Containers/Shared
+    - Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/data/Media

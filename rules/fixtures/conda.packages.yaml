@@ -1,0 +1,17 @@
+files:
+  - {path: miniconda3/pkgs/numpy-2.0.0/info/index.json}
+  - {path: .conda/pkgs/x-1.0/x}
+  - {path: anaconda3/pkgs/x-1.0/x}
+  - {path: miniforge3/pkgs/x-1.0/x}
+  - {path: mambaforge/pkgs/x-1.0/x}
+  - {path: miniconda3/pkgs/numpy-2.0.0.conda}
+  - {path: miniconda3/pkgs/urls.txt}
+  - {path: miniconda3/envs/work/bin/python}
+expect:
+  tier: 2
+  items:
+    - .conda/pkgs/x-1.0
+    - anaconda3/pkgs/x-1.0
+    - mambaforge/pkgs/x-1.0
+    - miniconda3/pkgs/numpy-2.0.0
+    - miniforge3/pkgs/x-1.0

@@ -1,0 +1,7 @@
+files:
+  - {path: .android/avd/Pixel.avd/userdata-qemu.img}
+  - {path: .android/avd/Pixel.ini}
+  - {path: .android/adbkey}
+expect:
+  tier: 3
+  items: [.android/avd/Pixel.avd]

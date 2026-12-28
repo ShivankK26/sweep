@@ -1,0 +1,15 @@
+id: deno.cache
+app: {name: Deno}
+category: developer
+tier: 1
+targets:
+  # Not the whole folder: location_data has the databases and local storage of programs.
+  - {path: "~/Library/Caches/deno", search: children, include: ['^(deps|dl|gen|jsr|npm|registries|remote)$']}
+never_touch: ["~/Library/Caches/deno/location_data"]
+in_use: {processes: [deno]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded and compiled again when a program needs them"}
+explanation: "Modules that Deno has downloaded and compiled. What your programs saved is in the same folder and stays."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.deno.com/runtime/reference/env_variables/

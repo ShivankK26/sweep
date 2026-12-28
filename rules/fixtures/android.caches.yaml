@@ -1,0 +1,11 @@
+files:
+  - {path: .android/build-cache/x}
+  - {path: .android/cache/x}
+  - {path: .android/debug.keystore}
+  - {path: .android/adbkey}
+  - {path: .android/avd/Pixel.avd/userdata-qemu.img}
+expect:
+  tier: 2
+  items:
+    - .android/build-cache
+    - .android/cache

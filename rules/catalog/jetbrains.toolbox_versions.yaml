@@ -1,0 +1,12 @@
+id: jetbrains.toolbox_versions
+app: {name: JetBrains Toolbox}
+category: developer
+tier: 2
+targets:
+  # A rule cannot tell which version is the current one, so all are only shown.
+  - {path: "~/Library/Application Support/JetBrains/Toolbox/apps/*/ch-*/[0-9]*", search: glob, exclude: ['\.(plugins|vmoptions)$']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again in Toolbox, about 1 to 3 GB each"}
+explanation: "Versions of JetBrains IDEs that Toolbox installed. It keeps the one before so that you can go back. Remove old ones in Toolbox, in the settings of the IDE."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Caches/com.konghq.insomnia/x}
+  - {path: Library/Caches/com.getpaw.Paw/x}
+  - {path: Library/Caches/com.charlesproxy.charles/x}
+  - {path: Library/Caches/com.proxyman.NSProxy/x}
+  - {path: Library/Caches/com.konghq.insomnia.ShipIt/update.zip}
+  - {path: Library/Application Support/Insomnia/insomnia.Request.db}
+  - {path: Library/Application Support/Charles/ca/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.charlesproxy.charles
+    - Library/Caches/com.getpaw.Paw
+    - Library/Caches/com.konghq.insomnia
+    - Library/Caches/com.proxyman.NSProxy

@@ -1,0 +1,15 @@
+id: nuget.packages
+app: {name: NuGet (.NET)}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.nuget/packages", search: file}
+never_touch: ["~/.nuget/NuGet"]
+in_use: {processes: [dotnet]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Run 'dotnet restore' in each project to download the packages again"}
+explanation: "Packages that your .NET projects use straight from this folder."
+warning: "Projects do not build until their packages are there again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders

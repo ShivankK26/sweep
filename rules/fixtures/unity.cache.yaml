@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.unity3d.UnityEditor/x}
+  - {path: Library/Unity/cache/npm/x}
+  - {path: Library/Caches/com.unity3d.unityhub.ShipIt/update.zip}
+  - {path: Library/Unity/Asset Store-5.x/x.unitypackage}
+  - {path: Library/Unity/licenses/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.unity3d.UnityEditor
+    - Library/Unity/cache

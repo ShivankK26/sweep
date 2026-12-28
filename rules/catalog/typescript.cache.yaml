@@ -1,0 +1,13 @@
+id: typescript.cache
+app: {name: TypeScript}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/typescript", search: file}
+  - {path: "~/.cache/typescript", search: file}
+in_use: {processes: [node]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Your editor downloads the type definitions again"}
+explanation: "Type definitions that editors download so that they can complete JavaScript code."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

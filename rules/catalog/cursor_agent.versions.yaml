@@ -1,0 +1,13 @@
+id: cursor_agent.versions
+app: {name: Cursor Agent}
+category: developer
+tier: 2
+targets:
+  # A rule cannot tell which version is in use, so all are only shown.
+  - {path: "~/.local/share/cursor-agent/versions/[0-9]*", search: glob}
+in_use: {processes: [cursor-agent]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Downloaded again"}
+explanation: "Versions of Cursor's command line agent. One is in use, and the one before is the way back. '~/.local/bin/cursor-agent' leads to the one in use."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

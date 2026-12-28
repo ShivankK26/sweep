@@ -1,0 +1,12 @@
+id: android.emulators
+app: {name: Android SDK}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.android/avd/*.avd", search: glob}
+in_use: {processes: [studio, qemu-system-aarch64, qemu-system-x86_64]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Apps and data in the emulator are lost"}
+explanation: "Your Android emulators, with the apps and data in them. Remove one in Android Studio under Tools > Device Manager."
+references:
+  - https://developer.android.com/studio/run/managing-avds

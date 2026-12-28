@@ -1,0 +1,12 @@
+id: cpan.cache
+app: {name: CPAN (Perl)}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cpan/{build,sources}", search: file}
+in_use: {processes: [perl]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when you install a module again"}
+explanation: "Perl modules that were downloaded and unpacked for an install. Installed modules are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

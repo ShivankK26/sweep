@@ -1,0 +1,13 @@
+id: android.caches
+app: {name: Android SDK}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.android/{build-cache,cache}", search: file}
+never_touch: ["~/.android/{avd,adbkey,adbkey.pub,debug.keystore}"]
+in_use: {processes: [studio, java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded or built again when needed"}
+explanation: "Downloads and build results of the Android tools. Your signing keys and emulators are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,13 @@
+id: hex.cache
+app: {name: Hex (Elixir)}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.hex/{cache,packages}", search: file}
+never_touch: ["~/.hex/hex.config"]
+in_use: {processes: [beam.smp]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Packages are downloaded again when a project needs them"}
+explanation: "Copies of Elixir and Erlang packages. Your sign-in, and the deps folders in your projects, are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

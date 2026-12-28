@@ -1,0 +1,10 @@
+files:
+  - {path: .cursor/chats/1a2b/store.db}
+  - {path: .cursor/projects/code-app/agent-transcripts/x}
+  - {path: .cursor/mcp.json}
+  - {path: .cursor/extensions/extensions.json}
+expect:
+  tier: 3
+  items:
+    - .cursor/chats
+    - .cursor/projects

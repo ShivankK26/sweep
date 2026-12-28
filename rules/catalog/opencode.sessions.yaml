@@ -1,0 +1,12 @@
+id: opencode.sessions
+app: {name: OpenCode}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.local/share/opencode/{snapshot,storage}", search: file}
+in_use: {processes: [opencode]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Your sessions with OpenCode, and copies of your files with which it undoes its changes."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,14 @@
+id: mise.cache
+app: {name: mise}
+category: developer
+tier: 1
+targets:
+  # To the Trash, because that can be undone. 'mise cache clear' cannot.
+  - {path: "~/Library/Caches/mise", search: file}
+in_use: {processes: [mise]}
+action: {type: trash}
+rebuild: {cost: low, notes: "mise downloads its lists of versions again"}
+explanation: "Lists of versions, and other notes of mise. The tools it installed are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://mise.jdx.dev/cli/cache/clear.html

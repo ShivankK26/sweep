@@ -1,0 +1,14 @@
+id: xcode.device_support
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 2
+targets:
+  # A rule cannot say 'all but the newest two', so the age has to do.
+  - {path: "~/Library/Developer/Xcode/{iOS,watchOS,tvOS,visionOS} DeviceSupport/*", search: glob, exclude: ['\.log$', '^\.'], min_age_days: 90}
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Copied again when you connect a device with that version, which takes some minutes. 1 to 5 GB each"}
+explanation: "Debug symbols of iOS, watchOS, tvOS and visionOS versions that ran on devices you connected. Only versions that have not changed for 90 days are listed."
+warning: "Without them, crash reports of such a version cannot be read. If the device is gone, nothing brings them back."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

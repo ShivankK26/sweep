@@ -1,0 +1,15 @@
+files:
+  - {path: .sdkman/candidates/java/21.0.5-tem/bin/java}
+  - {path: Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Info.plist}
+  - {path: system/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Info.plist}
+  - {path: .gradle/jdks/temurin-17/bin/java}
+  - {path: .sdkman/candidates/java/current/x}
+  - {path: .sdkman/etc/config}
+  - {path: .gradle/jdks/temurin-17.lock}
+expect:
+  tier: 3
+  items:
+    - .gradle/jdks/temurin-17
+    - .sdkman/candidates/java/21.0.5-tem
+    - Library/Java/JavaVirtualMachines/temurin-21.jdk
+    - system/Library/Java/JavaVirtualMachines/temurin-17.jdk

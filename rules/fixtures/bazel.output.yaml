@@ -1,0 +1,12 @@
+files:
+  - {path: system/private/var/tmp/_bazel_alex/1a2b/x}
+  - {path: Library/Caches/bazel/_bazel_alex/x}
+  - {path: .cache/bazel/x}
+  - {path: system/private/var/tmp/other/x}
+  - {path: .bazelrc}
+expect:
+  tier: 2
+  items:
+    - .cache/bazel
+    - Library/Caches/bazel
+    - system/private/var/tmp/_bazel_alex

@@ -1,0 +1,7 @@
+files:
+  - {path: .m2/repository/com/example/mine/1.0/mine-1.0.jar}
+  - {path: .m2/settings.xml}
+  - {path: .m2/settings-security.xml}
+expect:
+  tier: 3
+  items: [.m2/repository]

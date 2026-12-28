@@ -1,0 +1,13 @@
+id: android.sdk
+app: {name: Android SDK}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Android/sdk/{ndk,system-images,platforms,build-tools,cmake,sources}/*", search: glob}
+in_use: {processes: [studio, java]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Downloaded again in the SDK Manager, up to several GB each"}
+explanation: "Versions of the Android SDK: native tools (NDK), images for emulators, platforms and build tools. Projects ask for exact versions, so remove old ones in Android Studio under Tools > SDK Manager."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://developer.android.com/studio/projects/configure-agp-ndk

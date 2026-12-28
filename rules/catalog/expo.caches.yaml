@@ -1,0 +1,14 @@
+id: expo.caches
+app: {name: Expo}
+category: developer
+tier: 1
+targets:
+  # Not the whole folder: state.json has the sign-in.
+  - {path: "~/.expo/{expo-go,android-apk-cache,ios-simulator-app-cache,native-modules-cache,schema-cache,template-cache,versions-cache}", search: file}
+never_touch: ["~/.expo/{state.json,codesigning}"]
+in_use: {processes: [node, bun]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Expo downloads them again when a project needs them"}
+explanation: "Copies of Expo Go, templates and version lists. Your sign-in is not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

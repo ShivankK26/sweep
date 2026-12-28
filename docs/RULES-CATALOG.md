@@ -73,6 +73,39 @@
 | App leftovers | Bundle ID / Team ID / app-group matching vs installed apps | Review, sorted by match strength | 2 | — | No installed owner |
 | Language thinning | `*.app/Contents/Resources/*.lproj` | **Not offered** (breaks signatures, App Management blocks it, updates restore it) | 4 | — | — |
 
+## Developer tools
+
+Built in P3-04 from the places in `dev.sh` and `maven.sh` of [Mole V1.42.0](https://github.com/tw93/mole/tree/V1.42.0) (MIT, tw93, see [NOTICE](../NOTICE)). Which rule covers which of them is in [COVERAGE.md](COVERAGE.md#developer). Most tools have one rule per tier, because these are separate choices:
+
+| What | T | Action | Examples |
+|---|---|---|---|
+| Stores and caches that fill again by themselves | 1 | Trash, or the tool's own command if it keeps what is in use | `bun.cache`, `uv.cache`, `xcode.cache` |
+| Stores that projects or programs run from | 2 | The same | `nuget.packages`, `npm.npx`, `go.module_cache` |
+| What can be downloaded again, but takes long or needs a certain version | 2 | Trash by age (`xcode.device_support`), or only shown | `android.sdk`, `simulator.runtimes` |
+| Old versions of a program next to the one in use | 2 | Only shown, until the engine can keep the right ones | `claude_code.versions`, `jetbrains.toolbox_versions` |
+| Versions of languages, and environments | 3 | Review only | `rustup.toolchains`, `node.versions`, `conda.environments` |
+| What may be the only copy | 3 | Review only | `maven.repository`, `android.emulators`, `agents.worktrees` |
+
+**AI agents** keep caches, chats and passwords in the same folder, so no rule takes a whole one:
+
+| What | T | Rules |
+|---|---|---|
+| Logs and web caches | 1 | One for each agent, such as `claude_code.cache` and `codex.logs` |
+| Chats, restore points, pasted images, work trees | 3 | One for each agent, such as `claude_code.chats`, and `agents.worktrees` |
+| Sign-ins and settings | 4 | `agents.credentials` |
+| Databases, with their `-wal` and `-shm` files | 4 | `agents.databases` |
+| Plugins, skills, and copies of Node and Python they run | 4 | `agents.plugins` |
+
+Traps next to caches. Each has a line in a fixture that must not match:
+
+- `~/Library/Caches/deno/location_data` has the databases of Deno programs.
+- `~/.cache/pre-commit/patch*` are changes that were not committed.
+- `~/Library/Caches/pypoetry/virtualenvs` are the environments of projects.
+- `~/Library/Caches/Google/AndroidStudio*/LocalHistory` is the history of the user's changes.
+- `~/.ivy2/local` and `~/.m2/repository` have packages that the user published on this Mac.
+- `~/Library/Caches/Coursier/{arc,jvm}` are installed programs.
+- `~/.ccache/ccache.conf`, `~/.bundle/config`, `~/.expo/state.json`: settings and sign-ins.
+
 ## Rule schema (YAML)
 ```yaml
 id: string                # dotted: xcode.derived_data

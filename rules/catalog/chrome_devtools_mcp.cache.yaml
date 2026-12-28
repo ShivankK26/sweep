@@ -1,0 +1,17 @@
+id: chrome_devtools_mcp.cache
+app: {name: Chrome DevTools MCP}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/chrome-devtools-mcp/chrome-profile/Default/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,DawnCache,GrShaderCache,GraphiteDawnCache}", search: file}
+  - {path: "~/.cache/chrome-devtools-mcp/chrome-profile/{GraphiteDawnCache,component_crx_cache,extensions_crx_cache}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/.cache/chrome-devtools-mcp/chrome-profile/Default/{Extensions,History,Service Worker}"
+in_use:
+  lock_files: ["~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock"]
+action: {type: trash}
+rebuild: {cost: low, notes: "The browser makes or downloads them again when they are needed"}
+explanation: "Temporary files of the Chrome window that AI agents control. Sign-ins and other data in that window are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

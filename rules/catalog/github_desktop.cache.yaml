@@ -1,0 +1,12 @@
+id: github_desktop.cache
+app: {name: GitHub Desktop, bundle_ids: [com.github.GitHubClient]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.github.GitHubDesktop", search: file}
+in_use: {processes: [GitHub Desktop]}
+action: {type: trash}
+rebuild: {cost: low, notes: "GitHub Desktop makes it again"}
+explanation: "Temporary files of GitHub Desktop. Your repositories and sign-in are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,13 @@
+id: git.config_leftovers
+app: {name: git}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.gitconfig.lock", search: file}
+  - {path: "~/.gitconfig.bak*", search: glob}
+in_use: {processes: [git]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Copies of your settings for git, and a lock that git leaves behind if it is interrupted. Remove the lock only if git says that it is in the way and no git command is running."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,13 @@
+id: pytorch.hub
+app: {name: PyTorch}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.cache/torch", search: children, exclude: ['^\.']}
+in_use: {processes: [Python, python, python3]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Downloaded again when a program needs them"}
+explanation: "Models that Python programs have downloaded with PyTorch, and results of its compiler."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.pytorch.org/docs/stable/hub.html

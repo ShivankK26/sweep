@@ -1,0 +1,14 @@
+id: claude_code.versions
+app: {name: Claude Code}
+category: developer
+tier: 2
+targets:
+  # A rule cannot tell which version is in use, so all are only shown.
+  - {path: "~/.local/share/claude/versions/[0-9]*", search: glob}
+  - {path: "~/Library/Application Support/Claude/{claude-code,claude-code-vm}/[0-9]*", search: glob}
+in_use: {processes: [Claude]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Downloaded again, about 200 MB each"}
+explanation: "Versions of Claude Code that were installed by itself or by the Claude app. One is in use, and the one before is the way back. '~/.local/bin/claude' leads to the one in use."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

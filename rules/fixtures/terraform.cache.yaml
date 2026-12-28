@@ -1,0 +1,10 @@
+files:
+  - {path: .cache/terraform/x}
+  - {path: .terraform.d/plugin-cache/registry.terraform.io/x}
+  - {path: .terraform.d/credentials.tfrc.json}
+  - {path: code/infra/terraform.tfstate}
+expect:
+  tier: 2
+  items:
+    - .cache/terraform
+    - .terraform.d/plugin-cache

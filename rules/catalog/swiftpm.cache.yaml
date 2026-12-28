@@ -1,0 +1,15 @@
+id: swiftpm.cache
+app: {name: Swift Package Manager}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/org.swift.swiftpm", search: file}
+  - {path: "~/.cache/swift-package-manager", search: file}
+never_touch: ["~/.swiftpm"]
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService, swift-build, swift-package, swift-run, swift-test]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next build"}
+explanation: "Copies of the Swift packages your projects use. Your sign-ins and settings for package servers are not affected."
+warning: "Offline builds stop working until the packages are downloaded again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

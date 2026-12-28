@@ -1,0 +1,14 @@
+id: corepack.cache
+app: {name: Corepack}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/node/corepack", search: children, exclude: ['^lastKnownGood\.json$']}
+in_use: {processes: [node, corepack]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Corepack downloads the version again that a project asks for"}
+explanation: "Versions of Yarn and pnpm that Corepack has downloaded. Which version you prefer is not affected."
+warning: "Yarn and pnpm do not start offline until they are downloaded again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://github.com/nodejs/corepack

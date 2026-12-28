@@ -1,0 +1,16 @@
+id: bun.cache
+app: {name: bun}
+category: developer
+tier: 1
+targets:
+  # To the Trash, because that can be undone. 'bun pm cache rm' cannot.
+  - {path: "~/.bun/install/cache", search: file}
+never_touch: ["~/.bun/{bin,install/global}"]
+in_use: {processes: [bun]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
+explanation: "Copies of packages bun has downloaded. Installed node_modules folders and global tools are not affected."
+warning: "Offline installs stop working until the cache fills again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://bun.sh/docs/pm/global-cache

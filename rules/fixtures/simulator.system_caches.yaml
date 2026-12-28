@@ -1,0 +1,6 @@
+files:
+  - {path: system/Library/Developer/CoreSimulator/Caches/dyld/23A343/x}
+  - {path: system/Library/Developer/CoreSimulator/Images/images.plist}
+expect:
+  tier: 2
+  items: [system/Library/Developer/CoreSimulator/Caches]

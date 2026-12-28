@@ -1,0 +1,26 @@
+id: go.module_cache
+app: {name: Go}
+category: developer
+tier: 2
+targets:
+  - {path: "~/go/pkg/mod", search: file}
+in_use: {processes: [go, gopls]}
+tool:
+  name: go
+  version_command: [go, version]
+  versions: ">=1.15, <2"
+  locations:
+    - {command: [go, env, GOMODCACHE]}
+action:
+  type: native_command
+  # Not to the Trash: the files are read-only, and Finder could not empty it.
+  command: [go, clean, -modcache]
+  dry_run_command: [go, clean, -n, -modcache]
+  dry_run_paths: '^rm -rf (/.+)$'
+  undoable: false
+rebuild: {cost: medium, notes: "Modules are downloaded again on the next build"}
+explanation: "Source code of the Go modules your projects use. Installed programs are not affected."
+warning: "A private module that is gone from its server cannot be downloaded again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://go.dev/ref/mod#module-cache

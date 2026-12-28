@@ -1,0 +1,6 @@
+files:
+  - {path: .local/share/containers/storage/tmp/x}
+  - {path: .local/share/containers/storage/volumes/db/_data/x}
+expect:
+  tier: 2
+  items: [.local/share/containers/storage/tmp/x]

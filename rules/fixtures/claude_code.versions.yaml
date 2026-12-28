@@ -1,0 +1,14 @@
+files:
+  - {path: .local/share/claude/versions/2.1.0}
+  - {path: .local/share/claude/versions/2.0.9}
+  - {path: Library/Application Support/Claude/claude-code/2.1.0/claude}
+  - {path: Library/Application Support/Claude/claude-code-vm/2.1.0/claude}
+  - {path: Library/Application Support/Claude/claude-code-vm/.sdk-version}
+  - {path: Library/Application Support/Claude/claude_desktop_config.json}
+expect:
+  tier: 2
+  items:
+    - .local/share/claude/versions/2.0.9
+    - .local/share/claude/versions/2.1.0
+    - Library/Application Support/Claude/claude-code-vm/2.1.0
+    - Library/Application Support/Claude/claude-code/2.1.0

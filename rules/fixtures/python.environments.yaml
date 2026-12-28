@@ -1,0 +1,13 @@
+files:
+  - {path: Library/Caches/pypoetry/virtualenvs/app-1a2b-py3.14/bin/python}
+  - {path: .local/share/virtualenvs/app-1a2b/bin/python}
+  - {path: .virtualenvs/app/bin/python}
+  - {path: Library/Caches/pypoetry/virtualenvs/envs.toml}
+  - {path: Library/Caches/pypoetry/cache/x}
+  - {path: .virtualenvs/postactivate}
+expect:
+  tier: 3
+  items:
+    - .local/share/virtualenvs/app-1a2b
+    - .virtualenvs/app
+    - Library/Caches/pypoetry/virtualenvs/app-1a2b-py3.14

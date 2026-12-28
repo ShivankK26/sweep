@@ -1,0 +1,16 @@
+id: codebuddy.cache
+app: {name: CodeBuddy}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/CodeBuddy CN/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,logs,CachedData,CachedExtensionVSIXs}", search: file}
+  - {path: "~/Library/Application Support/CodeBuddyExtension/{Cache,logs}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/CodeBuddy CN/{Backups,User}"
+in_use: {processes: [CodeBuddy CN, CodeBuddy]}
+action: {type: trash}
+rebuild: {cost: low, notes: "CodeBuddy makes or downloads them again when they are needed"}
+explanation: "Temporary files and logs of CodeBuddy and its extension. Your settings and chats are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

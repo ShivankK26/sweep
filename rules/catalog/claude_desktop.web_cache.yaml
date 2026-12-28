@@ -1,0 +1,15 @@
+id: claude_desktop.web_cache
+app: {name: Claude, bundle_ids: [com.anthropic.claudefordesktop]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Claude/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,sentry}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Claude/{pending-uploads,claude_desktop_config.json,Claude Extensions}"
+in_use: {processes: [Claude]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Claude makes or downloads them again when they are needed"}
+explanation: "Temporary web files of the Claude app, and crash reports it has not sent yet. Your chats, settings and extensions are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,11 @@
+files:
+  - {path: .yarn/berry/cache/x.zip}
+  - {path: .yarn/cache/x.zip}
+  - {path: .yarn/berry/metadata/x}
+  - {path: .yarnrc.yml}
+  - {path: .yarn/releases/yarn-4.0.0.cjs}
+expect:
+  tier: 2
+  items:
+    - .yarn/berry/cache
+    - .yarn/cache

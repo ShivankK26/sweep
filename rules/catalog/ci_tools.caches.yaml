@@ -1,0 +1,18 @@
+id: ci_tools.caches
+app: {name: CI tools}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/gitlab-runner", search: file}
+  - {path: "~/.github/cache", search: file}
+  - {path: "~/.circleci/cache", search: file}
+  - {path: "~/.sonar/cache", search: file}
+never_touch:
+  - "~/.circleci/cli.yml"
+  - "~/.gitlab-runner"
+in_use: {processes: [gitlab-runner, circleci, java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again when a job needs them"}
+explanation: "What GitLab Runner, GitHub Actions, CircleCI and SonarQube keep for jobs that run on this Mac. Your settings are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

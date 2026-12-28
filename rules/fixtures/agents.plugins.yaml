@@ -1,0 +1,14 @@
+files:
+  - {path: .claude/plugins/x}
+  - {path: .claude/skills/mine/SKILL.md}
+  - {path: .codex/skills/mine/SKILL.md}
+  - {path: .cache/codex-runtimes/codex-primary-runtime/runtime.json}
+  - {path: .cache/codex-runtimes/tmp-1a2b/x}
+  - {path: .claude/debug/new.txt}
+expect:
+  tier: 4
+  items:
+    - .cache/codex-runtimes/codex-primary-runtime
+    - .claude/plugins
+    - .claude/skills
+    - .codex/skills

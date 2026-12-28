@@ -1,0 +1,11 @@
+id: gemini.chats
+app: {name: Gemini CLI}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.gemini/{tmp,history}", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Chats with Gemini CLI, and copies of your files from before it changed them. The folder is called 'tmp', but they are nowhere else."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

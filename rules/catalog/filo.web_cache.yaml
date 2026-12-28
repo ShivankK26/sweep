@@ -1,0 +1,13 @@
+id: filo.web_cache
+app: {name: Filo, bundle_ids: [com.filo.client]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Filo/production/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+never_touch: ["**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"]
+in_use: {processes: [Filo]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Filo makes or downloads them again when they are needed"}
+explanation: "Temporary web files of the mail app Filo. Mail and your sign-in are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

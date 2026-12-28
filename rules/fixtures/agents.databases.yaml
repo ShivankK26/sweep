@@ -1,0 +1,19 @@
+files:
+  - {path: .codex/state_5.sqlite}
+  - {path: .codex/state_5.sqlite-wal}
+  - {path: .codex/state_5.sqlite-shm}
+  - {path: .local/share/opencode/opencode.db}
+  - {path: Library/Application Support/Cursor/User/globalStorage/state.vscdb}
+  - {path: Library/Application Support/Antigravity/User/globalStorage/state.vscdb}
+  - {path: Library/Application Support/Qoder/User/globalStorage/state.vscdb}
+  - {path: .codex/log/codex-tui.log}
+expect:
+  tier: 4
+  items:
+    - .codex/state_5.sqlite
+    - .codex/state_5.sqlite-shm
+    - .codex/state_5.sqlite-wal
+    - .local/share/opencode/opencode.db
+    - Library/Application Support/Antigravity/User/globalStorage/state.vscdb
+    - Library/Application Support/Cursor/User/globalStorage/state.vscdb
+    - Library/Application Support/Qoder/User/globalStorage/state.vscdb

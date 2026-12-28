@@ -1,0 +1,13 @@
+files:
+  - {path: .vscode/extensions/ms-python.python-2025.1.0/package.json}
+  - {path: .vscode-insiders/extensions/ms-python.python-2025.1.0/package.json}
+  - {path: .cursor/extensions/ms-python.python-2025.1.0/package.json}
+  - {path: .vscode/extensions/extensions.json}
+  - {path: .vscode/extensions/.obsolete}
+  - {path: .vscode/argv.json}
+expect:
+  tier: 3
+  items:
+    - .cursor/extensions/ms-python.python-2025.1.0
+    - .vscode-insiders/extensions/ms-python.python-2025.1.0
+    - .vscode/extensions/ms-python.python-2025.1.0

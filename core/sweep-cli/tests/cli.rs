@@ -120,7 +120,8 @@ fn scan_groups_findings_by_category() {
         ("AI Models", "ollama.models"),
         ("System", "user.app_caches"),
     ] {
-        assert_eq!(line(category) + 1, line(rule), "{stdout}");
+        // On a Mac, larger things from outside of the home folder may be in between.
+        assert!(line(category) < line(rule), "{stdout}");
     }
     assert!(line("ollama.models") > line("Tier 3"), "{stdout}");
 
@@ -218,9 +219,14 @@ fn scan_shows_only_paths_that_exist_and_all_shows_the_rest() {
         findings.len() + unmatched.len(),
         report["rules_checked"].as_u64().unwrap() as usize
     );
+    let root = home.path().canonicalize().unwrap();
     for item in findings.iter().flat_map(|finding| finding["items"].as_array().unwrap()) {
-        assert!(Path::new(item["path"].as_str().unwrap()).symlink_metadata().is_ok(), "{item}");
-        assert!(item["files"].as_u64().unwrap() > 0 && item["last_used_unix_ms"].is_u64());
+        let path = Path::new(item["path"].as_str().unwrap());
+        assert!(path.symlink_metadata().is_ok(), "{item}");
+        // What a Mac has outside of the home folder may be an empty folder.
+        if path.starts_with(&root) {
+            assert!(item["files"].as_u64().unwrap() > 0 && item["last_used_unix_ms"].is_u64());
+        }
         assert!(item["in_use"]["status"].is_string() && item["owner"]["name"].is_string());
     }
 }

@@ -1,0 +1,10 @@
+files:
+  - {path: miniconda3/envs/work/bin/python}
+  - {path: .conda/envs/other/bin/python}
+  - {path: miniconda3/bin/conda}
+  - {path: .condarc}
+expect:
+  tier: 3
+  items:
+    - .conda/envs/other
+    - miniconda3/envs/work

@@ -1,0 +1,15 @@
+files:
+  - {path: .cache/gitlab-runner/x}
+  - {path: .github/cache/x}
+  - {path: .circleci/cache/x}
+  - {path: .sonar/cache/x}
+  - {path: .circleci/cli.yml}
+  - {path: .sonar/settings.json}
+  - {path: .gitlab-runner/config.toml}
+expect:
+  tier: 2
+  items:
+    - .cache/gitlab-runner
+    - .circleci/cache
+    - .github/cache
+    - .sonar/cache

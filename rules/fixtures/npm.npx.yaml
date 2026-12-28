@@ -1,0 +1,7 @@
+files:
+  - {path: .npm/_npx/123/node_modules/tool/index.js}
+  - {path: .npm/_cacache/x}
+  - {path: .npmrc}
+expect:
+  tier: 2
+  items: [.npm/_npx/123]

@@ -1,0 +1,14 @@
+id: npm.npx
+app: {name: npm}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.npm/_npx", search: children}
+in_use: {processes: [node, npm]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again the next time you use 'npx'"}
+explanation: "Programs that were started with 'npx'. They run from here, for example MCP servers of AI assistants."
+warning: "Such a program does not start offline until it is downloaded again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.npmjs.com/cli/commands/npx

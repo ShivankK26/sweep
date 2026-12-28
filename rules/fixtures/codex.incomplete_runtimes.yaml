@@ -1,0 +1,9 @@
+files:
+  - {path: .cache/codex-runtimes/tmp-1a2b/x}
+  - {path: .cache/codex-runtimes/node.partial/x}
+  - {path: .cache/codex-runtimes/codex-primary-runtime/runtime.json}
+expect:
+  tier: 2
+  items:
+    - .cache/codex-runtimes/node.partial
+    - .cache/codex-runtimes/tmp-1a2b

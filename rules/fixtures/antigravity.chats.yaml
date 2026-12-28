@@ -1,0 +1,12 @@
+files:
+  - {path: .gemini/antigravity/brain/x.md}
+  - {path: .gemini/antigravity/conversations/x.pb}
+  - {path: .gemini/antigravity-browser-profile/Default/Service Worker/CacheStorage/x}
+  - {path: .gemini/antigravity-browser-profile/Default/Cache/x}
+  - {path: .gemini/antigravity-browser-profile/Default/Cookies}
+expect:
+  tier: 3
+  items:
+    - .gemini/antigravity-browser-profile/Default/Service Worker/CacheStorage
+    - .gemini/antigravity/brain
+    - .gemini/antigravity/conversations

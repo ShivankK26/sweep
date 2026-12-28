@@ -1,0 +1,13 @@
+id: antigravity.chats
+app: {name: Antigravity, bundle_ids: [com.google.antigravity]}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.gemini/antigravity/{brain,conversations,knowledge,browser_recordings}", search: file}
+  - {path: "~/.gemini/antigravity-browser-profile/Default/Service Worker/CacheStorage", search: file}
+in_use: {processes: [Antigravity]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Your chats with the agent in Antigravity, what it made for you, recordings of its browser, and what websites stored in that browser to work offline."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

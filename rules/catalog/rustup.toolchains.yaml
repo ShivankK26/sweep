@@ -1,0 +1,12 @@
+id: rustup.toolchains
+app: {name: Rust}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.rustup/toolchains/*", search: glob}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again with 'rustup toolchain install', about 1 GB each"}
+explanation: "Installed versions of Rust. Projects may need a certain one, and one of them is your default. See them with 'rustup toolchain list' and remove one with 'rustup toolchain uninstall <name>'."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://rust-lang.github.io/rustup/concepts/toolchains.html

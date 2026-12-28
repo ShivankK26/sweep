@@ -1,0 +1,12 @@
+id: tnpm.cache
+app: {name: tnpm}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.tnpm/{_cacache,_logs}", search: file}
+in_use: {processes: [node]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
+explanation: "Copies of packages that tnpm has downloaded, and its logs. Installed node_modules folders are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

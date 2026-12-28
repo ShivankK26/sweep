@@ -11,7 +11,7 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, Cleaner, FolderTrash, FullDiskAccess, InUse, InUseProbe, OpenPath, PathGuard,
+    Catalog, Cleaner, FolderTrash, FullDiskAccess, InUse, InUseProbe, OpenPath, PathGuard, Rule,
     ScanOptions, ScanReport, Selection, Tier, Tools, UnmeasuredReason, scan,
     scan::{KnownBy, UnknownFolder, UnmatchedReason},
 };
@@ -73,11 +73,14 @@ impl Home {
         scan(&catalog(rules), &self.options(), machine).unwrap()
     }
 
-    /// Folders of at least `min` bytes that the built-in rules do not know.
+    /// Folders of at least `min` bytes that the built-in rules do not know. Without rules
+    /// that also look outside of the home folder: a Mac has real files there.
     fn unknown(&self, min: usize) -> ScanReport {
         let mut options = self.options();
         options.unknown_min_bytes = Some(min as u64);
-        scan(&Catalog::embedded().unwrap(), &options, &Machine::default()).unwrap()
+        let in_home = |rule: &Rule| rule.targets.iter().all(|target| target.path.starts_with("~/"));
+        let catalog = Catalog::embedded().unwrap().filtered(in_home);
+        scan(&catalog, &options, &Machine::default()).unwrap()
     }
 
     fn relative(&self, path: &Path) -> String {
@@ -283,7 +286,7 @@ fn large_folders_that_no_rule_knows_are_listed_with_their_owner() {
         ("Library/Application Support/Example/data", 900 * KB),
         ("Library/Caches/org.gone.app/data", 800 * KB),
         ("Library/Containers/com.example.app/Data/x", 700 * KB),
-        (".rustup/toolchains/x", 600 * KB),
+        (".unknown/x", 600 * KB),
         (".local/share/tool/x", 500 * KB),
         (".cache/tool/x", 400 * KB),
         (".local/state/x", 900 * KB),
@@ -325,7 +328,7 @@ fn large_folders_that_no_rule_knows_are_listed_with_their_owner() {
             folder("Library/Application Support/Example", "Example", Some(KnownBy::AppName)),
             folder("Library/Caches/org.gone.app", "", Some(KnownBy::BundleId)),
             folder("Library/Containers/com.example.app", "Example", Some(KnownBy::BundleId)),
-            folder(".rustup", "", None),
+            folder(".unknown", "", None),
             folder(".local/share/tool", "", None),
             folder(".cache/tool", "", None),
         ]
@@ -432,7 +435,8 @@ fn the_whole_catalog_is_fast() {
     let start = Instant::now();
     let report = scan(&catalog, &home.options(), &Machine::default()).unwrap();
     let rules = start.elapsed();
-    assert_eq!(report.findings[0].items.len(), 400);
+    let builds = report.findings.iter().find(|f| f.rule_id == "xcode.derived_data").unwrap();
+    assert_eq!(builds.items.len(), 400);
     let start = Instant::now();
     assert_eq!(unknown(&home.unknown(1_000_000)).len(), 0);
     let all = start.elapsed();

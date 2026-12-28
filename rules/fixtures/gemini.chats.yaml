@@ -1,0 +1,10 @@
+files:
+  - {path: .gemini/tmp/1a2b/chats/session.json}
+  - {path: .gemini/history/1a2b/x}
+  - {path: .gemini/oauth_creds.json}
+  - {path: .gemini/settings.json}
+expect:
+  tier: 3
+  items:
+    - .gemini/history
+    - .gemini/tmp

@@ -30,7 +30,7 @@
       "last_used_unix_ms": "TIME",
       "installed": {
         "status": "unknown",
-        "reason": "it is not a finished disk image: it can be written to, needs a password or is damaged. It may hold your own files"
+        "reason": "it is not a finished disk image: it can be written to, needs a password or is damaged"
       },
       "stays": {
         "reason": "review_only"

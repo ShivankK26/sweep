@@ -299,9 +299,11 @@ mod tests {
 
     #[test]
     fn a_table_that_grows_without_end_is_refused() {
-        assert!(read(&" ".repeat(MAX_CONTENTS as usize + 1)).is_err());
+        // Small, because the tests for memory use run at the same time in this process.
+        assert_eq!(limited(io::repeat(7).take(1000), 1000).unwrap().len(), 1000);
+        assert!(limited(io::repeat(7), 1000).is_err());
         // Deep instead of long.
-        let _ = read(&"<a>".repeat(200_000));
+        let _ = read(&"<a>".repeat(20_000));
     }
 
     #[test]

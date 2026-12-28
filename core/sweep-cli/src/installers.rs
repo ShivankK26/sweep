@@ -345,7 +345,8 @@ fn moved(result: &InstallerResult) -> String {
     if result.moved.is_empty() {
         out.push_str("Nothing was moved.\n\n");
     } else {
-        let title = format!("Moved {} to the Trash", size(result.moved_bytes));
+        let moved = count(result.moved.len());
+        let title = format!("Moved {moved} with {} to the Trash", size(result.moved_bytes));
         let lines = result.moved.iter().map(|moved| {
             format!("{} ({})", printable(&moved.original_path), size(moved.reclaimable_bytes))
         });

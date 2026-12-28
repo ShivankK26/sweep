@@ -163,7 +163,7 @@ fn chosen_installers_move_and_come_back() {
     let home = fake_home();
     let there = |file: &str| home.path().join(file).exists();
     let out = stdout(home.path(), &["installers", "--clean", "--tier", "2"], "1\ny\n");
-    assert!(out.contains("Moved 20.5 kB") && out.contains("Put everything back"), "{out}");
+    assert!(out.contains("Moved 1 installer") && out.contains("Put everything back"), "{out}");
     assert!(there("Downloads/Unknown Tool.dmg") != there("Desktop/Other.dmg"));
     stdout(home.path(), &["undo", "last"], "");
 

@@ -538,6 +538,9 @@ fn folders_are_entered_only_where_downloads_are() {
     fs::rename(home.path("Desktop"), home.path("moved")).unwrap();
     symlink(home.path("moved"), home.path("Desktop")).unwrap();
     assert!(!home.names().contains("Desktop/folder/e.dmg"));
+    let gaps = home.find().unmeasured;
+    assert_eq!((gaps.len(), gaps[0].reason), (1, UnmeasuredReason::SymbolicLink));
+    assert_eq!(gaps[0].path, home.path("Desktop"));
 }
 
 #[test]

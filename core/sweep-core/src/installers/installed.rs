@@ -166,7 +166,7 @@ impl OnThisMac {
             }
             Contents::OwnImage => unknown(
                 "it is not a finished disk image: it can be written to, needs a password or is \
-                 damaged. It may hold your own files",
+                 damaged",
             ),
             Contents::Unclear(why) => unknown(why.clone()),
             Contents::NotAnInstaller => unknown("it is not an installer"),

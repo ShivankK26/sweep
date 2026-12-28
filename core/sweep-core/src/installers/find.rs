@@ -208,6 +208,9 @@ impl InstallerFinder<'_> {
             };
             let m = measure(&mut meter, &path)?;
             let allowed = checks.may_move(&path, m.folders > 0);
+            // Then what was read is not what was measured.
+            let is_same =
+                entry_at(&path).is_ok_and(|now| (now.id, now.changed) == (entry.id, entry.changed));
             let (tier, stays) = if kind == InstallerKind::PartialDownload || is_partial(&path) {
                 (Tier::Keep, Some(Stays::Downloading))
             } else if let Err(why) = allowed {
@@ -216,6 +219,8 @@ impl InstallerFinder<'_> {
                 (Tier::CheckFirst, Some(Stays::OnlyInCloud))
             } else if contents == Contents::OwnImage {
                 (Tier::Personal, Some(Stays::ReviewOnly))
+            } else if !is_same {
+                (Tier::CheckFirst, Some(Stays::Changed))
             } else {
                 (Tier::CheckFirst, checks.check(&path, kind, &m, &mounted).err())
             };
@@ -264,8 +269,14 @@ impl InstallerFinder<'_> {
             return Ok(());
         }
         let id = match entry_at(root) {
-            // A link can lead anywhere, also into somebody's documents.
-            Ok(entry) if entry.kind != EntryKind::Folder => return Ok(()),
+            // It can lead anywhere, also into somebody's documents.
+            Ok(entry) if entry.kind != EntryKind::Folder => {
+                if root.is_symlink() {
+                    walk.gaps
+                        .push(Gap { path: root.into(), reason: UnmeasuredReason::SymbolicLink });
+                }
+                return Ok(());
+            }
             Ok(entry) => entry.id,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
             Err(e) => {

@@ -6,6 +6,7 @@
 | [PLAN.md](PLAN.md) | The original plan: safety model, features, architecture, roadmap, reuse map |
 | [RULES-CATALOG.md](RULES-CATALOG.md) | Research draft of cleanup targets. The rules that exist are in [`rules/`](../rules) |
 | [COVERAGE.md](COVERAGE.md) | What Sweep should find, row by row, and which rule or command does. The to-do list for new rules |
+| [OPTIMIZE.md](OPTIMIZE.md) | What `sweep optimize` runs, and what of Mole it leaves out and why |
 | [skill-categories.md](reference/skill-categories.md) | What an audit of a Mac has to look at |
 | [UNDO-JOURNAL.md](UNDO-JOURNAL.md) | Format of the undo journal |
 | [LOCALIZATION.md](LOCALIZATION.md) | How texts of the app are written, and how CI checks them |

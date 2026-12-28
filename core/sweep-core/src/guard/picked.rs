@@ -2,8 +2,9 @@
 //!
 //! [`PathGuard`] refuses everything in the user's document folders, because no rule has
 //! any business there. In the Duplicates and Large & Old Files screens the user looks at
-//! their own files and picks some of them. This is the only code that lets such a file
-//! through, and [`PathGuard`] itself knows nothing about it.
+//! their own files and picks some of them, and `sweep installers` lists the installers among
+//! them. This is the only code that lets such a file through, and [`PathGuard`] itself knows
+//! nothing about it.
 //!
 //! It is not a way around the guard. It lifts exactly one refusal, "this is inside of
 //! `~/Documents`" (or another folder in [`USER_FOLDERS`]), and is stricter everywhere

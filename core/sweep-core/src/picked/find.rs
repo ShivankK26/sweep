@@ -173,7 +173,7 @@ fn roots(guard: &PathGuard, folders: &[PathBuf]) -> Result<Vec<PathBuf>, FindErr
 
 /// If the user turned on "Desktop & Documents Folders", iCloud Drive has an entry for
 /// each. Nothing documents that, so this is only good for a warning.
-fn synced_by_icloud(home: &Path, folders: &[PathBuf]) -> Vec<PathBuf> {
+pub(crate) fn synced_by_icloud(home: &Path, folders: &[PathBuf]) -> Vec<PathBuf> {
     let drive = home.join("Library/Mobile Documents/com~apple~CloudDocs");
     ["Desktop", "Documents"]
         .into_iter()

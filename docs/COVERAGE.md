@@ -26,9 +26,9 @@ Some notes start with words that tell which gaps need more than a rule file:
 |---|---|
 | Blocked | The path guard refuses the place, and that does not change. A rule of tier 1 to 3 is refused. One of tier 4 is accepted, but a scan then lists the place under "Found but not offered", without a size. Everything else needs a way of its own, such as `sweep large` has for single files |
 | Needs the engine | A rule cannot say this yet, for example "all versions but the newest" |
-| Needs an administrator | The place belongs to root, and Sweep never asks for a password. A rule with `requires_admin: true` shows it and cannot clean it |
+| Needs an administrator | The place belongs to root, and no cleanup asks for a password. Only `sweep optimize` runs a few commands of macOS with `sudo`. A rule with `requires_admin: true` shows it and cannot clean it |
 | Planned | Somebody works on it |
-| Not a cleanup | Repairs or settings. They free no space and need a decision first |
+| Not a cleanup | Repairs or settings. They free no space. `sweep optimize` has those that are safe, and [OPTIMIZE.md](OPTIMIZE.md) says why the others are left out |
 
 ## How to keep it up to date
 
@@ -795,22 +795,22 @@ From `purge_shared.sh`, `project.sh`, `caches.sh` and `bin/purge.sh`: build arti
 
 ## Installers
 
-From `bin/installer.sh`: disk images, packages and archives, two levels deep. A zip counts only with an app or installer in it.
+From `bin/installer.sh`: disk images, packages and archives, two levels deep. A zip counts only with an app or installer in it. `sweep installers` does the same in `~/Downloads` and `~/Desktop`.
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `~/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Needs a finder for installers. `sweep large` with `--pick` moves single files. Not while an image is mounted |
-| `~/Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Blocked: `~/Desktop` and `~/Documents`, for rules. `sweep large` with `--pick` moves single files. Needs a finder for installers. |
-| `~/Documents/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Blocked: `~/Desktop` and `~/Documents`, for rules. `sweep large` with `--pick` moves single files. Needs a finder for installers. |
-| `~/Public/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Needs a finder for installers. Others in the network may use it |
-| `~/Library/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Needs a finder for installers. Received files, so only installers |
+| `~/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 2 | Tier 1 if this Mac has what is in it. Also `.ipsw` and unfinished downloads, which stay. Not while an image is mounted |
+| `~/Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 2 | The same. Single files go through the guard for picked files, as in `sweep large` |
+| `~/Documents/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 2 | Only files right in `~/Documents`. Missing on purpose: folders in it, which are somebody's work |
+| `~/Public/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Left out on purpose: others in the network may use it. `sweep large` with `--pick` moves single files |
+| `~/Library/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Hardly any program uses it. The guard for picked files refuses all of `~/Library` |
 | `/Users/Shared/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 3 | Blocked: folders outside of the home folder that belong to users. Others may need the file, so only show it |
 | `/Users/Shared/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 3 | Blocked: folders outside of the home folder that belong to users. Others may need the file, so only show it |
 | `~/Library/Caches/Homebrew/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `homebrew.cache` | 1 | `brew cleanup` empties the folder |
 | `~/Library/Mobile Documents/com~apple~CloudDocs/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 4 | Blocked: `~/Library/Mobile Documents`. iCloud would remove the file from other devices too |
-| `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 4 | Blocked: `~/Library/Containers/com.apple.mail`. See the row in User |
-| `~/Library/Application Support/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Needs a finder for installers. Received files, so only installers |
-| `~/Downloads/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Needs a finder for installers. Received files, so only installers |
+| `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 4 | Only shown. The path guard refuses `~/Library/Containers/com.apple.mail`. The same for the old place, `~/Library/Mail Downloads` |
+| `~/Library/Application Support/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Received files, so only installers. The guard for picked files refuses all of `~/Library` |
+| `~/Downloads/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 2 | Received files, so only installers |
 
 ## Optimize
 
@@ -818,9 +818,9 @@ From `lib/optimize/tasks.sh`, `lib/optimize/maintenance.sh` and `bin/optimize.sh
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `dscacheutil -flushcache` | gap | 2 | Not a cleanup, and frees nothing. A new command, and flushing completely needs an administrator |
-| `killall -HUP mDNSResponder` | gap | 2 | Not a cleanup, and frees nothing. Second half of flushing the DNS cache. Needs an administrator |
-| `qlmanage -r cache` | partly `sweep privacy` | 1 | Shows the size and the command. Missing: running it |
+| `dscacheutil -flushcache` | `sweep optimize` | 2 | Task `dns`. Frees nothing, and needs an administrator |
+| `killall -HUP mDNSResponder` | `sweep optimize` | 2 | Second half of the task `dns` |
+| `qlmanage -r cache` | `sweep optimize`, `sweep privacy` | 2 | Task `quick-look`. `sweep privacy` shows the size |
 | `~/Library/Caches/com.apple.iconservices.store` | gap | 1 | Icon cache. Built again at once |
 | `~/Library/Caches/com.apple.iconservices` | gap | 1 | Icon cache. Built again at once |
 | `~/Library/Saved Application State/**/*.savedState` | gap | 2 | Windows that apps open again, after 30 days. See `~/Library/Saved Application State/*` |
@@ -829,18 +829,18 @@ From `lib/optimize/tasks.sh`, `lib/optimize/maintenance.sh` and `bin/optimize.sh
 | `~/Library/Messages/chat.db` | gap | 4 | Blocked: `~/Library/Messages`. A live database, which Mole makes smaller with `VACUUM` |
 | `~/Library/Safari/History.db` | gap | 4 | Blocked: `~/Library/Safari`. A live database, which Mole makes smaller with `VACUUM` |
 | `~/Library/Safari/TopSites.db` | gap | 4 | Blocked: `~/Library/Safari`. A live database, which Mole makes smaller with `VACUUM` |
-| `lsregister -gc` | gap | 2 | Not a cleanup, and frees nothing. Repairs "Open with" |
-| `lsregister -r -f -domain local -domain user -domain system` | gap | 2 | Not a cleanup, and frees nothing. Repairs "Open with", takes minutes |
+| `lsregister -gc` | `sweep optimize` | 2 | Task `launch-services`. Repairs "Open with", and frees nothing |
+| `lsregister -r -f -domain local -domain user -domain system` | `sweep optimize` | 2 | Second half of the task `launch-services`. Takes minutes |
 | `purge` | partly `sweep mem` | 2 | `sweep mem free` ends idle processes. Missing: `purge` itself, which needs an administrator |
 | `route -n flush` | gap | 4 | Not a cleanup, and frees nothing. Can cut connections. Needs an administrator |
 | `arp -a -d` | gap | 4 | Not a cleanup, and frees nothing. Can cut connections. Needs an administrator |
 | `diskutil resetUserPermissions / <user>` | gap | 4 | Not a cleanup, and frees nothing. Changes permissions in the whole home folder. Needs an administrator |
-| `mdutil -E /` | gap | 4 | Not a cleanup, and frees nothing. Builds the search index again, which takes hours. Only to repair it. Needs an administrator |
+| `mdutil -E /` | `sweep optimize` | 2 | Task `spotlight`, only if the user names it. Builds the search index again, which takes hours. Needs an administrator |
 | `defaults write com.apple.spotlight EnabledPreferenceRules` | gap | 4 | Not a cleanup, and frees nothing. Changes settings |
 | `killall Dock` | gap | 2 | Not a cleanup, and frees nothing. Restarts the Dock |
 | `defaults write com.apple.desktopservices DSDontWrite{Network,USB}Stores` | gap | 4 | Not a cleanup, and frees nothing. Changes settings |
 | `~/Library/LaunchAgents/*.plist (program is gone)` | `sweep uninstall` | 2 | With `--orphans`. `sweep audit` shows it too |
-| `periodic daily weekly monthly` | gap | 4 | Not a cleanup, and frees nothing. macOS 26 does not have it any more |
+| `periodic daily weekly monthly` | `sweep optimize` | 2 | Task `periodic`. macOS 26 does not have it any more. Needs an administrator |
 | `~/Library/Application Support/com.apple.sharedfilelist/**/*.{sfl2,sfl3} (damaged)` | gap | 3 | Not a cleanup, and frees nothing. Finder favourites and recent items. Show it, do not remove it |
 | `$DARWIN_USER_DIR/com.apple.notificationcenter/db2/db` | gap | 4 | Blocked: `/var/folders`. A live database, and writing into it is not a cleanup |
 | `diskutil verifyVolume /` | gap | 4 | Not a cleanup, and frees nothing. Mole has it off by default, because it can freeze the Mac |

@@ -15,7 +15,7 @@
 mod appcast;
 mod cask;
 mod store;
-mod version;
+pub(crate) mod version;
 
 use std::{
     collections::BTreeMap,

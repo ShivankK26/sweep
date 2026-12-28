@@ -16,6 +16,7 @@ use crate::{
     clean::{Skipped, Watch},
     disk::ItemId,
     in_use::Activity,
+    installers::Installer,
     journal::{Journal, JournalError},
     lens::trash::Limits,
     measure::reclaimable,
@@ -30,12 +31,17 @@ use crate::{
 const TIER: Tier = Tier::Personal;
 
 /// Permission to move one file, because the user picked it from a list. Only
-/// [`PickedTrash`] makes one, and only for a file on that list. It cannot be copied and
-/// is good for this path alone.
+/// [`PickedTrash`] and [`crate::installers`] make one, and only for a file on that list. It
+/// cannot be copied and is good for this path alone.
 #[derive(Debug)]
 pub(crate) struct Pick(PathBuf);
 
 impl Pick {
+    /// For one that is on the list of installers and that the user wants to go.
+    pub fn installer(installer: &Installer) -> Self {
+        Self(installer.path().into())
+    }
+
     /// The check right before the move, in place of [`PathGuard::admit`].
     pub fn admit(&self, guard: &PathGuard, path: &Path) -> Result<GuardedPath, DenyReason> {
         if path.as_os_str() != self.0.as_os_str() {

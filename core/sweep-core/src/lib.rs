@@ -24,6 +24,10 @@
 //!   picked, also in their documents.
 //! * [`purge`]: finds what build tools leave in the user's projects, such as `node_modules`,
 //!   and moves what the user chose.
+//! * [`installers`]: finds installers in the download folders, says whether this Mac already
+//!   has what is in them, and moves what the user chose.
+//! * [`optimize`]: repairs that macOS has commands for, such as flushing the DNS cache. Each
+//!   one runs only if the user wants it, and nothing can undo it.
 //! * [`ModelLibrary`]: the AI models on this Mac, one by one. [`Cleaner::plan_models`]
 //!   checks those that the user wants to remove.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
@@ -63,6 +67,7 @@ pub mod free;
 pub mod guard;
 pub mod history;
 pub mod in_use;
+pub mod installers;
 pub mod journal;
 pub mod lens;
 pub mod malware;
@@ -71,6 +76,7 @@ pub mod memory;
 pub mod models;
 mod mover;
 pub mod network;
+pub mod optimize;
 mod pattern;
 pub mod picked;
 mod pool;

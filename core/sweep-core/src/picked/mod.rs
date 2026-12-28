@@ -19,8 +19,10 @@
 //! Everything goes to the Trash through `mover.rs`, with the journal and the undo of
 //! every other cleanup.
 
+use crate::installers;
+
 pub mod duplicates;
-mod find;
+pub(crate) mod find;
 pub mod large;
 mod trash;
 
@@ -39,7 +41,8 @@ pub(crate) use trash::Pick;
 pub const DUPLICATES: &str = "picked:duplicates";
 pub const LARGE_FILES: &str = "picked:large_files";
 
-/// Whether an entry of the journal is about a file that the user picked here.
+/// Whether an entry of the journal is about a file that the user picked here, or from the
+/// list of installers.
 pub(crate) fn is_pick(rule_id: &str) -> bool {
-    rule_id == DUPLICATES || rule_id == LARGE_FILES
+    [DUPLICATES, LARGE_FILES, installers::RULE_ID].contains(&rule_id)
 }

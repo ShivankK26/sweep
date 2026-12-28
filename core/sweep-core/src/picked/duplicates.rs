@@ -419,7 +419,7 @@ impl Funnel<'_> {
 /// it does what it always does.
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
-fn leave_no_trace() {
+pub(crate) fn leave_no_trace() {
     // From <sys/resource.h>; not in the libc crate.
     const IOPOL_TYPE_VFS_ATIME_UPDATES: libc::c_int = 2;
     const IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES: libc::c_int = 3;
@@ -440,7 +440,7 @@ fn leave_no_trace() {
 
 /// `disk.rs` asks for that when it opens a file.
 #[cfg(not(target_os = "macos"))]
-fn leave_no_trace() {}
+pub(crate) fn leave_no_trace() {}
 
 #[cfg(test)]
 mod tests {

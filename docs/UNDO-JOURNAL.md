@@ -12,7 +12,7 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 | `id` | Unique id of this entry. |
 | `run_id` | Shared by everything that belongs to one cleanup or uninstall, including later undos of it. Starts with `r`. |
 | `at_unix_ms` | Time in milliseconds since 1970 (UTC). |
-| `rule_id` | The rule that led to the action. `space_lens` if the user picked the item in Space Lens, `picked:duplicates` or `picked:large_files` if they picked the file from one of those lists. For an uninstall `uninstall:` and the app's bundle id, or its name if it has none. `free_memory` for Free Up Memory. |
+| `rule_id` | The rule that led to the action. `space_lens` if the user picked the item in Space Lens, `picked:duplicates`, `picked:large_files` or `picked:installers` if they picked the file from one of those lists. `optimize:` and the name of the task for `sweep optimize`. For an uninstall `uninstall:` and the app's bundle id, or its name if it has none. `free_memory` for Free Up Memory. |
 | `tier` | The tier the item had at that time (1–4). |
 | `undoable` | Derived from the event. A reader refuses an entry where it does not match. |
 | `event` | What happened, see below. |
@@ -24,8 +24,8 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 | `trash_intent` | `false` | **Before** a file is moved, so a crash cannot leave an unrecorded change. |
 | `trashed` | `true` | After the move, with the path the Trash gave the item (it renames on conflicts). |
 | `trash_failed` | `false` | If the move failed or never happened. |
-| `command_intent` | **always `false`** | **Before** an owner command such as `brew cleanup` starts, with the program and its version. |
-| `command_ran` | **always `false`** | After it ended, or could not be started. These commands delete immediately. `freed_bytes`, `exit_code` and `error` are `null` if there is nothing to say. |
+| `command_intent` | **always `false`** | **Before** an owner command such as `brew cleanup` starts, with the program and its version. Also before each command of `sweep optimize`. Those are part of macOS, so `version` is empty. |
+| `command_ran` | **always `false`** | After it ended, or could not be started. Owner commands delete immediately. `freed_bytes`, `exit_code` and `error` are `null` if there is nothing to say. |
 | `process_intent` | **always `false`** | **Before** Free Up Memory asks a process to end, with its name and number. |
 | `process_ended` | **always `false`** | After it ended, or did not. Nothing was deleted, but the process is gone. `kind` is `restart_app`, `stop_server`, `quit_helper` or `shut_down_simulator`, and `error` says why it still runs. |
 | `restored` | `false` | After a `trashed` item was put back, or found to be back already. |

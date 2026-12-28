@@ -1,5 +1,6 @@
 //! `sweep`: the command line version of Sweep.
 
+mod ask;
 mod audit;
 mod coverage;
 mod dev;
@@ -7,9 +8,11 @@ mod doctor;
 mod extensions;
 mod free;
 mod history;
+mod installers;
 mod lens;
 mod malware;
 mod models;
+mod optimize;
 mod picked;
 mod privacy;
 mod purge;
@@ -85,9 +88,15 @@ enum Command {
     /// List what build tools left in your projects, such as node_modules, and move it to the
     /// Trash. Only shows it unless you add --pick or --yes
     Purge(purge::PurgeArgs),
+    /// List installers in your download folders, such as .dmg and .pkg files, and whether this
+    /// Mac already has what is in them. Moves them to the Trash only with --clean
+    Installers(installers::InstallersArgs),
     /// Move an app and the files it leaves behind to the Trash. Only shows a preview
     /// unless you add --yes
     Uninstall(uninstall::UninstallArgs),
+    /// Repair caches and lists that macOS makes again, such as the DNS cache. Only shows what
+    /// would run unless you add --run. Nothing can undo it
+    Optimize(optimize::OptimizeArgs),
     /// List installed apps and which have a newer version. Goes online only with --online,
     /// and never downloads or installs an app
     Updates(updates::UpdatesArgs),
@@ -272,6 +281,8 @@ fn main() -> ExitCode {
         Command::Dupes(args) => home_guard().and_then(|guard| picked::dupes(args, &guard)),
         Command::Large(args) => home_guard().and_then(|guard| picked::large(args, &guard)),
         Command::Purge(args) => home_guard().and_then(|guard| purge::run(&args, &guard)),
+        Command::Installers(args) => home_guard().and_then(|guard| installers::run(&args, &guard)),
+        Command::Optimize(args) => home_guard().and_then(|guard| optimize::run(&args, &guard)),
         Command::Uninstall(args) => home_guard().and_then(|guard| uninstall::run(&args, &guard)),
         Command::Updates(args) => {
             home_guard().and_then(|guard| updates::run(&args, &guard)).map(Output::from)

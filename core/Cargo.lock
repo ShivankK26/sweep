@@ -2023,6 +2023,7 @@ name = "sweep-core"
 version = "0.0.1"
 dependencies = [
  "blake3",
+ "flate2",
  "globset",
  "jiff",
  "libc",

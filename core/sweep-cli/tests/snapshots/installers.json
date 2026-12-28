@@ -1,0 +1,84 @@
+{
+  "report_version": 1,
+  "folders": [
+    "HOME/Downloads",
+    "HOME/Desktop",
+    "HOME/Documents"
+  ],
+  "installers": [
+    {
+      "path": "HOME/Desktop/Other.dmg",
+      "kind": "disk_image",
+      "tier": 2,
+      "logical_bytes": 20512,
+      "allocated_bytes": "SIZE",
+      "reclaimable_bytes": "SIZE",
+      "last_used_unix_ms": "TIME",
+      "installed": {
+        "status": "unknown",
+        "reason": "no installed app has its name"
+      },
+      "stays": "BY SYSTEM"
+    },
+    {
+      "path": "HOME/Documents/vault.dmg",
+      "kind": "disk_image",
+      "tier": 3,
+      "logical_bytes": 9000,
+      "allocated_bytes": "SIZE",
+      "reclaimable_bytes": "SIZE",
+      "last_used_unix_ms": "TIME",
+      "installed": {
+        "status": "unknown",
+        "reason": "it is not a finished disk image: it can be written to, needs a password or is damaged"
+      },
+      "stays": {
+        "reason": "review_only"
+      }
+    },
+    {
+      "path": "HOME/Downloads/Big.dmg.crdownload",
+      "kind": "partial_download",
+      "tier": 4,
+      "logical_bytes": 9000,
+      "allocated_bytes": "SIZE",
+      "reclaimable_bytes": "SIZE",
+      "last_used_unix_ms": "TIME",
+      "installed": {
+        "status": "unknown",
+        "reason": "the download is not complete"
+      },
+      "stays": {
+        "reason": "downloading"
+      }
+    },
+    {
+      "path": "HOME/Downloads/Unknown Tool.dmg",
+      "kind": "disk_image",
+      "tier": 2,
+      "logical_bytes": 20512,
+      "allocated_bytes": "SIZE",
+      "reclaimable_bytes": "SIZE",
+      "last_used_unix_ms": "TIME",
+      "installed": {
+        "status": "unknown",
+        "reason": "no installed app has its name"
+      },
+      "stays": "BY SYSTEM"
+    }
+  ],
+  "unmeasured": [],
+  "synced_by_icloud": [],
+  "ready": [
+    {
+      "tier": 1,
+      "installers": 0,
+      "reclaimable_bytes": "SIZE"
+    },
+    {
+      "tier": 2,
+      "installers": "BY SYSTEM",
+      "reclaimable_bytes": "SIZE"
+    }
+  ]
+}

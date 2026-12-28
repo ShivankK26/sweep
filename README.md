@@ -8,9 +8,9 @@ An open-source cleaner and system utility for macOS. Free, no telemetry, no acco
 
 1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Freeing up memory is a step of its own that you start.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
-3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override. The one exception is a single duplicate or large file that you pick yourself, and that has [a stricter guard of its own](core/sweep-core/src/guard/picked.rs).
+3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override. The one exception is a single duplicate, large file or installer that you pick yourself, and that has [a stricter guard of its own](core/sweep-core/src/guard/picked.rs).
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
-5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own. Ending a process cannot be undone either.
+5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own. Ending a process cannot be undone either, nor can the repairs of `sweep optimize`.
 
 | Tier | Meaning | Selected for you? |
 |---|---|---|
@@ -39,10 +39,11 @@ sweep scan             # what exists on this Mac, with sizes, by tier
 sweep clean            # preview of the default selection, which is tier 1 only
 sweep clean --tier 2   # preview with the "check first" items as well
 sweep purge            # what build tools left in your projects
+sweep installers       # .dmg, .pkg and the like in your download folders
 sweep coverage         # what Sweep can find, and what it cannot find yet
 ```
 
-- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`.
+- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`. `installers` needs `--clean`, and then asks.
 - **Tiers 3 and 4 are never cleaned,** whatever you add.
 - **Files go to the Trash,** and `sweep undo last` puts them back. Only the [commands of other tools](#commands-of-other-tools) delete immediately, and they need `--allow-commands` as well.
 - **These builds are not signed by an Apple Developer account,** because the project has none. macOS blocks such programs if a browser downloaded them. The installer does not use a browser, and it removes that quarantine mark from `sweep`, from no other file. If you download the archive yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine sweep`.
@@ -80,6 +81,13 @@ cargo run --release -- purge                      # node_modules, target, build 
 cargo run --release -- purge --root ~/clients     # look there too, from now on
 cargo run --release -- purge --pick               # choose from a list what moves to the Trash
 cargo run --release -- purge --yes --older-than 90d   # everything of projects not used for 90 days
+
+cargo run --release -- installers                 # .dmg, .pkg, .zip, .xip and .ipsw, and whether this Mac has what is in them
+cargo run --release -- installers --clean         # choose from a list what moves to the Trash
+cargo run --release -- installers --clean --yes   # only what is installed already, without asking
+
+cargo run --release -- optimize                   # repairs such as flushing the DNS cache; shows what would run
+cargo run --release -- optimize --run --task dns  # run one; asks first, and cannot be undone
 
 cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
@@ -127,6 +135,10 @@ cargo run --release -- coverage        # how much of what it should find Sweep d
 `dupes` and `large` look at your own files. They leave out hidden folders, `~/Library`, and what belongs to an app, such as a photo library. Of duplicates one copy always stays. Clones and hard links share their storage, so Sweep says that removing them gives nothing back.
 
 `purge` looks for what build tools leave in your projects: in `~/code`, `~/Projects`, `~/Developer`, `~/src`, `~/work`, `~/dev`, `~/GitHub` and the folders you add with `--root`. A folder called `build` counts only next to a file such as `package.json` that says which tool made it. It stays if git tracks files in it, if the project was used in the last 7 days, or if a program works in the project right now. Everything goes to the Trash. Your tools make it again, but that takes time.
+
+`installers` looks into `~/Downloads`, `~/Desktop`, `~/Documents` (not the folders in it) and the downloads of Mail. It reads what an archive or package says about itself and compares that with your apps and with what macOS noted about installed packages. For a disk image it has only the name to go by. What you have in the same version or a newer one is tier 1, everything else tier 2. It keeps unfinished downloads, open disk images, and images that can be written to, because those may hold your own files.
+
+`optimize` runs commands of macOS that repair or empty something macOS makes again: the DNS cache, the list of apps behind "Open With", Quick Look, the maintenance scripts and, only if you name them, font caches and the Spotlight index. It frees next to nothing, so run it only if something is wrong. [What each task does, and what was left out.](docs/OPTIMIZE.md)
 
 `uninstall` takes the app and the files with its exact bundle id. Files that only share the developer or the name are listed with the reason, and stay unless you name them with `--include`. Quit the app first. Apps made by Apple stay, and so do apps that need an administrator, such as those from the App Store.
 

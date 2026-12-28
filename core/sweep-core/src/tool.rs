@@ -8,6 +8,9 @@
 //!   be neither an option nor a path.
 //! * Two more end with an id that is checked in the same way: [`DOCUMENTS_QUESTION`]
 //!   with that of an app, and [`SIMULATOR_SHUTDOWN`] with that of a simulator.
+//! * A [`SystemCommand`] is a repair by macOS itself, for `sweep optimize`. Only this file can
+//!   make one. Those are the only ones that may go through `sudo`, which asks the user for
+//!   their password itself: Sweep never sees it.
 //! * [`GIT_QUESTION`] asks git about one repository. What is not written here is its folder, and
 //!   plain names of folders in it.
 //! * There is no shell. Arguments go to the program one by one, as written here.
@@ -135,6 +138,60 @@ const GIT_QUESTION: (&[&str], &[&str]) = (
         "--",
     ],
 );
+
+/// Lists the disk images that are open.
+const DISK_IMAGES_QUESTION: [&str; 3] = ["hdiutil", "info", "-plist"];
+
+/// A command of macOS that repairs or empties something that macOS makes again. All of them
+/// are here, and nothing can be added to one. Programs are named by their whole path, because
+/// with `sudo` it must not matter what `$PATH` says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SystemCommand {
+    program: &'static str,
+    args: &'static [&'static str],
+    needs_sudo: bool,
+}
+
+const SUDO: &str = "/usr/bin/sudo";
+
+const fn own(program: &'static str, args: &'static [&'static str]) -> SystemCommand {
+    SystemCommand { program, args, needs_sudo: false }
+}
+
+const fn sudo(program: &'static str, args: &'static [&'static str]) -> SystemCommand {
+    SystemCommand { program, args, needs_sudo: true }
+}
+
+impl SystemCommand {
+    pub(crate) const FLUSH_DNS: Self = sudo("/usr/bin/dscacheutil", &["-flushcache"]);
+    /// The signal makes it read its settings again and forget its cache. It does not end.
+    pub(crate) const RELOAD_DNS: Self = sudo("/usr/bin/killall", &["-HUP", "mDNSResponder"]);
+    pub(crate) const FORGET_GONE_APPS: Self = own(LSREGISTER, &["-gc"]);
+    pub(crate) const REGISTER_APPS: Self =
+        own(LSREGISTER, &["-r", "-f", "-domain", "local", "-domain", "user", "-domain", "system"]);
+    pub(crate) const RESET_QUICK_LOOK: Self = own("/usr/bin/qlmanage", &["-r", "cache"]);
+    pub(crate) const RESET_FONTS: Self = own("/usr/bin/atsutil", &["databases", "-removeUser"]);
+    pub(crate) const PERIODIC: Self = sudo("/usr/sbin/periodic", &["daily", "weekly", "monthly"]);
+    pub(crate) const REINDEX_SPOTLIGHT: Self = sudo("/usr/bin/mdutil", &["-E", "/"]);
+
+    pub fn program(&self) -> &'static Path {
+        Path::new(self.program)
+    }
+
+    pub fn needs_sudo(&self) -> bool {
+        self.needs_sudo
+    }
+
+    /// Everything that starts, `sudo` included.
+    pub fn argv(&self) -> Vec<String> {
+        let sudo = self.needs_sudo.then_some(SUDO);
+        let parts = sudo.into_iter().chain([self.program]).chain(self.args.iter().copied());
+        parts.map(String::from).collect()
+    }
+}
+
+const LSREGISTER: &str = "/System/Library/Frameworks/CoreServices.framework/Frameworks/\
+                          LaunchServices.framework/Support/lsregister";
 
 /// `simctl` also takes "all" and "booted" instead of an id, and names.
 static DEVICE_ID: LazyLock<Regex> = LazyLock::new(|| {
@@ -436,6 +493,38 @@ impl Tools {
             Some(problem) => Err(problem),
             None => Ok(finished),
         }
+    }
+
+    /// What `hdiutil` says about the disk images that are open, as a property list.
+    pub(crate) fn ask_about_disk_images(&self) -> Result<String, String> {
+        if !cfg!(target_os = "macos") {
+            return Err("disk images can only be checked on macOS".into());
+        }
+        let argv = DISK_IMAGES_QUESTION.map(String::from);
+        let finished =
+            self.run(Path::new("/usr/bin/hdiutil"), &argv, self.question_timeout, true)?;
+        match finished.problem {
+            Some(problem) => Err(problem),
+            None if finished.truncated => Err("'hdiutil info' printed too much".into()),
+            None => Ok(finished.stdout),
+        }
+    }
+
+    /// Whether this Mac has the program of a command.
+    pub(crate) fn has_system_command(&self, command: &SystemCommand) -> bool {
+        cfg!(target_os = "macos") && is_safe(command.program(), false)
+    }
+
+    /// Runs a repair of macOS. `Err` means that it did not start.
+    pub(crate) fn run_system_command(&self, command: &SystemCommand) -> Result<Finished, String> {
+        if !self.has_system_command(command) {
+            return Err(format!("{} is not on this Mac", command.program));
+        }
+        let argv = command.argv();
+        // Not in a group of its own: `sudo` has to be able to ask in the terminal, and Ctrl-C
+        // has to stop both. A user cannot stop what runs as root, so if time runs out, Sweep
+        // waits for its end after all.
+        self.run(Path::new(&argv[0]), &argv, self.cleanup_timeout, false)
     }
 
     /// Only for `processes.rs`. `Err` means that it did not start.
@@ -813,6 +902,41 @@ mod tests {
         }
         let error = tools.ask_about_documents("com.example\" & x").unwrap_err();
         assert!(error.contains("not the id of an app"), "{error}");
+    }
+
+    #[test]
+    fn only_these_commands_of_macos_can_go_through_sudo() {
+        let all = [
+            SystemCommand::FLUSH_DNS,
+            SystemCommand::RELOAD_DNS,
+            SystemCommand::PERIODIC,
+            SystemCommand::REINDEX_SPOTLIGHT,
+            SystemCommand::FORGET_GONE_APPS,
+            SystemCommand::REGISTER_APPS,
+            SystemCommand::RESET_QUICK_LOOK,
+            SystemCommand::RESET_FONTS,
+        ];
+        let shown: Vec<_> = all.iter().map(|command| command.argv().join(" ")).collect();
+        assert_eq!(
+            shown[..4],
+            [
+                "/usr/bin/sudo /usr/bin/dscacheutil -flushcache",
+                "/usr/bin/sudo /usr/bin/killall -HUP mDNSResponder",
+                "/usr/bin/sudo /usr/sbin/periodic daily weekly monthly",
+                "/usr/bin/sudo /usr/bin/mdutil -E /",
+            ]
+        );
+        for (command, shown) in all.iter().zip(&shown) {
+            assert!(command.program().is_absolute() && !shown.contains("  "), "{shown}");
+            assert_eq!(command.needs_sudo(), shown.starts_with(SUDO), "{shown}");
+            // No rule can use it.
+            assert!(!is_question(&command.argv()) && !is_cleanup(&command.argv()));
+        }
+        assert!(all[4..].iter().all(|command| !command.needs_sudo()));
+        if !cfg!(target_os = "macos") {
+            let tools = Tools::in_dirs(Path::new("/"), []);
+            assert!(tools.run_system_command(&all[1]).is_err(), "Linux has `killall` too");
+        }
     }
 
     #[test]

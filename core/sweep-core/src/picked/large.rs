@@ -111,7 +111,7 @@ pub fn find_large(
 
 /// The latest of all times that say something about the use of a file. Of two equal
 /// ones, the one that claims less.
-fn last_used(path: &Path, entry: &Entry) -> Option<(u64, UsedBasis)> {
+pub(crate) fn last_used(path: &Path, entry: &Entry) -> Option<(u64, UsedBasis)> {
     let meta = fs::symlink_metadata(path).ok();
     let ms = |time: std::io::Result<SystemTime>| {
         u64::try_from(time.ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()
@@ -128,14 +128,14 @@ fn last_used(path: &Path, entry: &Entry) -> Option<(u64, UsedBasis)> {
 /// When the user last opened a file, which macOS keeps in an attribute of the file. That
 /// is not documented, so anything unexpected counts as unknown.
 #[cfg(target_os = "macos")]
-fn opened(path: &Path) -> Option<u64> {
+pub(crate) fn opened(path: &Path) -> Option<u64> {
     let mut value = [0u8; 16];
     let length = rustix::fs::lgetxattr(path, "com.apple.lastuseddate#PS", &mut value[..]).ok()?;
     parse_opened(value.get(..length)?)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn opened(_: &Path) -> Option<u64> {
+pub(crate) fn opened(_: &Path) -> Option<u64> {
     None
 }
 

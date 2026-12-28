@@ -1,7 +1,7 @@
 //! `sweep purge`: what build tools leave in the user's projects.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     env,
     error::Error,
     fmt::Write,
@@ -25,7 +25,7 @@ use sweep_core::{
 };
 
 use crate::{
-    Output,
+    Output, ask,
     picked::parse_age,
     table::{SPACE_NOTE, ago, columns, journal_notes, notes, printable, size},
 };
@@ -339,61 +339,15 @@ fn choose(report: &PurgeReport) -> Result<Choice, Box<dyn Error>> {
     out.push('\n');
     out.push_str(REBUILD_NOTE);
 
-    let numbers = loop {
-        out.push_str("Which ones? For example 1 3-5, or all. Nothing means none: ");
-        // Nobody reads this, so nobody can answer either.
-        if !crate::print(&out)? {
-            return nothing("");
-        }
-        let Some(answer) = read_line()? else { return nothing("\n") };
-        match parse_numbers(&answer, groups.len()) {
-            Ok(numbers) if numbers.is_empty() => return nothing(""),
-            Ok(numbers) => break numbers,
-            Err(why) => out = format!("{}. ", printable(&why)),
-        }
-    };
+    let Some(numbers) = ask::which(&out, groups.len())? else { return nothing("") };
     let chosen: Vec<&Artifact> =
         numbers.iter().flat_map(|n| groups[n - 1].artifacts.iter().copied()).collect();
     let (n, bytes) = total(chosen.iter().copied());
-    let question = format!("Move {} with {} to the Trash? [y/N] ", folders(n), size(bytes));
-    if !crate::print(&question)? {
-        return nothing("");
-    }
-    let answer = read_line()?;
-    if answer.is_some_and(|a| ["y", "yes"].contains(&a.trim().to_lowercase().as_str())) {
+    if ask::yes(&format!("Move {} with {} to the Trash?", folders(n), size(bytes)))? {
         Ok(Choice::Move(paths(chosen.into_iter())))
     } else {
         nothing("")
     }
-}
-
-/// `None` at the end of the input.
-fn read_line() -> io::Result<Option<String>> {
-    let mut line = String::new();
-    Ok((io::stdin().read_line(&mut line)? > 0).then_some(line))
-}
-
-/// Reads "1 3-5" or "all". Numbers go from 1 to `last`.
-fn parse_numbers(text: &str, last: usize) -> Result<BTreeSet<usize>, String> {
-    if text.trim().eq_ignore_ascii_case("all") {
-        return Ok((1..=last).collect());
-    }
-    let mut numbers = BTreeSet::new();
-    for part in text.split(|c: char| c.is_whitespace() || c == ',').filter(|p| !p.is_empty()) {
-        let number = |text: &str| {
-            text.parse::<usize>()
-                .ok()
-                .filter(|n| (1..=last).contains(n))
-                .ok_or_else(|| format!("'{part}' is not in the list, which goes from 1 to {last}"))
-        };
-        let (from, to) = part.split_once('-').unwrap_or((part, part));
-        let (from, to) = (number(from)?, number(to)?);
-        if from > to {
-            return Err(format!("'{part}' goes backwards"));
-        }
-        numbers.extend(from..=to);
-    }
-    Ok(numbers)
 }
 
 fn moved(result: &PurgeResult) -> String {
@@ -425,17 +379,6 @@ fn moved(result: &PurgeResult) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn numbers_are_read_without_guessing() {
-        let read = |text| parse_numbers(text, 9).map(|n| n.into_iter().collect::<Vec<_>>());
-        assert_eq!(read(" 3, 1 5-7 6\n"), Ok(vec![1, 3, 5, 6, 7]));
-        assert_eq!(read("All\n").unwrap().len(), 9);
-        assert_eq!(read(" \n"), Ok(vec![]));
-        for wrong in ["0", "10", "1-10", "5-3", "-3", "1-", "x", "1 all", "1.5", "1-2-3"] {
-            assert!(read(wrong).is_err(), "{wrong}");
-        }
-    }
 
     #[test]
     fn a_minimum_age_can_be_none() {

@@ -230,6 +230,71 @@ jobs:
           test "$(find "$root" | sort | cksum)" = "$before"
           sweep purge --forget-root "$root" | tail -n 1 | grep "^Nothing was changed.$"
           rm -rf "$root"
+      - name: List installers and plan repairs of this machine (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep installers
+          sweep installers --json | python3 -m json.tool > /dev/null
+          sweep optimize --dry-run --left-out
+          sweep optimize --json | python3 -m json.tool > /dev/null
+      # Made by the tools of macOS. The machine is thrown away afterwards.
+      - name: Find installers, move them and undo it
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          app=~/Applications/SweepTool.app
+          own="$RUNNER_TEMP/payload"
+          mkdir -p "$app/Contents" "$own" ~/Downloads
+          /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
+            -c "Add CFBundleIdentifier string com.example.sweep-tool" \
+            -c "Add CFBundleShortVersionString string 2.0"
+          echo x > "$own/x"
+          cd ~/Downloads
+          ditto -c -k --keepParent "$app" tool.zip
+          hdiutil create -quiet -volname SweepTool -srcfolder "$app" "SweepTool 2.0.dmg"
+          xattr -w com.apple.quarantine "0081;00000000;Safari;" "SweepTool 2.0.dmg"
+          hdiutil create -quiet -size 2m -fs HFS+ -volname Own own.dmg
+          pkgbuild --quiet --root "$own" --install-location /tmp/sweep-example \
+            --identifier com.example.sweep-pkg --version 1.2 tool.pkg
+          sudo installer -pkg tool.pkg -target / > /dev/null
+          pkgbuild --quiet --root "$own" --install-location /tmp/sweep-example \
+            --identifier com.example.sweep-pkg --version 1.3 update.pkg
+          hdiutil attach -quiet -nobrowse "SweepTool 2.0.dmg"
+          cd "$GITHUB_WORKSPACE/core"
+          look() {
+            sweep installers --json | python3 -c '
+          import json, sys
+          for i in json.load(sys.stdin)["installers"]:
+              print(i["tier"], (i["stays"] or {}).get("reason"), i["installed"]["status"],
+                    i["path"].split("/")[-1])' | tee look.txt
+          }
+          look
+          grep "^1 mounted yes SweepTool 2.0.dmg$" look.txt
+          grep "^1 None yes tool.zip$" look.txt
+          grep "^1 None yes tool.pkg$" look.txt
+          grep "^2 None older update.pkg$" look.txt
+          grep "^3 review_only unknown own.dmg$" look.txt
+          hdiutil detach -quiet /Volumes/SweepTool
+          sweep installers --clean --yes | tee moved.txt
+          grep "SweepTool 2.0.dmg" moved.txt
+          test ! -e ~/Downloads/tool.zip -a ! -e ~/Downloads/tool.pkg
+          test ! -e ~/Downloads/"SweepTool 2.0.dmg"
+          test -e ~/Downloads/update.pkg -a -e ~/Downloads/own.dmg
+          sweep undo last
+          test -e ~/Downloads/tool.zip -a -e ~/Downloads/"SweepTool 2.0.dmg"
+          rm -r ~/Downloads/{tool.zip,tool.pkg,update.pkg,own.dmg,"SweepTool 2.0.dmg"} "$app"
+      # The one repair that needs no administrator and ends at once.
+      - name: Run a repair
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep optimize --run --yes --task quick-look | tee repaired.txt
+          grep "^1 of 1 task done" repaired.txt
+          sweep history | tee history.txt
+          grep "optimize:quick-look" history.txt
       - name: Uninstall an app and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts

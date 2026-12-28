@@ -418,3 +418,27 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Other folders with projects are mentioned, not cleaned.** Mole adds what it finds in the home folder by itself.
 - **`CACHEDIR.TAG` is for review only.** Mole removes every folder with that file. But people also use it to keep a folder out of their backups, so Sweep shows such a folder as tier 3.
 - **Known gaps:** Maven's and sbt's `target`, projects in `~/Documents` and `~/Desktop`, CMake builds in folders with other names, and environments that are not called `venv`. Git is not asked about repositories with a separate `--git-dir`, as some people use for their dotfiles.
+
+### Installers and optimize: `sweep installers`, `sweep optimize` (P3-07)
+
+**Installers**
+
+- **"Installed" needs proof, because it makes tier 1.** An app in a zip or package counts by its bundle id, a package without apps by the receipt that macOS keeps, and each only with the same version or a newer one. If an older one is installed, the file may be an update that is not done yet, so it is tier 2. All parts of an installer have to be there.
+- **A disk image has only its name.** Looking inside would mean opening it, and a list must not do that. So the name of an app is not enough: the file needs the mark of a download, and a version that is not newer than the app. Without a version in the name, the app has to have changed after the file came. The names of Apple's own apps do not count, because people use `Photos` for their things too.
+- **An image that is not finished is tier 3.** What developers give out has a table of its blocks. An image without it can be written to, has a password or is damaged. People keep their own files in those, so Sweep only shows it. This is stricter than "unknown is tier 2".
+- **A zip with anything else in it is tier 2,** even if the app in it is installed.
+- **Firmware is tier 2, unless this Mac runs exactly that version and build.** An older one may be there to go back. Sweep cannot know what runs on a phone.
+- **Archives are read by own code** ([`archive.rs`](../core/sweep-core/src/installers/archive.rs)): only the table of contents and one small file, with limits, and never unpacked. The files come from the internet. The only crate for it is `flate2`, which was there already.
+- **Open disk images come from `hdiutil info`.** This is the one program that the list starts. If it gives no clear answer, all disk images stay.
+- **Single files go through the guard for picked files,** also in `~/Downloads`, where the general guard would let them go. A package that is a folder goes through the general one, so it stays in `~/Desktop` and `~/Documents`. Neither guard changed. What a guard refuses is tier 4, even if it is installed. That is all of Mail's downloads.
+- **`--clean` asks, `--clean --yes` takes tier 1 only.** Tier 2 needs `--tier 2` or `--pick`.
+- **One level of folders in `~/Downloads` and `~/Desktop`, as in Mole, none in `~/Documents`.** Hidden folders, apps, projects under git and links are not entered.
+- **Known gaps:** the version of an app in a disk image without a version in its name, packages in a disk image or zip, `.pkg` files with optional parts that were not chosen, and installers in other places.
+
+**Optimize**
+
+- **Only commands that are part of macOS, for something that macOS makes again.** Of Mole's 22 tasks, six are left, and they make five of ours. The font caches are not from Mole's list. [OPTIMIZE.md](OPTIMIZE.md) says why the others are missing.
+- **Sweep uses `sudo` here, and nowhere else.** This changes "Sweep never calls `sudo`" from P2-01 for these commands only. They are constants in `tool.rs` with whole paths and nothing to fill in. `sudo` asks in the terminal, and Sweep never sees the password. So the app cannot use them; that needs the privileged helper.
+- **Nothing runs by default, and each task asks.** `--yes` leaves out the questions, but never starts what has a price: the index of Spotlight takes hours, and with the font caches macOS forgets which fonts the user turned off. Those need `--task spotlight` and `--task fonts`.
+- **Every command is in the journal before it starts,** with the events of owner commands. The format did not change.
+- **Tests cannot start a command.** They use a runner that only takes notes. On other systems than macOS the real one has no commands at all.

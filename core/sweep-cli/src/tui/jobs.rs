@@ -312,6 +312,7 @@ fn finder<'a>(
         images,
         trash,
         installed: InstalledPlaces::system(guard.home()),
+        users_shared: guard.home().parent().map(|users| users.join("Shared")).unwrap_or_default(),
         walk: WalkOptions { off_limits, ..Default::default() },
     }
 }

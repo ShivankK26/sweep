@@ -25,6 +25,8 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 objc2-security = { version = "0.3.2", default-features = false, features = ["std", "CSCommon", "SecBase", "SecCertificate", "SecCode", "SecRequirement", "SecStaticCode"] }
 # The unstable part is the stream of events, needed to limit what a hostile file
 # can expand to. The crate asks for "~" when it is used.
+# The terminal screens of `sweep` and `sweep status`, with crossterm, which it brings.
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 plist = { version = "~1.11.0", default-features = false, features = ["enable_unstable_features_that_may_break_with_minor_version_bumps"] }
 regex = "1.13"
 # Reads the update feeds of apps. Refuses document types, so no entity can expand.

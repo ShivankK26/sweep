@@ -488,3 +488,17 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **`brew autoremove` is left out.** It uninstalls programs, and even `--dry-run` downloads Homebrew's package index and writes its caches into the home folder, as CI showed. A read-only report must not do that.
 - **Homebrew's locks are covered by `brew cleanup`,** which removes those that no `brew` holds. No rule lists them.
 - **knowledgeC.db is kept by a tier 4 rule,** `macos.activity_database`, with its `-wal` and `-shm` files. Mole deletes the log of the live database.
+
+### The terminal screens: `sweep` and `sweep status` (P3-09)
+
+- **ratatui with crossterm.** Both are MIT and need nothing from the system, and crossterm reads keys the same way in a local terminal and over SSH. ratatui is used without its default extras, so it brings a few dozen small crates, all MIT or Apache-2.0. Like the other crates, they need no entry in NOTICE.
+- **A screen adds no cleaning.** The lists come from the same calls as the commands: `SmartScan::preview`, `Purger::find`, `InstallerFinder::find`, `Uninstaller::leftovers` and `optimize::plan`. A move goes through `SmartScan::clean`, `Purger::run`, `InstallerFinder::run`, `Uninstaller::plan` and `run`, and `optimize::run`, which check every item again. No path is new.
+- **Tiers 3 and 4 can never be checked,** even if sweep-core offered one by mistake: a row is checkable only if sweep-core offers it and its tier is 1 or 2. What is handed over is taken from the checked rows again at that moment.
+- **Only `y` on the review screen moves anything.** `Enter` on a list only shows what would go. A move cannot be left halfway; looking can, and its result is then dropped.
+- **Tier 1 is checked for you, as in the app.** Purge and installers check only tier 1 too, so their tier 2 items wait for the user. Leftovers of an app are checked when the uninstaller says they are only this app's.
+- **Commands of other tools never run from the menu.** `SmartScan::clean` forbids them. They stay in `sweep clean --allow-commands`.
+- **Optimize gets the plain terminal** while it runs, because `sudo` asks for a password there.
+- **Only for a person:** the menu opens only if both input and output are a terminal and `TERM` is not `dumb`. Otherwise `sweep` prints the help to stderr with exit code 2, as before. `NO_COLOR` keeps the terminal's colours; what is selected is then shown in reverse.
+- **`sweep status` is `sweep stats` with the battery and the busiest processes.** The JSON has the fields of `stats --json` and two more. In a pipe it prints one look. The battery comes from IOKit's power sources on macOS and from `/sys/class/power_supply` on Linux, read-only.
+- **Tests draw every screen into a buffer** and compare it with a file in `core/sweep-cli/src/tui/snapshots`. CI runs `sweep status --once --json` on the Mac.
+- **Known gaps:** no mouse, no search in long lists, and Lens and Memory show the text of their commands instead of screens of their own.

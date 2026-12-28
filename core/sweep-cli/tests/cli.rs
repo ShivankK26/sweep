@@ -846,6 +846,53 @@ fn stats_json_has_a_stable_shape() {
     assert!(lines[1]["interval_ms"].as_u64() >= Some(1000), "{}", lines[1]);
 }
 
+/// Not in a terminal, `sweep` alone shows the help as before, so scripts see no change.
+#[test]
+fn sweep_alone_is_the_help_for_scripts() {
+    let out = sweep(&[], Path::new("/nonexistent"));
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let help = text(&out.stderr);
+    assert!(help.contains("Usage: sweep [COMMAND]") && help.contains("status"), "{help}");
+}
+
+/// If this changes on purpose, raise `report_version` if scripts have to change too.
+#[test]
+fn status_once() {
+    let out = sweep(&["status", "--once", "--json"], Path::new("/nonexistent"));
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let mut keys: Vec<_> = report.as_object().unwrap().keys().map(String::as_str).collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        [
+            "battery",
+            "cpu",
+            "disk",
+            "interval_ms",
+            "memory",
+            "network",
+            "report_version",
+            "top_processes"
+        ]
+    );
+    assert_eq!(report["report_version"], 1);
+    assert!(report["cpu"]["percent"].is_number(), "{report}");
+    assert!(report["battery"].is_null() || report["battery"]["percent"].as_u64() <= Some(100));
+    let top = report["top_processes"].as_array().unwrap();
+    assert!(!top.is_empty() && top.len() <= 8, "{report}");
+    assert!(top[0]["pid"].is_i64() && top[0]["footprint_bytes"].is_u64());
+
+    // Not in a terminal, the live screen is one look in words.
+    let out = sweep(&["status", "--top", "3"], Path::new("/nonexistent"));
+    let stdout = text(&out.stdout);
+    for expected in ["CPU", "Memory", "Disk", "Network", "Battery", "PID"] {
+        assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
+    }
+    assert!(!stdout.contains('\x1b'), "{stdout}");
+}
+
 /// A home for `sweep lens`. The sizes on the disk depend on the file system, the
 /// others do not.
 fn home_for_lens() -> tempfile::TempDir {

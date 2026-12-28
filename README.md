@@ -51,6 +51,23 @@ sweep coverage         # what Sweep can find, and what it cannot find yet
 - **Another version or folder:** put `SWEEP_VERSION=v0.1.0-alpha.1` or `SWEEP_INSTALL_DIR=/usr/local/bin` in front of `sh`, not of `curl`. Run the same line again to update.
 - **To remove Sweep,** delete `~/.local/bin/sweep`. Its history of cleanups is in `~/Library/Application Support/Sweep`.
 
+## In the terminal
+
+Type `sweep` without anything after it. A menu opens: Clean, Purge, Uninstall, Installers, Optimize, Report, Lens, Memory and Status.
+
+- **Keyboard only,** so it works over SSH: arrows or `j`/`k` to move, a number to open, `Space` to check, `a` for all, `Enter` to review, `Esc` to go back, `q` to quit.
+- **The lists are grouped by tier.** Tier 1 is checked for you. Tiers 3 and 4 are shown, and can never be checked. What has to stay says why.
+- **Nothing moves without a yes.** `Enter` shows what would go and its size. Only `y` on that screen moves it to the Trash. The last screen says what moved, what stayed and why, and that the space comes back when you empty the Trash. `sweep undo last` puts it back.
+- **The same as the commands.** Every list and every move is the one of `sweep clean`, `purge`, `uninstall`, `installers` and `optimize`. Commands of other tools, such as `brew cleanup`, never run from the menu.
+- Optimize hands the terminal back while it runs, because `sudo` may ask for your password.
+- `NO_COLOR` turns the colours off. With `TERM=dumb`, in a pipe or in a script, `sweep` prints the help as before.
+
+```sh
+sweep status                  # live: processor, memory, disk, network, battery and the busiest processes
+sweep status --once           # one look in words
+sweep status --once --json    # one look for scripts, the fields of 'sweep stats --json' and more
+```
+
 ## All commands
 
 From source, with [Rust](https://rustup.rs). With the test build, write `sweep` for `cargo run --release --`.
@@ -99,6 +116,7 @@ cargo run --release -- mem             # what uses the memory
 cargo run --release -- mem --watch     # keep looking, finds growing apps and idle servers
 cargo run --release -- mem free        # preview of what could be ended to free up memory
 cargo run --release -- stats           # how busy processor, memory, disk and network are
+cargo run --release -- status          # the same live, with the battery and the busiest processes
 
 cargo run --release -- clean                  # preview of the default selection, changes nothing
 cargo run --release -- clean --tier 2         # preview with tier 2 selected

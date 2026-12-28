@@ -440,11 +440,13 @@ fn partial_mode_skips_private_places_and_says_so() {
     let tree = SizeTree::scan(home.guard.home(), &walk).unwrap();
     let library = home.node(&tree, "Library");
     assert_eq!((library.logical_bytes, library.complete), (7, false));
-    for name in ["Containers", "Safari"] {
+    // Containers are skipped one by one; nothing here says this one is not tied to its app.
+    for name in ["Containers/com.example", "Safari"] {
         let node = home.node(&tree, &format!("Library/{name}"));
         assert_eq!(node.unmeasured, Some(UnmeasuredReason::NeedsFullDiskAccess), "{name}");
         assert!(node.children.is_empty() && !node.complete);
-        assert!(matches!(node.kept_because, Some(Kept::Guard(_))));
+        let kept = matches!(node.kept_because, Some(Kept::Guard(_) | Kept::Incomplete));
+        assert!(kept, "{name}: {:?}", node.kept_because);
     }
     let areas = tree.skipped_areas(home.guard.home());
     let names: Vec<_> = areas.iter().map(|area| area.name.as_str()).collect();

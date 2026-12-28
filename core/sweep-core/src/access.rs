@@ -165,6 +165,23 @@ const LOCKED_APP_DATA: (&str, &[&str]) = (
     ],
 );
 
+/// Containers are checked one by one: not every folder in there belongs to a sandboxed
+/// app.
+const CONTAINERS: &str = "Library/Containers";
+
+/// Whether macOS ties this folder to the code of an app, which it does with the
+/// `com.apple.macl` mark: then only the app, or a program with Full Disk Access, may look
+/// inside, and trying it can make macOS ask the user. A folder without the mark, such as
+/// one that an app that is not sandboxed made for itself, can be read like any other.
+/// Reading the mark reads nothing inside. If it cannot be read, the folder counts as tied.
+fn is_bound_to_an_app(folder: &Path) -> bool {
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    const NO_MARK: Errno = Errno::NOATTR;
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+    const NO_MARK: Errno = Errno::NODATA;
+    !matches!(rustix::fs::lgetxattr_query(folder, "com.apple.macl"), Err(e) if e == NO_MARK)
+}
+
 /// Something Sweep cannot look at without Full Disk Access.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ProtectedArea {
@@ -231,11 +248,30 @@ impl OffLimits {
     /// What to skip in `home` with this access. Nothing unless it is known to be
     /// missing.
     pub fn new(access: FullDiskAccess, home: &Path) -> Self {
+        Self::with_check(access, home, is_bound_to_an_app)
+    }
+
+    /// Of `~/Library/Containers`, only the containers that `bound` says macOS keeps for
+    /// their app are skipped. If the folder cannot be listed, all of it is.
+    fn with_check(access: FullDiskAccess, home: &Path, bound: impl Fn(&Path) -> bool) -> Self {
         if access != FullDiskAccess::NotGranted {
             return Self::default();
         }
+        let containers = home.join(CONTAINERS);
+        let one_by_one: Option<Vec<PathBuf>> = fs::read_dir(&containers).ok().and_then(|entries| {
+            let entries = entries.map(|entry| Ok::<_, io::Error>(entry?.path()));
+            entries.collect::<Result<Vec<_>, _>>().ok()
+        });
         let places = AREAS.iter().flat_map(|(_, places)| *places).map(|place| home.join(place));
-        Self(places.filter_map(|place| Some((path_key(&place).ok()?, place))).collect())
+        let places: Vec<PathBuf> = match one_by_one {
+            Some(found) => places
+                .filter(|place| *place != containers)
+                .chain(found.into_iter().filter(|container| bound(container)))
+                .collect(),
+            None => places.collect(),
+        };
+        let keyed = places.into_iter().filter_map(|place| Some((path_key(&place).ok()?, place)));
+        Self(keyed.collect())
     }
 
     /// Whether nothing is skipped.
@@ -358,6 +394,25 @@ mod tests {
         assert!(off.within(&home.join("Library/Caches")).0.len() > 3);
         // Older versions of macOS let everyone read these, so they are tried.
         assert_eq!(covering("Library/Application Support/discord/Cache"), None);
+    }
+
+    #[test]
+    fn only_containers_that_macos_ties_to_an_app_are_skipped() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        for container in ["com.example.sandboxed", "com.example.helper"] {
+            fs::create_dir_all(home.join(CONTAINERS).join(container).join("Data")).unwrap();
+        }
+        let bound = |path: &Path| path.ends_with("com.example.sandboxed");
+        let off = OffLimits::with_check(FullDiskAccess::NotGranted, home, bound);
+        let covering = |path: &str| off.covering(&home.join(path)).map(Path::to_path_buf);
+        let sandboxed = home.join(CONTAINERS).join("com.example.sandboxed");
+        assert_eq!(covering("Library/Containers/com.example.sandboxed/Data/x"), Some(sandboxed));
+        assert_eq!(covering("Library/Containers/com.example.helper/Data/x"), None);
+        assert_eq!(covering("Library/Containers"), None);
+        assert!(covering("Library/Group Containers/x").is_some());
+        // Without a mark that says otherwise, a folder counts as tied to an app.
+        assert!(is_bound_to_an_app(&home.join("nowhere")));
     }
 
     #[test]

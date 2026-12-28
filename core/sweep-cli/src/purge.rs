@@ -5,7 +5,7 @@ use std::{
     env,
     error::Error,
     fmt::Write,
-    io,
+    fs, io,
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
@@ -32,14 +32,19 @@ use crate::{
 
 #[derive(Args)]
 pub struct PurgeArgs {
-    /// Also look into this folder, now and from now on (can be repeated). Always looked
-    /// into, if they are there: ~/code ~/Projects ~/Developer ~/src ~/work ~/dev ~/GitHub
+    /// Also look into this folder (can be repeated). It is remembered with --remember, or
+    /// when something is cleaned. Always looked into, if they are there: ~/code ~/Projects
+    /// ~/Developer ~/src ~/work ~/dev ~/GitHub
     #[arg(long = "root", value_name = "FOLDER")]
     roots: Vec<PathBuf>,
+    /// Look into the folders of --root from now on, also in a list
+    #[arg(long, requires = "roots")]
+    remember: bool,
     /// No longer look into this folder that you added with --root (can be repeated)
     #[arg(long = "forget-root", value_name = "FOLDER")]
     forget: Vec<PathBuf>,
-    /// Only projects that were not used for this long, e.g. 30d, 6m or 1y. 0d takes all
+    /// Only projects that were not used for this long can go, e.g. 30d, 6m or 1y. Newer ones
+    /// are listed, and stay. 0d takes all
     #[arg(long, value_name = "AGE", default_value = "7d", value_parser = parse_min_age)]
     older_than: Duration,
     /// Choose from a list what moves to the Trash
@@ -107,8 +112,14 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
     for folder in &args.forget {
         roots.forget(&absolute(folder)?)?;
     }
-    roots.add(&args.roots)?;
-    let mut resolved = roots.resolve()?;
+    // A list changes nothing, not even the settings, unless the user says so.
+    let remember = args.remember || args.yes || args.pick;
+    let mut resolved = if remember {
+        roots.add(&args.roots)?;
+        roots.resolve()?
+    } else {
+        roots.resolve_with(&args.roots)?
+    };
     // Found, not added: looked into for this list or for picking, never for --yes.
     let mut detected = Vec::new();
     if resolved.used.is_empty() && !args.yes {
@@ -163,7 +174,14 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
                 ready: Total { artifacts, reclaimable_bytes },
             })?
         } else {
-            list(&resolved, &suggested, &detected, &report)
+            let added = roots.added()?;
+            let unsaved: Vec<PathBuf> = if remember {
+                Vec::new()
+            } else {
+                let real = args.roots.iter().filter_map(|root| fs::canonicalize(root).ok());
+                real.filter(|root| !added.contains(root)).collect()
+            };
+            list(&resolved, &suggested, &detected, &unsaved, &report)
         };
         return Ok(text.into());
     };
@@ -267,6 +285,7 @@ fn list(
     roots: &ResolvedRoots,
     suggested: &[PathBuf],
     detected: &[PathBuf],
+    unsaved: &[PathBuf],
     report: &PurgeReport,
 ) -> String {
     let mut out = String::new();
@@ -316,6 +335,14 @@ fn list(
             ),
         };
         let _ = writeln!(out, "{} with {}. {ready}", folders(all), size(all_bytes));
+    }
+    if !unsaved.is_empty() {
+        let unsaved: Vec<_> = unsaved.iter().map(|path| shown(path)).collect();
+        let _ = writeln!(
+            out,
+            "Not remembered: {}. Add --remember to look there every time.",
+            unsaved.join(", ")
+        );
     }
     if n > 0 {
         out.push_str(REBUILD_NOTE);

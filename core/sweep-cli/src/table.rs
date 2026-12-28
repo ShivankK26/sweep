@@ -617,9 +617,14 @@ pub fn plan(plan: &Plan, preview: &Preview) -> String {
     }
     // The table above shows what is not selected.
     let others = plan.skipped.iter().filter(|s| s.reason != SkipReason::NotSelected);
+    let chosen_but_kept = others.clone().count() > 0;
     skipped(&mut out, others);
     if moves.is_empty() && planned.is_empty() {
-        out.push_str("Choose what to clean with --tier 1, --tier 2 or --rule <id>.\n");
+        out.push_str(if chosen_but_kept {
+            "Nothing of what you chose can go right now, for the reasons above.\n"
+        } else {
+            "Choose what to clean with --tier 1, --tier 2 or --rule <id>.\n"
+        });
     }
     if !moves.is_empty() {
         out.push_str("If a name is taken in the Trash, the item gets a slightly different one.\n");

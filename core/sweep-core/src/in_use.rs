@@ -194,6 +194,47 @@ impl<'a> Activity<'a> {
     }
 }
 
+/// What the processes `pids` have open, from `inspect`. A process that ended in the
+/// meantime has nothing open. One that macOS does not let a user inspect, although it
+/// runs under the user's id, is left out: such a process belongs to macOS, which sandboxes
+/// it, and would otherwise keep every item from being cleaned. Any other error makes the
+/// whole answer unknown, so nothing is cleaned.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn gather<P: Copy>(
+    pids: Vec<P>,
+    inspect: impl Fn(P) -> io::Result<Vec<OpenPath>>,
+    name: impl Fn(P) -> String,
+) -> io::Result<Vec<OpenPath>> {
+    let mut out = Vec::new();
+    for pid in pids {
+        match inspect(pid) {
+            Ok(paths) => out.extend(paths),
+            Err(e) if is_gone(&e) || is_not_allowed(&e) => {}
+            Err(e) => {
+                let name = name(pid);
+                return Err(io::Error::new(
+                    e.kind(),
+                    format!("cannot see the open files of {name}: {e}"),
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn is_gone(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(rustix::io::Errno::SRCH.raw_os_error())
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn is_not_allowed(error: &io::Error) -> bool {
+    use rustix::io::Errno;
+    [Errno::PERM, Errno::ACCESS]
+        .iter()
+        .any(|errno| error.raw_os_error() == Some(errno.raw_os_error()))
+}
+
 /// Asks the operating system. Implemented on macOS only for now; elsewhere every
 /// check comes back as [`InUse::Unknown`].
 #[derive(Clone, Copy, Debug, Default)]
@@ -308,22 +349,9 @@ pub(crate) mod macos {
     /// What the user's processes have open, run from and work in. Processes of
     /// other users, including root, can only be seen by root.
     pub fn open_paths() -> io::Result<Vec<OpenPath>> {
-        let mut out = Vec::new();
-        for pid in own_pids()? {
-            match process_paths(pid) {
-                Ok(paths) => out.extend(paths),
-                // It ended while we were looking.
-                Err(e) if e.raw_os_error() == Some(libc::ESRCH) => {}
-                Err(e) => {
-                    let name = executable_name(pid).unwrap_or_else(|| pid.to_string());
-                    return Err(io::Error::new(
-                        e.kind(),
-                        format!("cannot see the open files of {name}: {e}"),
-                    ));
-                }
-            }
-        }
-        Ok(out)
+        super::gather(own_pids()?, process_paths, |pid| {
+            executable_name(pid).unwrap_or_else(|| pid.to_string())
+        })
     }
 
     pub fn programs() -> io::Result<Vec<Program>> {
@@ -460,6 +488,41 @@ pub(crate) mod macos {
 #[allow(clippy::disallowed_methods)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_process_that_cannot_be_inspected_does_not_block_but_one_that_can_does() {
+        use rustix::io::Errno;
+        let open = |pid: i32| OpenPath { process: format!("p{pid}"), path: "/u/cache/x".into() };
+        let inspect = |pid: i32| match pid {
+            1 => Err(io::Error::from(Errno::PERM)),
+            2 => Err(io::Error::from(Errno::SRCH)),
+            3 => Err(io::Error::from(Errno::ACCESS)),
+            9 => Err(io::Error::from(Errno::IO)),
+            pid => Ok(vec![open(pid)]),
+        };
+        let name = |pid: i32| format!("p{pid}");
+        assert_eq!(gather(vec![1, 2, 3], inspect, name).unwrap(), []);
+        assert_eq!(gather(vec![1, 4, 2], inspect, name).unwrap(), [open(4)]);
+        let error = gather(vec![4, 9], inspect, name).unwrap_err();
+        assert!(error.to_string().contains("cannot see the open files of p9"), "{error}");
+
+        struct Probe(Vec<OpenPath>);
+        impl InUseProbe for Probe {
+            fn running_processes(&self) -> io::Result<Vec<String>> {
+                Ok(Vec::new())
+            }
+            fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
+                Ok(self.0.clone())
+            }
+        }
+        let probe = Probe(gather(vec![1, 4], inspect, name).unwrap());
+        let files = OpenFiles::take(&probe);
+        assert_eq!(
+            files.check(Path::new("/u/cache")),
+            InUse::Yes { evidence: "p4 is using it".into() }
+        );
+        assert_eq!(files.check(Path::new("/u/other")), InUse::No);
+    }
 
     #[test]
     fn unknown_is_not_clear() {

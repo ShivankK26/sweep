@@ -208,7 +208,10 @@ impl Purger<'_> {
                         .then_some(Stays::UsedLately(min_age_days)),
                 };
                 for artifact in &mut artifacts {
-                    if artifact.stays.is_none() {
+                    // A recent project stays for its age. That says more than an
+                    // unclear answer about the programs that use it.
+                    let open = matches!(artifact.stays, None | Some(Stays::InUseUnknown(_)));
+                    if open && too_new.is_some() {
                         artifact.stays.clone_from(&too_new);
                     }
                 }

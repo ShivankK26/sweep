@@ -67,9 +67,9 @@ fn a_list_changes_nothing_and_says_what_it_did_not_look_into() {
     assert!(out.ends_with("Nothing was changed.\n") && !out.contains("photos"), "{out}");
     assert!(!home.path().join("Library").exists());
 
+    // Made just now, so too new, whether or not Sweep can see what is in use.
     let out = stdout(home.path(), &["purge"], "");
-    let why = if CAN_MOVE { "used in the last 7 days" } else { "cannot tell whether" };
-    assert!(out.contains(why), "{out}");
+    assert!(out.contains("used in the last 7 days"), "{out}");
 }
 
 /// Without a usual or added folder, the list looks into what it found, and only the user
@@ -115,7 +115,12 @@ fn json_has_every_artifact_and_added_folders_are_remembered() {
     let json = |args: &[&str]| -> serde_json::Value {
         serde_json::from_str(&stdout(home.path(), args, "")).unwrap()
     };
-    let first = json(&["purge", "--json", "--root", clients, "--older-than", "0d"]);
+    // A list remembers nothing by itself.
+    let out = stdout(home.path(), &["purge", "--root", clients], "");
+    assert!(out.contains("Add --remember to look there every time."), "{out}");
+    assert_eq!(json(&["purge", "--json"])["roots"]["used"].as_array().unwrap().len(), 1);
+
+    let first = json(&["purge", "--json", "--root", clients, "--remember", "--older-than", "0d"]);
     assert_eq!(first["report_version"], 1);
     assert_eq!(first["min_age_days"], 0);
     let artifacts: Vec<_> = first["projects"]

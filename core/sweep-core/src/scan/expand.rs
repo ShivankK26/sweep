@@ -454,8 +454,9 @@ mod tests {
         let expanded = expander.expand(&home.join("Library/Containers/*/x")).unwrap();
         assert!(expanded.found.is_empty());
         let reason = UnmeasuredReason::NeedsFullDiskAccess;
-        assert_eq!(expanded.gaps, [(home.join("Library/Containers"), reason)]);
-        assert_eq!(expander.looks.load(Ordering::Relaxed), 1, "only ~/Library");
+        // Here nothing says that the container is not tied to its app, so it is skipped.
+        assert_eq!(expanded.gaps, [(home.join("Library/Containers/com.a"), reason)]);
+        assert_eq!(expander.looks.load(Ordering::Relaxed), 2, "~/Library and the containers");
     }
 
     /// What is missing costs a look per part of the path that other rules did not need.

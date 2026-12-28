@@ -68,14 +68,7 @@ pub fn look(reporter: &Reporter, programs: &Programs, draft: &mut Draft) {
     if off_limits.covering(&containers).is_some() {
         draft.partly(Section::Updaters, NEEDS_ACCESS);
     } else {
-        // Without Full Disk Access, the containers of sandboxed apps are skipped one by one.
-        let (skipped, open): (Vec<_>, Vec<_>) = children(&containers)
-            .into_iter()
-            .partition(|container| off_limits.covering(container).is_some());
-        if !skipped.is_empty() {
-            draft.partly(Section::Updaters, NEEDS_ACCESS);
-        }
-        let inside = open.into_iter().map(|c| c.join("Data/Library/Caches"));
+        let inside = children(&containers).into_iter().map(|c| c.join("Data/Library/Caches"));
         caches.extend(inside.filter(|caches| caches.is_dir()));
     }
     for folder in caches.iter().flat_map(|caches| children(caches)) {

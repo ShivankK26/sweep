@@ -205,6 +205,24 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- lens
           cargo run --locked --quiet -p sweep-cli -- lens /usr/local --depth 1 --top 5
           cargo run --locked --quiet -p sweep-cli -- lens --json --depth 4 | python3 -m json.tool > /dev/null
+      - name: Look at how busy this machine is, and open no menu in a script (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep status --once
+          sweep status --once --json | python3 -c '
+          import json, sys
+          status = json.load(sys.stdin)
+          print({key: status[key] for key in ("battery", "disk", "network")})
+          assert status["report_version"] == 1
+          assert 0 <= status["cpu"]["percent"] <= 100, status["cpu"]
+          assert status["memory"]["total_bytes"] > 0
+          assert status["disk"]["free_bytes"] <= status["disk"]["total_bytes"]
+          assert status["battery"] is None or 0 <= status["battery"]["percent"] <= 100
+          assert 0 < len(status["top_processes"]) <= 8, status["top_processes"]'
+          if sweep < /dev/null > menu.txt 2> help.txt; then exit 1; fi
+          test ! -s menu.txt
+          grep "Usage: sweep \[COMMAND\]" help.txt
       - name: Find duplicates and large files
         shell: bash # so that a failure before a pipe counts
         run: |

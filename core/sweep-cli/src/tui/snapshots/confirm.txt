@@ -1,0 +1,20 @@
+┌ Clean: review ───────────────────────────────────────────────────────────────┐
+│ 120.0 MB  ~/Library/Caches/com.example.app                                   │
+│   3.0 MB  ~/Library/Logs/Example                                             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│Move 2 item(s), 123.0 MB, to the Trash?                                       │
+│Each one is checked again right before it moves. 'sweep undo last' puts them  │
+│back.                                                                         │
+│Press y to move them. n or Esc goes back, and nothing moves.                  │
+└──────────────────────────────────────────────────────────────────────────────┘
+y yes, move them · n or Esc no, go back

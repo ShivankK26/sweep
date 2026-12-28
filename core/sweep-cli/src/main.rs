@@ -21,6 +21,7 @@ mod report;
 mod schedule;
 mod stats;
 mod table;
+mod tui;
 mod uninstall;
 mod updates;
 
@@ -34,7 +35,7 @@ use std::{
     time::Duration,
 };
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, CommandFactory, Parser, Subcommand};
 use serde::Serialize;
 use sweep_core::{
     Catalog, CleanReport, Cleaner, Commands, History, Journal, PathGuard, Plan, Preview, Rule,
@@ -55,12 +56,13 @@ const VERSION: &str = match option_env!("SWEEP_BUILD_VERSION") {
     None => env!("CARGO_PKG_VERSION"),
 };
 
-/// See what takes up space on your Mac, and clean it up. Pre-alpha.
+/// See what takes up space on your Mac, and clean it up. Pre-alpha. Without a command, and
+/// in a terminal, it opens a menu.
 #[derive(Parser)]
 #[command(name = "sweep", version = VERSION)]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
@@ -125,6 +127,9 @@ enum Command {
     Mem(MemArgs),
     /// Show how busy the processor, memory, disk and network are. Read-only
     Stats(WatchArgs),
+    /// A live dashboard: processor, memory, disk, network, battery and the busiest
+    /// processes. Read-only
+    Status(tui::StatusArgs),
     /// Let the app look at this Mac by itself every day, week or month. A scheduled check
     /// never cleans anything
     #[command(subcommand)]
@@ -274,7 +279,10 @@ impl From<String> for Output {
 }
 
 fn main() -> ExitCode {
-    let output = match Cli::parse().command {
+    let Some(command) = Cli::parse().command else {
+        return menu();
+    };
+    let output = match command {
         Command::Scan(args) => run_scan(args).map(Output::from),
         Command::Report(args) => report::run(args, home()).map(Output::from),
         Command::Clean(args) => run_clean(args, None),
@@ -317,6 +325,7 @@ fn main() -> ExitCode {
         }
         Command::Mem(args) => run_mem(&args.watch).map(Output::from),
         Command::Stats(args) => stats::run(&args).map(Output::from),
+        Command::Status(args) => tui::status(&args).map(Output::from),
         Command::Schedule(command) => home_guard().and_then(|guard| schedule::run(command, &guard)),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
             let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
@@ -336,6 +345,23 @@ fn main() -> ExitCode {
     match result {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
+        Err(e) => {
+            eprintln!("sweep: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// `sweep` alone: the menu for a person at a terminal, and the help as before for everyone
+/// else, so that scripts see no change.
+fn menu() -> ExitCode {
+    if !tui::can_draw() {
+        let help = Cli::command().render_help();
+        eprint!("{help}");
+        return ExitCode::from(2);
+    }
+    match tui::menu() {
+        Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("sweep: {e}");
             ExitCode::FAILURE

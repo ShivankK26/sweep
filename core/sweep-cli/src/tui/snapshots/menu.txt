@@ -1,0 +1,20 @@
+┌ Sweep ───────────────────────────────────────────────────────────────────────┐
+│ 1 Clean          Clean                                                       │
+│ 2 Purge          Caches and junk that the rules know, by tier. Choose what   │
+│ 3 Uninstall      moves to the Trash.                                         │
+│ 4 Installers                                                                 │
+│ 5 Optimize       Nothing moves until you confirm. Tiers 3 and 4 are never    │
+│ 6 Report         cleaned.                                                    │
+│ 7 Lens           Moved items go to the Trash; 'sweep undo last' puts them    │
+│ 8 Memory         back.                                                       │
+│ 9 Status                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+↑↓ move · Enter or 1-9 open · q quit

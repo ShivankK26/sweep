@@ -4,6 +4,7 @@
 //! Strictly read-only, and cheap enough to ask every second: a handful of system
 //! calls, no list of processes, no other program and no extra permissions.
 
+mod battery;
 #[cfg(not(target_os = "macos"))]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -24,6 +25,7 @@ use linux as os;
 #[cfg(target_os = "macos")]
 use macos as os;
 
+pub use self::battery::{Battery, BatteryState, battery};
 use self::rate::{Counters, Rates};
 use crate::memory::{SystemMemory, system_memory};
 

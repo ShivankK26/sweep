@@ -1,0 +1,20 @@
+┌ Clean ───────────────────────────────────────────────────────────────────────┐
+│Tier 1 is checked for you.                                                    │
+│Tier 1  Safest                                                                │
+│[x]  120.0 MB  ~/Library/Caches/com.example.app  Example                      │
+│[x]    3.0 MB  ~/Library/Logs/Example  Example                                │
+│Tier 2  Check first                                                           │
+│[ ]    4.5 GB  ~/Library/Developer/Xcode/DerivedData  Example                 │
+│[-]    9.0 MB  ~/Library/Caches/com.example.busy  Example · stays: in use: Ex…│
+│Tier 3  Personal (review only), never cleaned                                 │
+│[-]    2.0 GB  ~/Library/Mobile Documents/backup  Example                     │
+│Tier 4  Keep, never cleaned                                                   │
+│[-]    1.0 MB  ~/Library/Keychains  Example                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│2 checked, 123.0 MB                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+↑↓ move · Space check · a all · Enter review · Esc back

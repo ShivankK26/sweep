@@ -1,0 +1,20 @@
+┌ Purge ───────────────────────────────────────────────────────────────────────┐
+│Tier 2  Check first                                                           │
+│[ ]    4.5 GB  ~/Library/Developer/Xcode/DerivedData  Example                 │
+│[-]    9.0 MB  ~/Library/Caches/com.example.busy  Example · stays: in use: Ex…│
+│Tier 3  Personal (review only), never cleaned                                 │
+│[-]    2.0 GB  ~/Library/Mobile Documents/backup  Example                     │
+│Tier 4  Keep, never cleaned                                                   │
+│[-]    1.0 MB  ~/Library/Keychains  Example                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│Nothing is checked. Check something with Space.                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+↑↓ move · Space check · a all · Enter review · Esc back

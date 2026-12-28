@@ -1,0 +1,212 @@
+{
+  "browser_profiles_read": [
+    "boolean"
+  ],
+  "changed_anything": [
+    "boolean"
+  ],
+  "cleanable_bytes": [
+    "number"
+  ],
+  "disk": {
+    "free_bytes": [
+      "number"
+    ],
+    "purgeable_bytes": [
+      "number"
+    ],
+    "total_bytes": [
+      "number"
+    ]
+  },
+  "findings": {
+    "list of": {
+      "accuracy": [
+        "string"
+      ],
+      "bytes": [
+        "null",
+        "number"
+      ],
+      "declared_tier": [
+        "number"
+      ],
+      "estimate": [
+        "boolean"
+      ],
+      "id": [
+        "string"
+      ],
+      "in_use": {
+        "evidence": [
+          "string"
+        ],
+        "reason": [
+          "string"
+        ],
+        "status": [
+          "string"
+        ]
+      },
+      "items": [
+        "number"
+      ],
+      "more_parts": [
+        "number"
+      ],
+      "owner": {
+        "bundle_id": [
+          "null",
+          "string"
+        ],
+        "name": [
+          "null",
+          "string"
+        ]
+      },
+      "part_of": [
+        "null",
+        "string"
+      ],
+      "parts": {
+        "list of": {
+          "bytes": [
+            "null",
+            "number"
+          ],
+          "name": [
+            "string"
+          ]
+        }
+      },
+      "path": [
+        "null",
+        "string"
+      ],
+      "reason": [
+        "string"
+      ],
+      "section": [
+        "string"
+      ],
+      "suggestion": {
+        "action": [
+          "string"
+        ],
+        "command": [
+          "string"
+        ]
+      },
+      "tier": [
+        "number"
+      ],
+      "title": [
+        "string"
+      ]
+    }
+  },
+  "full_disk_access": [
+    "string"
+  ],
+  "home": [
+    "string"
+  ],
+  "main_finding": [
+    "string"
+  ],
+  "overview": {
+    "folders": {
+      "list of": {
+        "bytes": [
+          "number"
+        ],
+        "complete": [
+          "boolean"
+        ],
+        "folders": {
+          "list of": "the same"
+        },
+        "path": [
+          "string"
+        ]
+      }
+    },
+    "system_data": {
+      "explanation": [
+        "string"
+      ],
+      "parts": {
+        "list of": {
+          "bytes": [
+            "number"
+          ],
+          "name": [
+            "string"
+          ]
+        }
+      }
+    }
+  },
+  "report_version": [
+    "number"
+  ],
+  "sections": {
+    "list of": {
+      "findings": [
+        "number"
+      ],
+      "id": [
+        "string"
+      ],
+      "notes": {
+        "list of": [
+          "string"
+        ]
+      },
+      "status": [
+        "string"
+      ],
+      "title": [
+        "string"
+      ]
+    }
+  },
+  "skipped_areas": {
+    "list of": {
+      "name": [
+        "string"
+      ],
+      "paths": {
+        "list of": [
+          "string"
+        ]
+      }
+    }
+  },
+  "tiers": {
+    "list of": {
+      "bytes": [
+        "number"
+      ],
+      "findings": [
+        "number"
+      ],
+      "label": [
+        "string"
+      ],
+      "tier": [
+        "number"
+      ]
+    }
+  },
+  "unmeasured": {
+    "list of": {
+      "path": [
+        "string"
+      ],
+      "reason": [
+        "string"
+      ]
+    }
+  }
+}

@@ -17,6 +17,7 @@ mod optimize;
 mod picked;
 mod privacy;
 mod purge;
+mod report;
 mod schedule;
 mod stats;
 mod table;
@@ -67,6 +68,9 @@ enum Command {
     /// Find what exists of all known caches and junk, with sizes, and large folders that
     /// Sweep does not know. Read-only
     Scan(ScanArgs),
+    /// Look at the whole Mac and rank what takes up space by how safe it is to remove:
+    /// caches, snapshots, browsers, Docker, simulators, updates, leftovers and more. Read-only
+    Report(report::ReportArgs),
     /// Move caches and junk to the Trash. Only shows a preview unless you add --yes
     Clean(CleanArgs),
     /// List caches of developer tools and the commands that clean them. Read-only
@@ -272,6 +276,7 @@ impl From<String> for Output {
 fn main() -> ExitCode {
     let output = match Cli::parse().command {
         Command::Scan(args) => run_scan(args).map(Output::from),
+        Command::Report(args) => report::run(args, home()).map(Output::from),
         Command::Clean(args) => run_clean(args, None),
         Command::Dev(args) => home_guard().and_then(|guard| dev::run(args, &guard)),
         Command::Models(args) => home_guard().and_then(|guard| models::run(args, &guard)),

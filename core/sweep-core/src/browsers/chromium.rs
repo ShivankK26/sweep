@@ -49,7 +49,7 @@ pub fn extensions(places: &BrowserPlaces, browser: &Browser, folder: &str, schem
 }
 
 /// The folders with a profile, with the names that the user gave them.
-fn profiles(folder: &Path) -> Result<Vec<(String, PathBuf)>, ReadError> {
+pub fn profiles(folder: &Path) -> Result<Vec<(String, PathBuf)>, ReadError> {
     #[derive(Default, Deserialize)]
     struct LocalState {
         #[serde(default)]

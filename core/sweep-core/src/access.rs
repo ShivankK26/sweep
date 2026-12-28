@@ -205,6 +205,11 @@ impl OffLimits {
         Self(places.filter_map(|place| Some((path_key(&place).ok()?, place))).collect())
     }
 
+    /// Whether nothing is skipped.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// The place that is, or contains, `path`.
     pub(crate) fn covering(&self, path: &Path) -> Option<&Path> {
         if self.0.is_empty() {

@@ -6,7 +6,7 @@ An open-source cleaner and system utility for macOS. Free, no telemetry, no acco
 
 ## The safety promise
 
-1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Freeing up memory is a step of its own that you start.
+1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Only `sweep report` asks other programs such as Docker, and [only for lists](docs/REPORT.md#what-it-asks-other-programs). Freeing up memory is a step of its own that you start.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
 3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override. The one exception is a single duplicate, large file or installer that you pick yourself, and that has [a stricter guard of its own](core/sweep-core/src/guard/picked.rs).
 4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
@@ -36,6 +36,7 @@ Then look around. **None of these changes, moves or deletes anything:**
 ```sh
 sweep doctor           # may Sweep look everywhere? If not, how to allow it
 sweep scan             # what exists on this Mac, with sizes, by tier
+sweep report           # the whole Mac at a glance: also browsers, Docker, snapshots, updates and more
 sweep clean            # preview of the default selection, which is tier 1 only
 sweep clean --tier 2   # preview with the "check first" items as well
 sweep purge            # what build tools left in your projects
@@ -61,6 +62,10 @@ cargo run --release -- scan --items    # list every item
 cargo run --release -- scan --all      # also the rules that found nothing, and where they looked
 cargo run --release -- scan --unknown-min 1GB   # unknown folders from this size on, not 200 MB
 cargo run --release -- scan --json     # for scripts
+
+cargo run --release -- report                     # everything at a glance, ranked by tier
+cargo run --release -- report --read-profiles     # also what websites and extensions store in your browsers
+cargo run --release -- report --section docker    # one section, with all of it; --json for scripts
 
 cargo run --release -- lens                      # what takes up space, as a tree
 cargo run --release -- lens ~/Library --depth 3  # any folder; --top 20 shows more, --json everything

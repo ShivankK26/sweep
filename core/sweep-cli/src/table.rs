@@ -125,7 +125,7 @@ fn selected(rule: &RuleGroup) -> String {
 const TOP_ITEMS: usize = 3;
 
 /// `~/…` instead of the whole path.
-fn short(path: &str, home: &str) -> String {
+pub fn short(path: &str, home: &str) -> String {
     let inside = path.strip_prefix(home).filter(|rest| rest.starts_with('/'));
     printable(&inside.map_or_else(|| path.into(), |rest| format!("~{rest}")))
 }

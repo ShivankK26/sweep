@@ -24,7 +24,7 @@ const MAX_LIST: u64 = 64 << 20;
 const PARTS_OF_FIREFOX: [&str; 4] =
     ["app-builtin", "app-builtin-addons", "app-system-defaults", "app-system-addons"];
 
-fn profiles(places: &BrowserPlaces) -> Result<Vec<(String, PathBuf)>, ReadError> {
+pub fn profiles(places: &BrowserPlaces) -> Result<Vec<(String, PathBuf)>, ReadError> {
     let folders = list(&places.support().join("Firefox/Profiles"))?;
     let named = folders.into_iter().filter(|path| path.is_dir()).filter_map(|path| {
         // `x8f3kq1z.default-release`

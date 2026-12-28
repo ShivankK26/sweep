@@ -45,6 +45,21 @@ pub struct OpenPath {
     pub path: PathBuf,
 }
 
+/// A running program, as far as it helps to decide whether something may go. Not its
+/// arguments: those can contain passwords.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Program {
+    pub name: String,
+    /// The name of the program that started it.
+    pub parent: Option<String>,
+    /// Where it works.
+    pub folder: Option<PathBuf>,
+    /// The TCP ports it listens on.
+    pub ports: Vec<u16>,
+    /// What it has open, runs from and works in.
+    pub open: Vec<PathBuf>,
+}
+
 /// Lists running programs. A trait so tests can supply their own.
 pub trait InUseProbe {
     /// Executable names of all running processes, without folders.
@@ -61,6 +76,12 @@ pub trait InUseProbe {
     /// The programs that run now, with folders. Of all users, as far as the
     /// system shows them.
     fn running_programs(&self) -> io::Result<Vec<PathBuf>> {
+        Err(io::Error::new(io::ErrorKind::Unsupported, "running programs cannot be checked here"))
+    }
+
+    /// The user's programs, to explain who uses something. Never the reason to clean: a
+    /// program that could not be looked at is missing.
+    fn programs(&self) -> io::Result<Vec<Program>> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "running programs cannot be checked here"))
     }
 }
@@ -201,6 +222,11 @@ impl InUseProbe for SystemProbe {
     fn running_programs(&self) -> io::Result<Vec<PathBuf>> {
         Ok(macos::all_pids()?.into_iter().filter_map(macos::executable_path).collect())
     }
+
+    #[cfg(target_os = "macos")]
+    fn programs(&self) -> io::Result<Vec<Program>> {
+        macos::programs()
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -213,7 +239,11 @@ pub(crate) mod macos {
         path::PathBuf,
     };
 
-    use super::OpenPath;
+    use super::{OpenPath, Program};
+    use crate::{
+        free::sockets::{self, SocketState},
+        memory,
+    };
 
     pub fn running_processes() -> io::Result<Vec<String>> {
         Ok(all_pids()?.into_iter().filter_map(executable_name).collect())
@@ -294,6 +324,29 @@ pub(crate) mod macos {
             }
         }
         Ok(out)
+    }
+
+    pub fn programs() -> io::Result<Vec<Program>> {
+        let look = |pid: libc::pid_t| {
+            let open = process_paths(pid).ok()?.into_iter().map(|open| open.path).collect();
+            let mut ports: Vec<u16> = sockets::of_process(pid)
+                .unwrap_or_default()
+                .iter()
+                .filter(|socket| socket.state == SocketState::Listening)
+                .map(|socket| socket.local.port())
+                .collect();
+            ports.sort_unstable();
+            ports.dedup();
+            let parent = memory::process(pid).map(|process| process.parent);
+            Some(Program {
+                name: executable_name(pid)?,
+                parent: parent.filter(|&pid| pid > 0).and_then(executable_name),
+                folder: working_folder(pid).ok().flatten(),
+                ports,
+                open,
+            })
+        };
+        Ok(own_pids()?.into_iter().filter_map(look).collect())
     }
 
     fn own_pids() -> io::Result<Vec<libc::pid_t>> {
@@ -423,6 +476,15 @@ mod tests {
         assert!(SystemProbe.running_processes().unwrap().contains(&me));
         let programs = SystemProbe.running_programs().unwrap();
         assert!(programs.iter().any(|path| path.ends_with(&me)));
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let programs = SystemProbe.programs().unwrap();
+        let program = programs.iter().find(|p| p.ports.contains(&port)).unwrap();
+        assert_eq!(program.name, me);
+        assert!(program.parent.is_some() && !program.open.is_empty());
+        let folder = program.folder.as_ref().unwrap().canonicalize().unwrap();
+        assert_eq!(folder, std::env::current_dir().unwrap().canonicalize().unwrap());
     }
 
     #[cfg(target_os = "macos")]
@@ -450,6 +512,7 @@ mod tests {
             SystemProbe.running_processes().unwrap_err(),
             SystemProbe.open_paths().unwrap_err(),
             SystemProbe.running_programs().unwrap_err(),
+            SystemProbe.programs().unwrap_err(),
         ] {
             assert_eq!(error.kind(), io::ErrorKind::Unsupported);
         }

@@ -851,24 +851,24 @@ From `lib/optimize/tasks.sh`, `lib/optimize/maintenance.sh` and `bin/optimize.sh
 
 ## Audit requirements
 
-The second list. What each of them means is in [skill-categories.md](reference/skill-categories.md).
+The second list. What each of them means is in [skill-categories.md](reference/skill-categories.md). [`sweep report`](REPORT.md) goes through all of them in one read-only look. A section named in a note is for `sweep report --section`.
 
 ## 1. Measure
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Free space of the disk | `sweep stats` | - | `sweep scan` does not show it |
-| Sizes of the home folder, `~/Library`, `/Library`, `/private/var` and the folders of developer tools | partly `sweep lens` | - | One folder at a time. Missing: one overview of all of them |
-| Look into large folders without counting anything twice | `sweep lens` | - | Clones and hard links count once |
-| Say what macOS calls "System Data" | gap | - | It is a label for what fits nowhere else, not a folder. Explain it with the largest known parts |
+| Free space of the disk | `sweep report`, `sweep stats` | - | The first line of the report |
+| Sizes of the home folder, `~/Library`, `/Library`, `/private/var` and the folders of developer tools | `sweep report` | - | Section `measure`. Also `/Applications` and Homebrew. `sweep lens` goes into any folder |
+| Look into large folders without counting anything twice | `sweep report`, `sweep lens` | - | Three levels deep in the report. Clones and hard links count once |
+| Say what macOS calls "System Data" | `sweep report` | - | Section `measure`, with the largest parts that Sweep knows |
 
 ## 2. Snapshots
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| List local Time Machine snapshots | gap | 3 | `tmutil listlocalsnapshots /` as a question in `tool.rs`, or the file system's own list |
-| List snapshots of macOS updates apart from those | gap | 4 | Named `com.apple.os.update-...`. Never suggest to delete them |
-| Deleting a Time Machine snapshot as a decision of its own | gap | 3 | Not part of any cleanup. macOS deletes them itself after a day, or when space runs out |
+| List local Time Machine snapshots | `sweep report` | 3 | Section `snapshots`, from `tmutil listlocalsnapshots /`. macOS does not say how large they are |
+| List snapshots of macOS updates apart from those | `sweep report` | 4 | Named `com.apple.os.update-...`. Never suggested for removal |
+| Deleting a Time Machine snapshot as a decision of its own | `sweep report` | 3 | The report explains what they are and that macOS removes them itself. Sweep has no command that deletes one |
 
 ## 3. Browsers
 
@@ -876,11 +876,11 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 |---|---|---|---|
 | Caches of pages and code by profile: Chrome, Brave, Edge, Arc, Firefox | `browser.chrome.cache`, `browser.brave.cache`, `browser.edge.cache`, `browser.arc.cache`, `browser.firefox.cache` | 1 | |
 | Safari's cache | `browser.safari.cache` | 3 | Shown with its size. The user empties it in Safari |
-| Caches for graphics and website icons in the profile | gap | 4 | Blocked: browser profiles. Harmless in themselves, so a read-only size by profile is enough |
-| Offline data, IndexedDB and local storage, by website | gap | 3 | Needs a read-only view and the consent of `--read-profiles`. Show who owns it, for example a video service |
-| Extensions and the data they store | partly `sweep extensions` | - | Shows both sizes together. Missing: apart from each other, and a warning for wallets and download managers |
-| History and cookies | `sweep privacy` | - | Only sizes, and only if the user agrees |
-| Saved passwords and open sessions | gap | 4 | Blocked: browser profiles. Say that they stay |
+| Caches for graphics and website icons in the profile | `sweep report` | 2 | Section `browsers`, with `--read-profiles`. Only the size: the path guard refuses profiles, so the browser has to empty them |
+| Offline data, IndexedDB and local storage, by website | `sweep report` | 3 | With `--read-profiles`. Only the name of the host. Chromium keeps the local storage of all websites in one database, so that is one number |
+| Extensions and the data they store | `sweep report`, `sweep extensions` | 3 | Program and data apart. What looks like a wallet is tier 4, and download managers and script managers are listed by themselves |
+| History and cookies | `sweep report`, `sweep privacy` | 4 | Only sizes, and only if the user agrees |
+| Saved passwords and open sessions | `sweep report` | 4 | Only sizes, with `--read-profiles`. Safari's passwords are in the keychain |
 
 ## 4. Package stores
 
@@ -912,7 +912,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
 | Build cache | `docker.build_cache` | 2 | `docker builder prune` |
-| Images, containers and volumes, each with its size | gap | 3 | `docker system df` as a question in `tool.rs`. An unused volume may hold a database. Never `docker system prune` |
+| Images, containers and volumes, each with its size | `sweep report` | 3 | Section `docker`, from `docker system df`. Images are tier 2. Only of an engine on this Mac. Nothing is pruned |
 | The virtual disk stays | `docker.vm_disk` | 4 | Shown with its size |
 | Caches and logs of the app itself | `docker.desktop_cache`, `docker.desktop_logs` | 1 | |
 | The disks of OrbStack, Colima, Lima and Podman stay | `containers.vm_disks` | 4 | Like `docker.vm_disk` |
@@ -921,34 +921,34 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Downloaded runtimes, and which are in use | partly `simulator.runtimes` | 2 | Each with its size, if it is not in use. Missing: `simctl runtime list -j` as a question in `tool.rs`, for names and last use. Ask which versions the user tests on |
+| Downloaded runtimes, and which are in use | `sweep report` | 2 | Section `simulators`, from `simctl runtime list`: name, size, last use, and how many simulators need it. Without Xcode's tools, `simulator.runtimes` shows the files |
 | Simulators whose runtime is gone | `xcode.unavailable_simulators` | 2 | |
 | Caches that Xcode makes for simulators | `simulator.caches` | 1 | |
 | The same for all users of the Mac | `simulator.system_caches` | 2 | Shown only: belongs to root |
 | Caches of apps in simulators | `simulator.app_caches` | 2 | |
-| Data in each simulator | partly `simulator.app_data` | 3 | What apps saved, and photos. Missing: the name of the device, and when it was last used |
-| Booted simulators | `sweep mem` | - | They count as in use |
+| Data in each simulator | `sweep report`, `simulator.app_data` | 3 | Each with its name and when it was last started |
+| Booted simulators | `sweep report`, `sweep mem` | - | They count as in use, and so does their runtime |
 
 ## 8. Updaters
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Installed and newest version of each app | `sweep updates` | - | |
-| Downloads of updates that are installed by now | gap | 2 | Compare the version in the download with the installed one. `EdgeUpdater` in Browsers is one of them |
-| Updates that are about to be installed stay | gap | 4 | Sparkle, Squirrel (`ShipIt`), Google's and Microsoft's updaters. If in doubt, it is one |
+| Installed and newest version of each app | `sweep updates` | - | The report compares only with what was downloaded |
+| Downloads of updates that are installed by now | `sweep report` | 2 | Section `updaters`. The version in the download against the installed one. Only shown |
+| Updates that are about to be installed stay | `sweep report` | 4 | Sparkle, Squirrel (`ShipIt`), Electron's, Google's and Microsoft's updaters. One whose version is not clear stays too |
 
 ## 9. Startup items
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Login items, launch agents and daemons of the user and the system | `sweep audit` | - | From the files. An item that is not loaded can still be needed |
-| Removing a definition is something else than uninstalling | partly `sweep uninstall` | - | Removes launch agents whose program is gone. Missing: turning one off that still works |
+| Login items, launch agents and daemons of the user and the system | `sweep report`, `sweep audit` | - | Section `startup` says whether launchd has it loaded, and that not loaded is not the same as not needed. `sweep audit` says who signed it, and has the login items |
+| Removing a definition is something else than uninstalling | partly `sweep report`, `sweep uninstall` | - | The report says so. `sweep uninstall --orphans` removes launch agents whose program is gone. Missing: turning one off that still works |
 
 ## 10. App leftovers
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Files of apps that are gone | partly `sweep uninstall` | - | `--orphans` compares bundle ids with installed apps and Launch Services. Missing: command line tools and running processes |
+| Files of apps that are gone | `sweep report`, `sweep uninstall` | - | Section `leftovers` also looks at command line tools and running programs. Data that may be the only copy is tier 3 |
 | Data of old versions that may be the only copy | `jetbrains.old_versions` | 3 | Review only |
 
 ## 11. In use
@@ -956,18 +956,18 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
 | Open files and running programs before anything moves | `sweep clean` | - | Checked again right before each move. Not knowing counts as in use |
-| Who uses it: program, parent, working folder, ports | partly `sweep scan`, `sweep mem` | - | `sweep scan` names the program that has something open in an item, `sweep mem` has all of it for development servers. Missing: parent, working folder and ports for an item |
+| Who uses it: program, parent, working folder, ports | `sweep report`, `sweep mem` | - | Section `activity`, for everything the report lists that somebody uses. Never the arguments of a program |
 
 ## 12. Personal media and cloud
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Photos, Photo Booth and other libraries, each by its name | gap | 3 | `sweep lens` has the sizes, but does not say what a library is. Never look inside to clean |
-| Folders of cloud services, with the warning that deleting syncs | gap | 4 | Blocked: iCloud Drive, `~/Library/CloudStorage`, Dropbox. Tell files that are only online from those on the disk |
+| Photos, Photo Booth and other libraries, each by its name | `sweep report` | 3 | Section `media`. Only measured as a whole |
+| Folders of cloud services, with the warning that deleting syncs | `sweep report` | 4 | With the number of files that are only online |
 | The user's own large and duplicate files | `sweep large`, `sweep dupes` | 3 | One by one, picked by the user |
-| Backups of iPhones and iPads | `ios.device_backups` | 3 | |
-| Attachments in Mail and Messages | `sweep kept` | 3 | Only their sizes, with the way to delete them in the app |
-| Projects, databases and keys stay | gap | 4 | The path guard refuses keys. Missing: saying so for databases, such as those of Postgres |
+| Backups of iPhones and iPads | `sweep report`, `ios.device_backups` | 3 | |
+| Attachments in Mail and Messages | `sweep report`, `sweep kept` | 3 | Only their sizes, with the way to delete them in the app |
+| Projects, databases and keys stay | `sweep report` | 4 | Databases of Homebrew's servers, Postgres.app, DBngin and Herd, and the folders with keys. Of projects, only build outputs are looked at |
 
 ## 13. Agent tools
 
@@ -976,20 +976,20 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Chats of Claude, Codex, Cursor and others | `claude_code.chats`, `codex.sessions`, `cursor_agent.chats`, `gemini.chats`, `antigravity.chats`, `copilot.sessions`, `opencode.sessions` | 3 | Often several GB, and nowhere else |
 | Their databases | `agents.databases` | 4 | Never one with a `-wal` or `-shm` file: it is open |
 | Their caches and logs | `claude_code.cache`, `claude_desktop.web_cache`, `codex.logs`, `cursor_agent.logs`, `copilot.logs`, `antigravity.cache`, `qoder.cache`, `opencode.cache`, `chrome_devtools_mcp.cache` | 1 | |
-| What they made for the user | partly `agents.worktrees`, `claude_desktop.work`, `claude_code.chats` | 3 | Work trees outside of projects, files that are not sent yet, and pasted images. Missing: `.claude/worktrees` in projects |
+| What they made for the user | `sweep report`, `agents.worktrees`, `claude_desktop.work`, `claude_code.chats` | 3 | Section `agents` adds the work trees in `.claude/worktrees` of projects |
 | Their sign-ins | `agents.credentials` | 4 | With their settings, which can contain keys |
 | Plugins and packages they run from | `agents.plugins` | 4 | Also the complete ones in `~/.cache/codex-runtimes` |
-| Old versions of their programs | partly `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| Old versions of their programs | `sweep report`, `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | The one in use and the newest other one, which is the way back, are tier 4 in the report. Only shown |
 | Downloaded AI models | `huggingface.hub`, `lm_studio.models`, `ollama.models`, `sweep models` | 3 | One by one |
 
 ## 14. Output
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Free space and the most important finding first | gap | - | At the top of `sweep scan` |
-| A table by tier, the largest first | `sweep scan` | - | Within a tier it groups by category. Large folders that no rule knows come after them, with the app they seem to belong to |
-| Estimates are marked | `sweep scan` | - | "≥" if something could not be read, "≤" if the action may free less |
-| Say that nothing was changed | `sweep scan` | - | The last line |
+| Free space and the most important finding first | `sweep report` | - | |
+| A table by tier, the largest first | `sweep report`, `sweep scan` | - | `sweep scan` groups by category within a tier |
+| Estimates are marked | `sweep report`, `sweep scan` | - | "≥", "≤" and "~", and `estimate` in the JSON report |
+| Say that nothing was changed | `sweep report`, `sweep scan` | - | The last line |
 
 ## Only in Sweep
 

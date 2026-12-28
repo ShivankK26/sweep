@@ -32,6 +32,8 @@
 //!   checks those that the user wants to remove.
 //! * [`Tools`]: runs owner tools such as `brew cleanup`. Those delete for good,
 //!   so a cleanup only starts them with [`Commands::Allowed`].
+//! * [`Reporter`]: the whole Mac at a glance, by tier. Brings together what the others find,
+//!   and only looks: of other programs it asks questions and nothing else.
 //! * [`audit()`]: lists what starts by itself and who signed it. Read-only too.
 //! * [`MalwareScanner`]: looks for malware with YARA rules. Read-only. [`MalwareTrash`]
 //!   moves what the user picks from the result to the Trash, in the same way.
@@ -86,6 +88,7 @@ pub mod processes;
 pub mod progress;
 pub mod purge;
 mod read_only;
+pub mod report;
 pub mod rule;
 pub mod scan;
 pub mod schedule;
@@ -111,7 +114,7 @@ pub use disk::ItemId;
 pub use free::{Choice, FreeError, FreePlan, FreeReport, MemoryCleaner, SystemFacts};
 pub use guard::{DenyReason, GuardedPath, PathGuard};
 pub use history::{ItemStatus, Session, session, sessions};
-pub use in_use::{InUse, InUseProbe, OpenPath, SystemProbe};
+pub use in_use::{InUse, InUseProbe, OpenPath, Program, SystemProbe};
 pub use journal::{History, Journal, JournalError};
 pub use lens::{LensError, LensTrash, SizeTree};
 pub use malware::{MalwareError, MalwareScanner, MalwareTrash, RuleSet};
@@ -119,6 +122,7 @@ pub use memory::{MemorySnapshot, Sampler};
 pub use models::{ModelError, ModelLibrary, RemovalPlan};
 pub use processes::SystemControl;
 pub use progress::StepProgress;
+pub use report::{Report, Reporter};
 pub use rule::Rule;
 pub use scan::{
     ScanError, ScanOptions, ScanReport, UnknownFolder, Unmeasured, UnmeasuredReason, scan,

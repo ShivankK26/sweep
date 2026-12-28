@@ -458,3 +458,20 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Nothing runs by default, and each task asks.** `--yes` leaves out the questions, but never starts what has a price: the index of Spotlight takes hours, and with the font caches macOS forgets which fonts the user turned off. Those need `--task spotlight` and `--task fonts`.
 - **Every command is in the journal before it starts,** with the events of owner commands. The format did not change.
 - **Tests cannot start a command.** They use a runner that only takes notes. On other systems than macOS the real one has no commands at all.
+
+### The whole Mac at a glance: `sweep report` (P3-08)
+
+- **It brings together what is there.** The rules, `sweep purge`, `sweep kept`, the uninstaller and the browser extensions do the looking, as before. The report adds what no rule can say, and ranks everything by tier. There is no second scanner.
+- **It only looks, and that is enforced.** All of it runs inside of `only_ask` in [`read_only.rs`](../core/sweep-core/src/read_only.rs): the Trash, `disk.rs`, `processes.rs` and `network.rs` refuse to work. Unlike in a scheduled check, other programs may be asked, but `tool.rs` starts only what it knows to be a question. What it does not know counts as a change.
+- **The new questions are `tmutil listlocalsnapshots /`, `simctl list -j`, `simctl runtime list -j` and `launchctl print` with the number of the user.** `docker system df` is asked only if Docker's context is an engine on this Mac. `tmutil` and `launchctl` are taken from where macOS has them, whatever `$PATH` says.
+- **Free space comes from the kernel and not from `df`.** It is the same number without another program.
+- **No byte counts twice.** What a rule found is left out of everything that a section measures around it. If it is the other way round, the finding says of which other one it is a part, and is in no total. Docker's images are a part of Docker's disk.
+- **Browser profiles need `--read-profiles`,** as everywhere. Then only sizes are taken, and the names of the hosts that store data. Hosts come from names of folders and from two kinds of small file, of which everything else is thrown away.
+- **The small caches in a profile are "check first" and for review only.** On their own they would be tier 1. But the path guard refuses profiles, and that stays.
+- **An update stays unless it is clear that it is installed by now.** An unknown version, an app that is not found and a program that uses the download are all reasons to keep it.
+- **"Not loaded" is never called "not needed".** Startup items are tier 3, except for those whose program is gone.
+- **Leftovers of apps that may be the only copy are tier 3.** Only caches and settings are tier 2. A command line tool with the same name, or something with that id that runs, makes it no leftover.
+- **What other programs say when they fail is not repeated,** because it can contain anything. The report says that they did not answer.
+- **`sweep scan` stays as it is.** It is faster, starts nothing, and its items are what a cleanup takes.
+- **Installers in the download folders are not in it.** `sweep installers` lists those, because it has to look into each file.
+- **Known gaps:** local storage in Chromium by website, Opera and other browsers with profiles in unusual places, updates of apps that bring an updater of their own, and the login items of System Settings, which are in `sweep audit`.

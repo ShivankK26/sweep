@@ -6,7 +6,7 @@ targets:
   # Electron apps and agents often keep their logs next to their data instead of in
   # ~/Library/Logs. Only files with the names of logs, so that data next to them stays.
   # The id is this late in the alphabet so that rules for single apps come first.
-  - path: "~/Library/Application Support/*/{logs,Logs,log}"
+  - path: "~/Library/Application Support/*/{[Ll]ogs,[Ll]og}"
     search: walk
     max_depth: 4
     include:

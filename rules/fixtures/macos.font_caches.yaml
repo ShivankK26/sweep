@@ -3,7 +3,7 @@ files:
   - {path: Library/Caches/com.apple.ATS/x}
   - {path: Library/Fonts/Example.ttf}
 expect:
-  tier: 2
+  tier: 3
   items:
     - Library/Caches/com.apple.ATS
     - Library/Caches/com.apple.FontRegistry

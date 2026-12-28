@@ -140,7 +140,8 @@ const PLACES: &[Known] = &[
         paths: &["C"],
         explanation: "Caches of macOS and of apps from the App Store, such as small pictures for \
                       Finder. They are open all the time.",
-        instead: "For the pictures, run 'qlmanage -r cache'. macOS looks after the rest itself.",
+        instead: "For the pictures, run 'sweep optimize --task quick-look'. macOS looks after the \
+                  rest itself.",
     },
     Known {
         name: "Compiled graphics programs",

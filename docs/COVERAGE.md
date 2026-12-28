@@ -1013,5 +1013,5 @@ Rules for things that are in neither list.
 | What NuGet downloaded to look for packages | `nuget.http_cache` | 1 | |
 | Versions of Bazel that Bazelisk downloaded | `bazelisk.downloads` | 1 | |
 | Results of earlier builds in ccache and sccache | `ccache.cache`, `sccache.cache` | 1 | |
-| What macOS noted about the user's fonts | `macos.font_caches` | 2 | The caches of the whole system need `atsutil databases -remove` and a restart, which is a repair and belongs to [Optimize](#optimize) |
+| What macOS noted about the user's fonts | `macos.font_caches` | 3 | Only shown. `sweep optimize --task fonts` clears them, and macOS then forgets which fonts were turned off |
 | What programs left in `~/Library/Caches/TemporaryItems` | `user.temporary_items` | 2 | After 7 days |

@@ -228,6 +228,115 @@ const PLACES: &[Known] = &[
         explanation: "A part of macOS that runs apps for Intel processors.",
         instead: "Nothing. It is small.",
     },
+    Known {
+        name: "Render files of Final Cut Pro",
+        bundle_id: Some("com.apple.FinalCut"),
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &[
+            "Movies/*.fcpbundle/*/Render Files/High Quality Media",
+            "Movies/*.fcpbundle/*/Transcoded Media/Proxy Media",
+            "Movies/*/*.fcpbundle/*/Render Files/High Quality Media",
+            "Movies/*/*.fcpbundle/*/Transcoded Media/Proxy Media",
+        ],
+        explanation: "Renders and proxies that Final Cut Pro can make again. They are inside a \
+                      library, which holds your projects, and Sweep never goes into it.",
+        instead: "In Final Cut Pro, select the library and choose File > Delete Generated Library \
+                  Files.",
+    },
+    Known {
+        name: "Render cache of DaVinci Resolve",
+        bundle_id: Some("com.blackmagic-design.DaVinciResolve"),
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &["Movies/CacheClip"],
+        explanation: "Renders that DaVinci Resolve can make again. They are in your Movies \
+                      folder, which Sweep leaves alone.",
+        instead: "In DaVinci Resolve, choose Playback > Delete Render Cache.",
+    },
+    Known {
+        name: "Cache of kubectl",
+        bundle_id: None,
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &[".kube/cache"],
+        explanation: "What kubectl learned about the APIs of your clusters. It is next to the \
+                      file with the sign-ins to them, where Sweep touches nothing.",
+        instead: "kubectl makes it again. You can delete the folder yourself when no kubectl runs.",
+    },
+    Known {
+        name: "Cache of the AWS command line",
+        bundle_id: None,
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &[".aws/cli/cache"],
+        explanation: "Temporary sign-ins of roles that the AWS command line took on. It is next \
+                      to your keys, where Sweep touches nothing.",
+        instead: "They run out by themselves. Without them, the next command signs in again.",
+    },
+    Known {
+        name: "Logs of Google Cloud",
+        bundle_id: None,
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &[".config/gcloud/logs"],
+        explanation: "What the gcloud command line wrote while it ran. It is next to your \
+                      sign-ins, where Sweep touches nothing.",
+        instead: "gcloud removes old logs itself. You can delete the folder yourself.",
+    },
+    Known {
+        name: "Index of Mail",
+        bundle_id: Some("com.apple.mail"),
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &["Library/Mail/V*/MailData/Envelope Index*"],
+        explanation: "The database with which Mail finds your messages. A live database, and a \
+                      part of Mail's folder.",
+        instead: "Mail keeps it in order itself. If Mail is slow, Mailbox > Rebuild in Mail builds \
+                  a mailbox again.",
+    },
+    Known {
+        name: "Database of Messages",
+        bundle_id: Some("com.apple.MobileSMS"),
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &["Library/Messages/chat.db*"],
+        explanation: "All your conversations. A live database, which Sweep never writes into.",
+        instead: "Delete old conversations in Messages, or let it keep messages for a year only, \
+                  in its settings.",
+    },
+    Known {
+        name: "History of Safari",
+        bundle_id: Some("com.apple.Safari"),
+        tier: Tier::Keep,
+        base: Base::Home,
+        paths: &["Library/Safari/History.db*", "Library/Safari/TopSites.db*"],
+        explanation: "The websites that you visited, as live databases. Sweep reads only their \
+                      size.",
+        instead: "In Safari, choose History > Clear History.",
+    },
+    Known {
+        name: "Database of notifications",
+        bundle_id: Some("com.apple.notificationcenter"),
+        tier: Tier::Keep,
+        base: Base::UserFolder,
+        paths: &["0/com.apple.notificationcenter"],
+        explanation: "The notifications that macOS keeps for Notification Center. A live \
+                      database of macOS.",
+        instead: "Clear notifications in Notification Center, or turn them off for an app in \
+                  System Settings > Notifications.",
+    },
+    Known {
+        name: "Unfinished Time Machine backups",
+        bundle_id: Some("com.apple.TimeMachine"),
+        tier: Tier::Personal,
+        base: Base::Disks,
+        paths: &["Backups.backupdb/*/*.inProgress"],
+        explanation: "A backup that Time Machine started and did not finish, on a backup disk \
+                      that is not APFS.",
+        instead: "Time Machine removes it when the next backup is done. If none runs, an \
+                  administrator can remove it with 'sudo tmutil delete' and its path.",
+    },
 ];
 
 /// Something that exists on this Mac and that Sweep never cleans.
@@ -504,12 +613,15 @@ mod tests {
         assert_eq!(
             names,
             [
+                "Database of Messages",
                 "Attachments in Messages",
                 "Caches that macOS manages",
                 "Compiled graphics programs",
                 "Trash of other disks",
             ]
         );
+        assert_eq!(found[0].paths, [root.join("home/Library/Messages/chat.db")]);
+        let found = &found[1..];
         assert_eq!(found[0].paths, [root.join("home/Library/Messages/Attachments")]);
         assert_eq!((found[0].logical_bytes, found[0].files), (300_000, 1));
         assert_eq!(found[0].in_use, InUse::Yes { evidence: "Messages is using it".into() });
@@ -525,6 +637,44 @@ mod tests {
         assert_eq!(messages.problem, Some(UnmeasuredReason::NeedsFullDiskAccess));
         assert_eq!((messages.allocated_bytes, messages.files), (0, 0));
         assert_eq!(messages.paths, [root.join("home/Library/Messages")]);
+    }
+
+    #[test]
+    fn renders_databases_and_unfinished_backups_get_a_size() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap();
+        let home = root.join("home");
+        let event = "Movies/Trips/Trips.fcpbundle/Rome";
+        write(&home.join(format!("{event}/Render Files/High Quality Media/r.mov")), 40_000);
+        write(&home.join(format!("{event}/Transcoded Media/Proxy Media/p.mov")), 30_000);
+        write(&home.join(format!("{event}/Original Media/keep.mov")), 90_000);
+        write(&home.join("Movies/CacheClip/c.dvcc"), 25_000);
+        write(&home.join(".aws/cli/cache/role.json"), 1_000);
+        write(&home.join(".aws/credentials"), 1_000);
+        write(&home.join("Library/Mail/V10/MailData/Envelope Index"), 8_000);
+        write(&home.join("Library/Mail/V10/MailData/Envelope Index-wal"), 2_000);
+        write(&home.join("Library/Safari/History.db"), 6_000);
+        write(&root.join("folders/0/com.apple.notificationcenter/db2/db"), 4_000);
+        let backup = "Volumes/Backup/Backups.backupdb/Mac";
+        write(&root.join(format!("{backup}/2026-12-01-101010.inProgress/a")), 70_000);
+        write(&root.join(format!("{backup}/2026-11-01-101010/done")), 70_000);
+
+        let probe = Messages(root.join("nothing"));
+        let found =
+            places(&root, FullDiskAccess::Granted).look(&probe, &WalkOptions::default()).unwrap();
+        let size = |name: &str| {
+            let place = found.iter().find(|place| place.name == name).expect(name);
+            assert!(!place.tier.is_actionable(), "{name}");
+            place.logical_bytes
+        };
+        assert_eq!(size("Render files of Final Cut Pro"), 70_000);
+        assert_eq!(size("Render cache of DaVinci Resolve"), 25_000);
+        assert_eq!(size("Cache of the AWS command line"), 1_000);
+        assert_eq!(size("Index of Mail"), 10_000);
+        assert_eq!(size("History of Safari"), 6_000);
+        assert_eq!(size("Database of notifications"), 4_000);
+        assert_eq!(size("Unfinished Time Machine backups"), 70_000);
+        assert!(found.iter().all(|place| place.name != "Cache of kubectl"));
     }
 
     /// The reason why these are not rules. If the guard ever lets one through, it should

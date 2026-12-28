@@ -198,7 +198,19 @@ fn optimize_shows_a_plan_and_runs_nothing() {
     let plan = json(home.path(), &["optimize", "--json"]);
     let tasks = plan["tasks"].as_array().unwrap();
     let ids: Vec<_> = tasks.iter().map(|task| task["id"].as_str().unwrap()).collect();
-    assert_eq!(ids, ["dns", "launch-services", "quick-look", "fonts", "periodic", "spotlight"]);
+    assert_eq!(
+        ids,
+        [
+            "dns",
+            "launch-services",
+            "quick-look",
+            "fonts",
+            "periodic",
+            "spotlight",
+            "dock",
+            "memory"
+        ]
+    );
     for task in tasks {
         assert_eq!(task["undoable"], false);
         // macOS 26 has no `periodic`, and other systems have none of them.
@@ -206,10 +218,11 @@ fn optimize_shows_a_plan_and_runs_nothing() {
         assert!(task["unavailable"].is_null() || task["selected"] == false, "{task}");
     }
     // They have a price, so somebody has to name them.
-    for (task, id) in [(&tasks[3], "fonts"), (&tasks[5], "spotlight")] {
+    for (task, id) in [(&tasks[3], "fonts"), (&tasks[5], "spotlight"), (&tasks[7], "memory")] {
         assert_eq!((&task["id"], &task["selected"]), (&id.into(), &false.into()));
     }
-    assert_eq!(plan["left_out"].as_array().unwrap().len(), 16);
+    assert_eq!(plan["left_out"].as_array().unwrap().len(), 14);
+    assert!(plan["damaged_settings"].as_array().unwrap().is_empty());
 
     for (args, error) in [
         (&["optimize", "--yes"][..], "--run"),

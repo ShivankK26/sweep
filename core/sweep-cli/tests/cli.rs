@@ -1702,10 +1702,14 @@ fn coverage_counts_what_is_mapped_and_lists_the_gaps() {
         let number = |of: &serde_json::Value, name: &str| of[name].as_u64().unwrap();
         assert_eq!(
             number(list, "total"),
-            number(list, "mapped") + number(list, "partly") + number(list, "gap")
+            number(list, "mapped")
+                + number(list, "partly")
+                + number(list, "gap")
+                + number(list, "left_out")
         );
         for section in list["sections"].as_array().unwrap() {
-            let missing = number(section, "partly") + number(section, "gap");
+            let missing =
+                number(section, "partly") + number(section, "gap") + number(section, "left_out");
             assert_eq!(section["gaps"].as_array().unwrap().len() as u64, missing);
         }
     }

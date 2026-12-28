@@ -14,11 +14,11 @@ What Sweep should find on a Mac, and whether it does. There are two lists:
 | Column | Meaning |
 |---|---|
 | Mole target | The path or command in Mole. `*` is one name and `**` any number of folders. `<...>` and the words in brackets stand for what Mole works out while it runs. A path ending in `/*` means what is in the folder, not the folder |
-| Sweep | The rules or commands that find it, `partly` in front of them if something is missing, or `gap` |
-| Tier | Of the rule: 1 safest, 2 check first, 3 personal, 4 keep. For a gap it is a proposal, and `-` means that it has none |
+| Sweep | The rules or commands that find it, `partly` in front of them if something is missing, `gap`, or `left out` if Sweep refuses it on purpose and the note says why |
+| Tier | Of the rule: 1 safest, 2 check first, 3 personal, 4 keep. For a gap it is a proposal, and `-` means that it has none. What is left out has 4 or `-` |
 | Note | For a gap, what a rule has to look out for |
 
-"Mapped" does not mean "cleaned". Sweep never cleans tiers 3 and 4, and a rule may be stricter than Mole, for example about age.
+"Mapped" does not mean "cleaned". "Left out" is not a gap: somebody decided that Sweep must not do it, for example because it changes settings, writes into a live database, or reads the whole disk for a few kB, and nothing in Sweep can show it either. Sweep never cleans tiers 3 and 4, and a rule may be stricter than Mole, for example about age.
 
 Some notes start with words that tell which gaps need more than a rule file:
 
@@ -77,12 +77,12 @@ From `app_caches.sh`, and the cloud, office and virtualization parts of `user.sh
 | `~/Library/Caches/com.adobe.*/*` | `adobe.app_caches` | 1 | Not while an Adobe app or Creative Cloud runs |
 | `~/Library/Caches/com.figma.Desktop/*` | `figma.cache` | 1 | |
 | `~/Library/Application Support/Adobe/Common/Media Cache Files/*` | `adobe.media_cache` | 1 | Not while an Adobe app runs |
-| `~/Movies/**/*.fcpbundle/**/Render Files/High Quality Media` | gap | 4 | Blocked: `~/Movies`. Final Cut Pro does it itself: File > Delete Generated Library Files |
-| `~/Movies/**/*.fcpbundle/**/Transcoded Media/Proxy Media` | gap | 4 | Blocked: `~/Movies`. Final Cut Pro does it itself: File > Delete Generated Library Files |
+| `~/Movies/**/*.fcpbundle/**/Render Files/High Quality Media` | partly `sweep kept` | 4 | Only the size: the path guard refuses `~/Movies`. Final Cut Pro does it itself: File > Delete Generated Library Files. Missing: libraries more than one folder deep in `~/Movies` |
+| `~/Movies/**/*.fcpbundle/**/Transcoded Media/Proxy Media` | partly `sweep kept` | 4 | The same, with the render files |
 | `~/Library/Caches/net.telestream.screenflow10/*` | `screenflow.cache` | 1 | |
 | `~/Library/Caches/com.apple.FinalCut/*` | `final_cut.cache` | 1 | |
 | `~/Library/Caches/com.blackmagic-design.DaVinciResolve/*` | `davinci_resolve.cache` | 1 | |
-| `~/Movies/CacheClip/*` | gap | 4 | Blocked: `~/Movies`. DaVinci Resolve does it itself: Playback > Delete Render Cache |
+| `~/Movies/CacheClip/*` | `sweep kept` | 4 | Only the size: the path guard refuses `~/Movies`. DaVinci Resolve does it itself: Playback > Delete Render Cache |
 | `~/Library/Caches/com.adobe.PremierePro.*/*` | `adobe.app_caches` | 1 | Part of the row for `com.adobe.*` |
 | `~/Library/Caches/org.blenderfoundation.blender/*` | `blender.cache` | 1 | |
 | `~/Library/Caches/com.maxon.cinema4d/*` | `cinema4d.cache` | 1 | |
@@ -325,13 +325,13 @@ From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_cac
 | `~/.cpan/sources/*` | `cpan.cache` | 1 | |
 | `~/.rustup/toolchains/*` | `rustup.toolchains` | 3 | Shown only, like in Mole. Projects may need a certain one |
 | `~/.docker/buildx/cache/*` | `docker.buildx_cache` | 1 | |
-| `docker system prune --filter until=720h` | partly `docker.build_cache` | 2 | Mole only names the command. Missing: a list of images, containers and volumes. Never run `system prune`, it removes stopped containers |
+| `docker system prune --filter until=720h` | `docker.build_cache`, `sweep report` | 2 | `sweep report` lists images, containers and volumes from `docker system df`, volumes as tier 3. Sweep never runs `system prune`: it removes stopped containers |
 | `~/Library/Group Containers/*dev.orbstack/data` | `containers.vm_disks` | 4 | Images, containers and volumes |
 | `nix-collect-garbage --delete-older-than 30d` | partly `nix.store` | 2 | Shown only, with the command. Needs the engine: only Nix can tell how much it would free |
-| `~/.kube/cache/*` | gap | 4 | Blocked: `~/.kube` |
+| `~/.kube/cache/*` | `sweep kept` | 4 | Only the size: the path guard refuses `~/.kube`, where the sign-ins to clusters are |
 | `~/.local/share/containers/storage/tmp/*` | `podman.temporary` | 2 | |
-| `~/.aws/cli/cache/*` | gap | 4 | Blocked: `~/.aws`. AWS CLI cache |
-| `~/.config/gcloud/logs/*` | gap | 4 | Blocked: `~/.config/gcloud`. Google Cloud logs |
+| `~/.aws/cli/cache/*` | `sweep kept` | 4 | Only the size: the path guard refuses `~/.aws`. Temporary sign-ins of roles, next to the keys |
+| `~/.config/gcloud/logs/*` | `sweep kept` | 4 | Only the size: the path guard refuses `~/.config/gcloud`, where the sign-ins are |
 | `~/.azure/logs/*` | `azure.logs` | 1 | |
 | `~/.cache/typescript/*` | `typescript.cache` | 1 | |
 | `~/.cache/electron/*` | `electron.downloads` | 1 | |
@@ -491,10 +491,10 @@ From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_cac
 | `~/.cabal/packages/*` | `cabal.packages` | 1 | |
 | `~/.opam/download-cache/*` | `opam.downloads` | 1 | |
 | `~/Library/Caches/Homebrew/*` | `homebrew.cache` | 1 | `brew cleanup` empties it |
-| `/opt/homebrew/var/homebrew/locks/*` | gap | 4 | Left out on purpose. Empty files, and removing one while `brew` runs breaks it. A rule would list them on every Mac for good |
-| `/usr/local/var/homebrew/locks/*` | gap | 4 | Left out on purpose. Empty files, and removing one while `brew` runs breaks it. A rule would list them on every Mac for good |
+| `/opt/homebrew/var/homebrew/locks/*` | `homebrew.cache` | 1 | `brew cleanup` removes the locks that no `brew` holds. No rule of its own: empty files, and removing one while `brew` runs breaks it |
+| `/usr/local/var/homebrew/locks/*` | `homebrew.cache` | 1 | The same, for Homebrew on Intel |
 | `brew cleanup --prune=30` | `homebrew.cache` | 1 | Sweep uses `--prune=all` |
-| `brew autoremove` | gap | 2 | Not a cleanup: it uninstalls programs. Left out on purpose. Could be shown with `--dry-run` |
+| `brew autoremove` | left out | 4 | Not a cleanup: it uninstalls programs. Even `--dry-run` downloads Homebrew's package index and writes caches into the home folder, so no read-only command of Sweep may ask it |
 | `~/.m2/repository/*` | `maven.repository` | 3 | Shown only: `mvn install` puts your own packages here, and those may be the only copy. Mole skips it by default |
 
 ## User
@@ -522,7 +522,7 @@ From `user.sh` and `apps.sh`.
 | `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/*` | `sweep kept` | 3 | Only the size, because the path guard refuses the container of Mail |
 | `$DARWIN_USER_TEMP_DIR/**` | `sweep kept` | 4 | Only the size. The path guard refuses `/var/folders`, and macOS cleans it itself after 3 days |
 | `$DARWIN_USER_CACHE_DIR/**` | `sweep kept` | 4 | Only the size. The path guard refuses `/var/folders`, and macOS manages it itself |
-| `~/**/.DS_Store` | gap | 3 | On purpose. How the user arranged folders in Finder, a few kB each. Finding them means reading the whole home folder |
+| `~/**/.DS_Store` | left out | 4 | How the user arranged folders in Finder, a few kB each. Finding them means reading the whole home folder, and Finder writes them again at once |
 | `~/Library/Messages/StickerCache/*` | `sweep kept` | 4 | Only the size. The path guard refuses `~/Library/Messages` |
 | `~/Library/Messages/Caches/Previews/Attachments/*` | `sweep kept` | 4 | Only the size. The path guard refuses `~/Library/Messages` |
 | `~/Library/Messages/Caches/Previews/StickerCache/*` | `sweep kept` | 4 | Only the size. The path guard refuses `~/Library/Messages` |
@@ -570,8 +570,8 @@ From `user.sh` and `apps.sh`.
 | `~/Library/Group Containers/*/Library/Caches/*` | partly `sweep scan` | 2 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning them. A rule for all apps is refused on purpose, because apps share data here that they cannot make again. One rule per app, or a list of apps |
 | `/Volumes/<disk>/.TemporaryItems` | `sweep kept` | 4 | Only the size. The path guard refuses hidden folders at the top of a disk |
 | `/Volumes/<disk>/.Trashes` | `sweep kept` | 3 | Only the size of what the user deleted. Finder empties it |
-| `/Volumes/<disk>/**/.DS_Store` | gap | 3 | On purpose. `._` files hold tags and other attributes on disks that are not APFS. Almost no space to gain |
-| `/Volumes/<disk>/**/._*` | gap | 3 | On purpose. `._` files hold tags and other attributes on disks that are not APFS. Almost no space to gain |
+| `/Volumes/<disk>/**/.DS_Store` | left out | 4 | The same on other disks. No rule may look on other disks, and there is almost no space to gain |
+| `/Volumes/<disk>/**/._*` | left out | 4 | `._` files hold tags and other attributes on disks that are not APFS. Without them, those are lost. Almost no space to gain |
 | `~/Library/Application Support/*/Code Cache/*` | partly `notion.cache`, `signal.cache`, `linear.cache`, `element.cache`, `mattermost.cache`, `clickup.cache`, `loom.cache`, `sweep scan` | 1 | And the apps in App caches and Developer. `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning every other app. A rule for all is refused on purpose: the folder can belong to a program that is not built on Chromium, or that runs without having it open |
 | `~/Library/Application Support/*/GPUCache/*` | `web_apps.gpu_caches` | 1 | |
 | `~/Library/Application Support/*/DawnCache/*` | `web_apps.gpu_caches` | 1 | |
@@ -596,12 +596,12 @@ From `user.sh` and `apps.sh`.
 | `~/OrbStack` | `containers.vm_disks` | 4 | Mole only shows it. The folder shows what is in the disk of OrbStack, so Sweep measures the disk |
 | `~/.lima` | `containers.vm_disks` | 4 | Mole only shows it. Also the disks of Colima |
 | `~/Library/pnpm/store` | `pnpm.store` | 2 | Mole only shows it |
-| `docker system df` | partly `docker.build_cache` | 2 | Mole only shows it. Missing: images, containers and volumes. Volumes can hold databases, so tier 3 |
+| `docker system df` | `docker.build_cache`, `sweep report` | 2 | Section `docker` of `sweep report` has images, containers and volumes, volumes as tier 3 because they can hold databases |
 | `~/Library/Caches/{com,org,net,io}.* (app is gone)` | `sweep uninstall` | 2 | With `--orphans`, and in more folders than Mole |
 | `~/Library/Logs/{com,org,net,io}.* (app is gone)` | `sweep uninstall` | 2 | With `--orphans`, and in more folders than Mole |
 | `~/Library/Saved Application State/*.savedState (app is gone)` | `sweep uninstall` | 2 | With `--orphans`, and in more folders than Mole |
 | `~/Library/Application Support/Claude/**/*.bundle (app is gone)` | `claude_desktop.work` | 3 | Only shown, whether the app is gone or not |
-| `~/Library/Containers/*com.macpaw.CleanMyMac*` | gap | 2 | On purpose. An empty container, no space to gain, and macOS may refuse to remove it |
+| `~/Library/Containers/*com.macpaw.CleanMyMac*` | `sweep uninstall` | 2 | With `--orphans`, once CleanMyMac is gone, like the container of any app that is gone. macOS may refuse to remove it |
 
 ## System
 
@@ -637,11 +637,11 @@ From `system.sh`, and what the other files do in `/Library`. Mole asks for an ad
 | `/private/var/db/DiagnosticPipeline/**` | `sweep kept` | 4 | Only the size. The unified log, which macOS limits itself |
 | `/private/var/db/powerlog/**` | `sweep kept` | 4 | Only the size. Battery statistics |
 | `/private/var/db/reportmemoryexception/MemoryLimitViolations/**` | `sweep kept` | 4 | Only the size |
-| `tmutil delete /Volumes/*/Backups.backupdb/**/*.inProgress` | gap | 3 | A backup that did not finish, after 48 hours. Show it. No rule may look on other disks, and only `tmutil` may remove it, as an administrator |
-| `tmutil listlocalsnapshots /` | gap | 3 | Mole only counts them. Needs a new question in `tool.rs`, like the rows in [Snapshots](#2-snapshots). Tell Time Machine's from those of macOS updates, and never suggest to delete the latter |
+| `tmutil delete /Volumes/*/Backups.backupdb/**/*.inProgress` | `sweep kept` | 3 | Only the size, of other disks that are not APFS. The path guard refuses `Backups.backupdb`, and only `tmutil` may remove it, as an administrator |
+| `tmutil listlocalsnapshots /` | `sweep report` | 3 | Section `snapshots`. Tells Time Machine's apart from those of macOS updates, and never suggests deleting the latter |
 | `/Library/LaunchDaemons/*.plist (app is gone)` | partly `sweep audit` | 2 | Shown with the reason. Missing: removing it needs an administrator |
 | `/Library/LaunchAgents/*.plist (app is gone)` | partly `sweep audit` | 2 | Shown with the reason. Missing: removing it needs an administrator |
-| `/Library/PrivilegedHelperTools/* (app is gone)` | gap | 2 | Needs the engine: a rule cannot say "the app is gone". Needs an administrator too. `sweep audit` does not look here yet |
+| `/Library/PrivilegedHelperTools/* (app is gone)` | partly `sweep report` | 2 | Section `startup`: tier 2 if no installed app brings it and no launch daemon starts it. Missing: removing it, which needs an administrator |
 
 ## Browsers
 
@@ -802,14 +802,14 @@ From `bin/installer.sh`: disk images, packages and archives, two levels deep. A 
 | `~/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 2 | Tier 1 if this Mac has what is in it. Also `.ipsw` and unfinished downloads, which stay. Not while an image is mounted |
 | `~/Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 2 | The same. Single files go through the guard for picked files, as in `sweep large` |
 | `~/Documents/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 2 | Only files right in `~/Documents`. Missing on purpose: folders in it, which are somebody's work |
-| `~/Public/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Left out on purpose: others in the network may use it. `sweep large` with `--pick` moves single files |
-| `~/Library/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Hardly any program uses it. The guard for picked files refuses all of `~/Library` |
-| `/Users/Shared/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 3 | Blocked: folders outside of the home folder that belong to users. Others may need the file, so only show it |
-| `/Users/Shared/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 3 | Blocked: folders outside of the home folder that belong to users. Others may need the file, so only show it |
+| `~/Public/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 3 | Only shown, as tier 3: others in the network may use it. Missing: folders more than one level deep |
+| `~/Library/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 4 | Only shown: the guard for picked files refuses all of `~/Library`. Missing: folders more than one level deep |
+| `/Users/Shared/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 3 | Only shown, as tier 3: others on this Mac may need the file. Missing: folders more than one level deep |
+| `/Users/Shared/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 3 | The same |
 | `~/Library/Caches/Homebrew/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `homebrew.cache` | 1 | `brew cleanup` empties the folder |
-| `~/Library/Mobile Documents/com~apple~CloudDocs/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 4 | Blocked: `~/Library/Mobile Documents`. iCloud would remove the file from other devices too |
+| `~/Library/Mobile Documents/com~apple~CloudDocs/Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 4 | Only shown: the path guard refuses `~/Library/Mobile Documents`, and iCloud would remove the file from other devices too. Missing: folders more than one level deep |
 | `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 4 | Only shown. The path guard refuses `~/Library/Containers/com.apple.mail`. The same for the old place, `~/Library/Mail Downloads` |
-| `~/Library/Application Support/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | gap | 2 | Received files, so only installers. The guard for picked files refuses all of `~/Library` |
+| `~/Library/Application Support/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | partly `sweep installers` | 4 | Only shown: the guard for picked files refuses all of `~/Library`. Missing: folders more than one level deep |
 | `~/Downloads/Telegram Desktop/**/*.{dmg,pkg,mpkg,iso,xip,zip}` | `sweep installers` | 2 | Received files, so only installers |
 
 ## Optimize
@@ -825,29 +825,29 @@ From `lib/optimize/tasks.sh`, `lib/optimize/maintenance.sh` and `bin/optimize.sh
 | `~/Library/Caches/com.apple.iconservices` | `macos.icon_cache` | 1 | |
 | `~/Library/Saved Application State/**/*.savedState` | `user.saved_app_state` | 2 | After 30 days |
 | `~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2` | `privacy.download_history` | 3 | `sweep privacy` moves the file to the Trash if the user asks. Mole empties it |
-| `~/Library/Mail/V*/MailData/Envelope Index*` | gap | 4 | Blocked: `~/Library/Mail`. A live database, which Mole makes smaller with `VACUUM` |
-| `~/Library/Messages/chat.db` | gap | 4 | Blocked: `~/Library/Messages`. A live database, which Mole makes smaller with `VACUUM` |
-| `~/Library/Safari/History.db` | gap | 4 | Blocked: `~/Library/Safari`. A live database, which Mole makes smaller with `VACUUM` |
-| `~/Library/Safari/TopSites.db` | gap | 4 | Blocked: `~/Library/Safari`. A live database, which Mole makes smaller with `VACUUM` |
+| `~/Library/Mail/V*/MailData/Envelope Index*` | `sweep kept` | 4 | Only the size: the path guard refuses `~/Library/Mail`. A live database, which Mole makes smaller with `VACUUM`. Sweep never writes into one |
+| `~/Library/Messages/chat.db` | `sweep kept` | 4 | Only the size: the path guard refuses `~/Library/Messages`. A live database, which Mole makes smaller with `VACUUM` |
+| `~/Library/Safari/History.db` | `sweep kept` | 4 | Only the size: the path guard refuses `~/Library/Safari`. A live database, which Mole makes smaller with `VACUUM` |
+| `~/Library/Safari/TopSites.db` | `sweep kept` | 4 | The same, with the history |
 | `lsregister -gc` | `sweep optimize` | 2 | Task `launch-services`. Repairs "Open with", and frees nothing |
 | `lsregister -r -f -domain local -domain user -domain system` | `sweep optimize` | 2 | Second half of the task `launch-services`. Takes minutes |
-| `purge` | partly `sweep mem` | 2 | `sweep mem free` ends idle processes. Missing: `purge` itself, which needs an administrator |
-| `route -n flush` | gap | 4 | Not a cleanup, and frees nothing. Can cut connections. Needs an administrator |
-| `arp -a -d` | gap | 4 | Not a cleanup, and frees nothing. Can cut connections. Needs an administrator |
-| `diskutil resetUserPermissions / <user>` | gap | 4 | Not a cleanup, and frees nothing. Changes permissions in the whole home folder. Needs an administrator |
+| `purge` | `sweep optimize`, `sweep mem` | 2 | Task `memory`, only if the user names it. Needs an administrator. `sweep mem free` ends idle processes instead |
+| `route -n flush` | left out | 4 | Not a cleanup, and frees nothing. Can cut VPNs and connections. Needs an administrator. `sweep optimize --left-out` says why |
+| `arp -a -d` | left out | 4 | Not a cleanup, and frees nothing. Can cut connections. Needs an administrator. `sweep optimize --left-out` says why |
+| `diskutil resetUserPermissions / <user>` | left out | 4 | Not a cleanup, and frees nothing. Changes permissions in the whole home folder, also those set on purpose. `sweep optimize --left-out` says why |
 | `mdutil -E /` | `sweep optimize` | 2 | Task `spotlight`, only if the user names it. Builds the search index again, which takes hours. Needs an administrator |
-| `defaults write com.apple.spotlight EnabledPreferenceRules` | gap | 4 | Not a cleanup, and frees nothing. Changes settings |
-| `killall Dock` | gap | 2 | Not a cleanup, and frees nothing. Restarts the Dock |
-| `defaults write com.apple.desktopservices DSDontWrite{Network,USB}Stores` | gap | 4 | Not a cleanup, and frees nothing. Changes settings |
+| `defaults write com.apple.spotlight EnabledPreferenceRules` | left out | 4 | Not a cleanup, and frees nothing. Rewrites settings of Spotlight in a format that Apple does not document |
+| `killall Dock` | `sweep optimize` | 2 | Task `dock`. Frees nothing |
+| `defaults write com.apple.desktopservices DSDontWrite{Network,USB}Stores` | left out | 4 | Not a cleanup, and frees nothing. Changes a setting of Finder for good |
 | `~/Library/LaunchAgents/*.plist (program is gone)` | `sweep uninstall` | 2 | With `--orphans`. `sweep audit` shows it too |
 | `periodic daily weekly monthly` | `sweep optimize` | 2 | Task `periodic`. macOS 26 does not have it any more. Needs an administrator |
-| `~/Library/Application Support/com.apple.sharedfilelist/**/*.{sfl2,sfl3} (damaged)` | gap | 3 | Not a cleanup, and frees nothing. Finder favourites and recent items. Show it, do not remove it |
-| `$DARWIN_USER_DIR/com.apple.notificationcenter/db2/db` | gap | 4 | Blocked: `/var/folders`. A live database, and writing into it is not a cleanup |
-| `diskutil verifyVolume /` | gap | 4 | Not a cleanup, and frees nothing. Mole has it off by default, because it can freeze the Mac |
-| `~/Library/Application Support/Knowledge/knowledgeC.db` | gap | 4 | A live database of macOS. Mole deletes its write-ahead log, which can damage it. Never |
+| `~/Library/Application Support/com.apple.sharedfilelist/**/*.{sfl2,sfl3} (damaged)` | `sweep optimize` | 3 | Only named, in the list of settings files that cannot be read. Finder favourites and recent items. Sweep never removes them |
+| `$DARWIN_USER_DIR/com.apple.notificationcenter/db2/db` | `sweep kept` | 4 | Only the size: the path guard refuses `/var/folders`. A live database, and writing into it is not a cleanup |
+| `diskutil verifyVolume /` | left out | 4 | Not a cleanup, and frees nothing. Mole has it off by default, because it can freeze the Mac. Disk Utility does it |
+| `~/Library/Application Support/Knowledge/knowledgeC.db` | `macos.activity_database` | 4 | Kept with its write-ahead log. Mole deletes that log, which can damage the live database |
 | `login items (app is gone)` | `sweep audit` | 3 | Mole only shows it |
-| `~/Library/Preferences/*.plist (damaged)` | gap | 3 | Not a cleanup, and frees nothing. A file that cannot be read is not proof that it is useless. Show it, do not remove it |
-| `~/Library/Preferences/ByHost/**/*.plist (damaged)` | gap | 3 | Not a cleanup, and frees nothing. A file that cannot be read is not proof that it is useless. Show it, do not remove it |
+| `~/Library/Preferences/*.plist (damaged)` | `sweep optimize` | 3 | Only named, in the list of settings files that cannot be read. That is no proof that one is useless, so Sweep never removes them |
+| `~/Library/Preferences/ByHost/**/*.plist (damaged)` | `sweep optimize` | 3 | The same |
 
 ## Audit requirements
 

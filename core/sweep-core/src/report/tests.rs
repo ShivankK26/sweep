@@ -408,6 +408,17 @@ fn with_apps(mac: &mut Mac) {
         agent("com.example.daemon", "/bin/sh"),
     );
     mac.write("/System/Library/LaunchDaemons/com.apple.x.plist", agent("com.apple.x", "/bin/sh"));
+    let helpers = "/Library/PrivilegedHelperTools";
+    mac.fill(&format!("{helpers}/com.example.editor.helper"), 3);
+    mac.fill(&format!("{helpers}/com.gone.vpn.helper"), 4);
+    mac.fill(&format!("{helpers}/com.gone.vpn.helper.json"), 1);
+    mac.fill(&format!("{helpers}/com.apple.x"), 1);
+    mac.fill(&format!("{helpers}/com.unknown.started"), 2);
+    let started = mac.path(&format!("{helpers}/com.unknown.started"));
+    mac.write(
+        "/Library/LaunchDaemons/com.unknown.started.plist",
+        agent("com.unknown.started", started.to_str().unwrap()),
+    );
     let user = fs::metadata(mac.home()).unwrap().uid();
     mac.answer(
         &format!("launchctl print gui/{user}"),
@@ -718,6 +729,16 @@ fn startup_items_say_whether_they_are_loaded_and_never_that_nobody_needs_them() 
     assert_eq!(gone.suggestion, Suggestion::Run("sweep uninstall --orphans".into()));
     assert!(report.get("startup:daemon:com.example.daemon").reason.contains("It is loaded"));
     assert_eq!(report.get("startup:macos").tier, Tier::Keep);
+
+    let helper = |name: &str| report.get(&format!("startup:helper:{name}"));
+    assert_eq!(helper("com.example.editor.helper").tier, Tier::Keep);
+    let gone = helper("com.gone.vpn.helper");
+    assert_eq!(gone.tier, Tier::CheckFirst);
+    assert!(gone.reason.contains("left behind"), "{}", gone.reason);
+    assert_eq!(gone.suggestion, Suggestion::ReviewOnly);
+    assert_eq!(helper("com.unknown.started").tier, Tier::Personal);
+    assert!(!report.has("startup:helper:com.gone.vpn.helper.json"));
+    assert!(!report.has("startup:helper:com.apple.x"));
 }
 
 #[test]

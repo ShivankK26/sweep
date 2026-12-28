@@ -53,6 +53,8 @@ const SYSTEM_TREES: &[&str] = &[
     // Credentials and privacy databases.
     "/Library/Keychains",
     "/Library/Application Support/com.apple.TCC",
+    // Time Machine backups on a disk that is not APFS. Only `tmutil` may change them.
+    "/Backups.backupdb",
 ];
 
 /// System folders that must survive themselves, though things inside may go.
@@ -618,6 +620,7 @@ mod tests {
             "/Volumes/Backup/Library",
             "/Volumes/Backup/.Spotlight-V100",
             "/Volumes/Backup/Users/sam/file",
+            "/Volumes/Backup/Backups.backupdb/Mac/2026-12-01-101010.inProgress",
         ] {
             assert_denied(path);
         }

@@ -71,6 +71,8 @@ pub fn look(reporter: &Reporter, programs: &Programs, draft: &mut Draft) {
         }
     }
 
+    helpers(&library, programs, draft);
+
     let own = reporter.places.system.join("System/Library");
     let files: Vec<PathBuf> = ["LaunchAgents", "LaunchDaemons"]
         .iter()
@@ -90,6 +92,89 @@ pub fn look(reporter: &Reporter, programs: &Programs, draft: &mut Draft) {
         ));
         finding.items = files.len() as u64;
         draft.findings.push(finding);
+    }
+}
+
+/// Not the names of helpers but of their settings and logs. From Mole V1.42.0
+/// (`lib/clean/apps.sh`, MIT, see NOTICE).
+const NOT_HELPERS: &[&str] = &[
+    "json",
+    "cfg",
+    "conf",
+    "me2me_enabled",
+    "log",
+    "dat",
+    "db",
+    "xml",
+    "yml",
+    "yaml",
+    "ini",
+    "txt",
+    "pid",
+    "sock",
+    "lock",
+];
+
+/// Programs that apps installed to run as root. A helper that no app brings any more and
+/// that no launch daemon starts is left behind. Only an administrator can remove it, so it
+/// is only shown.
+fn helpers(library: &Path, programs: &Programs, draft: &mut Draft) {
+    let folder = library.join("PrivilegedHelperTools");
+    let files = match list(&folder) {
+        Ok(files) => files,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+        Err(_) => {
+            draft.partly(Section::Startup, "The folder of privileged helpers could not be read");
+            return;
+        }
+    };
+    let started: Vec<PathBuf> = definitions(&library.join("LaunchDaemons"))
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|file| read(file, MAX_CONFIG).ok().and_then(|v| launchd::parse(&v)))
+        .filter_map(|config| config.program.map(PathBuf::from))
+        .collect();
+    for file in files {
+        let Some(name) = file.file_name().and_then(|name| name.to_str()).map(String::from) else {
+            continue;
+        };
+        let end = file.extension().and_then(|end| end.to_str()).unwrap_or("");
+        let is_file = file.symlink_metadata().is_ok_and(|meta| meta.is_file());
+        if !is_file || name.starts_with("com.apple.") || NOT_HELPERS.contains(&end) {
+            continue;
+        }
+        let app = programs.of_helper(name.trim_end_matches(".plist"));
+        let is_started = started.contains(&file);
+        let (tier, reason) = match (app, is_started) {
+            (Some(app), _) => (
+                Tier::Keep,
+                format!("{} brings it and needs it to do its work as an administrator.", app.name),
+            ),
+            (None, true) => (
+                Tier::Personal,
+                "No installed app brings it, but a launch daemon still starts it. Removing the \
+                 file only breaks the daemon, not the program behind it."
+                    .into(),
+            ),
+            (None, false) => (
+                Tier::CheckFirst,
+                "No installed app brings it, and no launch daemon starts it, so it is probably \
+                 left behind. Only an administrator can remove it."
+                    .into(),
+            ),
+        };
+        let finding = Finding::new(
+            Section::Startup,
+            format!("helper:{name}"),
+            format!("{name} (privileged helper)"),
+            tier,
+        )
+        .because(reason)
+        .owned_by(app.map(|app| app.name.as_str()), app.and_then(|app| app.bundle_id.as_deref()));
+        if let Some(finding) = draft.ledger.fill(finding, vec![file]) {
+            finding.paths.iter().for_each(|path| draft.ledger.remember(path, &finding.id));
+            draft.findings.push(finding);
+        }
     }
 }
 

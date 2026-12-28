@@ -16,8 +16,14 @@ Repairs that macOS has commands for. None of them is a cleanup: they free next t
 | `fonts` | `atsutil databases -removeUser` | no | Text is garbled, or a new font does not show up | Log out afterwards. macOS forgets which fonts were turned off, font libraries, and fonts outside of the usual folders. **Runs only with `--task fonts`** |
 | `periodic` | `sudo periodic daily weekly monthly` | yes | The Mac is never on at night | Up to a few minutes. Rotates logs and removes old temporary files of the system |
 | `spotlight` | `sudo mdutil -E /` | yes | Spotlight does not find files that are there | Hours in the background. **Runs only with `--task spotlight`** |
+| `dock` | `killall Dock` | no | The Dock or Launchpad shows wrong or missing icons | The Dock disappears for a moment and starts again. Windows stay open |
+| `memory` | `sudo purge` | yes | You want to measure how fast something starts without cached files | Up to a minute in which the Mac may not react. macOS fills the memory again soon, so it frees nothing for long. **Runs only with `--task memory`** |
 
 A task whose program is missing is shown with that reason. macOS 26 has no `periodic` any more.
+
+## Settings files that cannot be read
+
+Without `--run`, `sweep optimize` also names the files in `~/Library/Preferences`, its `ByHost` folder and `~/Library/Application Support/com.apple.sharedfilelist` that are not a valid property list. Mole deletes them. Sweep only names them: that a file cannot be read is no proof that it is useless, and the app may still have its settings in memory. Remove one yourself only if its app misbehaves. Nothing in them is kept or printed.
 
 ## Compared with Mole
 
@@ -31,19 +37,19 @@ The list started as the 22 tasks of `mo optimize` in [Mole V1.42.0](https://gith
 | `launch_services_rebuild` | `launch-services` |
 | `spotlight_index_optimize` | `spotlight`. Mole starts it by itself if a search is slow |
 | `periodic_maintenance` | `periodic`. Mole skips it if it ran in the last week |
+| `dock_refresh` | `dock`. Mole runs it after the icon caches |
+| `memory_pressure_relief` | `memory`, only if named. Mole runs `purge` by itself when memory is low |
 
 | Task in Mole | Why Sweep does not do it |
 |---|---|
 | `saved_state_cleanup` | Deletes the windows that apps would open again. That is not a repair |
-| `fix_broken_configs` | Deletes settings that it cannot read. That is no proof that they are useless |
+| `fix_broken_configs` | Deletes settings that it cannot read. That is no proof that they are useless. Sweep names them instead |
 | `sqlite_vacuum` | Writes into the live databases of Mail, Messages and Safari, which the path guard refuses |
-| `dock_refresh` | Restarts the Dock. That repairs nothing for long |
 | `prevent_network_dsstore` | Changes a setting of Finder for good, and is not maintenance |
-| `memory_pressure_relief` | `purge`: macOS fills the memory again at once. `sweep mem free` ends what wastes it |
 | `network_stack_optimize` | Deletes network routes, which can cut VPNs and connections |
 | `disk_permissions_repair` | Changes the permissions of the whole home folder, also those that somebody set on purpose |
 | `spotlight_orphan_rules_cleanup` | Rewrites settings of Spotlight in a format that Apple does not document |
-| `shared_file_list_repair` | Deletes favourites of Finder and recent items if it cannot read them |
+| `shared_file_list_repair` | Deletes favourites of Finder and recent items if it cannot read them. Sweep names them instead |
 | `disk_verify` | Can freeze the Mac, and Mole has it off as well. Disk Utility does it |
 | `login_items_audit` | Only a list. `sweep audit` has it |
 | `quarantine_cleanup` | `sweep privacy` shows the download history, and moves it to the Trash if you want |

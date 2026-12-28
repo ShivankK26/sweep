@@ -189,6 +189,10 @@ impl SystemCommand {
     pub(crate) const RESET_FONTS: Self = own("/usr/bin/atsutil", &["databases", "-removeUser"]);
     pub(crate) const PERIODIC: Self = sudo("/usr/sbin/periodic", &["daily", "weekly", "monthly"]);
     pub(crate) const REINDEX_SPOTLIGHT: Self = sudo("/usr/bin/mdutil", &["-E", "/"]);
+    /// Empties the disk cache in memory. Only root may.
+    pub(crate) const PURGE_MEMORY: Self = sudo("/usr/sbin/purge", &[]);
+    /// The Dock starts again by itself.
+    pub(crate) const RESTART_DOCK: Self = own("/usr/bin/killall", &["Dock"]);
 
     pub fn program(&self) -> &'static Path {
         Path::new(self.program)
@@ -968,19 +972,22 @@ mod tests {
             SystemCommand::RELOAD_DNS,
             SystemCommand::PERIODIC,
             SystemCommand::REINDEX_SPOTLIGHT,
+            SystemCommand::PURGE_MEMORY,
             SystemCommand::FORGET_GONE_APPS,
             SystemCommand::REGISTER_APPS,
             SystemCommand::RESET_QUICK_LOOK,
             SystemCommand::RESET_FONTS,
+            SystemCommand::RESTART_DOCK,
         ];
         let shown: Vec<_> = all.iter().map(|command| command.argv().join(" ")).collect();
         assert_eq!(
-            shown[..4],
+            shown[..5],
             [
                 "/usr/bin/sudo /usr/bin/dscacheutil -flushcache",
                 "/usr/bin/sudo /usr/bin/killall -HUP mDNSResponder",
                 "/usr/bin/sudo /usr/sbin/periodic daily weekly monthly",
                 "/usr/bin/sudo /usr/bin/mdutil -E /",
+                "/usr/bin/sudo /usr/sbin/purge",
             ]
         );
         for (command, shown) in all.iter().zip(&shown) {
@@ -990,7 +997,7 @@ mod tests {
             assert!(!is_question(&command.argv()) && !is_cleanup(&command.argv()));
             assert!(!only_answers(&command.argv()), "no report can start it: {shown}");
         }
-        assert!(all[4..].iter().all(|command| !command.needs_sudo()));
+        assert!(all[5..].iter().all(|command| !command.needs_sudo()));
         if !cfg!(target_os = "macos") {
             let tools = Tools::in_dirs(Path::new("/"), []);
             assert!(tools.run_system_command(&all[1]).is_err(), "Linux has `killall` too");

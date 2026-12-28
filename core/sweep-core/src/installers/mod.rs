@@ -15,7 +15,9 @@
 //!
 //! These are files in `~/Downloads`, `~/Desktop` and `~/Documents`, so single files go through
 //! the guard for files that the user picked (`guard/picked.rs`). A package that is a folder
-//! goes through the general one, which refuses the last two.
+//! goes through the general one, which refuses the last two. What is in `~/Public` and
+//! `/Users/Shared` is tier 3, because others may need it, and the guards refuse the rest of
+//! [`ROOTS`] anyway.
 
 mod archive;
 mod clean;
@@ -30,7 +32,7 @@ use serde::Serialize;
 
 pub use self::{
     clean::{InstallerError, InstallerResult, MovedInstaller, StayingInstaller},
-    find::ROOTS,
+    find::{Base, ROOTS, Root},
     installed::{Basis, Installed, InstalledPlaces},
     mounted::{InstallerProbe, MountedImage, SystemInstallerProbe},
 };
@@ -52,6 +54,8 @@ pub struct InstallerFinder<'a> {
     pub trash: &'a dyn Trash,
     pub installed: InstalledPlaces,
     pub walk: WalkOptions,
+    /// `/Users/Shared`, or a stand-in for it.
+    pub users_shared: PathBuf,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -178,6 +182,8 @@ pub enum Stays {
     InUse(String),
     #[error("cannot tell whether it is in use: {0}")]
     InUseUnknown(String),
+    #[error("others on this Mac or in the network may need it, so it is only shown")]
+    Shared,
     #[error("it is only in iCloud, so it takes up no space here")]
     OnlyInCloud,
     #[error("{0}")]

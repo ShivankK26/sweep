@@ -46,6 +46,8 @@ enum Status {
     /// The note says what is missing.
     Partly,
     Gap,
+    /// Sweep refuses it on purpose, and the note says why. Never a tier 1 to 3.
+    LeftOut,
 }
 
 /// What finds or cleans something.
@@ -91,6 +93,7 @@ struct Counts {
     mapped: usize,
     partly: usize,
     gap: usize,
+    left_out: usize,
     total: usize,
 }
 
@@ -103,6 +106,7 @@ impl Counts {
                 Status::Mapped => counts.mapped += 1,
                 Status::Partly => counts.partly += 1,
                 Status::Gap => counts.gap += 1,
+                Status::LeftOut => counts.left_out += 1,
             }
         }
         counts
@@ -126,7 +130,7 @@ struct SectionReport<'a> {
     name: &'a str,
     #[serde(flatten)]
     counts: Counts,
-    /// Everything that is not mapped, or only partly.
+    /// Everything that is not mapped, or only partly, and what is left out on purpose.
     #[serde(skip_serializing_if = "Option::is_none")]
     gaps: Option<Vec<&'a Row>>,
 }
@@ -166,11 +170,11 @@ fn text(report: &Report, with_gaps: bool) -> String {
             _ => ("What an audit of a Mac should look at", "CATEGORY"),
         };
         let row = |name: &str, counts: Counts| {
-            let numbers = [counts.mapped, counts.partly, counts.gap, counts.total];
+            let numbers = [counts.mapped, counts.partly, counts.gap, counts.left_out, counts.total];
             [name.to_string()].into_iter().chain(numbers.map(|n| format!("{n:>6}"))).collect()
         };
-        let mut rows: Vec<Vec<String>> =
-            vec![[column, "MAPPED", "PARTLY", "   GAP", " TOTAL"].map(String::from).to_vec()];
+        let head = [column, "MAPPED", "PARTLY", "   GAP", "LEFT OUT", " TOTAL"];
+        let mut rows: Vec<Vec<String>> = vec![head.map(String::from).to_vec()];
         rows.extend(part.sections.iter().map(|section| row(section.name, section.counts)));
         rows.push(row("Total", part.counts));
         let _ = writeln!(out, "{title}\n");
@@ -180,7 +184,7 @@ fn text(report: &Report, with_gaps: bool) -> String {
             let Some(gaps) = section.gaps.as_deref().filter(|gaps| !gaps.is_empty()) else {
                 continue;
             };
-            let _ = writeln!(out, "{}: missing", section.name);
+            let _ = writeln!(out, "{}: missing or left out", section.name);
             gaps.iter().for_each(|gap| one(&mut out, gap));
             out.push('\n');
         }
@@ -189,14 +193,19 @@ fn text(report: &Report, with_gaps: bool) -> String {
         out.push_str("See what is missing with 'sweep coverage --gaps'.\n");
     }
     out.push_str(
-        "Mapped means that Sweep knows the place or has a command for it, not that it cleans it.\n",
+        "Mapped means that Sweep knows the place or has a command for it, not that it cleans it. \
+         Left out means that Sweep refuses it on purpose, for the reason in the map.\n",
     );
     out
 }
 
 fn one(out: &mut String, row: &Row) {
     let tier = row.tier.map_or("     -".into(), |tier| format!("tier {}", tier.number()));
-    let partly = if row.status == Status::Partly { "  (in part)" } else { "" };
+    let partly = match row.status {
+        Status::Partly => "  (in part)",
+        Status::LeftOut => "  (left out on purpose)",
+        _ => "",
+    };
     let _ = writeln!(out, "  {tier}  {}{partly}", row.target);
     if !row.note.is_empty() {
         let _ = writeln!(out, "          {}", row.note);
@@ -251,6 +260,7 @@ fn row(line: usize, text: &str) -> Result<Row, String> {
     };
     let (status, by) = match (sweep, sweep.strip_prefix("partly ")) {
         ("gap", _) => (Status::Gap, Vec::new()),
+        ("left out", _) => (Status::LeftOut, Vec::new()),
         (_, Some(list)) => (Status::Partly, references(list)?),
         _ => (Status::Mapped, references(sweep)?),
     };
@@ -267,7 +277,8 @@ fn references(cell: &str) -> Result<Vec<By>, String> {
         .map(|part| {
             let name = part.trim().strip_prefix('`').and_then(|part| part.strip_suffix('`'));
             let name = name.filter(|name| !name.is_empty() && !name.contains('`'));
-            let name = name.ok_or("expected 'gap', or rules and commands in backticks")?;
+            let name =
+                name.ok_or("expected 'gap', 'left out', or rules and commands in backticks")?;
             Ok(match name.strip_prefix("sweep ") {
                 Some(command) => By::Command(command.into()),
                 None => By::Rule(name.into()),
@@ -372,6 +383,9 @@ mod tests {
                 if row.status != Status::Mapped && row.note.is_empty() {
                     problems.push(format!("line {}: say what is missing", row.line));
                 }
+                if row.status == Status::LeftOut && row.tier.is_some_and(|t| t.is_actionable()) {
+                    problems.push(format!("line {}: what is left out has tier 4 or -", row.line));
+                }
             }
         }
         expect_none(&problems);
@@ -391,6 +405,7 @@ mod tests {
 | `~/a/*` | `npm.cache` | 1 | |
 | `~/b` | partly `pnpm.store`, `sweep dev` | 2 | Missing: c |
 | `~/d` | gap | 3 | Photos |
+| `~/e` | left out | 4 | Settings of the user |
 
 ## 1. Measure
 
@@ -411,20 +426,23 @@ mod tests {
         let json = serde_json::to_value(Report::new(&sections, true)).unwrap();
         let mole = &json["lists"]["mole"];
         assert_eq!(
-            (&mole["mapped"], &mole["partly"], &mole["gap"], &mole["total"]),
-            (&1.into(), &1.into(), &1.into(), &3.into())
+            (&mole["mapped"], &mole["partly"], &mole["gap"], &mole["left_out"], &mole["total"]),
+            (&1.into(), &1.into(), &1.into(), &1.into(), &4.into())
         );
         let gaps = &mole["sections"][0]["gaps"];
         assert_eq!(gaps[0]["by"], serde_json::json!(["pnpm.store", "sweep dev"]));
         assert_eq!((&gaps[1]["target"], &gaps[1]["tier"]), (&"~/d".into(), &3.into()));
+        assert_eq!((&gaps[2]["target"], &gaps[2]["status"]), (&"~/e".into(), &"left_out".into()));
         assert_eq!(json["lists"]["audit"]["sections"][0]["name"], "1. Measure");
         let json = serde_json::to_value(Report::new(&sections, false)).unwrap();
         assert!(json["lists"]["mole"]["sections"][0].get("gaps").is_none());
 
         let text = text(&Report::new(&sections, true), true);
-        for expected in
-            ["  tier 2  ~/b  (in part)\n          Missing: c\n", "       -  Free space\n"]
-        {
+        for expected in [
+            "  tier 2  ~/b  (in part)\n          Missing: c\n",
+            "       -  Free space\n",
+            "  tier 4  ~/e  (left out on purpose)\n",
+        ] {
             assert!(text.contains(expected), "missing {expected:?} in:\n{text}");
         }
         assert!(!text.contains("~/a/*"), "{text}");

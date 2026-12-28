@@ -108,6 +108,8 @@ pub fn run(args: &InstallersArgs, guard: &PathGuard) -> Result<Output, Box<dyn E
         trash: &*trash,
         installed: InstalledPlaces::system(guard.home()),
         walk: WalkOptions { off_limits, ..Default::default() },
+        // `/Users/Shared` next to `/Users/<name>`. A home folder elsewhere has none.
+        users_shared: guard.home().parent().map(|users| users.join("Shared")).unwrap_or_default(),
     };
     let report = finder.find()?;
     if !args.clean {

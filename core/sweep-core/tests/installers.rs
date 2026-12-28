@@ -133,6 +133,7 @@ impl Home {
                 system_version: self.path("../system/SystemVersion.plist"),
             },
             walk: self.walk.clone(),
+            users_shared: self.path("../Shared"),
         }
     }
 
@@ -564,6 +565,49 @@ fn the_folder_of_mail_is_looked_into_but_the_path_guard_keeps_it() {
     let report = home.find();
     let gap = report.unmeasured.iter().find(|gap| gap.path == home.path(mail)).unwrap();
     assert_eq!(gap.reason, UnmeasuredReason::NeedsFullDiskAccess);
+}
+
+#[test]
+fn shared_folders_and_those_the_guards_refuse_are_only_shown() {
+    let home = Home::new();
+    home.install("Tool", "com.example.tool", "1.0");
+    let zip = || app_zip("Tool", "com.example.tool", "1.0");
+    for file in [
+        "Public/Tool.zip",
+        "Public/Drop Box/Tool.zip",
+        "../Shared/Tool.zip",
+        "../Shared/Downloads/folder/Tool.zip",
+    ] {
+        home.add(file, zip());
+    }
+    for file in [
+        "Library/Downloads/Tool.zip",
+        "Library/Application Support/Telegram Desktop/Tool.zip",
+        "Library/Mobile Documents/com~apple~CloudDocs/Downloads/Tool.zip",
+    ] {
+        home.add(file, zip());
+    }
+    home.add("../Shared/deeper/still/no.zip", zip());
+    let report = home.find();
+    assert_eq!(report.installers.len(), 7, "{:?}", home.names());
+    assert_eq!(report.ready().count(), 0);
+    for installer in &report.installers {
+        assert!(matches!(installer.installed, Installed::Yes { .. }));
+        let shared = installer.path().starts_with(home.path("Public"))
+            || installer.path().starts_with(home.path("../Shared"));
+        if shared {
+            assert_eq!(
+                (installer.tier(), &installer.stays),
+                (Tier::Personal, &Some(Stays::Shared))
+            );
+        } else {
+            assert_eq!(installer.tier(), Tier::Keep);
+            assert!(matches!(installer.stays, Some(Stays::Protected(_))));
+        }
+        let mut journal = Journal::open(home.guard.home()).unwrap();
+        let picks = [installer.path().to_path_buf()];
+        assert!(home.finder().run(&report, &picks, &mut journal, &Watch::default()).is_err());
+    }
 }
 
 #[test]

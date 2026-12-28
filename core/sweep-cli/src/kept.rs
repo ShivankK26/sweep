@@ -12,6 +12,9 @@ use sweep_core::{
 
 use crate::table::{ago, hedged_size, printable};
 
+/// Compiled graphics programs are in one folder for each app.
+const MAX_PATHS: usize = 3;
+
 #[derive(Args)]
 pub struct KeptArgs {
     /// Print the list as JSON
@@ -46,8 +49,11 @@ fn text(report: &Report) -> String {
     }
     for place in &report.places {
         let _ = writeln!(out, "\n{}: {}", place.name, how_large(place));
-        for path in &place.paths {
+        for path in place.paths.iter().take(MAX_PATHS) {
             let _ = writeln!(out, "      {}", printable(&path.display().to_string()));
+        }
+        if place.paths.len() > MAX_PATHS {
+            let _ = writeln!(out, "      … and {} more, see --json", place.paths.len() - MAX_PATHS);
         }
         let _ = writeln!(out, "      {}", place.explanation);
         let _ = writeln!(out, "      Instead: {}", place.instead);

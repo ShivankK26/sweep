@@ -305,8 +305,13 @@ impl KeptPlaces {
                 for path in known.paths {
                     found.expand(base, &path.replace("<uid>", &self.user_id.to_string()));
                 }
-                if !found.paths.is_empty() || !found.gaps.is_empty() {
-                    out.push(measure(known, found, &walk, &mut activity)?);
+                if found.paths.is_empty() && found.gaps.is_empty() {
+                    continue;
+                }
+                let place = measure(known, found, &walk, &mut activity)?;
+                // An empty folder, such as that of Mail for someone who does not use it.
+                if place.files > 0 || place.problem.is_some() {
+                    out.push(place);
                 }
             }
         }
@@ -487,6 +492,7 @@ mod tests {
         write(&root.join("folders/C/com.example/other"), 50_000);
         write(&root.join("Volumes/Backup/.Trashes/501/old.mov"), 20_000);
         write(&root.join("Volumes/Backup/.Trashes/502/theirs.mov"), 20_000);
+        fs::create_dir_all(root.join("home/Library/Mail")).unwrap();
         std::os::unix::fs::symlink("/", root.join("Volumes/Startup")).unwrap();
         std::os::unix::fs::symlink(&root, root.join("home/Library/Suggestions")).unwrap();
 

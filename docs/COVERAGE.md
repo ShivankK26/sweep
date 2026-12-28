@@ -494,7 +494,7 @@ From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_cac
 | `/opt/homebrew/var/homebrew/locks/*` | `homebrew.cache` | 1 | `brew cleanup` removes the locks that no `brew` holds. No rule of its own: empty files, and removing one while `brew` runs breaks it |
 | `/usr/local/var/homebrew/locks/*` | `homebrew.cache` | 1 | The same, for Homebrew on Intel |
 | `brew cleanup --prune=30` | `homebrew.cache` | 1 | Sweep uses `--prune=all` |
-| `brew autoremove` | `sweep report` | 3 | Section `stores`, from `brew autoremove --dry-run`: the packages it would uninstall, as tier 3. Not a cleanup, so Sweep only names the command |
+| `brew autoremove` | left out | 4 | Not a cleanup: it uninstalls programs. Even `--dry-run` downloads Homebrew's package index and writes caches into the home folder, so no read-only command of Sweep may ask it |
 | `~/.m2/repository/*` | `maven.repository` | 3 | Shown only: `mvn install` puts your own packages here, and those may be the only copy. Mole skips it by default |
 
 ## User

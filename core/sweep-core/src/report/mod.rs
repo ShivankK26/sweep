@@ -19,7 +19,6 @@ mod agents;
 mod ask;
 mod browsers;
 mod docker;
-mod homebrew;
 mod kept;
 mod ledger;
 mod leftovers;
@@ -495,9 +494,6 @@ impl Reporter<'_> {
         }
         if wants(Section::Docker) {
             docker::look(self, &found, &mut draft);
-        }
-        if wants(Section::Stores) {
-            homebrew::look(self, &mut draft);
         }
         if wants(Section::Browsers) {
             browsers::look(self, &found, &mut draft);

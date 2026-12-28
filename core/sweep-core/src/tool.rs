@@ -52,7 +52,6 @@ const QUESTIONS: &[&[&str]] = &[
     &["brew", "--version"],
     &["brew", "--cache"],
     &["brew", "cleanup", "--prune=all", "--dry-run"],
-    &["brew", "autoremove", "--dry-run"],
     &["docker", "version", "--format", "{{.Server.Version}}"],
     &["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
     &["docker", "system", "df", "--format", "{{json .}}"],

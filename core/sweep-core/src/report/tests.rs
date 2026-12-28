@@ -460,10 +460,6 @@ fn full_mac() -> Mac {
         "Snapshots for disk /:\ncom.apple.TimeMachine.2026-12-27-101112.local\n\
          com.apple.TimeMachine.2026-12-28-101112.local\ncom.apple.os.update-0123\n",
     );
-    mac.answer(
-        "brew autoremove --dry-run",
-        "==> Would autoremove 2 unneeded formulae:\nlibfoo\nlibbar\n",
-    );
     mac.fill("/private/var/log/x.log", 25);
     mac.programs = vec![Program {
         name: "node".into(),
@@ -746,17 +742,6 @@ fn startup_items_say_whether_they_are_loaded_and_never_that_nobody_needs_them() 
 }
 
 #[test]
-fn homebrew_packages_nothing_needs_are_only_named() {
-    let report = full_mac().report(&[Section::Stores]);
-    let autoremove = report.get("stores:homebrew:autoremove");
-    assert_eq!((autoremove.tier, autoremove.items), (Tier::Personal, 2));
-    assert!(autoremove.reason.contains("libfoo, libbar"), "{}", autoremove.reason);
-    assert_eq!(autoremove.suggestion, Suggestion::ReviewOnly);
-    assert!(autoremove.reason.contains("'brew autoremove --dry-run'"), "{}", autoremove.reason);
-    assert!(!autoremove.is_cleanable());
-}
-
-#[test]
 fn leftovers_are_told_apart_by_what_may_be_lost() {
     let report = full_mac().report(&[Section::Leftovers]);
     let tier = |id: &str| report.get(&format!("leftovers:{id}")).tier.number();
@@ -939,7 +924,6 @@ fn the_code_of_a_report_knows_no_way_to_change_anything() {
         include_str!("ask.rs"),
         include_str!("browsers.rs"),
         include_str!("docker.rs"),
-        include_str!("homebrew.rs"),
         include_str!("kept.rs"),
         include_str!("ledger.rs"),
         include_str!("leftovers.rs"),

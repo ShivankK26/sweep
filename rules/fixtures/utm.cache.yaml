@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.utmapp.UTM/data.bin, size: 20000}
+  - {path: Library/Containers/com.utmapp.UTM/Data/Library/Caches/com.utmapp.UTM/data.bin}
+  - {path: Library/Containers/com.utmapp.UTM/Data/Documents/Linux.utm/Data/disk.qcow2}
+  - {path: Library/Containers/com.utmapp.UTM/Data/tmp/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.utmapp.UTM
+    - Library/Containers/com.utmapp.UTM/Data/Library/Caches/com.utmapp.UTM

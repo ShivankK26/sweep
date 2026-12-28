@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/tv.danmaku.bili/data.bin, size: 20000}
+  - {path: Library/Application Support/bilibili/download/x.m4s}
+  - {path: Library/Application Support/bilibili/IndexedDB/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/tv.danmaku.bili

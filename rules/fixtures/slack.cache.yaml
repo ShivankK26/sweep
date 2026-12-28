@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Application Support/Slack/Cache/data.bin, size: 20000}
+  - {path: Library/Application Support/Slack/Code Cache/data.bin}
+  - {path: Library/Application Support/Slack/GPUCache/data.bin}
+  - {path: Library/Application Support/Slack/Cookies}
+  - {path: Library/Application Support/Slack/IndexedDB/x.indexeddb.leveldb/000003.log}
+  - {path: Library/Application Support/Slack/Local Storage/leveldb/000003.log}
+  - {path: Library/Application Support/Slack/storage/root-state.json}
+  - {path: Library/Application Support/Slack/Service Worker/Database/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Slack/Cache
+    - Library/Application Support/Slack/Code Cache
+    - Library/Application Support/Slack/GPUCache

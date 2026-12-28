@@ -1,0 +1,17 @@
+files:
+  - {path: .lunarclient/game-cache/data.bin, size: 20000}
+  - {path: .lunarclient/launcher-cache/data.bin}
+  - {path: .lunarclient/logs/launcher/data.bin}
+  - {path: .lunarclient/offline/multiver/logs/latest.log}
+  - {path: .lunarclient/offline/files/1.21/logs/a.log}
+  - {path: .lunarclient/settings/game/x.json}
+  - {path: .lunarclient/offline/multiver/mods/x.jar}
+  - {path: .lunarclient/offline/files/1.21/x}
+expect:
+  tier: 2
+  items:
+    - .lunarclient/game-cache
+    - .lunarclient/launcher-cache
+    - .lunarclient/logs/launcher
+    - .lunarclient/offline/multiver/logs/latest.log
+    - .lunarclient/offline/files/1.21/logs/a.log

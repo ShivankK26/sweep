@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.bob-build.Bob/data.bin, size: 20000}
+  - {path: Library/Containers/com.hezongyidev.Bob/Data/Documents/x}
+  - {path: Library/Caches/com.bob-build.Bobby/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.bob-build.Bob

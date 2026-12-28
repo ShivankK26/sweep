@@ -1,0 +1,15 @@
+id: box.cache
+app: {name: Box, bundle_ids: [com.box.desktop]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.box.desktop", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Box, Box Sync]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Box downloads them again when they are needed"}
+explanation: "Temporary files of Box. The files in your synced folder stay."
+warning: "It can hold files that are not uploaded yet. Let the app finish syncing before you quit it."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

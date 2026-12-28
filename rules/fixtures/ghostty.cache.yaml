@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.mitchellh.ghostty/data.bin, size: 20000}
+  - {path: Library/Application Support/com.mitchellh.ghostty/config}
+  - {path: .config/ghostty/config}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.mitchellh.ghostty

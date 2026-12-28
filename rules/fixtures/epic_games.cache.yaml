@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.epicgames.EpicGamesLauncher/fsCachedData/data.bin, size: 20000}
+  - {path: Library/Caches/com.epicgames.EpicGamesLauncher/webcache_4430/Cache/data.bin}
+  - {path: Library/Caches/com.epicgames.EpicGamesLauncher/webcache_4430/Cookies}
+  - {path: Library/Caches/com.epicgames.EpicGamesLauncher/webcache_4430/Local Storage/x}
+  - {path: Library/Application Support/Epic/EpicGamesLauncher/Data/Manifests/x.item}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.epicgames.EpicGamesLauncher/fsCachedData
+    - Library/Caches/com.epicgames.EpicGamesLauncher/webcache_4430/Cache

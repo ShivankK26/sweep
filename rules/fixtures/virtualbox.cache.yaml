@@ -1,0 +1,7 @@
+files:
+  - {path: VirtualBox VMs/.cache/data.bin, size: 20000}
+  - {path: VirtualBox VMs/Linux/Linux.vdi}
+expect:
+  tier: 2
+  items:
+    - VirtualBox VMs/.cache

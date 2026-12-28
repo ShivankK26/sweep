@@ -1,0 +1,13 @@
+id: lima.download_cache
+app: {name: Lima}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/lima/download/by-url-sha256", search: children}
+in_use: {processes: [limactl, colima]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again for the next new machine, often several hundred MB"}
+explanation: "Downloaded system images for Linux machines made with Lima or Colima. The machines have their own copies and stay."
+references:
+  - https://lima-vm.io/docs/dev/internals/
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

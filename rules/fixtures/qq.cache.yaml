@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.tencent.qq/data.bin, size: 20000}
+  - {path: Library/Containers/com.tencent.qq/Data/Library/Application Support/QQ/nt_qq/nt_db/nt_msg.db}
+  - {path: Library/Caches/com.tencent.qqpinyin/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.tencent.qq

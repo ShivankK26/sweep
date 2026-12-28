@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.kugou.mac/data.bin, size: 20000}
+  - {path: Library/Caches/com.kugou.mac2/x}
+  - {path: Music/KuGou/x.mp3}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.kugou.mac
+  denied:
+    - Music/KuGou

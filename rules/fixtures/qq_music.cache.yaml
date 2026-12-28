@@ -1,0 +1,17 @@
+files:
+  - {path: Library/Caches/com.tencent.QQMusic/data.bin, size: 20000}
+  - {path: Library/Caches/com.tencent.QQMusicMac/data.bin}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iRRCache/x}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iLog/a.log}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Caches/com.tencent.QQMusicMac/data.bin}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iDownloadProxy/x.mflac}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/qqmusic.sqlite}
+  - {path: Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iCache/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.tencent.QQMusic
+    - Library/Caches/com.tencent.QQMusicMac
+    - Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iRRCache/x
+    - Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iLog/a.log
+    - Library/Containers/com.tencent.QQMusicMac/Data/Library/Caches/com.tencent.QQMusicMac

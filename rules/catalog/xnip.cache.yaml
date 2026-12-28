@@ -1,0 +1,14 @@
+id: xnip.cache
+app: {name: Xnip, bundle_ids: [com.xnipapp.xnip]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.xnipapp.xnip", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Xnip]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Xnip makes or downloads them again when they are needed"}
+explanation: "Temporary files that Xnip keeps to work faster. Screenshots that you saved stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

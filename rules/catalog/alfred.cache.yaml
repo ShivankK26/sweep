@@ -1,0 +1,15 @@
+id: alfred.cache
+app: {name: Alfred, bundle_ids: [com.runningwithcrayons.Alfred]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.runningwithcrayons.Alfred", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Alfred, Alfred Preferences]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Alfred makes or downloads them again when they are needed"}
+explanation: "Temporary files of Alfred and its workflows. Your workflows, settings and clipboard history stay."
+references:
+  - https://www.alfredapp.com/help/workflows/prepopulated-environment-variables/
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

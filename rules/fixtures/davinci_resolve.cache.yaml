@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.blackmagic-design.DaVinciResolve/data.bin, size: 20000}
+  - {path: Library/Application Support/Blackmagic Design/DaVinci Resolve/Resolve Project Library/Resolve Projects/x/Project.db}
+  - {path: Movies/CacheClip/x.dvcc}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.blackmagic-design.DaVinciResolve
+  denied:
+    - Movies/CacheClip

@@ -1,0 +1,14 @@
+id: eudic.cache
+app: {name: Eudic}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.eudic.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Eudic, "欧路词典"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Eudic makes or downloads them again when they are needed"}
+explanation: "Temporary files that Eudic keeps to work faster. Dictionaries, notes and word lists stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

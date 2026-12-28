@@ -1,0 +1,14 @@
+id: quark.video_cache
+app: {name: Quark}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Quark/Cache/videoCache", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Quark, "夸克"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Videos load again when you watch them"}
+explanation: "Parts of videos that you watched in Quark. Downloads and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

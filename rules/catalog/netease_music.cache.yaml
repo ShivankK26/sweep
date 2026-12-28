@@ -1,0 +1,14 @@
+id: netease_music.cache
+app: {name: NetEase Music, bundle_ids: [com.netease.163music]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.netease.163music", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [NeteaseMusic, "网易云音乐"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "NetEase Music makes or downloads them again when they are needed"}
+explanation: "Temporary files that NetEase Music keeps to work faster. Downloaded songs stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

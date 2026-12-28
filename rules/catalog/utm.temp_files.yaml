@@ -1,0 +1,16 @@
+id: utm.temp_files
+app: {name: UTM, bundle_ids: [com.utmapp.UTM]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.utmapp.UTM/Data/tmp", search: children, exclude: ['(?i)\.(iso|qcow2|utm|vdi|vmdk)$']}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.utmapp.UTM/Data/Documents"
+  - "**/*.{hdd,iso,pvm,qcow2,vdi,vmdk,vmwarevm}"
+in_use: {processes: [UTM, QEMUHelper, QEMULauncher]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Not needed after UTM was closed"}
+explanation: "What UTM put aside while it worked. Virtual machines and their disks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

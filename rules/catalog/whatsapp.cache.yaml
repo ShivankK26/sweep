@@ -1,0 +1,14 @@
+id: whatsapp.cache
+app: {name: WhatsApp, bundle_ids: [net.whatsapp.WhatsApp]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/net.whatsapp.WhatsApp", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [WhatsApp]}
+action: {type: trash}
+rebuild: {cost: low, notes: "WhatsApp makes or downloads them again when they are needed"}
+explanation: "Temporary files that WhatsApp keeps to work faster. Your messages, photos and voice notes are in WhatsApp's group container and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

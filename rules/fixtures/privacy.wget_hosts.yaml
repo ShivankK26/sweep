@@ -1,0 +1,10 @@
+files:
+  - {path: .wget-hsts, size: 20000}
+  - {path: .wgetrc}
+  - {path: .netrc}
+expect:
+  tier: 3
+  items:
+    - .wget-hsts
+  denied:
+    - .netrc

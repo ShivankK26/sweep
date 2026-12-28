@@ -1,0 +1,14 @@
+id: downie.cache
+app: {name: Downie}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.downie.Downie-*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Downie, Downie 3, Downie 4]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downie makes or downloads them again when they are needed"}
+explanation: "Temporary files that Downie keeps to work faster. Downloaded videos and the history stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Application Support/com.NeatDownloadManager/12/seg.x0, size: 20000, age_days: 40}
+  - {path: Library/Application Support/com.NeatDownloadManager/13/seg.x0, age_days: 5}
+  - {path: Library/Application Support/com.NeatDownloadManager/14/seg.x0, age_days: 40}
+  - {path: Library/Application Support/com.NeatDownloadManager/14/seg.x1, age_days: 3}
+  - {path: Library/Application Support/com.NeatDownloadManager/NeatDB.db, age_days: 400}
+  - {path: Library/Application Support/com.NeatDownloadManager/12 copy/x, age_days: 400}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/com.NeatDownloadManager/12

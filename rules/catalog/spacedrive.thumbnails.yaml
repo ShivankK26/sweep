@@ -1,0 +1,15 @@
+id: spacedrive.thumbnails
+app: {name: Spacedrive}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/spacedrive/thumbnails", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/spacedrive/libraries"
+in_use: {processes: [Spacedrive, spacedrive, sd-server]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Spacedrive makes them again, which takes a while for many files"}
+explanation: "Small previews that Spacedrive made of your files. The files and Spacedrive's libraries stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

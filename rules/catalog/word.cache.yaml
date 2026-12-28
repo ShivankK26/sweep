@@ -1,0 +1,18 @@
+id: word.cache
+app: {name: Microsoft Word, bundle_ids: [com.microsoft.Word]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.microsoft.Word", search: file}
+  - {path: "~/Library/Containers/com.microsoft.Word/Data/Library/Caches", search: children, exclude: ['(?i)\.(asd|doc|docm|docx|wbk|xls|xlsb|xlsm|xlsx|ppt|pptm|pptx)$']}
+  - {path: "~/Library/Containers/com.microsoft.Word/Data/Library/Logs", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.microsoft.Word/Data/{Documents,Library/Application Support,Library/Preferences}"
+  - "**/*.{asd,doc,docm,docx,wbk,xls,xlsb,xlsm,xlsx,ppt,pptm,pptx}"
+in_use: {processes: [Microsoft Word]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Microsoft Word makes the temporary files again. Logs do not come back"}
+explanation: "Temporary files and logs of Microsoft Word. Documents, templates and what is there to recover them stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

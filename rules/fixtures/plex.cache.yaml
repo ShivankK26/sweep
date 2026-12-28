@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/tv.plex.player.desktop/data.bin, size: 20000}
+  - {path: Library/Application Support/Plex Media Server/Plug-in Support/Databases/com.plexapp.plugins.library.db}
+  - {path: Library/Application Support/Plex/Downloads/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/tv.plex.player.desktop

@@ -1,0 +1,15 @@
+id: tencent_video.cache
+app: {name: Tencent Video, bundle_ids: [com.tencent.tenvideo]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.tencent.tenvideo", search: file}
+  - {path: "~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/{Upgrade,VideoNative,documentCache}", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [TencentVideo, QQLive, "腾讯视频"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Tencent Video makes or downloads them again when they are needed"}
+explanation: "Temporary files of Tencent Video, and installers of updates that it already used. Downloaded videos and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/smart.stremio-mac/data.bin, size: 20000}
+  - {path: Library/Application Support/stremio/stremio-server/stremio-cache/data.bin}
+  - {path: Library/Application Support/stremio/stremio-server/server-settings.json}
+  - {path: Library/Application Support/Smart Code ltd/Stremio/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/smart.stremio-mac
+    - Library/Application Support/stremio/stremio-server/stremio-cache

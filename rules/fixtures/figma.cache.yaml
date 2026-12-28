@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.figma.Desktop/data.bin, size: 20000}
+  - {path: Library/Application Support/Figma/DesktopProfile/v1/IndexedDB/x}
+  - {path: Library/Application Support/Figma/settings.json}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.figma.Desktop

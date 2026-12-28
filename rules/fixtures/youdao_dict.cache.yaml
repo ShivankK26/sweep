@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.youdao.YoudaoDict/data.bin, size: 20000}
+  - {path: Library/Application Support/com.youdao.YoudaoDict/wordbook.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.youdao.YoudaoDict

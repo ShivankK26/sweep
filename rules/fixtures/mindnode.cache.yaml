@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches/com.ideasoncanvas.mindnode/data.bin, size: 20000}
+  - {path: Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches/x}
+  - {path: Library/Containers/com.ideasoncanvas.mindnode/Data/Documents/Plan.mindnode/contents.xml}
+  - {path: Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Application Support/x}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches/com.ideasoncanvas.mindnode
+    - Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches/x

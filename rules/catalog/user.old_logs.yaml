@@ -9,6 +9,8 @@ targets:
     include:
       - '\.(log|ips|crash|diag|hang|spin)$'
       - '\.log\.(\d+|gz|\d+\.gz|old)$'
+    # Of any age in warp.cache. Here, the age limit would hold it back there too.
+    exclude: ['^warp\.log$']
     min_age_days: 30
 action: {type: trash}
 rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}

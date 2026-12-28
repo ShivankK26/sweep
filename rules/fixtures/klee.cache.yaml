@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/com.klee.desktop/data.bin, size: 20000}
+  - {path: Library/Caches/klee_desktop/data.bin}
+  - {path: Library/Application Support/com.klee.desktop/x.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.klee.desktop
+    - Library/Caches/klee_desktop

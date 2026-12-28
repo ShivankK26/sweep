@@ -1,0 +1,19 @@
+files:
+  - {path: Box/data.bin, size: 20000}
+  - {path: Box Sync/data.bin}
+  - {path: "Dropbox (Personal)/data.bin"}
+  - {path: OneDrive - Company/data.bin}
+  - {path: Dropbox/x}
+  - {path: OneDrive Notes/x}
+  - {path: Boxes/x}
+  - {path: Library/CloudStorage/OneDrive-Company/x}
+expect:
+  tier: 4
+  items:
+    - Box
+    - Box Sync
+    - "Dropbox (Personal)"
+    - OneDrive - Company
+  denied:
+    - Dropbox/x
+    - Library/CloudStorage/OneDrive-Company/x

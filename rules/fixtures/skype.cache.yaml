@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.skype.skype/data.bin, size: 20000}
+  - {path: Library/Application Support/Skype/main.db}
+  - {path: Library/Application Support/Microsoft/Skype for Desktop/IndexedDB/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.skype.skype

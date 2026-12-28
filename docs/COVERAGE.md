@@ -40,204 +40,204 @@ Not in the first list: what is only a comment in Mole, such as the caches of Coc
 
 ## App caches
 
-From `app_caches.sh`, and the cloud, office and virtualization parts of `user.sh`. Except where the note says more, a rule needs the name of the app's process in `in_use`.
+From `app_caches.sh`, and the cloud, office and virtualization parts of `user.sh`. Nothing is offered while the app runs. An item with a sign-in or a local database of a web app in it (`Cookies`, `IndexedDB`, `Local Storage`) stays as a whole.
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `~/Library/Application Support/discord/Cache/*` | gap | 1 | Discord cache |
-| `~/Library/Application Support/legcord/Cache/*` | gap | 1 | Legcord cache |
-| `~/Library/Application Support/Slack/Cache/*` | gap | 1 | Slack cache |
+| `~/Library/Application Support/discord/Cache/*` | `discord.cache` | 1 | Also `Code Cache` and `GPUCache` |
+| `~/Library/Application Support/legcord/Cache/*` | `legcord.cache` | 1 | Also `Code Cache` and `GPUCache` |
+| `~/Library/Application Support/Slack/Cache/*` | `slack.cache` | 1 | Also `Code Cache` and `GPUCache` |
 | `~/Library/Caches/us.zoom.xos/*` | `user.app_caches` | 1 | |
-| `~/Library/Caches/com.tencent.xinWeChat/*` | gap | 1 | WeChat cache |
-| `~/Library/Caches/ru.keepcoder.Telegram/*` | gap | 1 | Telegram cache |
-| `~/Library/Caches/com.microsoft.teams2/*` | gap | 1 | Microsoft Teams cache |
-| `~/Library/Caches/net.whatsapp.WhatsApp/*` | gap | 1 | WhatsApp cache |
-| `~/Library/Caches/com.skype.skype/*` | gap | 1 | Skype cache |
-| `~/Library/Caches/com.tencent.meeting/*` | gap | 1 | Tencent Meeting cache |
-| `~/Library/Caches/com.tencent.WeWorkMac/*` | gap | 1 | WeCom cache |
-| `~/Library/Caches/com.tencent.qq/*` | gap | 1 | QQ cache |
-| `~/Library/Caches/com.feishu.*/*` | gap | 1 | Feishu cache |
-| `~/Library/Application Support/Microsoft/Teams/Cache/*` | gap | 1 | Microsoft Teams legacy cache |
-| `~/Library/Application Support/Microsoft/Teams/Application Cache/*` | gap | 1 | Microsoft Teams legacy application cache |
-| `~/Library/Application Support/Microsoft/Teams/Code Cache/*` | gap | 1 | Microsoft Teams legacy code cache |
-| `~/Library/Application Support/Microsoft/Teams/GPUCache/*` | gap | 1 | Microsoft Teams legacy GPU cache |
-| `~/Library/Application Support/Microsoft/Teams/logs/*` | gap | 1 | Microsoft Teams legacy logs |
-| `~/Library/Application Support/Microsoft/Teams/tmp/*` | gap | 1 | Microsoft Teams legacy temp files |
-| `~/Library/Caches/dd.work.exclusive4aliding/*` | gap | 1 | DingTalk iDingTalk cache |
-| `~/Library/Caches/com.alibaba.AliLang.osx/*` | gap | 1 | AliLang security component |
-| `~/Library/Application Support/iDingTalk/log/*` | gap | 1 | DingTalk logs |
-| `~/Library/Application Support/iDingTalk/holmeslogs/*` | gap | 1 | DingTalk holmes logs |
-| `~/Library/Caches/com.openai.chat/*` | gap | 1 | ChatGPT cache |
-| `~/Library/Caches/com.anthropic.claudefordesktop/*` | gap | 1 | Claude desktop cache |
-| `~/Library/Logs/Claude/*` | partly `user.old_logs` | 1 | Only `.log` files and crash reports that are 30 days old |
-| `~/Library/Caches/com.lmstudio.lmstudio/*` | gap | 1 | LM Studio cache |
-| `~/Library/Caches/com.bohemiancoding.sketch3/*` | gap | 1 | Sketch cache |
-| `~/Library/Application Support/com.bohemiancoding.sketch3/cache/*` | gap | 1 | Sketch app cache |
-| `~/Library/Caches/Adobe/*` | gap | 1 | Adobe cache |
-| `~/Library/Caches/com.adobe.*/*` | gap | 1 | Adobe app caches |
-| `~/Library/Caches/com.figma.Desktop/*` | gap | 1 | Figma cache |
-| `~/Library/Application Support/Adobe/Common/Media Cache Files/*` | gap | 1 | Adobe media cache. Not while an Adobe app runs |
-| `~/Movies/**/*.fcpbundle/**/Render Files/High Quality Media` | gap | 4 | Blocked: `~/Movies`. Final Cut Pro generated media |
-| `~/Movies/**/*.fcpbundle/**/Transcoded Media/Proxy Media` | gap | 4 | Blocked: `~/Movies`. Final Cut Pro generated media |
-| `~/Library/Caches/net.telestream.screenflow10/*` | gap | 1 | ScreenFlow cache |
-| `~/Library/Caches/com.apple.FinalCut/*` | gap | 1 | Final Cut Pro cache |
-| `~/Library/Caches/com.blackmagic-design.DaVinciResolve/*` | gap | 1 | DaVinci Resolve cache |
-| `~/Movies/CacheClip/*` | gap | 4 | Blocked: `~/Movies`. DaVinci Resolve CacheClip |
-| `~/Library/Caches/com.adobe.PremierePro.*/*` | gap | 1 | Premiere Pro cache |
-| `~/Library/Caches/org.blenderfoundation.blender/*` | gap | 1 | Blender cache |
-| `~/Library/Caches/com.maxon.cinema4d/*` | gap | 1 | Cinema 4D cache |
-| `~/Library/Caches/com.autodesk.*/*` | gap | 1 | Autodesk cache |
-| `~/Library/Caches/com.sketchup.*/*` | gap | 1 | SketchUp cache |
-| `~/Library/Caches/com.tw93.MiaoYan/*` | gap | 1 | MiaoYan cache |
-| `~/Library/Caches/com.klee.desktop/*` | gap | 1 | Klee cache |
-| `~/Library/Caches/klee_desktop/*` | gap | 1 | Klee desktop cache |
-| `~/Library/Caches/com.orabrowser.app/*` | gap | 1 | Ora browser cache |
-| `~/Library/Caches/com.filo.client/*` | gap | 1 | Filo cache |
-| `~/Library/Caches/com.flomoapp.mac/*` | gap | 1 | Flomo cache |
-| `~/Library/Application Support/Quark/Cache/videoCache/*` | gap | 1 | Quark video cache |
-| `~/Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches/*` | gap | 1 | NetNewsWire cache |
-| `~/Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches/*` | gap | 1 | MindNode cache |
-| `~/.cache/kaku/*` | gap | 1 | Kaku cache |
-| `~/Library/Application Support/spacedrive/thumbnails/*` | gap | 1 | Spacedrive thumbnails |
-| `~/Library/Containers/is.follow/Data/Library/Application Support/Folo/Cache/Cache_Data/*` | gap | 1 | Folo cache |
-| `~/Library/Caches/com.spotify.client/*` | gap | 1 | Spotify streaming cache. Never `PersistentCache`, which has the offline music. Mole skips both if there is any |
-| `~/Library/Caches/com.apple.Music` | gap | 1 | Apple Music cache |
-| `~/Library/Caches/com.apple.podcasts` | gap | 1 | Podcasts cache. Never downloaded episodes, those are in a group container |
-| `~/Library/Containers/com.apple.podcasts/Data/tmp/StreamedMedia` | gap | 1 | Podcasts that were streamed. Never downloaded episodes |
-| `~/Library/Containers/com.apple.podcasts/Data/tmp/*.heic` | gap | 2 | Podcasts artwork cache |
-| `~/Library/Containers/com.apple.podcasts/Data/tmp/*.img` | gap | 2 | Podcasts image cache |
-| `~/Library/Containers/com.apple.podcasts/Data/tmp/*CFNetworkDownload*.tmp` | gap | 2 | Podcasts download temp |
-| `~/Library/Caches/com.apple.TV/*` | gap | 1 | Apple TV cache |
-| `~/Library/Caches/tv.plex.player.desktop` | gap | 1 | Plex cache |
-| `~/Library/Caches/com.netease.163music` | gap | 1 | NetEase Music cache |
-| `~/Library/Caches/com.tencent.QQMusic/*` | gap | 1 | QQ Music cache |
-| `~/Library/Caches/com.tencent.QQMusicMac/*` | gap | 1 | QQ Music Mac cache |
-| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iRRCache/*` | gap | 1 | QQ Music streaming cache |
-| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iLog/*` | gap | 1 | QQ Music logs |
-| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iCache/*` | gap | 2 | QQ Music cache. Check that no downloads are in it |
-| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iTemp/*` | gap | 2 | QQ Music temp files |
-| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Caches/*` | gap | 1 | QQ Music container cache |
-| `~/Library/Caches/com.kugou.mac/*` | gap | 1 | Kugou Music cache |
-| `~/Library/Caches/com.kuwo.mac/*` | gap | 1 | Kuwo Music cache |
-| `~/Library/Caches/com.colliderli.iina` | gap | 1 | IINA cache |
-| `~/Library/Caches/org.videolan.vlc` | gap | 1 | VLC cache |
-| `~/Library/Caches/io.mpv` | gap | 1 | MPV cache |
-| `~/Library/Caches/com.iqiyi.player` | gap | 1 | iQIYI cache |
-| `~/Library/Caches/com.tencent.tenvideo` | gap | 1 | Tencent Video cache |
-| `~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/Upgrade/*` | gap | 1 | Tencent Video old installer |
-| `~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/VideoNative/*` | gap | 1 | Tencent Video native cache |
-| `~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/documentCache/*` | gap | 1 | Tencent Video document cache |
-| `~/Library/Caches/tv.danmaku.bili/*` | gap | 1 | Bilibili cache |
-| `~/Library/Caches/com.douyu.*/*` | gap | 1 | Douyu cache |
-| `~/Library/Caches/com.huya.*/*` | gap | 1 | Huya cache |
-| `~/Library/Containers/com.wuziqi.SenPlayer/Data/tmp/videoCache/*` | gap | 2 | SenPlayer video cache |
-| `~/Library/Caches/smart.stremio*/*` | gap | 1 | Stremio cache |
-| `~/Library/Application Support/stremio/stremio-server/stremio-cache/*` | gap | 1 | Stremio server cache |
-| `~/Library/Caches/net.xmac.aria2gui` | gap | 1 | Aria2 cache |
-| `~/Library/Caches/org.m0k.transmission` | gap | 1 | Transmission cache |
-| `~/Library/Caches/com.qbittorrent.qBittorrent` | gap | 1 | qBittorrent cache |
-| `~/Library/Caches/com.downie.Downie-*` | gap | 1 | Downie cache |
-| `~/Library/Caches/com.folx.*/*` | gap | 1 | Folx cache |
-| `~/Library/Caches/com.charlessoft.pacifist/*` | gap | 1 | Pacifist cache |
-| `~/Library/Application Support/com.NeatDownloadManager/<number>` | gap | 2 | Needs the engine: only numbered folders with an old `seg.x0`. Never `NeatDB.db` |
-| `~/Library/Caches/com.valvesoftware.steam/*` | gap | 1 | Steam cache |
-| `~/Library/Application Support/Steam/htmlcache/*` | gap | 1 | Steam web cache |
-| `~/Library/Application Support/Steam/appcache/*` | gap | 1 | Steam app cache |
-| `~/Library/Application Support/Steam/depotcache/*` | gap | 1 | Steam depot cache |
-| `~/Library/Application Support/Steam/steamapps/shadercache/*` | gap | 1 | Steam shader cache |
-| `~/Library/Application Support/Steam/logs/*` | gap | 1 | Steam logs |
-| `~/Library/Caches/com.epicgames.EpicGamesLauncher/*` | gap | 1 | Epic Games cache |
-| `~/Library/Caches/com.blizzard.Battle.net/*` | gap | 1 | Battle.net cache |
-| `~/Library/Application Support/Battle.net/Cache/*` | gap | 1 | Battle.net app cache |
-| `~/Library/Caches/com.ea.*/*` | gap | 1 | EA Origin cache |
-| `~/Library/Caches/com.gog.galaxy/*` | gap | 1 | GOG Galaxy cache |
-| `~/Library/Caches/com.riotgames.*/*` | gap | 1 | Riot Games cache |
-| `~/Library/Application Support/minecraft/logs/*` | gap | 1 | Minecraft logs |
-| `~/Library/Application Support/minecraft/crash-reports/*` | gap | 1 | Minecraft crash reports, by age |
-| `~/Library/Application Support/minecraft/webcache/*` | gap | 1 | Minecraft web cache |
-| `~/Library/Application Support/minecraft/webcache2/*` | gap | 1 | Minecraft web cache 2 |
-| `~/.lunarclient/game-cache/*` | gap | 1 | Lunar Client game cache |
-| `~/.lunarclient/launcher-cache/*` | gap | 1 | Lunar Client launcher cache |
-| `~/.lunarclient/logs/*` | gap | 1 | Lunar Client logs |
-| `~/.lunarclient/offline/*/logs/*` | gap | 1 | Lunar Client offline logs |
-| `~/.lunarclient/offline/files/*/logs/*` | gap | 1 | Lunar Client offline file logs |
-| `~/Library/Caches/net.pcsx2.PCSX2/*` | gap | 1 | PCSX2 cache |
-| `~/Library/Application Support/PCSX2/cache/*` | gap | 1 | PCSX2 shader cache |
-| `~/Library/Logs/PCSX2/*` | partly `user.old_logs` | 1 | Only `.log` files and crash reports that are 30 days old |
-| `~/Library/Caches/net.rpcs3.rpcs3/*` | gap | 1 | RPCS3 cache |
-| `~/Library/Application Support/rpcs3/logs/*` | gap | 1 | RPCS3 logs |
-| `~/Library/Caches/com.youdao.YoudaoDict` | gap | 1 | Youdao Dictionary cache |
-| `~/Library/Caches/com.eudic.*` | gap | 1 | Eudict cache |
-| `~/Library/Caches/com.bob-build.Bob` | gap | 1 | Bob Translation cache |
-| `~/Library/Caches/com.cleanshot.*` | gap | 1 | CleanShot cache |
-| `~/Library/Caches/com.reincubate.camo` | gap | 1 | Camo cache |
-| `~/Library/Caches/com.xnipapp.xnip` | gap | 1 | Xnip cache |
-| `~/Library/Caches/com.readdle.smartemail-Mac` | gap | 1 | Spark cache |
-| `~/Library/Caches/com.airmail.*` | gap | 1 | Airmail cache |
-| `~/Library/Caches/com.todoist.mac.Todoist` | gap | 1 | Todoist cache |
-| `~/Library/Caches/com.any.do.*` | gap | 1 | Any.do cache |
-| `~/.zcompdump*` | gap | 1 | zsh completions, built again. A few kB |
-| `~/.lesshst` | gap | 3 | What the user searched for in `less`. A trace: for `sweep privacy` |
-| `~/.viminfo.tmp` | gap | 2 | Left when Vim crashed, a few kB |
-| `~/.wget-hsts` | gap | 3 | Which sites need encryption, and with it which were visited |
-| `~/.cacher/logs/*` | gap | 1 | Cacher logs |
-| `~/.kite/logs/*` | gap | 1 | Kite logs |
-| `~/Library/Caches/dev.warp.Warp-Stable/*` | gap | 1 | Warp cache |
-| `~/Library/Logs/warp.log` | partly `user.old_logs` | 1 | Only `.log` files and crash reports that are 30 days old |
-| `~/Library/Caches/SentryCrash/Warp/*` | gap | 1 | Warp Sentry crash reports |
-| `~/Library/Caches/com.mitchellh.ghostty/*` | gap | 1 | Ghostty cache |
-| `~/Library/Caches/com.runjuu.Input-Source-Pro/*` | gap | 1 | Input Source Pro cache |
-| `~/Library/Caches/macos-wakatime.WakaTime/*` | gap | 1 | WakaTime cache |
-| `~/Library/Application Support/WeType/com.onevcat.Kingfisher.ImageCache.WeType/*` | gap | 1 | WeType image cache |
-| `~/Library/Application Support/WeType/DictUpdate/*` | gap | 1 | WeType dictionary updates |
-| `~/Library/Application Support/mihomo-party/Cache/*` | gap | 1 | mihomo-party cache |
-| `~/Library/Application Support/mihomo-party/Code Cache/*` | gap | 1 | mihomo-party code cache |
-| `~/Library/Application Support/mihomo-party/GPUCache/*` | gap | 1 | mihomo-party GPU cache |
-| `~/Library/Application Support/mihomo-party/DawnGraphiteCache/*` | gap | 1 | mihomo-party Dawn cache |
-| `~/Library/Application Support/mihomo-party/DawnWebGPUCache/*` | gap | 1 | mihomo-party WebGPU cache |
-| `~/Library/Application Support/mihomo-party/logs/*` | gap | 1 | mihomo-party logs |
-| `~/Library/Caches/ws.stash.app.mac/*` | gap | 1 | Stash cache |
+| `~/Library/Caches/com.tencent.xinWeChat/*` | `wechat.cache` | 1 | |
+| `~/Library/Caches/ru.keepcoder.Telegram/*` | `telegram.cache` | 1 | |
+| `~/Library/Caches/com.microsoft.teams2/*` | `teams.cache` | 1 | |
+| `~/Library/Caches/net.whatsapp.WhatsApp/*` | `whatsapp.cache` | 1 | |
+| `~/Library/Caches/com.skype.skype/*` | `skype.cache` | 1 | |
+| `~/Library/Caches/com.tencent.meeting/*` | `tencent_meeting.cache` | 1 | |
+| `~/Library/Caches/com.tencent.WeWorkMac/*` | `wecom.cache` | 1 | |
+| `~/Library/Caches/com.tencent.qq/*` | `qq.cache` | 1 | |
+| `~/Library/Caches/com.feishu.*/*` | `feishu.cache` | 1 | |
+| `~/Library/Application Support/Microsoft/Teams/Cache/*` | `teams.cache` | 1 | |
+| `~/Library/Application Support/Microsoft/Teams/Application Cache/*` | `teams.cache` | 1 | |
+| `~/Library/Application Support/Microsoft/Teams/Code Cache/*` | `teams.cache` | 1 | |
+| `~/Library/Application Support/Microsoft/Teams/GPUCache/*` | `teams.cache` | 1 | |
+| `~/Library/Application Support/Microsoft/Teams/logs/*` | `teams.cache` | 1 | |
+| `~/Library/Application Support/Microsoft/Teams/tmp/*` | `teams.cache` | 1 | |
+| `~/Library/Caches/dd.work.exclusive4aliding/*` | `dingtalk.cache` | 1 | |
+| `~/Library/Caches/com.alibaba.AliLang.osx/*` | `dingtalk.cache` | 1 | |
+| `~/Library/Application Support/iDingTalk/log/*` | `dingtalk.cache` | 1 | |
+| `~/Library/Application Support/iDingTalk/holmeslogs/*` | `dingtalk.cache` | 1 | |
+| `~/Library/Caches/com.openai.chat/*` | `chatgpt.cache` | 1 | |
+| `~/Library/Caches/com.anthropic.claudefordesktop/*` | `claude_desktop.cache` | 1 | |
+| `~/Library/Logs/Claude/*` | `claude_desktop.cache` | 1 | |
+| `~/Library/Caches/com.lmstudio.lmstudio/*` | `lm_studio.app_cache` | 1 | |
+| `~/Library/Caches/com.bohemiancoding.sketch3/*` | `sketch.cache` | 1 | |
+| `~/Library/Application Support/com.bohemiancoding.sketch3/cache/*` | `sketch.cache` | 1 | |
+| `~/Library/Caches/Adobe/*` | `adobe.media_cache` | 1 | Not what InDesign keeps for recovery |
+| `~/Library/Caches/com.adobe.*/*` | `adobe.app_caches` | 1 | Not while an Adobe app or Creative Cloud runs |
+| `~/Library/Caches/com.figma.Desktop/*` | `figma.cache` | 1 | |
+| `~/Library/Application Support/Adobe/Common/Media Cache Files/*` | `adobe.media_cache` | 1 | Not while an Adobe app runs |
+| `~/Movies/**/*.fcpbundle/**/Render Files/High Quality Media` | gap | 4 | Blocked: `~/Movies`. Final Cut Pro does it itself: File > Delete Generated Library Files |
+| `~/Movies/**/*.fcpbundle/**/Transcoded Media/Proxy Media` | gap | 4 | Blocked: `~/Movies`. Final Cut Pro does it itself: File > Delete Generated Library Files |
+| `~/Library/Caches/net.telestream.screenflow10/*` | `screenflow.cache` | 1 | |
+| `~/Library/Caches/com.apple.FinalCut/*` | `final_cut.cache` | 1 | |
+| `~/Library/Caches/com.blackmagic-design.DaVinciResolve/*` | `davinci_resolve.cache` | 1 | |
+| `~/Movies/CacheClip/*` | gap | 4 | Blocked: `~/Movies`. DaVinci Resolve does it itself: Playback > Delete Render Cache |
+| `~/Library/Caches/com.adobe.PremierePro.*/*` | `adobe.app_caches` | 1 | Part of the row for `com.adobe.*` |
+| `~/Library/Caches/org.blenderfoundation.blender/*` | `blender.cache` | 1 | |
+| `~/Library/Caches/com.maxon.cinema4d/*` | `cinema4d.cache` | 1 | |
+| `~/Library/Caches/com.autodesk.*/*` | `autodesk.cache` | 1 | |
+| `~/Library/Caches/com.sketchup.*/*` | `sketchup.cache` | 1 | |
+| `~/Library/Caches/com.tw93.MiaoYan/*` | `miaoyan.cache` | 1 | |
+| `~/Library/Caches/com.klee.desktop/*` | `klee.cache` | 1 | |
+| `~/Library/Caches/klee_desktop/*` | `klee.cache` | 1 | |
+| `~/Library/Caches/com.orabrowser.app/*` | `browser.ora.cache` | 1 | |
+| `~/Library/Caches/com.filo.client/*` | `filo.cache` | 1 | |
+| `~/Library/Caches/com.flomoapp.mac/*` | `flomo.cache` | 1 | |
+| `~/Library/Application Support/Quark/Cache/videoCache/*` | `quark.video_cache` | 1 | |
+| `~/Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches/*` | `netnewswire.cache` | 1 | |
+| `~/Library/Containers/com.ideasoncanvas.mindnode/Data/Library/Caches/*` | `mindnode.cache` | 1 | |
+| `~/.cache/kaku/*` | `kaku.cache` | 1 | |
+| `~/Library/Application Support/spacedrive/thumbnails/*` | `spacedrive.thumbnails` | 1 | |
+| `~/Library/Containers/is.follow/Data/Library/Application Support/Folo/Cache/Cache_Data/*` | `folo.cache` | 1 | |
+| `~/Library/Caches/com.spotify.client/*` | `spotify.cache` | 1 | Without `Storage` and `PersistentCache`, which can have offline music. Mole skips everything if there is any |
+| `~/Library/Caches/com.apple.Music` | `apple_music.cache` | 1 | |
+| `~/Library/Caches/com.apple.podcasts` | `podcasts.cache` | 1 | |
+| `~/Library/Containers/com.apple.podcasts/Data/tmp/StreamedMedia` | `podcasts.cache` | 1 | |
+| `~/Library/Containers/com.apple.podcasts/Data/tmp/*.heic` | `podcasts.temp_files` | 2 | |
+| `~/Library/Containers/com.apple.podcasts/Data/tmp/*.img` | `podcasts.temp_files` | 2 | |
+| `~/Library/Containers/com.apple.podcasts/Data/tmp/*CFNetworkDownload*.tmp` | `podcasts.temp_files` | 2 | |
+| `~/Library/Caches/com.apple.TV/*` | `apple_tv.cache` | 1 | |
+| `~/Library/Caches/tv.plex.player.desktop` | `plex.cache` | 1 | |
+| `~/Library/Caches/com.netease.163music` | `netease_music.cache` | 1 | |
+| `~/Library/Caches/com.tencent.QQMusic/*` | `qq_music.cache` | 1 | |
+| `~/Library/Caches/com.tencent.QQMusicMac/*` | `qq_music.cache` | 1 | |
+| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iRRCache/*` | `qq_music.cache` | 1 | |
+| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iLog/*` | `qq_music.cache` | 1 | |
+| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iCache/*` | `qq_music.temp_files` | 2 | Tier 2, because nobody has checked it for unfinished downloads |
+| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Application Support/QQMusicMac/iTemp/*` | `qq_music.temp_files` | 2 | |
+| `~/Library/Containers/com.tencent.QQMusicMac/Data/Library/Caches/*` | `qq_music.cache` | 1 | |
+| `~/Library/Caches/com.kugou.mac/*` | `kugou.cache` | 1 | |
+| `~/Library/Caches/com.kuwo.mac/*` | `kuwo.cache` | 1 | |
+| `~/Library/Caches/com.colliderli.iina` | `iina.cache` | 1 | |
+| `~/Library/Caches/org.videolan.vlc` | `vlc.cache` | 1 | |
+| `~/Library/Caches/io.mpv` | `mpv.cache` | 1 | |
+| `~/Library/Caches/com.iqiyi.player` | `iqiyi.cache` | 1 | |
+| `~/Library/Caches/com.tencent.tenvideo` | `tencent_video.cache` | 1 | |
+| `~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/Upgrade/*` | `tencent_video.cache` | 1 | |
+| `~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/VideoNative/*` | `tencent_video.cache` | 1 | |
+| `~/Library/Containers/com.tencent.tenvideo/Data/Library/Application Support/documentCache/*` | `tencent_video.cache` | 1 | |
+| `~/Library/Caches/tv.danmaku.bili/*` | `bilibili.cache` | 1 | |
+| `~/Library/Caches/com.douyu.*/*` | `douyu.cache` | 1 | |
+| `~/Library/Caches/com.huya.*/*` | `huya.cache` | 1 | |
+| `~/Library/Containers/com.wuziqi.SenPlayer/Data/tmp/videoCache/*` | `senplayer.video_cache` | 2 | |
+| `~/Library/Caches/smart.stremio*/*` | `stremio.cache` | 1 | |
+| `~/Library/Application Support/stremio/stremio-server/stremio-cache/*` | `stremio.cache` | 1 | |
+| `~/Library/Caches/net.xmac.aria2gui` | `aria2gui.cache` | 1 | |
+| `~/Library/Caches/org.m0k.transmission` | `transmission.cache` | 1 | |
+| `~/Library/Caches/com.qbittorrent.qBittorrent` | `qbittorrent.cache` | 1 | |
+| `~/Library/Caches/com.downie.Downie-*` | `downie.cache` | 1 | |
+| `~/Library/Caches/com.folx.*/*` | `folx.cache` | 1 | |
+| `~/Library/Caches/com.charlessoft.pacifist/*` | `pacifist.cache` | 1 | |
+| `~/Library/Application Support/com.NeatDownloadManager/<number>` | `neat_download_manager.old_parts` | 2 | By the newest file in the folder, 30 days. Mole looks at `seg.x0`. Never `NeatDB.db` |
+| `~/Library/Caches/com.valvesoftware.steam/*` | `steam.cache` | 1 | |
+| `~/Library/Application Support/Steam/htmlcache/*` | `steam.cache` | 1 | Only the caches in it. The rest is cookies and the like |
+| `~/Library/Application Support/Steam/appcache/*` | `steam.cache` | 1 | Without `stats`, which can have achievements that are not online yet |
+| `~/Library/Application Support/Steam/depotcache/*` | `steam.cache` | 1 | |
+| `~/Library/Application Support/Steam/steamapps/shadercache/*` | `steam.cache` | 1 | |
+| `~/Library/Application Support/Steam/logs/*` | `steam.cache` | 1 | |
+| `~/Library/Caches/com.epicgames.EpicGamesLauncher/*` | `epic_games.cache` | 1 | Of `webcache*` only the caches. The rest is cookies and the like |
+| `~/Library/Caches/com.blizzard.Battle.net/*` | `battle_net.cache` | 1 | |
+| `~/Library/Application Support/Battle.net/Cache/*` | `battle_net.cache` | 1 | |
+| `~/Library/Caches/com.ea.*/*` | `ea.cache` | 1 | |
+| `~/Library/Caches/com.gog.galaxy/*` | `gog_galaxy.cache` | 1 | |
+| `~/Library/Caches/com.riotgames.*/*` | `riot_games.cache` | 1 | |
+| `~/Library/Application Support/minecraft/logs/*` | `minecraft.cache` | 1 | |
+| `~/Library/Application Support/minecraft/crash-reports/*` | `minecraft.cache` | 1 | After 30 days |
+| `~/Library/Application Support/minecraft/webcache/*` | `minecraft.cache` | 1 | Only the caches in it. The rest is cookies and the like |
+| `~/Library/Application Support/minecraft/webcache2/*` | `minecraft.cache` | 1 | Only the caches in it. The rest is cookies and the like |
+| `~/.lunarclient/game-cache/*` | `lunar_client.cache` | 1 | |
+| `~/.lunarclient/launcher-cache/*` | `lunar_client.cache` | 1 | |
+| `~/.lunarclient/logs/*` | `lunar_client.cache` | 1 | |
+| `~/.lunarclient/offline/*/logs/*` | `lunar_client.cache` | 1 | |
+| `~/.lunarclient/offline/files/*/logs/*` | `lunar_client.cache` | 1 | |
+| `~/Library/Caches/net.pcsx2.PCSX2/*` | `pcsx2.cache` | 1 | |
+| `~/Library/Application Support/PCSX2/cache/*` | `pcsx2.cache` | 1 | |
+| `~/Library/Logs/PCSX2/*` | `pcsx2.cache` | 1 | |
+| `~/Library/Caches/net.rpcs3.rpcs3/*` | `rpcs3.cache` | 1 | |
+| `~/Library/Application Support/rpcs3/logs/*` | `rpcs3.cache` | 1 | |
+| `~/Library/Caches/com.youdao.YoudaoDict` | `youdao_dict.cache` | 1 | |
+| `~/Library/Caches/com.eudic.*` | `eudic.cache` | 1 | |
+| `~/Library/Caches/com.bob-build.Bob` | `bob.cache` | 1 | |
+| `~/Library/Caches/com.cleanshot.*` | `cleanshot.cache` | 2 | Tier 2, because nobody has checked it for captures that are not saved yet |
+| `~/Library/Caches/com.reincubate.camo` | `camo.cache` | 1 | |
+| `~/Library/Caches/com.xnipapp.xnip` | `xnip.cache` | 1 | |
+| `~/Library/Caches/com.readdle.smartemail-Mac` | `spark_mail.cache` | 2 | Tier 2, as for the other mail apps |
+| `~/Library/Caches/com.airmail.*` | `airmail.cache` | 2 | Tier 2, as for the other mail apps |
+| `~/Library/Caches/com.todoist.mac.Todoist` | `todoist.cache` | 1 | |
+| `~/Library/Caches/com.any.do.*` | `any_do.cache` | 1 | |
+| `~/.zcompdump*` | `zsh.completion_cache` | 1 | A few kB |
+| `~/.lesshst` | `privacy.less_history` | 3 | What the user searched for in `less`. Shown, never cleaned. `sweep privacy` does not list it yet |
+| `~/.viminfo.tmp` | `vim.crash_leftovers` | 2 | Left when Vim crashed, a few kB |
+| `~/.wget-hsts` | `privacy.wget_hosts` | 3 | Which sites need encryption, and with it which were visited. Shown, never cleaned. `sweep privacy` does not list it yet |
+| `~/.cacher/logs/*` | `cacher.logs` | 1 | |
+| `~/.kite/logs/*` | `kite.logs` | 1 | |
+| `~/Library/Caches/dev.warp.Warp-Stable/*` | `warp.cache` | 1 | |
+| `~/Library/Logs/warp.log` | `warp.cache` | 1 | Warp's program is called `stable` |
+| `~/Library/Caches/SentryCrash/Warp/*` | `warp.cache` | 1 | |
+| `~/Library/Caches/com.mitchellh.ghostty/*` | `ghostty.cache` | 1 | |
+| `~/Library/Caches/com.runjuu.Input-Source-Pro/*` | `input_source_pro.cache` | 1 | |
+| `~/Library/Caches/macos-wakatime.WakaTime/*` | `wakatime.cache` | 1 | |
+| `~/Library/Application Support/WeType/com.onevcat.Kingfisher.ImageCache.WeType/*` | `wetype.cache` | 1 | |
+| `~/Library/Application Support/WeType/DictUpdate/*` | `wetype.cache` | 1 | |
+| `~/Library/Application Support/mihomo-party/Cache/*` | `mihomo_party.cache` | 1 | |
+| `~/Library/Application Support/mihomo-party/Code Cache/*` | `mihomo_party.cache` | 1 | |
+| `~/Library/Application Support/mihomo-party/GPUCache/*` | `mihomo_party.cache` | 1 | |
+| `~/Library/Application Support/mihomo-party/DawnGraphiteCache/*` | `mihomo_party.cache` | 1 | |
+| `~/Library/Application Support/mihomo-party/DawnWebGPUCache/*` | `mihomo_party.cache` | 1 | |
+| `~/Library/Application Support/mihomo-party/logs/*` | `mihomo_party.cache` | 1 | |
+| `~/Library/Caches/ws.stash.app.mac/*` | `stash.cache` | 1 | |
 | `~/Library/Caches/notion.id/*` | `user.app_caches` | 1 | |
-| `~/Library/Caches/md.obsidian/*` | gap | 1 | Obsidian cache |
-| `~/Library/Caches/com.logseq.*/*` | gap | 1 | Logseq cache |
-| `~/Library/Caches/com.bear-writer.*/*` | gap | 1 | Bear cache |
-| `~/Library/Caches/com.evernote.*/*` | gap | 1 | Evernote cache |
-| `~/Library/Caches/com.yinxiang.*/*` | gap | 1 | Yinxiang Note cache |
-| `~/Library/Caches/com.runningwithcrayons.Alfred/*` | gap | 1 | Alfred cache |
-| `~/Library/Caches/cx.c3.theunarchiver/*` | gap | 1 | The Unarchiver cache |
-| `~/Library/Caches/com.teamviewer.*/*` | gap | 1 | TeamViewer cache |
-| `~/Library/Caches/com.anydesk.*/*` | gap | 1 | AnyDesk cache |
-| `~/Library/Caches/com.todesk.*/*` | gap | 1 | ToDesk cache |
-| `~/Library/Caches/com.sunlogin.*/*` | gap | 1 | Sunlogin cache |
-| `~/Library/Caches/com.dropbox.*` | gap | 2 | Dropbox cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.getdropbox.dropbox` | gap | 2 | Dropbox cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.google.GoogleDrive` | gap | 2 | Google Drive cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.baidu.netdisk` | gap | 2 | Baidu Netdisk cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.alibaba.teambitiondisk` | gap | 2 | Alibaba Cloud cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.box.desktop` | gap | 2 | Box cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.microsoft.OneDrive` | gap | 2 | OneDrive cache. May hold files that are not uploaded yet. Not while the app runs |
-| `~/Library/Caches/com.microsoft.Word` | gap | 1 | Microsoft Word cache |
-| `~/Library/Containers/com.microsoft.Word/Data/Library/Caches/*` | gap | 1 | Microsoft Word container cache |
-| `~/Library/Containers/com.microsoft.Word/Data/tmp/*` | gap | 2 | Microsoft Word temp files |
-| `~/Library/Containers/com.microsoft.Word/Data/Library/Logs/*` | gap | 1 | Microsoft Word container logs |
-| `~/Library/Caches/com.microsoft.Excel` | gap | 1 | Microsoft Excel cache |
-| `~/Library/Containers/com.microsoft.Excel/Data/Library/Caches/*` | gap | 1 | Microsoft Excel container cache |
-| `~/Library/Containers/com.microsoft.Excel/Data/tmp/*` | gap | 2 | Microsoft Excel temp files |
-| `~/Library/Containers/com.microsoft.Excel/Data/Library/Logs/*` | gap | 1 | Microsoft Excel container logs |
-| `~/Library/Caches/com.microsoft.Powerpoint` | gap | 1 | Microsoft PowerPoint cache |
-| `~/Library/Caches/com.microsoft.Outlook/*` | gap | 2 | Outlook cache. Not while Outlook runs |
-| `~/Library/Caches/com.apple.iWork.*` | gap | 1 | Apple iWork cache |
-| `~/Library/Caches/com.kingsoft.wpsoffice.mac` | gap | 1 | WPS Office cache |
-| `~/Library/Caches/org.mozilla.thunderbird/*` | gap | 1 | Thunderbird cache |
-| `~/Library/Caches/com.apple.mail/*` | gap | 2 | Apple Mail cache. Not while Mail runs |
-| `~/Library/Caches/com.utmapp.UTM/*` | gap | 1 | UTM app cache |
-| `~/Library/Containers/com.utmapp.UTM/Data/Library/Caches/*` | gap | 1 | UTM sandbox cache |
-| `~/Library/Containers/com.utmapp.UTM/Data/tmp/*` | gap | 2 | UTM temporary files |
-| `~/Library/Caches/com.vmware.fusion` | gap | 1 | VMware Fusion cache |
-| `~/Library/Caches/com.parallels.*` | gap | 1 | Parallels cache |
-| `~/VirtualBox VMs/.cache` | gap | 2 | Next to virtual machines. Never the folder above it |
-| `~/Library/Caches/lima/download/by-url-sha256/*` | gap | 1 | Lima download cache |
-| `~/.vagrant.d/tmp/*` | gap | 1 | Vagrant temporary files |
+| `~/Library/Caches/md.obsidian/*` | `obsidian.cache` | 1 | |
+| `~/Library/Caches/com.logseq.*/*` | `logseq.cache` | 1 | |
+| `~/Library/Caches/com.bear-writer.*/*` | `bear.cache` | 1 | |
+| `~/Library/Caches/com.evernote.*/*` | `evernote.cache` | 1 | |
+| `~/Library/Caches/com.yinxiang.*/*` | `yinxiang.cache` | 1 | |
+| `~/Library/Caches/com.runningwithcrayons.Alfred/*` | `alfred.cache` | 1 | |
+| `~/Library/Caches/cx.c3.theunarchiver/*` | `the_unarchiver.cache` | 1 | |
+| `~/Library/Caches/com.teamviewer.*/*` | `teamviewer.cache` | 1 | |
+| `~/Library/Caches/com.anydesk.*/*` | `anydesk.cache` | 1 | |
+| `~/Library/Caches/com.todesk.*/*` | `todesk.cache` | 1 | |
+| `~/Library/Caches/com.sunlogin.*/*` | `sunlogin.cache` | 1 | |
+| `~/Library/Caches/com.dropbox.*` | `dropbox.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.getdropbox.dropbox` | `dropbox.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.google.GoogleDrive` | `google_drive.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.baidu.netdisk` | `baidu_netdisk.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.alibaba.teambitiondisk` | `aliyun_drive.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.box.desktop` | `box.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.microsoft.OneDrive` | `onedrive.cache` | 2 | May hold files that are not uploaded yet, so tier 2 |
+| `~/Library/Caches/com.microsoft.Word` | `word.cache` | 1 | |
+| `~/Library/Containers/com.microsoft.Word/Data/Library/Caches/*` | `word.cache` | 1 | |
+| `~/Library/Containers/com.microsoft.Word/Data/tmp/*` | `word.temp_files` | 2 | Never documents. `documents.recovery` keeps the automatically saved ones |
+| `~/Library/Containers/com.microsoft.Word/Data/Library/Logs/*` | `word.cache` | 1 | |
+| `~/Library/Caches/com.microsoft.Excel` | `excel.cache` | 1 | |
+| `~/Library/Containers/com.microsoft.Excel/Data/Library/Caches/*` | `excel.cache` | 1 | |
+| `~/Library/Containers/com.microsoft.Excel/Data/tmp/*` | `excel.temp_files` | 2 | Never documents. `documents.recovery` keeps the automatically saved ones |
+| `~/Library/Containers/com.microsoft.Excel/Data/Library/Logs/*` | `excel.cache` | 1 | |
+| `~/Library/Caches/com.microsoft.Powerpoint` | `powerpoint.cache` | 1 | |
+| `~/Library/Caches/com.microsoft.Outlook/*` | `outlook.cache` | 2 | |
+| `~/Library/Caches/com.apple.iWork.*` | `iwork.cache` | 1 | |
+| `~/Library/Caches/com.kingsoft.wpsoffice.mac` | `wps_office.cache` | 1 | |
+| `~/Library/Caches/org.mozilla.thunderbird/*` | `thunderbird.cache` | 1 | |
+| `~/Library/Caches/com.apple.mail/*` | `apple_mail.cache` | 2 | |
+| `~/Library/Caches/com.utmapp.UTM/*` | `utm.cache` | 1 | |
+| `~/Library/Containers/com.utmapp.UTM/Data/Library/Caches/*` | `utm.cache` | 1 | |
+| `~/Library/Containers/com.utmapp.UTM/Data/tmp/*` | `utm.temp_files` | 2 | Never disks. `virtual_machines.disks` keeps the machines |
+| `~/Library/Caches/com.vmware.fusion` | `vmware_fusion.cache` | 1 | |
+| `~/Library/Caches/com.parallels.*` | `parallels.cache` | 1 | |
+| `~/VirtualBox VMs/.cache` | `virtualbox.cache` | 2 | Next to virtual machines, which `virtual_machines.disks` keeps |
+| `~/Library/Caches/lima/download/by-url-sha256/*` | `lima.download_cache` | 1 | |
+| `~/.vagrant.d/tmp/*` | `vagrant.temp_files` | 1 | |
 
 ## Developer
 
@@ -996,3 +996,8 @@ Rules for things that are in neither list.
 | What the user typed in zsh | `privacy.zsh_history` | 3 | `sweep privacy` moves it to the Trash if the user asks |
 | What the user typed in bash | `privacy.bash_history` | 3 | The same |
 | What the user typed in fish | `privacy.fish_history` | 3 | The same |
+| Music that was downloaded in Spotify | `spotify.offline_music` | 3 | Spotify removes it itself |
+| Virtual machines of Parallels, VMware Fusion, VirtualBox and UTM | `virtual_machines.disks` | 4 | Next to caches that rules clean |
+| Folders of cloud services with an account or company in their name | `cloud.synced_folders` | 4 | Deleting there deletes everywhere. The path guard refuses the usual names |
+| What Box, Dropbox, Google Drive and OneDrive know about the files, and what is not uploaded yet | `cloud.sync_data` | 4 | |
+| Automatically saved copies of Office, WPS Office, Photoshop and InDesign | `documents.recovery` | 4 | After a crash they may be the only copy |

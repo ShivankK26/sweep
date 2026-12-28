@@ -1,0 +1,24 @@
+files:
+  - {path: Library/Caches/com.microsoft.teams2/data.bin, size: 20000}
+  - {path: Library/Application Support/Microsoft/Teams/Cache/data.bin}
+  - {path: Library/Application Support/Microsoft/Teams/Application Cache/data.bin}
+  - {path: Library/Application Support/Microsoft/Teams/Code Cache/data.bin}
+  - {path: Library/Application Support/Microsoft/Teams/GPUCache/data.bin}
+  - {path: Library/Application Support/Microsoft/Teams/logs/data.bin}
+  - {path: Library/Application Support/Microsoft/Teams/tmp/data.bin}
+  - {path: Library/Application Support/Microsoft/Teams/Cookies}
+  - {path: Library/Application Support/Microsoft/Teams/IndexedDB/x.indexeddb.leveldb/x}
+  - {path: Library/Application Support/Microsoft/Teams/Local Storage/leveldb/x}
+  - {path: Library/Application Support/Microsoft/Teams/storage.json}
+  - {path: Library/Application Support/Microsoft/Teams/Backgrounds/Uploads/me.png}
+  - {path: Library/Containers/com.microsoft.teams2/Data/Library/Application Support/Microsoft/MSTeams/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.microsoft.teams2
+    - Library/Application Support/Microsoft/Teams/Cache
+    - Library/Application Support/Microsoft/Teams/Application Cache
+    - Library/Application Support/Microsoft/Teams/Code Cache
+    - Library/Application Support/Microsoft/Teams/GPUCache
+    - Library/Application Support/Microsoft/Teams/logs
+    - Library/Application Support/Microsoft/Teams/tmp

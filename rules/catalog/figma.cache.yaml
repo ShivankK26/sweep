@@ -1,0 +1,14 @@
+id: figma.cache
+app: {name: Figma, bundle_ids: [com.figma.Desktop]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.figma.Desktop", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Figma]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Figma makes or downloads them again when they are needed"}
+explanation: "Temporary files that Figma keeps to work faster. Your files are in your account, and changes that are not saved yet are somewhere else and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

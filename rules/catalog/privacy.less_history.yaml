@@ -1,0 +1,14 @@
+id: privacy.less_history
+app: {name: History of less}
+category: system
+tier: 3
+# A trace, not space.
+targets:
+  - {path: "~/.lesshst", search: file}
+in_use: {processes: [less]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "less starts a new, empty list"}
+explanation: "What you searched for in the pager less, which git and man use too."
+references:
+  - https://www.greenwoodsoftware.com/less/faq.html
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

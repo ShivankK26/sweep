@@ -1,0 +1,14 @@
+id: qbittorrent.cache
+app: {name: qBittorrent, bundle_ids: [com.qbittorrent.qBittorrent]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.qbittorrent.qBittorrent", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [qBittorrent, qbittorrent]}
+action: {type: trash}
+rebuild: {cost: low, notes: "qBittorrent makes or downloads them again when they are needed"}
+explanation: "Temporary files that qBittorrent keeps to work faster. Torrents, downloads and the list of them stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

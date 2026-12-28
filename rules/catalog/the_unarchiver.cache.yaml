@@ -1,0 +1,14 @@
+id: the_unarchiver.cache
+app: {name: The Unarchiver, bundle_ids: [cx.c3.theunarchiver]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/cx.c3.theunarchiver", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [The Unarchiver]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The Unarchiver makes or downloads them again when they are needed"}
+explanation: "Temporary files that The Unarchiver keeps to work faster. Your archives stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

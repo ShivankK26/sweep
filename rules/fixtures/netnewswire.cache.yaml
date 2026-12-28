@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches/com.ranchero.NetNewsWire-Evergreen/data.bin, size: 20000}
+  - {path: Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches/x}
+  - {path: Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Application Support/NetNewsWire/Accounts/OnMyMac/DB.sqlite3}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches/com.ranchero.NetNewsWire-Evergreen
+    - Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches/x

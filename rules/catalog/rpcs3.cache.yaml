@@ -1,0 +1,16 @@
+id: rpcs3.cache
+app: {name: RPCS3, bundle_ids: [net.rpcs3.rpcs3]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/net.rpcs3.rpcs3", search: file}
+  - {path: "~/Library/Application Support/rpcs3/logs", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/rpcs3/{dev_flash,dev_hdd0,savestates}"
+in_use: {processes: [rpcs3, RPCS3]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "RPCS3 prepares a game again when you start it, which can take minutes. Logs do not come back"}
+explanation: "Temporary files and logs of the emulator RPCS3. Games, saved games and firmware stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

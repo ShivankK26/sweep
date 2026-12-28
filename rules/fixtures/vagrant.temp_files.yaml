@@ -1,0 +1,8 @@
+files:
+  - {path: .vagrant.d/tmp/box123, size: 20000}
+  - {path: .vagrant.d/boxes/x/1.0/box.vmdk}
+  - {path: .vagrant.d/insecure_private_key}
+expect:
+  tier: 2
+  items:
+    - .vagrant.d/tmp/box123

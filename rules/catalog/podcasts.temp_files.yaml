@@ -1,0 +1,15 @@
+id: podcasts.temp_files
+app: {name: Podcasts, bundle_ids: [com.apple.podcasts]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.podcasts/Data/tmp/{*.heic,*.img,*CFNetworkDownload*.tmp}", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Group Containers/243LU875E5.groups.com.apple.podcasts"
+in_use: {processes: [Podcasts]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Podcasts makes or downloads them again when they are needed"}
+explanation: "Pictures and unfinished downloads that Apple's Podcasts app left behind. Downloaded episodes stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

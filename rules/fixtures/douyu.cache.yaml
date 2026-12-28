@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.douyu.mac/data.bin, size: 20000}
+  - {path: Library/Application Support/Douyu/x.db}
+  - {path: Library/Caches/com.douyu/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.douyu.mac

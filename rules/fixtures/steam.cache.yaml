@@ -1,0 +1,27 @@
+files:
+  - {path: Library/Caches/com.valvesoftware.steam/data.bin, size: 20000}
+  - {path: Library/Application Support/Steam/htmlcache/Cache/data.bin}
+  - {path: Library/Application Support/Steam/htmlcache/Default/Code Cache/data.bin}
+  - {path: Library/Application Support/Steam/appcache/appinfo.vdf}
+  - {path: Library/Application Support/Steam/appcache/librarycache/data.bin}
+  - {path: Library/Application Support/Steam/depotcache/1_2.manifest}
+  - {path: Library/Application Support/Steam/steamapps/shadercache/440/data.bin}
+  - {path: Library/Application Support/Steam/logs/content_log.txt}
+  - {path: Library/Application Support/Steam/steamapps/common/Game/game.app/x}
+  - {path: Library/Application Support/Steam/steamapps/appmanifest_1.acf}
+  - {path: Library/Application Support/Steam/userdata/1/760/remote/x.jpg}
+  - {path: Library/Application Support/Steam/config/config.vdf}
+  - {path: Library/Application Support/Steam/htmlcache/Cookies}
+  - {path: Library/Application Support/Steam/htmlcache/Local Storage/x}
+  - {path: Library/Application Support/Steam/appcache/stats/UserGameStats_1_2.bin}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.valvesoftware.steam
+    - Library/Application Support/Steam/htmlcache/Cache
+    - Library/Application Support/Steam/htmlcache/Default/Code Cache
+    - Library/Application Support/Steam/appcache/appinfo.vdf
+    - Library/Application Support/Steam/appcache/librarycache
+    - Library/Application Support/Steam/depotcache/1_2.manifest
+    - Library/Application Support/Steam/steamapps/shadercache/440
+    - Library/Application Support/Steam/logs/content_log.txt

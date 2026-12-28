@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.blizzard.Battle.net/data.bin, size: 20000}
+  - {path: Library/Application Support/Battle.net/Cache/data.bin}
+  - {path: Library/Application Support/Battle.net/Battle.net.config}
+  - {path: Library/Application Support/Battle.net/BrowserCaches/common/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.blizzard.Battle.net
+    - Library/Application Support/Battle.net/Cache

@@ -1,0 +1,14 @@
+id: iqiyi.cache
+app: {name: iQIYI, bundle_ids: [com.iqiyi.player]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.iqiyi.player", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [iQIYI, "爱奇艺"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "iQIYI makes or downloads them again when they are needed"}
+explanation: "Temporary files that iQIYI keeps to work faster. Downloaded videos stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

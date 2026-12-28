@@ -1,0 +1,21 @@
+id: steam.cache
+app: {name: Steam, bundle_ids: [com.valvesoftware.steam]}
+category: system
+tier: 1
+# The rest of htmlcache is cookies and the like. appcache/stats can have achievements
+# that are not online yet.
+targets:
+  - {path: "~/Library/Caches/com.valvesoftware.steam", search: file}
+  - {path: "~/Library/Application Support/Steam/htmlcache/{Cache,Code Cache,GPUCache,DawnCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+  - {path: "~/Library/Application Support/Steam/htmlcache/Default/{Cache,Code Cache,GPUCache,DawnCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+  - {path: "~/Library/Application Support/Steam/appcache", search: children, exclude: ['^stats$']}
+  - {path: "~/Library/Application Support/Steam/{depotcache,steamapps/shadercache,logs}", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Steam/{config,steamapps/common,userdata,appcache/stats}"
+in_use: {processes: [steam_osx, Steam, Steam Helper, steamwebhelper]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Steam downloads them again, and a game can stutter until its shaders are back"}
+explanation: "Pictures, pages, lists of files, logs, and graphics programs (shaders) that Steam prepared for your games. Games, saved games, screenshots and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

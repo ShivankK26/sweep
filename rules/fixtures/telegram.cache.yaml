@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/ru.keepcoder.Telegram/data.bin, size: 20000}
+  - {path: Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram/stable/account-1/postbox/db/db_sqlite}
+  - {path: Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram/stable/account-1/postbox/media/x}
+  - {path: Library/Application Support/Telegram Desktop/tdata/key_datas}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/ru.keepcoder.Telegram

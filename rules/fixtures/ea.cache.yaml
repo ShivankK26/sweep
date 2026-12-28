@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.ea.Origin/data.bin, size: 20000}
+  - {path: Library/Application Support/Origin/LocalContent/x}
+  - {path: Library/Caches/com.ea/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.ea.Origin

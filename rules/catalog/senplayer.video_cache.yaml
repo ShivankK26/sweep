@@ -1,0 +1,15 @@
+id: senplayer.video_cache
+app: {name: SenPlayer, bundle_ids: [com.wuziqi.SenPlayer]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.wuziqi.SenPlayer/Data/tmp/videoCache", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.wuziqi.SenPlayer/Data/Documents"
+in_use: {processes: [SenPlayer]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Videos load again when you watch them"}
+explanation: "Parts of videos that you streamed in SenPlayer. Your own videos and lists stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

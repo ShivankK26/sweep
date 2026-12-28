@@ -1,0 +1,15 @@
+id: battle_net.cache
+app: {name: Battle.net, bundle_ids: [com.blizzard.Battle.net]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.blizzard.Battle.net", search: file}
+  - {path: "~/Library/Application Support/Battle.net/Cache", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Battle.net, Battle.net Helper]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Battle.net makes or downloads them again when they are needed"}
+explanation: "Temporary files that Battle.net keeps to work faster. Games and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

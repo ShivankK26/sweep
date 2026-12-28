@@ -1,0 +1,8 @@
+files:
+  - {path: .lesshst, size: 20000}
+  - {path: .lesskey}
+  - {path: .zsh_history}
+expect:
+  tier: 3
+  items:
+    - .lesshst

@@ -1,0 +1,14 @@
+id: privacy.wget_hosts
+app: {name: Known sites of wget}
+category: system
+tier: 3
+# A trace, not space. It also protects the next download from each site.
+targets:
+  - {path: "~/.wget-hsts", search: file}
+in_use: {processes: [wget, wget2]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "wget learns it again at the next visit"}
+explanation: "Which sites asked wget to always use an encrypted connection, and with that, which ones you downloaded from."
+references:
+  - https://www.gnu.org/software/wget/manual/html_node/HTTPS-_0028SSL_002fTLS_0029-Options.html
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

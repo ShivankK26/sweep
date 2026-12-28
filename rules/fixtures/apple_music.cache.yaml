@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.apple.Music/data.bin, size: 20000}
+  - {path: Music/Music/Media.localized/Apple Music/x.m4p}
+  - {path: Library/Caches/com.apple.MusicLibrary/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.Music
+  denied:
+    - Music/Music

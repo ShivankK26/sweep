@@ -1,0 +1,14 @@
+id: ea.cache
+app: {name: EA}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.ea.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [EA app, EADesktop, Origin]}
+action: {type: trash}
+rebuild: {cost: low, notes: "EA makes or downloads them again when they are needed"}
+explanation: "Temporary files that the EA app and Origin keep to work faster. Games, saved games and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

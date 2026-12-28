@@ -1,0 +1,14 @@
+id: wecom.cache
+app: {name: WeCom, bundle_ids: [com.tencent.WeWorkMac]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.tencent.WeWorkMac", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [WeCom, "企业微信"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "WeCom makes or downloads them again when they are needed"}
+explanation: "Temporary files that WeCom keeps to work faster. Messages and files from chats are in WeCom's container and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

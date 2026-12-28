@@ -1,0 +1,14 @@
+id: teamviewer.cache
+app: {name: TeamViewer}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.teamviewer.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [TeamViewer, TeamViewer_Service, TeamViewer_Desktop, TeamViewerHost, TeamViewerQS]}
+action: {type: trash}
+rebuild: {cost: low, notes: "TeamViewer makes or downloads them again when they are needed"}
+explanation: "Temporary files that TeamViewer keeps to work faster. Contacts and settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

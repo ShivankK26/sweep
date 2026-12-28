@@ -1,0 +1,15 @@
+id: aliyun_drive.cache
+app: {name: Aliyun Drive, bundle_ids: [com.alibaba.teambitiondisk]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.alibaba.teambitiondisk", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [aDrive, "阿里云盘", teambitiondisk]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Aliyun Drive downloads them again when they are needed"}
+explanation: "Temporary files of Aliyun Drive. The files in your synced folder stay."
+warning: "It can hold files that are not uploaded yet. Let the app finish syncing before you quit it."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

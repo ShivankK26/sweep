@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.airmail.mac/data.bin, size: 20000}
+  - {path: Library/Containers/it.bloop.airmail2/Data/Library/Application Support/x.db}
+  - {path: Library/Caches/com.airmail/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.airmail.mac

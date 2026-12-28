@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/cx.c3.theunarchiver/data.bin, size: 20000}
+  - {path: Library/Caches/cx.c3.theunarchiver2/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/cx.c3.theunarchiver

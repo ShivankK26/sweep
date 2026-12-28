@@ -1,0 +1,14 @@
+id: yinxiang.cache
+app: {name: Yinxiang Note}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.yinxiang.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: ["印象笔记", Yinxiang Biji, YXNote]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Yinxiang Note makes or downloads them again when they are needed"}
+explanation: "Temporary files that Yinxiang Note keeps to work faster. Your notes stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

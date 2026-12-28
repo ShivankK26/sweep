@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Application Support/Adobe/Common/Media Cache Files/data.bin, size: 20000}
+  - {path: Library/Caches/Adobe/After Effects/data.bin}
+  - {path: Library/Caches/Adobe/Premiere Pro/data.bin}
+  - {path: Library/Application Support/Adobe/Common/Media Cache/x.mcdb}
+  - {path: Library/Application Support/Adobe/Common/Motion Graphics Templates/x.mogrt}
+  - {path: Library/Application Support/Adobe/Adobe Photoshop 2026/AutoRecover/Untitled.psb}
+  - {path: Library/Caches/Adobe/InDesign Recovery/x}
+  - {path: Library/Caches/Adobe InDesign/Version 21.0/en_US/InDesign Recovery/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Adobe/Common/Media Cache Files
+    - Library/Caches/Adobe/After Effects
+    - Library/Caches/Adobe/Premiere Pro

@@ -1,0 +1,14 @@
+id: cacher.logs
+app: {name: Cacher}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cacher/logs", search: children}
+never_touch:
+  - "~/.cacher/credentials.json"
+in_use: {processes: [Cacher, cacher]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Logs do not come back"}
+explanation: "Logs of Cacher, an app for pieces of code. Your snippets and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

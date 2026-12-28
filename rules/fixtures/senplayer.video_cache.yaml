@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Containers/com.wuziqi.SenPlayer/Data/tmp/videoCache/a/data.bin, size: 20000}
+  - {path: Library/Containers/com.wuziqi.SenPlayer/Data/Documents/film.mkv}
+  - {path: Library/Containers/com.wuziqi.SenPlayer/Data/tmp/other}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.wuziqi.SenPlayer/Data/tmp/videoCache/a

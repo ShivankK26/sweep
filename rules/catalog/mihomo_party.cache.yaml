@@ -1,0 +1,15 @@
+id: mihomo_party.cache
+app: {name: Mihomo Party}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/mihomo-party/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,logs}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/mihomo-party/{Local Storage,override,profiles,work}"
+in_use: {processes: [Mihomo Party, mihomo-party, Clash Party]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The app makes the temporary files again. Logs do not come back"}
+explanation: "Temporary files and logs of the network tool Mihomo Party. Profiles and settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.kuwo.mac/data.bin, size: 20000}
+  - {path: Library/Caches/com.kuwo.mac2/x}
+  - {path: Music/kuwo/x.mp3}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.kuwo.mac
+  denied:
+    - Music/kuwo

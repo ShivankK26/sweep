@@ -1,0 +1,13 @@
+files:
+  - {path: Library/Caches/net.pcsx2.PCSX2/data.bin, size: 20000}
+  - {path: Library/Application Support/PCSX2/cache/shaders.bin}
+  - {path: Library/Logs/PCSX2/emulog.txt}
+  - {path: Library/Application Support/PCSX2/memcards/Mcd001.ps2}
+  - {path: Library/Application Support/PCSX2/sstates/x.p2s}
+  - {path: Library/Application Support/PCSX2/inis/PCSX2.ini}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/net.pcsx2.PCSX2
+    - Library/Application Support/PCSX2/cache/shaders.bin
+    - Library/Logs/PCSX2/emulog.txt

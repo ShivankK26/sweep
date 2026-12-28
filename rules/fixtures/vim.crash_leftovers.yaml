@@ -1,0 +1,9 @@
+files:
+  - {path: .viminfo.tmp, size: 20000}
+  - {path: .viminfo}
+  - {path: .vimrc}
+  - {path: .vim/undo/x}
+expect:
+  tier: 2
+  items:
+    - .viminfo.tmp

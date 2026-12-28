@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.yinxiang.Mac/data.bin, size: 20000}
+  - {path: Library/Application Support/com.yinxiang.Mac/accounts/x/LocalNoteStore.sqlite}
+  - {path: Library/Caches/com.yinxiang/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.yinxiang.Mac

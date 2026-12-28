@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.netease.163music/data.bin, size: 20000}
+  - {path: Music/网易云音乐/x.ncm}
+  - {path: Library/Containers/com.netease.163music/Data/Documents/storage/x.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.netease.163music
+  denied:
+    - Music/网易云音乐

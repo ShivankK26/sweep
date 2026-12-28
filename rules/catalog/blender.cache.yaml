@@ -1,0 +1,14 @@
+id: blender.cache
+app: {name: Blender, bundle_ids: [org.blenderfoundation.blender]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/org.blenderfoundation.blender", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Blender, blender]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Blender makes or downloads them again when they are needed"}
+explanation: "Temporary files that Blender keeps to work faster. Projects, settings, add-ons and automatically saved files stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

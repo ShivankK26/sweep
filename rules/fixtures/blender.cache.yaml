@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/org.blenderfoundation.blender/data.bin, size: 20000}
+  - {path: Library/Application Support/Blender/4.5/config/userpref.blend}
+  - {path: Library/Application Support/Blender/4.5/scripts/addons/x.py}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/org.blenderfoundation.blender

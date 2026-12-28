@@ -1,0 +1,17 @@
+id: warp.cache
+app: {name: Warp, bundle_ids: [dev.warp.Warp-Stable]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/dev.warp.Warp-Stable", search: file}
+  - {path: "~/Library/Caches/SentryCrash/Warp", search: file}
+  - {path: "~/Library/Logs/warp.log", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+# The program of Warp is called stable.
+in_use: {processes: [stable, Warp]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Warp makes the temporary files again. The log and crash reports do not come back"}
+explanation: "Temporary files, crash reports and the log of the terminal Warp. Your settings, workflows and the history of blocks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

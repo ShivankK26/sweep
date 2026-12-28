@@ -1,0 +1,15 @@
+id: spark_mail.cache
+app: {name: Spark, bundle_ids: [com.readdle.smartemail-Mac]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.readdle.smartemail-Mac", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Spark, Spark Classic, Spark Desktop]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Spark downloads mail and pictures again when you open them"}
+explanation: "Temporary files that Spark keeps to work faster. Accounts, drafts and mail in Spark's container stay."
+warning: "Mail that you opened before has to load again, so do not do this just before you go offline."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

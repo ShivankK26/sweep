@@ -10,6 +10,9 @@ Mole V1.42.0, https://github.com/tw93/Mole/tree/V1.42.0
 Used for docs/COVERAGE.md and scripts/mole-targets.py: the list of places and commands that
 Mole cleans, from lib/clean, lib/optimize and bin, with some of its descriptions.
 
+Used for the app cache rules in rules/catalog: the places they look in, from
+lib/clean/app_caches.sh and lib/clean/user.sh. Each rule links to its file.
+
 Used for `sweep purge` (core/sweep-core/src/purge): the names of build artifacts and of the
 files that mark a project, from lib/clean/purge_shared.sh and lib/clean/project.sh.
 

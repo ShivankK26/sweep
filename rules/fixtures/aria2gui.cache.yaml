@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/net.xmac.aria2gui/data.bin, size: 20000}
+  - {path: Library/Application Support/Aria2GUI/aria2.session}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/net.xmac.aria2gui

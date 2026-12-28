@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.flomoapp.mac/data.bin, size: 20000}
+  - {path: Library/Containers/com.flomoapp.mac/Data/Documents/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.flomoapp.mac

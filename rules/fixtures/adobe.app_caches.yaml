@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/com.adobe.PremierePro.25/data.bin, size: 20000}
+  - {path: Library/Caches/com.adobe.acc.AdobeCreativeCloud/data.bin}
+  - {path: Library/Caches/com.adobe/x}
+  - {path: Library/Application Support/Adobe/CameraRaw/Settings/x.xmp}
+  - {path: Library/Application Support/Adobe/OOBE/x.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.adobe.PremierePro.25
+    - Library/Caches/com.adobe.acc.AdobeCreativeCloud

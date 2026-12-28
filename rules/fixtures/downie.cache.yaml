@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.downie.Downie-4/data.bin, size: 20000}
+  - {path: Library/Application Support/com.charliemonroe.Downie-4/x}
+  - {path: Library/Caches/com.downie.DownieHelper/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.downie.Downie-4

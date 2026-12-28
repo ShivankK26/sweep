@@ -1,0 +1,14 @@
+id: skype.cache
+app: {name: Skype, bundle_ids: [com.skype.skype]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.skype.skype", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Skype]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Skype makes or downloads them again when they are needed"}
+explanation: "Temporary files that Skype keeps to work faster. Your account and saved chats stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

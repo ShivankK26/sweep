@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.kingsoft.wpsoffice.mac/data.bin, size: 20000}
+  - {path: Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/office6/data/backup/x.wps}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.kingsoft.wpsoffice.mac

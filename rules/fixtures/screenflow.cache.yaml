@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/net.telestream.screenflow10/data.bin, size: 20000}
+  - {path: Library/Containers/net.telestream.screenflow10/Data/Library/Application Support/ScreenFlow/x.screenflow}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/net.telestream.screenflow10

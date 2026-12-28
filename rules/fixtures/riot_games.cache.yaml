@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.riotgames.RiotGames.RiotClientUx/data.bin, size: 20000}
+  - {path: Library/Application Support/Riot Games/Riot Client/x}
+  - {path: Library/Caches/com.riotgames/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.riotgames.RiotGames.RiotClientUx

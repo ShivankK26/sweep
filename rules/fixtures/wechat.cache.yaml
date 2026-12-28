@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.tencent.xinWeChat/data.bin, size: 20000}
+  - {path: Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files/id/db_storage/message.db}
+  - {path: Library/Caches/com.tencent.xinWeChat.helper/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.tencent.xinWeChat

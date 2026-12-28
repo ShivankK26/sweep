@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/net.whatsapp.WhatsApp/data.bin, size: 20000}
+  - {path: Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite}
+  - {path: Library/Group Containers/group.net.whatsapp.WhatsApp.shared/Message/Media/x.jpg}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/net.whatsapp.WhatsApp

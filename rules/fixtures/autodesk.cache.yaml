@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.autodesk.fusion360/data.bin, size: 20000}
+  - {path: Library/Application Support/Autodesk/Web Services/Login/x/W.login/M/x.f3d}
+  - {path: Library/Application Support/Autodesk/AutoCAD 2026/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.autodesk.fusion360

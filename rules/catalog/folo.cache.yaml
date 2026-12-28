@@ -1,0 +1,15 @@
+id: folo.cache
+app: {name: Folo, bundle_ids: [is.follow]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Containers/is.follow/Data/Library/Application Support/Folo/Cache/Cache_Data", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/is.follow/Data/Library/Application Support/Folo/{IndexedDB,Local Storage,Session Storage}"
+in_use: {processes: [Folo, Follow]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Folo makes or downloads them again when they are needed"}
+explanation: "Images and pages that the reader Folo keeps to load faster. Feeds and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

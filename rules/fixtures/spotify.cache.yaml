@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Caches/com.spotify.client/Data/data.bin, size: 20000}
+  - {path: Library/Caches/com.spotify.client/Browser/data.bin}
+  - {path: Library/Caches/com.spotify.client/fsCachedData/data.bin}
+  - {path: Library/Caches/com.spotify.client/Storage/ab/x.file}
+  - {path: Library/Caches/com.spotify.client/PersistentCache/x}
+  - {path: Library/Application Support/Spotify/PersistentCache/Storage/ab/x.file}
+  - {path: Library/Application Support/Spotify/prefs}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.spotify.client/Data
+    - Library/Caches/com.spotify.client/Browser
+    - Library/Caches/com.spotify.client/fsCachedData

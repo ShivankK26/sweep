@@ -1,0 +1,14 @@
+id: transmission.cache
+app: {name: Transmission, bundle_ids: [org.m0k.transmission]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/org.m0k.transmission", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Transmission]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Transmission makes or downloads them again when they are needed"}
+explanation: "Temporary files that Transmission keeps to work faster. Torrents, downloads and the list of them stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

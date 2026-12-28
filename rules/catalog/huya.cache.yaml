@@ -1,0 +1,14 @@
+id: huya.cache
+app: {name: Huya}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.huya.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Huya, huya, "虎牙直播"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Huya makes or downloads them again when they are needed"}
+explanation: "Temporary files that Huya keeps to work faster. Your sign-in stays."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

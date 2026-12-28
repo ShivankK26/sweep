@@ -1,0 +1,19 @@
+id: autodesk.cache
+app: {name: Autodesk}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.autodesk.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Autodesk"
+in_use:
+  processes: [
+    Autodesk Fusion, Autodesk Fusion 360, Fusion360, Maya, AutoCAD 2022, AutoCAD 2023, AutoCAD 2024,
+    AutoCAD 2025, AutoCAD 2026, AutoCAD 2027, AutoCAD, AutoCAD LT
+  ]
+action: {type: trash}
+rebuild: {cost: low, notes: "Autodesk makes or downloads them again when they are needed"}
+explanation: "Temporary files that Autodesk apps such as Fusion and AutoCAD keep to work faster. Designs that Fusion keeps for working offline are somewhere else and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

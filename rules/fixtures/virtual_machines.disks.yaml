@@ -1,0 +1,15 @@
+files:
+  - {path: Parallels/data.bin, size: 20000}
+  - {path: Virtual Machines.localized/data.bin}
+  - {path: VirtualBox VMs/Linux/data.bin}
+  - {path: Library/Containers/com.utmapp.UTM/Data/Documents/data.bin}
+  - {path: VirtualBox VMs/.cache/x}
+  - {path: Library/Containers/com.utmapp.UTM/Data/tmp/x}
+  - {path: Parallels Notes/x}
+expect:
+  tier: 4
+  items:
+    - Parallels
+    - Virtual Machines.localized
+    - VirtualBox VMs/Linux
+    - Library/Containers/com.utmapp.UTM/Data/Documents

@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/org.videolan.vlc/data.bin, size: 20000}
+  - {path: Library/Application Support/org.videolan.vlc/vlc-medialibrary.db}
+  - {path: Library/Preferences/org.videolan.vlc/vlcrc}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/org.videolan.vlc

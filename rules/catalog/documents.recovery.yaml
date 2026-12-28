@@ -1,0 +1,13 @@
+id: documents.recovery
+app: {name: Documents to recover}
+category: system
+tier: 4
+targets:
+  - {path: "~/Library/Containers/com.microsoft.{Word,Excel,Powerpoint}/Data/Library/Preferences/AutoRecovery", search: file}
+  - {path: "~/Library/Containers/com.microsoft.Excel/Data/Library/Application Support/Microsoft", search: file}
+  - {path: "~/Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/office6/data/backup", search: file}
+  - {path: "~/Library/Caches/Adobe InDesign/*/*/InDesign Recovery", search: glob}
+  - {path: "~/Library/Application Support/Adobe/Adobe Photoshop */AutoRecover", search: glob}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Work that was not saved is lost"}
+explanation: "Copies that Word, Excel, PowerPoint, WPS Office, Photoshop and InDesign save while you work. After a crash they may be the only copy, so Sweep never touches them."

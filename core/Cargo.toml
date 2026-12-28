@@ -54,3 +54,12 @@ disallowed_methods = "deny"
 
 [profile.release]
 lto = "thin"
+
+# Almost every test loads all rules, which means compiling thousands of patterns.
+[profile.dev.package]
+aho-corasick = { opt-level = 3 }
+globset = { opt-level = 3 }
+regex-automata = { opt-level = 3 }
+regex-syntax = { opt-level = 3 }
+serde_yaml_ng = { opt-level = 3 }
+unsafe-libyaml = { opt-level = 3 }

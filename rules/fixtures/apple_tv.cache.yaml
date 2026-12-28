@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/com.apple.TV/data.bin, size: 20000}
+  - {path: Movies/TV/Media.localized/x.movpkg/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.TV
+  denied:
+    - Movies/TV

@@ -1,0 +1,14 @@
+id: obsidian.cache
+app: {name: Obsidian, bundle_ids: [md.obsidian]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/md.obsidian", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Obsidian]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Obsidian makes or downloads them again when they are needed"}
+explanation: "Temporary files that Obsidian keeps to work faster. Your vaults, with notes, plugins and settings, stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -1,0 +1,17 @@
+id: pcsx2.cache
+app: {name: PCSX2, bundle_ids: [net.pcsx2.PCSX2]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/net.pcsx2.PCSX2", search: file}
+  - {path: "~/Library/Application Support/PCSX2/cache", search: children}
+  - {path: "~/Library/Logs/PCSX2", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/PCSX2/{memcards,sstates}"
+in_use: {processes: [PCSX2]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Games can stutter until the shaders are back. Logs do not come back"}
+explanation: "Prepared graphics programs (shaders), lists and logs of the emulator PCSX2. Memory cards, saved states and settings stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

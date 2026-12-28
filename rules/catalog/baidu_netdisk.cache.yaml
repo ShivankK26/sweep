@@ -1,0 +1,15 @@
+id: baidu_netdisk.cache
+app: {name: Baidu Netdisk, bundle_ids: [com.baidu.netdisk]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.baidu.netdisk", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [BaiduNetdisk, BaiduNetdisk_mac, "百度网盘"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Baidu Netdisk downloads them again when they are needed"}
+explanation: "Temporary files of Baidu Netdisk. The files in your synced folder stay."
+warning: "It can hold files that are not uploaded yet. Let the app finish syncing before you quit it."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

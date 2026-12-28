@@ -1,0 +1,14 @@
+id: feishu.cache
+app: {name: Feishu}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.feishu.*", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Feishu, Lark, "飞书"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Feishu makes or downloads them again when they are needed"}
+explanation: "Temporary files that Feishu keeps to work faster. Messages and documents are somewhere else and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

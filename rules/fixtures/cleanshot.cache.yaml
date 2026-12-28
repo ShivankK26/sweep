@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.cleanshot.mac/data.bin, size: 20000}
+  - {path: Library/Application Support/CleanShot/media/x.png}
+  - {path: Library/Caches/com.cleanshot/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.cleanshot.mac

@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.tencent.meeting/data.bin, size: 20000}
+  - {path: Library/Containers/com.tencent.meeting/Data/Library/Global/Data/x.db}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.tencent.meeting

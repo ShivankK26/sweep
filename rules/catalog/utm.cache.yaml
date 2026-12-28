@@ -1,0 +1,17 @@
+id: utm.cache
+app: {name: UTM, bundle_ids: [com.utmapp.UTM]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.utmapp.UTM", search: file}
+  - {path: "~/Library/Containers/com.utmapp.UTM/Data/Library/Caches", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.utmapp.UTM/Data/Documents"
+  - "**/*.{hdd,iso,pvm,qcow2,vdi,vmdk,vmwarevm}"
+in_use: {processes: [UTM, QEMUHelper, QEMULauncher]}
+action: {type: trash}
+rebuild: {cost: low, notes: "UTM makes or downloads them again when they are needed"}
+explanation: "Temporary files that UTM keeps to work faster. Virtual machines and their disks stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

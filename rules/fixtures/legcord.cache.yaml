@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Application Support/legcord/Cache/data.bin, size: 20000}
+  - {path: Library/Application Support/legcord/Code Cache/data.bin}
+  - {path: Library/Application Support/legcord/GPUCache/data.bin}
+  - {path: Library/Application Support/legcord/Cookies}
+  - {path: Library/Application Support/legcord/IndexedDB/x.indexeddb.leveldb/000003.log}
+  - {path: Library/Application Support/legcord/Local Storage/leveldb/000003.log}
+  - {path: Library/Application Support/legcord/storage/root-state.json}
+  - {path: Library/Application Support/legcord/Service Worker/Database/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/legcord/Cache
+    - Library/Application Support/legcord/Code Cache
+    - Library/Application Support/legcord/GPUCache

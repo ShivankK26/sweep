@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Containers/is.follow/Data/Library/Application Support/Folo/Cache/Cache_Data/data.bin, size: 20000}
+  - {path: Library/Containers/is.follow/Data/Library/Application Support/Folo/IndexedDB/x}
+  - {path: Library/Containers/is.follow/Data/Library/Application Support/Folo/Cookies}
+  - {path: Library/Containers/is.follow/Data/Library/Application Support/Folo/Cache/index}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/is.follow/Data/Library/Application Support/Folo/Cache/Cache_Data

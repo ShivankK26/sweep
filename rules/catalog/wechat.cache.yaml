@@ -1,0 +1,14 @@
+id: wechat.cache
+app: {name: WeChat, bundle_ids: [com.tencent.xinWeChat]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.tencent.xinWeChat", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [WeChat]}
+action: {type: trash}
+rebuild: {cost: low, notes: "WeChat makes or downloads them again when they are needed"}
+explanation: "Temporary files that WeChat keeps to work faster. Messages, photos and files from chats are in WeChat's container and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

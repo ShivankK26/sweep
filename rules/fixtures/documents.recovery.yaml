@@ -1,0 +1,20 @@
+files:
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Preferences/AutoRecovery/data.bin, size: 20000}
+  - {path: Library/Containers/com.microsoft.Powerpoint/Data/Library/Preferences/AutoRecovery/data.bin}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Preferences/AutoRecovery/data.bin}
+  - {path: Library/Containers/com.microsoft.Excel/Data/Library/Application Support/Microsoft/data.bin}
+  - {path: Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/office6/data/backup/data.bin}
+  - {path: Library/Caches/Adobe InDesign/Version 21.0/en_US/InDesign Recovery/data.bin}
+  - {path: Library/Application Support/Adobe/Adobe Photoshop 2026/AutoRecover/data.bin}
+  - {path: Library/Containers/com.microsoft.Word/Data/Library/Caches/x}
+  - {path: Library/Caches/Adobe InDesign/Version 21.0/en_US/Caches/x}
+expect:
+  tier: 4
+  items:
+    - Library/Containers/com.microsoft.Word/Data/Library/Preferences/AutoRecovery
+    - Library/Containers/com.microsoft.Powerpoint/Data/Library/Preferences/AutoRecovery
+    - Library/Containers/com.microsoft.Excel/Data/Library/Preferences/AutoRecovery
+    - Library/Containers/com.microsoft.Excel/Data/Library/Application Support/Microsoft
+    - Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/office6/data/backup
+    - Library/Caches/Adobe InDesign/Version 21.0/en_US/InDesign Recovery
+    - Library/Application Support/Adobe/Adobe Photoshop 2026/AutoRecover

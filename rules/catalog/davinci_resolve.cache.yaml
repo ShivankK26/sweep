@@ -1,0 +1,14 @@
+id: davinci_resolve.cache
+app: {name: DaVinci Resolve, bundle_ids: [com.blackmagic-design.DaVinciResolve]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.blackmagic-design.DaVinciResolve", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Resolve, DaVinci Resolve]}
+action: {type: trash}
+rebuild: {cost: low, notes: "DaVinci Resolve makes or downloads them again when they are needed"}
+explanation: "Temporary files that DaVinci Resolve keeps to work faster. Projects, media and the render cache in Movies stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

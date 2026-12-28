@@ -1,0 +1,15 @@
+id: netnewswire.cache
+app: {name: NetNewsWire, bundle_ids: [com.ranchero.NetNewsWire-Evergreen]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/Library/Caches", search: children}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Containers/com.ranchero.NetNewsWire-Evergreen/Data/{Documents,Library/Application Support,Library/Preferences}"
+in_use: {processes: [NetNewsWire]}
+action: {type: trash}
+rebuild: {cost: low, notes: "NetNewsWire makes or downloads them again when they are needed"}
+explanation: "Icons and pages that NetNewsWire keeps to load faster. Feeds, articles and stars stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

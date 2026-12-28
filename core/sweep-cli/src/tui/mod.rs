@@ -101,7 +101,30 @@ pub fn can_draw() -> bool {
 /// `sweep` without arguments.
 pub fn menu() -> Result<(), Box<dyn Error>> {
     let look = Look::from_env();
-    with_terminal(|terminal| run(terminal, App::new(look)))
+    let mut app = App::new(look);
+    app.glance = glance();
+    with_terminal(|terminal| run(terminal, app))
+}
+
+/// What the menu shows about this Mac. Cheap, and only reads.
+fn glance() -> Vec<String> {
+    let mut facts = Vec::new();
+    if let Ok(disk) = sweep_core::stats::disk_space() {
+        facts.push(format!(
+            "Disk: {} free of {}",
+            crate::table::size(disk.free_bytes),
+            crate::table::size(disk.total_bytes)
+        ));
+    }
+    if let Some(home) = crate::home() {
+        let access = match sweep_core::full_disk_access(&home) {
+            sweep_core::FullDiskAccess::Granted => "granted",
+            sweep_core::FullDiskAccess::NotGranted => "off, some places are skipped (sweep doctor)",
+            sweep_core::FullDiskAccess::Unknown => "unknown",
+        };
+        facts.push(format!("Full Disk Access: {access}"));
+    }
+    facts
 }
 
 /// Takes over the terminal, and gives it back as it was, also after an error or a panic.

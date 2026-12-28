@@ -17,7 +17,7 @@ use super::{
     jobs::{Done, Held, Job, Msg},
     pick::{Mode, PickList, Row},
     press,
-    status::{self, Status},
+    status::{self, History, Status},
 };
 
 const PLAIN: Look = Look { color: false };
@@ -268,6 +268,11 @@ fn status() -> Status {
             process(512, "Safari", 22.5, 900 << 20),
             process(77, "WindowServer", 9.0, 300 << 20),
         ],
+        history: History {
+            cpu: [10.0, 20.0, 80.0, 37.5].into(),
+            received: [0, 600_000, 1_200_000].into(),
+            sent: [34_000, 34_000, 34_000].into(),
+        },
     }
 }
 
@@ -285,21 +290,129 @@ fn status_text() {
     let text = status::plain(&status());
     assert_eq!(
         text,
-        "CPU       37.5%\n\
-         Memory    12.0 GB of 16.0 GB used, pressure normal\n\
-         Disk      50.0 GB free of 500.0 GB\n\
-         Network   in 1.2 MB/s, out 34.0 kB/s\n\
-         Battery   81%, on battery, 3:42 left\n\
-         \n\
-         PID      CPU      MEMORY  NAME\n\
-         512      22.5%     900 MB  Safari\n\
-         77        9.0%     300 MB  WindowServer\n"
+        "CPU\n\
+         \x20 Total  ██████░░░░░░░░░░   37.5%\n\
+         \x20 Core1  ████████░░░░░░░░   50.0%\n\
+         \x20 Core2  ████░░░░░░░░░░░░   25.0%\n\
+         \x20 Trend              ▂▂▇▄  2 cores\n\
+         Memory\n\
+         \x20 Used   ████████████░░░░   75.0%\n\
+         \x20 Free   ░░░░░░░░░░░░░░░░    0.0%\n\
+         \x20 Total  12.0 GB of 16.0 GB\n\
+         \x20 Status normal\n\
+         Disk\n\
+         \x20 Used   ██████████████░░   90.0%\n\
+         \x20 Free   50.0 GB free of 500.0 GB\n\
+         Power\n\
+         \x20 Level  █████████████░░░   81.0%\n\
+         \x20 Status On battery · 3:42 left\n\
+         Processes\n\
+         \x20 Safari        ▮▯▯▯▯   22.5%    900 MB\n\
+         \x20 WindowServer  ▯▯▯▯▯    9.0%    300 MB\n\
+         Network\n\
+         \x20 Down                ▁▅█  1.2 MB/s\n\
+         \x20 Up                  ▃▃▃  34.0 kB/s\n"
     );
     let json: serde_json::Value = serde_json::to_value(status()).unwrap();
     assert_eq!(json["report_version"], 1);
     assert_eq!(json["battery"]["state"], "discharging");
     assert_eq!(json["top_processes"][0]["name"], "Safari");
     assert_eq!(json["disk"]["free_bytes"], 50_000_000_000u64);
+    assert!(json.get("history").is_none());
+}
+
+#[test]
+fn status_on_a_narrow_screen() {
+    let mut app = App::new(PLAIN);
+    app.screen = Screen::Status(Some(status()));
+    let mut terminal = Terminal::new(TestBackend::new(60, 50)).unwrap();
+    terminal.draw(|frame| app.draw(frame)).unwrap();
+    let text: String = terminal.backend().buffer().content().iter().map(|c| c.symbol()).collect();
+    for card in ["● CPU", "● Memory", "● Disk", "● Power", "● Processes", "● Network"] {
+        assert!(text.contains(card), "{card}");
+    }
+}
+
+/// Rules fold their paths: tier, then rule, then path.
+fn grouped() -> App {
+    let row = |path: &str, group: &str, tier, offered, bytes| {
+        Row::new(path.into(), path.into(), Some(tier), offered)
+            .group(group)
+            .bytes(Some(bytes))
+            .checked(tier == Tier::Safest)
+    };
+    let rows = vec![
+        row(
+            "~/Library/Caches/com.example.app",
+            "Example (example.caches)",
+            Tier::Safest,
+            true,
+            120_000_000,
+        ),
+        row(
+            "~/Library/Caches/com.example.app.helper",
+            "Example (example.caches)",
+            Tier::Safest,
+            true,
+            20_000_000,
+        ),
+        row("~/Library/Logs/Example", "Example (example.logs)", Tier::Safest, true, 3_000_000),
+        row(
+            "~/Library/Developer/Xcode/DerivedData/A",
+            "Xcode (xcode.derived_data)",
+            Tier::CheckFirst,
+            true,
+            4_500_000_000,
+        ),
+        row(
+            "~/Library/Developer/Xcode/DerivedData/B",
+            "Xcode (xcode.derived_data)",
+            Tier::CheckFirst,
+            false,
+            9_000_000,
+        )
+        .detail("stays: in use: Xcode"),
+        row(
+            "~/Library/Mobile Documents/backup",
+            "Backups (example.backup)",
+            Tier::Personal,
+            true,
+            2_000_000_000,
+        ),
+    ];
+    let pick = PickList::new("Clean", Mode::Many, rows).note("Tier 1 is checked for you.");
+    App::with_list(PLAIN, pick, Held::Optimize)
+}
+
+#[test]
+fn rules_fold_their_paths() {
+    let mut app = grouped();
+    snapshot("pick-rules", &app);
+    // Open the second rule of tier 2 and look at its paths.
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Right);
+    snapshot("pick-rule-open", &app);
+    // Space on a rule checks what can be checked, and nothing else.
+    press(&mut app, KeyCode::Char(' '));
+    let mut keys = chosen(&app);
+    keys.sort();
+    assert!(keys.contains(&"~/Library/Developer/Xcode/DerivedData/A".to_string()), "{keys:?}");
+    assert!(!keys.iter().any(|k| k.ends_with("/B") || k.contains("Mobile")), "{keys:?}");
+    // A rule of tier 3 cannot be checked at all.
+    press(&mut app, KeyCode::End);
+    press(&mut app, KeyCode::Char(' '));
+    assert!(!chosen(&app).iter().any(|k| k.contains("Mobile")));
+    // Left on a path closes its rule; Enter on a rule opens it, and on a path reviews.
+    press(&mut app, KeyCode::Home);
+    press(&mut app, KeyCode::Enter);
+    assert!(matches!(app.screen, Screen::Pick(_)), "Enter on a rule only opens it");
+    press(&mut app, KeyCode::Down);
+    press(&mut app, KeyCode::Left);
+    press(&mut app, KeyCode::Enter);
+    assert!(matches!(app.screen, Screen::Pick(_)));
+    press(&mut app, KeyCode::Char('r'));
+    assert!(matches!(app.screen, Screen::Confirm(_)));
 }
 
 #[test]

@@ -35,7 +35,7 @@ Then look around. **None of these changes, moves or deletes anything:**
 
 ```sh
 sweep doctor           # may Sweep look everywhere? If not, how to allow it
-sweep scan             # what exists on this Mac, with sizes, by tier
+sweep scan             # what exists on this Mac: one line per tier and its largest items
 sweep report           # the whole Mac at a glance: also browsers, Docker, snapshots, updates and more
 sweep clean            # preview of the default selection, which is tier 1 only
 sweep clean --tier 2   # preview with the "check first" items as well
@@ -55,15 +55,15 @@ sweep coverage         # what Sweep can find, and what it cannot find yet
 
 Type `sweep` without anything after it. A menu opens: Clean, Purge, Uninstall, Installers, Optimize, Report, Lens, Memory and Status.
 
-- **Keyboard only,** so it works over SSH: arrows or `j`/`k` to move, a number to open, `Space` to check, `a` for all, `Enter` to review, `Esc` to go back, `q` to quit.
-- **The lists are grouped by tier.** Tier 1 is checked for you. Tiers 3 and 4 are shown, and can never be checked. What has to stay says why.
+- **Keyboard only,** so it works over SSH: arrows or `j`/`k` to move, a number to open, `→` to see the paths of a rule, `Space` to check a path or a whole rule, `a` for all, `Enter` to review, `Esc` to go back, `q` to quit.
+- **The lists go from tier to rule to path.** Tier 1 is checked for you. Tiers 3 and 4 are shown, and can never be checked. What has to stay says why.
 - **Nothing moves without a yes.** `Enter` shows what would go and its size. Only `y` on that screen moves it to the Trash. The last screen says what moved, what stayed and why, and that the space comes back when you empty the Trash. `sweep undo last` puts it back.
 - **The same as the commands.** Every list and every move is the one of `sweep clean`, `purge`, `uninstall`, `installers` and `optimize`. Commands of other tools, such as `brew cleanup`, never run from the menu.
 - Optimize hands the terminal back while it runs, because `sudo` may ask for your password.
 - `NO_COLOR` turns the colours off. With `TERM=dumb`, in a pipe or in a script, `sweep` prints the help as before.
 
 ```sh
-sweep status                  # live: processor, memory, disk, network, battery and the busiest processes
+sweep status                  # live, like 'mo status': bars and sparklines for processor, memory, disk, network and battery, and the busiest processes
 sweep status --once           # one look in words
 sweep status --once --json    # one look for scripts, the fields of 'sweep stats --json' and more
 ```
@@ -75,8 +75,8 @@ From source, with [Rust](https://rustup.rs). With the test build, write `sweep` 
 ```sh
 cd core
 cargo run --release -- scan            # what exists in your home folder, by tier
-cargo run --release -- scan --items    # list every item
-cargo run --release -- scan --all      # also the rules that found nothing, and where they looked
+cargo run --release -- scan --all      # every rule with its largest items, the notes, and the rules that found nothing
+cargo run --release -- scan --items    # every rule and every item
 cargo run --release -- scan --unknown-min 1GB   # unknown folders from this size on, not 200 MB
 cargo run --release -- scan --json     # for scripts
 

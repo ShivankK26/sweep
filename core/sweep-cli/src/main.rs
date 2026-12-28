@@ -149,10 +149,11 @@ struct ScanArgs {
     /// Print the full report as JSON
     #[arg(long)]
     json: bool,
-    /// List every item, not only the largest of each rule
+    /// List every rule and every item, not only the largest items of each tier
     #[arg(long, conflicts_with = "json")]
     items: bool,
-    /// Also list the rules that found nothing, and where they looked
+    /// List every rule with its largest items, the notes, and the rules that found nothing
+    /// and where they looked
     #[arg(long)]
     all: bool,
     /// List unknown folders from this size on, e.g. 50MB or 1GB [default: 200MB]
@@ -630,7 +631,11 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
     Ok(if args.json {
         json(&ScanOutput { report, unmatched: args.all.then_some(&report.unmatched), preview })?
     } else {
-        table::report(report, preview.as_ref(), args.items, args.all)
+        if args.items || args.all {
+            table::report(report, preview.as_ref(), args.items, args.all)
+        } else {
+            table::summary(report, preview.as_ref())
+        }
     })
 }
 

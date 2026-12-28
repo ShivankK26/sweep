@@ -29,6 +29,9 @@ Used for the rules about files of the user and the system in rules/catalog, and 
 (core/sweep-core/src/kept.rs): the places they look in, from lib/clean/user.sh and
 lib/clean/system.sh. Each rule links to its file.
 
+Used for `sweep status` (core/sweep-cli/src/tui/status.rs): the layout of its cards, with bars and
+sparklines, from cmd/status/view.go.
+
 Used for `sweep report` (core/sweep-core/src/report/updaters.rs): where the updaters of Google
 and Microsoft Edge keep their downloads, from lib/clean/user.sh.
 

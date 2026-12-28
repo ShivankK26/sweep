@@ -146,10 +146,7 @@ fn list(kind: Kind, progress: StepProgress) -> Result<Msg, Box<dyn Error>> {
                 for rule in tier.categories.iter().flat_map(|category| &category.rules) {
                     for item in &rule.items {
                         let why = item.kept_because.as_ref().or(rule.kept_because.as_ref());
-                        let detail = match why {
-                            Some(why) => format!("{} · stays: {why}", rule.app),
-                            None => rule.app.clone(),
-                        };
+                        let detail = why.map_or_else(String::new, |why| format!("stays: {why}"));
                         let row = Row::new(
                             item.path.clone(),
                             tilde(&item.path),
@@ -157,14 +154,15 @@ fn list(kind: Kind, progress: StepProgress) -> Result<Msg, Box<dyn Error>> {
                             item.selectable,
                         )
                         .detail(printable(&detail))
+                        .group(printable(&format!("{} ({})", rule.app, rule.rule_id)))
                         .bytes(Some(item.reclaimable_bytes))
                         .checked(item.selected);
                         rows.push(row);
                     }
                 }
             }
-            let note = "Tier 1 is checked for you. Commands of other tools never run from here, \
-                        see 'sweep clean'.";
+            let note = "Tier 1 is checked for you. → shows the paths of a rule. Commands of \
+                        other tools never run from here, see 'sweep clean'.";
             let pick = PickList::new("Clean", Mode::Many, rows).note(note);
             Ok(Msg::Listed(pick, Held::Clean(Box::new(scan))))
         }

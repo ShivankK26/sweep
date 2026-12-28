@@ -16,7 +16,7 @@ use sweep_core::{StepProgress, Watch, progress::Phase};
 use super::{
     Look,
     jobs::{Done, Held, Job, Kind, Msg},
-    pick::{Mode, PickList, cut},
+    pick::{Entry, Mode, PickList, cut},
     status::{self, Looker, Status},
 };
 use crate::table::size;
@@ -198,6 +198,8 @@ pub struct App {
     last_look: Option<Instant>,
     /// Counts the jobs, so that the result of one the user left is dropped.
     pub generation: u64,
+    /// A few facts about this Mac for the menu, such as free space.
+    pub glance: Vec<String>,
 }
 
 impl App {
@@ -210,6 +212,7 @@ impl App {
             looker: None,
             last_look: None,
             generation: 0,
+            glance: Vec::new(),
         }
     }
 
@@ -274,7 +277,16 @@ impl App {
                     ));
                     return Effect::Start(Job::Leftovers(all, index));
                 }
-                KeyCode::Enter => {
+                KeyCode::Right | KeyCode::Char('l') => {
+                    pick.fold(Some(true));
+                }
+                KeyCode::Left | KeyCode::Char('h') => {
+                    pick.fold(Some(false));
+                }
+                KeyCode::Enter if matches!(pick.entry(), Some(Entry::Group(_))) => {
+                    pick.fold(None);
+                }
+                KeyCode::Enter | KeyCode::Char('r') => {
                     if pick.chosen().is_empty() {
                         pick.message =
                             Some("Nothing is checked. Check something with Space.".into());
@@ -283,7 +295,7 @@ impl App {
                         self.screen = Screen::Confirm(pick);
                     }
                 }
-                KeyCode::Esc | KeyCode::Left | KeyCode::Char('q') => self.back_to_menu(),
+                KeyCode::Esc | KeyCode::Char('q') => self.back_to_menu(),
                 _ => {}
             },
             Screen::Confirm(pick) => match key.code {
@@ -410,7 +422,7 @@ impl App {
             Screen::Busy(busy) if busy.may_leave => "Please wait · Esc back · Ctrl-C quits",
             Screen::Busy(_) => "Please wait",
             Screen::Pick(pick) if pick.mode == Mode::One => "↑↓ move · Enter choose · Esc back",
-            Screen::Pick(_) => "↑↓ move · Space check · a all · Enter review · Esc back",
+            Screen::Pick(_) => "↑↓ move · → open · Space check · a all · Enter review · Esc back",
             Screen::Confirm(_) => "y yes, move them · n or Esc no, go back",
             Screen::Text(_) => "↑↓ PgUp PgDn scroll · Esc back",
             Screen::Status(_) => "Esc back · q quit",
@@ -424,7 +436,7 @@ impl App {
             Screen::Confirm(pick) => draw_confirm(frame, body, pick, look),
             Screen::Done(done) => draw_done(frame, body, done, look),
             Screen::Text(view) => draw_text(frame, body, view, look),
-            Screen::Status(status) => status::draw(frame, body, status.as_ref(), look, false),
+            Screen::Status(status) => status::draw(frame, body, status.as_ref(), look),
             Screen::Failed(why) => {
                 let block =
                     Block::bordered().title(Span::styled(" Something went wrong ", look.warn()));
@@ -474,6 +486,11 @@ impl App {
                 "Moved items go to the Trash; 'sweep undo last' puts them back.",
                 look.dim(),
             )));
+        }
+        if !self.glance.is_empty() {
+            text.push(Line::default());
+            text.push(Line::from(Span::styled("This Mac", look.title())));
+            text.extend(self.glance.iter().map(|fact| Line::from(fact.clone())));
         }
         frame.render_widget(Paragraph::new(text).wrap(Wrap { trim: false }), about);
     }

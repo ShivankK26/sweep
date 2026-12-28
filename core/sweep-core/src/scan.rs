@@ -269,7 +269,7 @@ impl UnmatchedReason {
             Self::NothingThere => "nothing there",
             Self::TooRecent => "too recent",
             Self::Withheld => "found but not offered",
-            Self::Unmeasured => "could not look",
+            Self::Unmeasured => "could not look here",
             Self::ToolNotInstalled => "tool not installed",
         }
     }
@@ -491,6 +491,11 @@ pub fn scan(
             path: Some(path.display().to_string()),
             reason,
         }));
+        // Not one file could be read, so there is no size to show, not even "at least
+        // 0 bytes". The rule could not look here, and says so.
+        if !complete && m.files == 0 {
+            continue;
+        }
         // Without the full content the newest file is unknown, so an age
         // limit cannot be met.
         let old = old_enough(m.newest, candidate.min_age, options.now);

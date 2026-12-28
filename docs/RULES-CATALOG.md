@@ -273,7 +273,7 @@ sweep scan --rule <id> --all --json      # everything about one rule
 sweep scan --all --json | ../scripts/check-scan.py   # compares the report with the disk
 ```
 
-The reason is *nothing there*, *too recent* (`min_age_days`), *found but not offered* (guard, `never_touch` or another rule), *could not look* (access, link, or only the owner tool knows) or *tool not installed*.
+The reason is *nothing there*, *too recent* (`min_age_days`), *found but not offered* (guard, `never_touch` or another rule), *could not look here* (access, link, or only the owner tool knows; also when not one file of an item could be read) or *tool not installed*.
 
 ### Folders that no rule knows
 

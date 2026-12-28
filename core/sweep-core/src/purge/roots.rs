@@ -118,10 +118,19 @@ impl<'a> Roots<'a> {
 
     /// Remembers more folders. If one of them cannot be used, none is added.
     pub fn add(&self, folders: &[PathBuf]) -> Result<(), RootsError> {
-        let mut roots = self.added()?;
-        let before = roots.len();
+        let before = self.added()?;
+        let roots = self.with(before.clone(), folders)?;
+        if roots.len() == before.len() { Ok(()) } else { self.save(roots) }
+    }
+
+    /// `roots` and the real paths of `folders`, each checked. Of a link that the user names,
+    /// the folder it leads to counts.
+    fn with(
+        &self,
+        mut roots: Vec<PathBuf>,
+        folders: &[PathBuf],
+    ) -> Result<Vec<PathBuf>, RootsError> {
         for folder in folders {
-            // Of a link that the user names, the folder it leads to counts.
             let unusable = |why| RootsError::Unusable { path: folder.clone(), why };
             let real = fs::canonicalize(folder).map_err(|_| unusable(RootProblem::Missing))?;
             self.check(&real).map_err(unusable)?;
@@ -129,7 +138,7 @@ impl<'a> Roots<'a> {
                 roots.push(real);
             }
         }
-        if roots.len() == before { Ok(()) } else { self.save(roots) }
+        Ok(roots)
     }
 
     /// Forgets a folder that the user added. It may be gone already.
@@ -146,9 +155,15 @@ impl<'a> Roots<'a> {
 
     /// The folders to look into now. One that is in another one is left out.
     pub fn resolve(&self) -> Result<ResolvedRoots, RootsError> {
+        self.resolve_with(&[])
+    }
+
+    /// Like [`Self::resolve`], with `folders` as if they were added, but without
+    /// remembering them. If one of them cannot be used, that is an error.
+    pub fn resolve_with(&self, folders: &[PathBuf]) -> Result<ResolvedRoots, RootsError> {
         let home = self.guard.home();
         let defaults = DEFAULT_ROOTS.iter().map(|name| (home.join(name), false));
-        let added = self.added()?.into_iter().map(|path| (path, true));
+        let added = self.with(self.added()?, folders)?.into_iter().map(|path| (path, true));
         let mut resolved = ResolvedRoots::default();
         let mut found: Vec<(Root, FileId)> = Vec::new();
         for (path, added) in added.chain(defaults) {
@@ -237,6 +252,13 @@ impl<'a> Roots<'a> {
                     || folders_in(folder).iter().take(MAX_LOOKED_AT).any(|f| is_project(f))
             })
             .collect()
+    }
+
+    /// What [`Self::suggest`] finds, checked like an added folder, to look into once
+    /// without remembering it.
+    pub fn detected(&self, used: &[Root]) -> Vec<Root> {
+        let usable = self.suggest(used).into_iter().filter_map(|path| self.usable(&path).ok());
+        usable.map(|(path, _)| Root { path, added: false }).collect()
     }
 
     fn file(&self) -> PathBuf {

@@ -67,9 +67,44 @@ fn a_list_changes_nothing_and_says_what_it_did_not_look_into() {
     assert!(out.ends_with("Nothing was changed.\n") && !out.contains("photos"), "{out}");
     assert!(!home.path().join("Library").exists());
 
+    // Made just now, so too new, whether or not Sweep can see what is in use.
     let out = stdout(home.path(), &["purge"], "");
-    let why = if CAN_MOVE { "used in the last 7 days" } else { "cannot tell whether" };
-    assert!(out.contains(why), "{out}");
+    assert!(out.contains("used in the last 7 days"), "{out}");
+}
+
+/// Without a usual or added folder, the list looks into what it found, and only the user
+/// can make Sweep clean there.
+#[test]
+fn found_folders_are_looked_into_but_never_cleaned_without_a_choice() {
+    let home = fake_home();
+    fs::rename(home.path().join("code"), home.path().join("My Work")).unwrap();
+    let there = || home.path().join("clients/tool/target").exists();
+
+    let out = stdout(home.path(), &["purge", "--older-than", "0d"], "");
+    for expected in ["so Sweep looked in those that seem to hold them", "My Work", "target"] {
+        assert!(out.contains(expected), "missing '{expected}' in:\n{out}");
+    }
+    assert!(out.ends_with("Nothing was changed.\n") && !out.contains("--yes."), "{out}");
+    assert!(!home.path().join("Library").exists());
+
+    let json: serde_json::Value =
+        serde_json::from_str(&stdout(home.path(), &["purge", "--json", "--older-than", "0d"], ""))
+            .unwrap();
+    assert_eq!(json["detected_roots"].as_array().unwrap().len(), 2);
+    assert_eq!(json["roots"]["used"].as_array().unwrap().len(), 2);
+
+    let out = stdout(home.path(), &["purge", "--yes", "--older-than", "0d"], "");
+    assert!(out.contains("--yes only cleans in folders that you added"), "{out}");
+    assert!(out.ends_with("Nothing was changed.\n") && there(), "{out}");
+
+    let out = stdout(home.path(), &["purge", "--pick", "--older-than", "0d"], "n\n");
+    assert!(out.contains("Look into them this time?"), "{out}");
+    assert!(out.ends_with("Nothing was changed.\n") && there(), "{out}");
+    assert!(!home.path().join("Library").exists());
+    if CAN_MOVE {
+        let out = stdout(home.path(), &["purge", "--pick", "--older-than", "0d"], "y\nall\ny\n");
+        assert!(out.contains("sweep undo ") && !there(), "{out}");
+    }
 }
 
 #[test]
@@ -80,7 +115,12 @@ fn json_has_every_artifact_and_added_folders_are_remembered() {
     let json = |args: &[&str]| -> serde_json::Value {
         serde_json::from_str(&stdout(home.path(), args, "")).unwrap()
     };
-    let first = json(&["purge", "--json", "--root", clients, "--older-than", "0d"]);
+    // A list remembers nothing by itself.
+    let out = stdout(home.path(), &["purge", "--root", clients], "");
+    assert!(out.contains("Add --remember to look there every time."), "{out}");
+    assert_eq!(json(&["purge", "--json"])["roots"]["used"].as_array().unwrap().len(), 1);
+
+    let first = json(&["purge", "--json", "--root", clients, "--remember", "--older-than", "0d"]);
     assert_eq!(first["report_version"], 1);
     assert_eq!(first["min_age_days"], 0);
     let artifacts: Vec<_> = first["projects"]

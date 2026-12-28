@@ -59,15 +59,18 @@ explain_path() {
 next_steps() {
   cat <<'EOF'
 
-Look around first. None of these changes, moves or deletes anything:
+Start with 'sweep': a menu for all of it, where nothing moves until you confirm.
 
+Or look around first. None of these changes, moves or deletes anything:
+
+  sweep status           live: processor, memory, disk, network and battery
   sweep doctor           may Sweep look everywhere? If not, it says how to allow it
   sweep scan             what exists on this Mac, with sizes, by tier
   sweep clean --tier 2   preview of a cleanup
   sweep purge            what build tools left in your projects
   sweep coverage         what Sweep can find, and what it cannot find yet
 
-Only --yes (or choosing from the list of 'sweep purge --pick') cleans something. Files go to
+Only --yes, choosing from a list, or 'y' in the menu cleans something. Files go to
 the Trash, and 'sweep undo last' puts them back. Tiers 3 and 4 are never cleaned.
 EOF
 }

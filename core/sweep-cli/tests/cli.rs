@@ -108,7 +108,7 @@ fn home_with_every_category() -> tempfile::TempDir {
 #[test]
 fn scan_groups_findings_by_category() {
     let home = home_with_every_category();
-    let out = sweep(&["scan"], home.path());
+    let out = sweep(&["scan", "--all"], home.path());
     let stdout = text(&out.stdout);
     let line = |start: &str| {
         let found = stdout.lines().position(|l| l.trim_start().starts_with(start));
@@ -186,24 +186,35 @@ fn scan_shows_only_paths_that_exist_and_all_shows_the_rest() {
         fs::create_dir_all(log.parent().unwrap()).unwrap();
         fs::write(log, vec![1; 10_000]).unwrap();
     }
+    // Without options: one line per tier and its largest items.
     let out = sweep(&["scan"], home.path());
     let stdout = text(&out.stdout);
     for expected in [
-        "~/Library/Caches/com.hnc.Discord",
+        // On a Mac, larger things from outside of the home folder may come first.
+        "Tier 1  Safest                  nothing found",
+        " items from ",
         "~/.ollama/models",
-        "~/Library/Developer/Xcode/DerivedData/App-",
-        "… and 2 more, see --items",
-        "Unknown folders of 200.0 MB or more: none found",
+        "more, see --all",
     ] {
         assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
     }
-    for missing in ["npm.cache", "_cacache", "Rules that found nothing", "Firefox"] {
+    for missing in
+        ["npm.cache", "_cacache", "Rules that found nothing", "Firefox", "RULE", "0 bytes  ~"]
+    {
         assert!(!stdout.contains(missing), "'{missing}' in:\n{stdout}");
     }
 
     let out = sweep(&["scan", "--all"], home.path());
     let stdout = text(&out.stdout);
-    for expected in ["Rules that found nothing", "npm.cache", "~/.npm/_cacache", "nothing there"] {
+    for expected in [
+        "Rules that found nothing",
+        "npm.cache",
+        "~/.npm/_cacache",
+        "nothing there",
+        "~/Library/Caches/com.hnc.Discord",
+        "… and 2 more, see --items",
+        "Unknown folders of 200.0 MB or more: none found",
+    ] {
         assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
     }
 
@@ -240,6 +251,9 @@ fn scan_lists_unknown_folders_from_the_given_size_on() {
     let before = snapshot(home.path());
 
     let out = sweep(&["scan", "--unknown-min", "200kB"], home.path());
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("large folder(s) that no rule knows"), "{stdout}");
+    let out = sweep(&["scan", "--all", "--unknown-min", "200kB"], home.path());
     let stdout = text(&out.stdout);
     for expected in [
         "Tier 2  Check first, unknown: ",
@@ -306,7 +320,7 @@ fn scan_and_clean_share_one_preview() {
     for expected in ["Tier 2  Check first: ", "SELECTED", "gradle.caches"] {
         assert!(table.contains(expected), "missing '{expected}' in:\n{table}");
     }
-    let out = sweep(&["scan"], home.path());
+    let out = sweep(&["scan", "--all"], home.path());
     let table = text(&out.stdout);
     for expected in ["never\n", "Selected unless you choose otherwise: 0 items"] {
         assert!(table.contains(expected), "missing '{expected}' in:\n{table}");
@@ -887,7 +901,7 @@ fn status_once() {
     // Not in a terminal, the live screen is one look in words.
     let out = sweep(&["status", "--top", "3"], Path::new("/nonexistent"));
     let stdout = text(&out.stdout);
-    for expected in ["CPU", "Memory", "Disk", "Network", "Battery", "PID"] {
+    for expected in ["CPU", "Memory", "Disk", "Power", "Processes", "Network", "Total  "] {
         assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
     }
     assert!(!stdout.contains('\x1b'), "{stdout}");

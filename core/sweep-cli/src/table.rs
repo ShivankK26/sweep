@@ -223,6 +223,96 @@ fn unmatched(out: &mut String, rules: &[Unmatched]) {
     out.push('\n');
 }
 
+/// Items listed per tier by `sweep scan` without options.
+const SUMMARY_ITEMS: usize = 5;
+
+/// `sweep scan` without options: one line per tier and its largest items. Nothing of 0 bytes,
+/// and the long lists only with `--all` or `--items`.
+pub fn summary(report: &ScanReport, preview: Option<&Preview>) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "Sweep looked at {} (read-only)\n", printable(&report.root));
+    let width = report.tiers.iter().map(|t| t.label.chars().count()).max().unwrap_or(0);
+    for total in &report.tiers {
+        let name = format!("Tier {}  {:<width$}", total.tier.number(), total.label);
+        let findings: Vec<&Finding> = report
+            .findings
+            .iter()
+            .filter(|f| f.tier == total.tier && f.reclaimable_bytes > 0)
+            .collect();
+        let mut items: Vec<_> = findings
+            .iter()
+            .flat_map(|f| f.items.iter().map(move |item| (*f, item)))
+            .filter(|(_, item)| item.reclaimable_bytes > 0)
+            .collect();
+        if items.is_empty() {
+            let _ = writeln!(out, "{name}  nothing found");
+            continue;
+        }
+        items.sort_by_key(|(_, item)| std::cmp::Reverse(item.reclaimable_bytes));
+        let rules =
+            if findings.len() == 1 { "1 rule".into() } else { format!("{} rules", findings.len()) };
+        let _ = writeln!(
+            out,
+            "{name}  {:>9}  {} from {rules}",
+            size(total.reclaimable_bytes),
+            count(items.len())
+        );
+        let mut rows = Vec::new();
+        for (finding, item) in items.iter().take(SUMMARY_ITEMS) {
+            let mut what = finding.rule_id.clone();
+            if finding.action == ActionType::ReviewOnly {
+                what.push_str(", review only");
+            }
+            if let InUse::Yes { .. } = &item.in_use {
+                what.push_str(", in use");
+            }
+            rows.push(vec![
+                "   ".into(),
+                hedged_size(item.reclaimable_bytes, item.complete, false),
+                short(&item.path.to_string(), &report.root),
+                what,
+            ]);
+        }
+        columns(&mut out, &rows);
+        let rest = items.len().saturating_sub(SUMMARY_ITEMS);
+        if rest > 0 {
+            let _ = writeln!(out, "    … and {rest} more, see --all");
+        }
+    }
+    out.push('\n');
+    if let Some(unknown) = &report.unknown
+        && !unknown.folders.is_empty()
+    {
+        let total = unknown.folders.iter().map(|folder| folder.allocated_bytes).sum();
+        let _ = writeln!(
+            out,
+            "Also {} in {} large folder(s) that no rule knows. Sweep does not clean them.",
+            size(total),
+            unknown.folders.len()
+        );
+    }
+    if !report.skipped_areas.is_empty() {
+        let _ = writeln!(
+            out,
+            "Partial mode: {} area(s) need Full Disk Access to be looked at, see 'sweep doctor'.",
+            report.skipped_areas.len()
+        );
+    }
+    if let Some(preview) = preview {
+        let _ = writeln!(
+            out,
+            "Selected unless you choose otherwise: {}, {}.",
+            count(preview.selected.items),
+            size(preview.selected.reclaimable_bytes)
+        );
+    }
+    out.push_str(
+        "Every rule and item: sweep scan --all, or --items. To choose what goes: sweep\n\
+         Nothing was changed.\n",
+    );
+    out
+}
+
 /// `preview` is there if every rule ran.
 pub fn report(
     report: &ScanReport,

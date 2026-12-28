@@ -502,3 +502,14 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **`sweep status` is `sweep stats` with the battery and the busiest processes.** The JSON has the fields of `stats --json` and two more. In a pipe it prints one look. The battery comes from IOKit's power sources on macOS and from `/sys/class/power_supply` on Linux, read-only.
 - **Tests draw every screen into a buffer** and compare it with a file in `core/sweep-cli/src/tui/snapshots`. CI runs `sweep status --once --json` on the Mac.
 - **Known gaps:** no mouse, no search in long lists, and Lens and Memory show the text of their commands instead of screens of their own.
+
+### Terminal screens that are easy to read (P3-09, second part)
+
+After the first run on a real Mac, the owner asked for `sweep status` to look like `mo status`, and for less text.
+
+- **`sweep status` has cards, as in Mole V1.42.0** (`cmd/status/view.go`, MIT, see [NOTICE](../NOTICE)): CPU, Memory, Disk, Power, Processes and Network, in two columns when the terminal is at least 78 columns wide. Bars are 16 characters of `█` and `░`, so they read without colours too. CPU and network have sparklines of the last 60 seconds. It looks again every second. Only the layout was taken; the numbers come from `SystemSampler`, the memory sampler and the battery reader, as before.
+- **Not taken from Mole:** the health score, temperatures, fans, the GPU and Bluetooth. They need private interfaces or other programs, and a score mixes things that have nothing to do with each other (PLAN.md: no health scores).
+- **`sweep status --once` prints the same cards as text.** `--json` is unchanged.
+- **`sweep scan` is short by default:** one line per tier with its size and how many items and rules, the five largest items of each, and nothing of 0 bytes. The table of rules with their largest items and all notes is `--all`, every item is `--items`. `--json` is unchanged. The notes about skipped places become one line that points to `sweep doctor`.
+- **In the menu, a rule folds its paths.** A tier shows its rules with their size and how many items they have; `→` or `Enter` shows the paths, and `Space` on a rule checks everything in it that can be checked. A rule of tier 3 or 4 still cannot be checked, and neither can a path that has to stay.
+- **`sweep` alone is the way in.** The menu shows the free space and whether Full Disk Access is on, and the installer names it first.

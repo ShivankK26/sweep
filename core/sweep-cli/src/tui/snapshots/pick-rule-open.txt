@@ -1,0 +1,20 @@
+┌ Clean ───────────────────────────────────────────────────────────────────────┐
+│Tier 1 is checked for you.                                                    │
+│Tier 1  Safest  143.0 MB                                                      │
+│[x]  140.0 MB  ▸ Example (example.caches)  2 items                            │
+│[x]    3.0 MB  ▸ Example (example.logs)  1 item                               │
+│Tier 2  Check first  4.5 GB                                                   │
+│[ ]    4.5 GB  ▾ Xcode (xcode.derived_data)  2 items                          │
+│[ ]    4.5 GB      ~/Library/Developer/Xcode/DerivedData/A                    │
+│[-]    9.0 MB      ~/Library/Developer/Xcode/DerivedData/B  stays: in use: Xc…│
+│Tier 3  Personal (review only), never cleaned  2.0 GB                         │
+│[-]    2.0 GB  ▸ Backups (example.backup)  1 item                             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│3 checked, 143.0 MB                                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+↑↓ move · → open · Space check · a all · Enter review · Esc back

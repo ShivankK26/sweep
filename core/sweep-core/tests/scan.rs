@@ -257,6 +257,45 @@ fn unreadable_space_is_unmeasured_and_never_preselected() {
     assert_eq!(report.unmeasured[0].reason, UnmeasuredReason::PermissionDenied);
 }
 
+/// "At least 0 bytes" says nothing. A rule that could not read a single file says that
+/// it could not look, and adds nothing to the totals.
+#[test]
+fn an_item_without_one_readable_file_is_no_finding() {
+    let home = Home::new(&["locked/x", "around/locked/x", "open/x"]);
+    let locked = [home.path("locked"), home.path("around/locked")];
+    let chmod = |mode| {
+        for path in &locked {
+            fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+        }
+    };
+    chmod(0o000);
+    if fs::read_dir(&locked[0]).is_ok() {
+        chmod(0o755);
+        return; // running as root, which can read everything
+    }
+    let report = home.scan(
+        &[
+            rule("t.locked", 1, "[{path: ~/locked}]", ""),
+            rule("t.around", 1, "[{path: ~/around}]", ""),
+            rule("t.open", 1, "[{path: ~/open}]", ""),
+        ],
+        &Running(&[]),
+    );
+    chmod(0o755);
+
+    assert_eq!(home.items(&report), ["open"]);
+    assert_eq!(report.tiers.iter().map(|total| total.items).sum::<usize>(), 1);
+    let mut gaps: Vec<_> =
+        report.unmeasured.iter().map(|u| (u.rule_id.as_str(), u.reason)).collect();
+    gaps.sort_by_key(|gap| gap.0);
+    let denied = UnmeasuredReason::PermissionDenied;
+    assert_eq!(gaps, [("t.around", denied), ("t.locked", denied)]);
+    for id in ["t.locked", "t.around"] {
+        let unmatched = report.unmatched.iter().find(|u| u.rule_id == id).unwrap();
+        assert_eq!(unmatched.reason.label(), "could not look here");
+    }
+}
+
 /// File modes stand in for macOS here: without skipping, the locked folders would be
 /// reported as "permission denied".
 #[test]

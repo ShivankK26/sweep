@@ -133,12 +133,37 @@ const AREAS: &[(&str, &[&str])] = &[
             "Library/Metadata/CoreSpotlight",
             "Library/PersonalizationPortrait",
             "Library/Suggestions",
+            "Library/Caches/com.apple.ap.adprivacyd",
+            "Library/Caches/familycircled",
+            "Library/Application Support/DifferentialPrivacy",
+            "Library/Application Support/com.apple.avfoundation/Frecents",
+            "/Library/Caches/com.apple.aned",
+            "/Library/Caches/com.apple.aneuserd",
+            "/Library/Caches/com.apple.amsengagementd.classicdatavault",
         ],
     ),
     ("Trash", &[".Trash"]),
     // Only the audit reads this.
     ("Login items", &["/private/var/db/com.apple.backgroundtaskmanagement"]),
 ];
+
+/// Since macOS 27, the data of a few apps that are not sandboxed is locked as well, for
+/// every program without Full Disk Access, root included. Apple keeps the list in
+/// `sandboxd` and can extend it with XProtect. Older versions of macOS let anyone read
+/// these, so they are tried and not skipped: what macOS refuses is grouped here.
+const LOCKED_APP_DATA: (&str, &[&str]) = (
+    "Apps whose data macOS 27 locks (Discord, browsers, wallets)",
+    &[
+        "Library/Application Support/discord",
+        "Library/Application Support/Google/Chrome",
+        "Library/Application Support/BraveSoftware/Brave-Browser",
+        "Library/Application Support/Microsoft Edge",
+        "Library/Application Support/Firefox",
+        "Library/Application Support/Ledger Live",
+        "Library/Application Support/Exodus",
+        ".walletwasabi",
+    ],
+);
 
 /// Something Sweep cannot look at without Full Disk Access.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -147,26 +172,34 @@ pub struct ProtectedArea {
     pub paths: Vec<String>,
 }
 
+fn area(home: &Path, (name, places): &(&str, &[&str])) -> ProtectedArea {
+    ProtectedArea {
+        name: (*name).into(),
+        paths: places.iter().map(|place| home.join(place).display().to_string()).collect(),
+    }
+}
+
 /// Everything Sweep skips without Full Disk Access.
 pub fn protected_areas(home: &Path) -> Vec<ProtectedArea> {
-    AREAS
-        .iter()
-        .map(|(name, places)| ProtectedArea {
-            name: (*name).into(),
-            paths: places.iter().map(|place| home.join(place).display().to_string()).collect(),
-        })
-        .collect()
+    AREAS.iter().map(|places| area(home, places)).collect()
+}
+
+/// The folders of apps that macOS 27 and later lock without Full Disk Access, although the
+/// apps are not sandboxed. Sweep tries them, so they are not in [`protected_areas`].
+pub fn locked_app_data(home: &Path) -> ProtectedArea {
+    area(home, &LOCKED_APP_DATA)
 }
 
 /// Groups what a scan could not look at for lack of Full Disk Access.
 pub(crate) fn skipped_areas(home: &Path, unmeasured: &[Unmeasured]) -> Vec<ProtectedArea> {
-    let mut areas = protected_areas(home);
+    let known_areas: Vec<_> = AREAS.iter().chain([&LOCKED_APP_DATA]).collect();
+    let mut areas: Vec<_> = known_areas.iter().map(|places| area(home, places)).collect();
     for area in &mut areas {
         area.paths.clear();
     }
     let skipped = unmeasured.iter().filter(|u| u.reason == UnmeasuredReason::NeedsFullDiskAccess);
     for path in skipped.filter_map(|u| u.path.as_ref()) {
-        let known = AREAS.iter().position(|(_, places)| {
+        let known = known_areas.iter().position(|(_, places)| {
             places.iter().any(|place| is_or_contains(&home.join(place), Path::new(path)))
         });
         let known = known.or_else(|| areas.iter().position(|area| area.name == *path));
@@ -323,11 +356,15 @@ mod tests {
         assert!(off.within(&home.join("Library/Caches/x")).0.is_empty());
         assert_eq!(off.within(&home.join("Library/Mail/V10")).0.len(), 1);
         assert!(off.within(&home.join("Library/Caches")).0.len() > 3);
+        // Older versions of macOS let everyone read these, so they are tried.
+        assert_eq!(covering("Library/Application Support/discord/Cache"), None);
     }
 
     #[test]
     fn areas_have_distinct_names_and_places() {
-        let areas = protected_areas(Path::new("/Users/alex"));
+        let home = Path::new("/Users/alex");
+        let mut areas = protected_areas(home);
+        areas.push(locked_app_data(home));
         let names: HashSet<_> = areas.iter().map(|area| &area.name).collect();
         assert_eq!(names.len(), areas.len());
         let paths: Vec<_> = areas.iter().flat_map(|area| &area.paths).collect();
@@ -354,11 +391,15 @@ mod tests {
                 gap("odd/place", NeedsFullDiskAccess),
                 gap("Library/Safari", NeedsFullDiskAccess),
                 gap("Library/Mail", PermissionDenied),
+                gap("Library/Application Support/discord/Cache", NeedsFullDiskAccess),
+                gap("Library/Application Support/discord", NeedsFullDiskAccess),
+                gap("Library/Application Support/Google/Chrome/Default", NeedsFullDiskAccess),
             ],
         );
         let names: Vec<_> = areas.iter().map(|a| (a.name.as_str(), a.paths.len())).collect();
         let odd = "/Users/alex/odd/place";
-        assert_eq!(names, [("Data of sandboxed apps", 1), ("Safari", 2), (odd, 1)]);
+        let locked = "Apps whose data macOS 27 locks (Discord, browsers, wallets)";
+        assert_eq!(names, [("Data of sandboxed apps", 1), ("Safari", 2), (locked, 3), (odd, 1)]);
         assert_eq!(skipped_areas(home, &[]), []);
     }
 }

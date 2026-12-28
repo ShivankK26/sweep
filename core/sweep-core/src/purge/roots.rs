@@ -239,6 +239,13 @@ impl<'a> Roots<'a> {
             .collect()
     }
 
+    /// What [`Self::suggest`] finds, checked like an added folder, to look into once
+    /// without remembering it.
+    pub fn detected(&self, used: &[Root]) -> Vec<Root> {
+        let usable = self.suggest(used).into_iter().filter_map(|path| self.usable(&path).ok());
+        usable.map(|(path, _)| Root { path, added: false }).collect()
+    }
+
     fn file(&self) -> PathBuf {
         self.guard.home().join(FOLDER).join(SETTINGS)
     }

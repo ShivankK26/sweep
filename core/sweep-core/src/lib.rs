@@ -103,7 +103,9 @@ pub mod updates;
 pub mod validate;
 pub mod walk;
 
-pub use access::{FullDiskAccess, ProtectedArea, full_disk_access, protected_areas};
+pub use access::{
+    FullDiskAccess, ProtectedArea, full_disk_access, locked_app_data, protected_areas,
+};
 pub use action::{ActionKind, PlannedAction};
 pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};
 pub use catalog::{Catalog, CatalogError};

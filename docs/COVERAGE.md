@@ -753,7 +753,7 @@ From `user.sh`. The folders in `Application Support` are browser profiles, with 
 
 ## Purge
 
-From `purge_shared.sh`, `project.sh`, `caches.sh` and `bin/purge.sh`: build artifacts in the user's projects. Mole looks in `~/www`, `~/dev`, `~/Projects`, `~/GitHub`, `~/Code`, `~/Workspace`, `~/Repos`, `~/Development` and `~/Library/CloudStorage`, and in folders with a project file in the home folder. Sweep looks in the folders that `sweep purge --help` names and in those the user adds. It mentions other folders that seem to hold projects.
+From `purge_shared.sh`, `project.sh`, `caches.sh` and `bin/purge.sh`: build artifacts in the user's projects. Mole looks in `~/www`, `~/dev`, `~/Projects`, `~/GitHub`, `~/Code`, `~/Workspace`, `~/Repos`, `~/Development` and `~/Library/CloudStorage`, and in folders with a project file in the home folder. Sweep looks in the folders that `sweep purge --help` names and in those the user adds. If there is none of them, the list looks into the folders that seem to hold projects, and `--pick` asks first; `--yes` never cleans there.
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|

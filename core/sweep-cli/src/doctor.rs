@@ -4,7 +4,9 @@ use std::{error::Error, fmt::Write, path::Path};
 
 use clap::Args;
 use serde::Serialize;
-use sweep_core::{FullDiskAccess, ProtectedArea, full_disk_access, protected_areas};
+use sweep_core::{
+    FullDiskAccess, ProtectedArea, full_disk_access, locked_app_data, protected_areas,
+};
 
 use crate::table::printable;
 
@@ -21,13 +23,18 @@ struct Checkup {
     /// Whether scans skip `skipped_areas`.
     partial_mode: bool,
     skipped_areas: Vec<ProtectedArea>,
+    /// Folders of apps that are not sandboxed, which macOS 27 and later lock without Full
+    /// Disk Access. Sweep tries them, so they are not in `skipped_areas`. `None` unless
+    /// in partial mode.
+    locked_app_data: Option<ProtectedArea>,
 }
 
 impl Checkup {
     fn new(full_disk_access: FullDiskAccess, home: &Path) -> Self {
         let partial_mode = full_disk_access == FullDiskAccess::NotGranted;
         let skipped_areas = if partial_mode { protected_areas(home) } else { Vec::new() };
-        Self { full_disk_access, partial_mode, skipped_areas }
+        let locked_app_data = partial_mode.then(|| locked_app_data(home));
+        Self { full_disk_access, partial_mode, skipped_areas, locked_app_data }
     }
 }
 
@@ -53,12 +60,15 @@ fn text(checkup: &Checkup, home: &Path) -> String {
             out.push_str("not granted\n\nSweep works in partial mode. It skips these places:\n");
             for area in &checkup.skipped_areas {
                 let _ = writeln!(out, "  {}", area.name);
-                for path in &area.paths {
-                    let short = Path::new(path).strip_prefix(home);
-                    let path =
-                        short.map_or_else(|_| path.clone(), |p| format!("~/{}", p.display()));
-                    let _ = writeln!(out, "      {}", printable(&path));
-                }
+                paths(&mut out, area, home);
+            }
+            if let Some(locked) = &checkup.locked_app_data {
+                out.push_str(
+                    "\nSince macOS 27, macOS also locks the folders of a few apps that are not \
+                     sandboxed,\nfor every program without Full Disk Access, even with sudo. \
+                     Sweep still tries them,\nand on an older macOS it can read them:\n",
+                );
+                paths(&mut out, locked, home);
             }
             out.push_str(
                 "\nTo allow it, open System Settings > Privacy & Security > Full Disk Access and \
@@ -72,6 +82,14 @@ fn text(checkup: &Checkup, home: &Path) -> String {
          without it.\nNothing was changed.\n",
     );
     out
+}
+
+fn paths(out: &mut String, area: &ProtectedArea, home: &Path) {
+    for path in &area.paths {
+        let short = Path::new(path).strip_prefix(home);
+        let path = short.map_or_else(|_| path.clone(), |p| format!("~/{}", p.display()));
+        let _ = writeln!(out, "      {}", printable(&path));
+    }
 }
 
 #[cfg(test)]
@@ -95,6 +113,8 @@ mod tests {
             "partial mode",
             "  Safari\n      ~/Library/Safari\n",
             "      /private/var/db/com.apple.backgroundtaskmanagement\n",
+            "Since macOS 27, macOS also locks the folders of a few apps that are not sandboxed",
+            "      ~/Library/Application Support/discord\n",
             "System Settings > Privacy & Security > Full Disk Access",
             "Nothing was changed.",
         ] {
@@ -109,6 +129,7 @@ mod tests {
         {
             let (checkup, text) = doctor(access);
             assert!(!checkup.partial_mode && checkup.skipped_areas.is_empty());
+            assert!(checkup.locked_app_data.is_none());
             assert!(text.starts_with(&format!("Full Disk Access: {expected}")), "{text}");
             assert!(!text.contains("partial mode"), "{text}");
         }

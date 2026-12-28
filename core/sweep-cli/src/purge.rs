@@ -18,7 +18,7 @@ use sweep_core::{
     action::SpaceReturns,
     full_disk_access,
     purge::{
-        Artifact, Project, PurgeReport, PurgeResult, Purger, ResolvedRoots, Roots, Stays,
+        Artifact, Project, PurgeReport, PurgeResult, Purger, ResolvedRoots, Root, Roots, Stays,
         UnusedRoot,
     },
     system_trash,
@@ -77,6 +77,9 @@ struct Listed<'a> {
     roots: &'a ResolvedRoots,
     /// Folders that seem to hold projects, but are not looked into.
     suggested_roots: Vec<PathBuf>,
+    /// Folders in `roots.used` that Sweep found because none was known. They are only
+    /// looked into: `--yes` takes nothing from them until they are added with `--root`.
+    detected_roots: &'a [PathBuf],
     #[serde(flatten)]
     report: &'a PurgeReport,
     /// What `--yes` would move.
@@ -105,7 +108,16 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
         roots.forget(&absolute(folder)?)?;
     }
     roots.add(&args.roots)?;
-    let resolved = roots.resolve()?;
+    let mut resolved = roots.resolve()?;
+    // Found, not added: looked into for this list or for picking, never for --yes.
+    let mut detected = Vec::new();
+    if resolved.used.is_empty() && !args.yes {
+        let found = roots.detected(&resolved.used);
+        if !found.is_empty() && (!args.pick || ask::yes(&look_into(&found))?) {
+            detected = found.iter().map(|root| root.path.clone()).collect();
+            resolved.used = found;
+        }
+    }
 
     let catalog = Catalog::embedded()?;
     let trash = system_trash(guard.home());
@@ -122,6 +134,17 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
     let report = purger.find(&resolved.used, args.older_than, SystemTime::now())?;
 
     let picks = if args.yes {
+        let found = if resolved.used.is_empty() { roots.suggest(&[]) } else { Vec::new() };
+        if !found.is_empty() && !args.json {
+            let found: Vec<_> = found.iter().map(|path| shown(path)).collect();
+            let text = format!(
+                "No folder with projects is known, and --yes only cleans in folders that you \
+                 added.\nThese seem to hold projects: {}\nLook at them with 'sweep purge', or \
+                 add them with --root.\nNothing was changed.\n",
+                found.join(", ")
+            );
+            return Ok(text.into());
+        }
         paths(report.ready())
     } else if args.pick {
         match choose(&report)? {
@@ -135,11 +158,12 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
             json(Listed {
                 roots: &resolved,
                 suggested_roots: suggested,
+                detected_roots: &detected,
                 report: &report,
                 ready: Total { artifacts, reclaimable_bytes },
             })?
         } else {
-            list(&resolved, &suggested, &report)
+            list(&resolved, &suggested, &detected, &report)
         };
         return Ok(text.into());
     };
@@ -230,10 +254,32 @@ fn last_used(project: &Project) -> String {
     project.last_used_unix_ms.map_or_else(|| "unknown".into(), ago)
 }
 
-fn list(roots: &ResolvedRoots, suggested: &[PathBuf], report: &PurgeReport) -> String {
+fn look_into(found: &[Root]) -> String {
+    let found: Vec<_> = found.iter().map(|root| shown(&root.path)).collect();
+    format!(
+        "No folder with projects is known. These seem to hold projects: {}\nLook into them this \
+         time?",
+        found.join(", ")
+    )
+}
+
+fn list(
+    roots: &ResolvedRoots,
+    suggested: &[PathBuf],
+    detected: &[PathBuf],
+    report: &PurgeReport,
+) -> String {
     let mut out = String::new();
     if roots.used.is_empty() {
         out.push_str("No folder with projects is known. Add one with --root <folder>.\n\n");
+    } else if !detected.is_empty() {
+        let found: Vec<_> = detected.iter().map(|path| shown(path)).collect();
+        let _ = writeln!(
+            out,
+            "No folder with projects is known, so Sweep looked in those that seem to hold \
+             them:\n{}\nTo look there every time, add them with --root.\n",
+            found.join(", ")
+        );
     } else {
         let used: Vec<_> = roots.used.iter().map(|root| shown(&root.path)).collect();
         let _ = writeln!(out, "Sweep looked for projects in {}\n", used.join(", "));
@@ -274,7 +320,11 @@ fn list(roots: &ResolvedRoots, suggested: &[PathBuf], report: &PurgeReport) -> S
     if n > 0 {
         out.push_str(REBUILD_NOTE);
         out.push_str(SPACE_NOTE);
-        out.push_str("Choose with --pick, or move everything that can go with --yes.\n");
+        out.push_str(if detected.is_empty() {
+            "Choose with --pick, or move everything that can go with --yes.\n"
+        } else {
+            "Choose with --pick. --yes only cleans in folders that you added with --root.\n"
+        });
     }
     out.push_str("Nothing was changed.\n");
     out

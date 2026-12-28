@@ -148,17 +148,17 @@ fn chromium_stores(folder: &Path, browser: &'static Browser, found: &mut Vec<Sto
     if folder.ends_with("User Data") {
         roots.extend(folder.parent());
     }
-    for root in roots {
-        let shared = Profile { browser, name: None, folder: None, path: root };
-        found.push(shared.fixed(
-            StoreKind::Caches,
-            &[
-                ("graphics", &["GrShaderCache", "GraphiteDawnCache", "ShaderCache"]),
-                ("extension downloads", &["component_crx_cache", "extensions_crx_cache"]),
-                ("crash reports that were sent", &["Crashpad/completed"]),
-            ],
-        ));
-    }
+    let shared: [(&str, &[&str]); 3] = [
+        ("graphics", &["GrShaderCache", "GraphiteDawnCache", "ShaderCache"]),
+        ("extension downloads", &["component_crx_cache", "extensions_crx_cache"]),
+        ("crash reports that were sent", &["Crashpad/completed"]),
+    ];
+    let parts = shared.iter().map(|(what, names)| {
+        let paths = roots.iter().flat_map(|root| names.iter().map(|name| root.join(name)));
+        (what.to_string(), paths.collect())
+    });
+    let profile = Profile { browser, name: None, folder: None, path: folder };
+    found.push(profile.store(StoreKind::Caches, parts.collect()));
     for (name, path) in chromium::profiles(folder).unwrap_or_default() {
         let folder = Some(name_of(&path));
         let profile = Profile { browser, name: Some(name), folder, path: &path };

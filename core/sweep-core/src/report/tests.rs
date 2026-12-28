@@ -614,6 +614,7 @@ fn the_caches_that_mole_cleans_in_profiles_are_measured() {
     mac.fill(&format!("{CHROME}/Crashpad/completed/a.dmp"), 10);
     mac.fill(&format!("{FIREFOX}/cache2/entries/1"), 10);
     mac.fill("Library/Application Support/Arc/ShaderCache/data_1", 10);
+    mac.fill("Library/Application Support/Arc/User Data/Crashpad/completed/a.dmp", 10);
     mac.write("Library/Application Support/Arc/User Data/Default/Preferences", "{}");
     let yandex = "Library/Application Support/Yandex/YandexBrowser";
     mac.write(&format!("{yandex}/Default/Preferences"), "{}");
@@ -628,7 +629,7 @@ fn the_caches_that_mole_cleans_in_profiles_are_measured() {
     let firefox = report.get("browsers:org.mozilla.firefox:x1.default-release:caches");
     assert_eq!(parts(firefox), ["pages"]);
     let arc = report.get("browsers:company.thebrowser.Browser:shared:caches");
-    assert_eq!(parts(arc), ["graphics"]);
+    assert_eq!(parts(arc), ["crash reports that were sent", "graphics"], "one finding for both");
     let id = "browsers:ru.yandex.desktop.yandex-browser:Default";
     assert_eq!(parts(report.get(&format!("{id}:caches"))), ["graphics"]);
     assert_eq!(report.get(&format!("{id}:passwords")).tier.number(), 4);

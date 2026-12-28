@@ -1,0 +1,15 @@
+files:
+  - {path: .sbt/boot/x}
+  - {path: .sbt/launchers/x}
+  - {path: .ivy2/cache/x}
+  - {path: Library/Caches/Coursier/v1/https/x}
+  - {path: .ivy2/local/com.example/mine/x}
+  - {path: .sbt/1.0/credentials.sbt}
+  - {path: Library/Caches/Coursier/arc/jdk/x}
+expect:
+  tier: 2
+  items:
+    - .ivy2/cache
+    - .sbt/boot
+    - .sbt/launchers
+    - Library/Caches/Coursier/v1

@@ -1,0 +1,15 @@
+id: conda.downloads
+app: {name: conda}
+category: developer
+tier: 1
+targets:
+  # To the Trash, because that can be undone, and because conda does not say in one line where it works.
+  - {path: "~/{.conda,anaconda3,miniconda3,miniforge3,mambaforge,micromamba,opt/anaconda3,opt/miniconda3}/pkgs/{*.conda,*.tar.bz2}", search: glob}
+  - {path: "~/{.conda,anaconda3,miniconda3,miniforge3,mambaforge,micromamba,opt/anaconda3,opt/miniconda3}/pkgs/{cache,.logs}", search: glob}
+in_use: {processes: [Python, python, python3, conda, mamba, micromamba]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again when a package has to be unpacked again"}
+explanation: "Packages as conda downloaded them, lists of packages, and logs. 'conda clean --tarballs --index-cache --logfiles' removes the same. Unpacked packages and environments are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.conda.io/projects/conda/en/stable/commands/clean.html

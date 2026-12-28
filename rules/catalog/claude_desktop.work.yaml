@@ -1,0 +1,12 @@
+id: claude_desktop.work
+app: {name: Claude, bundle_ids: [com.anthropic.claudefordesktop]}
+category: developer
+tier: 3
+targets:
+  - {path: "~/Library/Application Support/Claude/{pending-uploads,local-agent-mode-sessions,claude-code-sessions,vm_bundles}", search: file}
+in_use: {processes: [Claude]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "What is not saved elsewhere is gone for good"}
+explanation: "Files that the Claude app has not uploaded yet, its work sessions on this Mac, and the virtual machine in which they run, which can take 10 GB or more."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,15 @@
+id: composer.cache
+app: {name: Composer (PHP)}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/composer", search: file}
+  - {path: "~/.composer/cache", search: file}
+never_touch: ["~/.composer/{auth.json,config.json,vendor}"]
+in_use: {processes: [php, composer]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
+explanation: "Copies of PHP packages Composer has downloaded. The vendor folders in your projects are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://getcomposer.org/doc/06-config.md#cache-dir

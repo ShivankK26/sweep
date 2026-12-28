@@ -1,0 +1,8 @@
+files:
+  - {path: .nvm/.cache/bin/x.tar.gz}
+  - {path: .nvm/versions/node/v22.0.0/bin/node}
+  - {path: .nvm/nvm.sh}
+  - {path: .nvm/alias/default}
+expect:
+  tier: 2
+  items: [.nvm/.cache]

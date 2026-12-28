@@ -1,0 +1,12 @@
+files:
+  - {path: .config/fish/fish_history.bak}
+  - {path: .bash_history.bak}
+  - {path: .zsh_history.bak.1}
+  - {path: .zsh_history}
+  - {path: .config/fish/config.fish}
+expect:
+  tier: 3
+  items:
+    - .bash_history.bak
+    - .config/fish/fish_history.bak
+    - .zsh_history.bak.1

@@ -1,0 +1,10 @@
+files:
+  - {path: .hex/cache/x}
+  - {path: .hex/packages/hexpm/x.tar}
+  - {path: .hex/hex.config}
+  - {path: .mix/archives/hex-2.0.0/x}
+expect:
+  tier: 2
+  items:
+    - .hex/cache
+    - .hex/packages

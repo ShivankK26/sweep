@@ -1,0 +1,11 @@
+files:
+  - {path: .local/share/mise/installs/node/22.0.0/bin/node}
+  - {path: .asdf/installs/ruby/3.4.1/bin/ruby}
+  - {path: .local/share/mise/installs/node/latest/x}
+  - {path: .asdf/shims/ruby}
+  - {path: .tool-versions}
+expect:
+  tier: 3
+  items:
+    - .asdf/installs/ruby/3.4.1
+    - .local/share/mise/installs/node/22.0.0

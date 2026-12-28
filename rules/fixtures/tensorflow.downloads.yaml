@@ -1,0 +1,6 @@
+files:
+  - {path: .cache/tensorflow/x}
+  - {path: tensorflow_datasets/mnist/x}
+expect:
+  tier: 2
+  items: [.cache/tensorflow]

@@ -1,0 +1,13 @@
+id: cabal.packages
+app: {name: Cabal (Haskell)}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cabal/packages", search: file}
+  - {path: "~/.cache/cabal/packages", search: file}
+in_use: {processes: [cabal, ghc]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Run 'cabal update'. Packages are downloaded again on the next build"}
+explanation: "The list of Haskell packages, and the ones that were downloaded. Compiled packages and installed programs are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

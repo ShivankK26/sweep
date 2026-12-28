@@ -1,0 +1,12 @@
+id: network_tools.cache
+app: {name: curl and wget}
+category: developer
+tier: 1
+targets:
+  - {path: "~/{.cache,Library/Caches}/{curl,wget}", search: file}
+in_use: {processes: [curl, wget]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when needed"}
+explanation: "Temporary files of curl and wget. What you downloaded is not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

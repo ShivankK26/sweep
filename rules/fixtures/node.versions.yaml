@@ -1,0 +1,14 @@
+files:
+  - {path: .nvm/versions/node/v22.0.0/bin/node}
+  - {path: Library/Application Support/fnm/node-versions/v20.0.0/installation/bin/node}
+  - {path: .volta/tools/image/node/20.0.0/bin/node}
+  - {path: n/n/versions/node/18.0.0/bin/node}
+  - {path: .nvm/alias/default}
+  - {path: .volta/bin/node}
+expect:
+  tier: 3
+  items:
+    - .nvm/versions/node/v22.0.0
+    - .volta/tools/image/node/20.0.0
+    - Library/Application Support/fnm/node-versions/v20.0.0
+    - n/n/versions/node/18.0.0

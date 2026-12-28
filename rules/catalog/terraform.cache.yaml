@@ -1,0 +1,16 @@
+id: terraform.cache
+app: {name: Terraform}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/terraform", search: file}
+  - {path: "~/.terraform.d/plugin-cache", search: file}
+never_touch: ["~/.terraform.d/credentials.tfrc.json"]
+in_use: {processes: [terraform, tofu]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Run 'terraform init' in each project to download them again"}
+explanation: "Providers that Terraform has downloaded for all projects. Your state files and sign-ins are not affected."
+warning: "Projects may link to these files and need 'terraform init' first."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://developer.hashicorp.com/terraform/cli/config/config-file#provider-plugin-cache

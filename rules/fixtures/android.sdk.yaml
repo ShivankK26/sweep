@@ -1,0 +1,16 @@
+files:
+  - {path: Library/Android/sdk/ndk/27.0.1/x}
+  - {path: Library/Android/sdk/ndk/26.1.1/x}
+  - {path: Library/Android/sdk/system-images/android-34/google_apis/x}
+  - {path: Library/Android/sdk/platforms/android-34/x}
+  - {path: Library/Android/sdk/build-tools/34.0.0/x}
+  - {path: Library/Android/sdk/platform-tools/adb}
+  - {path: Library/Android/sdk/licenses/x}
+expect:
+  tier: 2
+  items:
+    - Library/Android/sdk/build-tools/34.0.0
+    - Library/Android/sdk/ndk/26.1.1
+    - Library/Android/sdk/ndk/27.0.1
+    - Library/Android/sdk/platforms/android-34
+    - Library/Android/sdk/system-images/android-34

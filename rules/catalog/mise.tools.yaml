@@ -1,0 +1,12 @@
+id: mise.tools
+app: {name: mise and asdf}
+category: developer
+tier: 3
+targets:
+  # Names such as 22 or latest are links to one of the others.
+  - {path: "~/{.local/share/mise,.asdf}/installs/*/*", search: glob, exclude: ['^(latest|lts|current)$', '^\d+(\.\d+)?$', '^\.']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again with 'mise install' or 'asdf install'"}
+explanation: "Versions of tools and languages that mise or asdf installed. Projects may need a certain one. 'mise prune' removes those that no project names."
+references:
+  - https://mise.jdx.dev/cli/prune.html

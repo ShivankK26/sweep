@@ -1,0 +1,7 @@
+files:
+  - {path: .opam/download-cache/md5/x}
+  - {path: .opam/default/bin/ocaml}
+  - {path: .opam/config}
+expect:
+  tier: 2
+  items: [.opam/download-cache]

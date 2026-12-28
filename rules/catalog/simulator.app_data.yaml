@@ -1,0 +1,11 @@
+id: simulator.app_data
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+category: developer
+tier: 3
+targets:
+  - {path: "~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/{Documents,Library/Application Support}", search: glob}
+  - {path: "~/Library/Developer/CoreSimulator/Devices/*/data/{Containers/Shared,Media}", search: glob}
+in_use: {processes: [Simulator, Xcode, xcodebuild, launchd_sim]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "What you entered in the apps while testing is lost"}
+explanation: "What the apps in your simulators saved, and the photos in them. 'xcrun simctl erase <id>' empties a simulator that you no longer need."

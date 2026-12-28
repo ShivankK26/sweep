@@ -1,0 +1,12 @@
+id: oh_my_zsh.cache
+app: {name: Oh My Zsh}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.oh-my-zsh/cache", search: children, exclude: ['^\.']}
+never_touch: ["~/.oh-my-zsh/custom"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Oh My Zsh makes them again when you open a terminal"}
+explanation: "Lists that Oh My Zsh keeps to start faster. Your settings, themes and plugins are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

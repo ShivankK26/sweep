@@ -1,0 +1,20 @@
+files:
+  - {path: .turbo/cache/x}
+  - {path: .vite/cache/x}
+  - {path: .parcel-cache/x}
+  - {path: .cache/vite/x}
+  - {path: .cache/webpack/x}
+  - {path: .cache/eslint/x}
+  - {path: .cache/prettier/x}
+  - {path: .turbo/config.json}
+  - {path: .cache/other/x}
+expect:
+  tier: 2
+  items:
+    - .cache/eslint
+    - .cache/prettier
+    - .cache/vite
+    - .cache/webpack
+    - .parcel-cache
+    - .turbo/cache
+    - .vite/cache

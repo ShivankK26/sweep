@@ -1,0 +1,12 @@
+id: prisma.engines
+app: {name: Prisma}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/prisma", search: file}
+in_use: {processes: [node, bun]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again on the next install"}
+explanation: "Programs that Prisma downloads to talk to databases. Your databases and projects are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

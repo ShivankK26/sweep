@@ -1,0 +1,13 @@
+files:
+  - {path: "Library/Developer/Xcode/iOS DeviceSupport/iPhone15,2 17.5 (21F79)/Symbols/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64e", age_days: 200}
+  - {path: "Library/Developer/Xcode/watchOS DeviceSupport/Watch6,1 10.5 (21T576)/Info.plist", age_days: 200}
+  - {path: Library/Developer/Xcode/tvOS DeviceSupport/17.5 (21L569)/Info.plist, age_days: 200}
+  - {path: "Library/Developer/Xcode/iOS DeviceSupport/iPhone15,2 26.1 (23B85)/Symbols/usr/lib/dyld", age_days: 3}
+  - {path: Library/Developer/Xcode/iOS DeviceSupport/device.log, age_days: 200}
+  - {path: Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/Info.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Developer/Xcode/iOS DeviceSupport/iPhone15,2 17.5 (21F79)
+    - Library/Developer/Xcode/tvOS DeviceSupport/17.5 (21L569)
+    - Library/Developer/Xcode/watchOS DeviceSupport/Watch6,1 10.5 (21T576)

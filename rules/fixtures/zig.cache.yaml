@@ -1,0 +1,9 @@
+files:
+  - {path: .cache/zig/o/x}
+  - {path: .cache/zls/x}
+  - {path: zig/lib/x}
+expect:
+  tier: 2
+  items:
+    - .cache/zig
+    - .cache/zls

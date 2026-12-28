@@ -1,0 +1,12 @@
+id: gradle.temporary
+app: {name: Gradle}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.gradle/{notifications,workers}", search: file}
+in_use: {processes: [java]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Gradle makes them again"}
+explanation: "Temporary files of Gradle builds, and notes about which messages it has shown."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

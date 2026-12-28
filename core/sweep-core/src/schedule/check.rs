@@ -16,8 +16,9 @@ use crate::{
     malware::{Level, MalwarePlaces, MalwareReport},
     memory::{Pressure, SystemMemory, system_memory},
     read_only::read_only,
+    rule::ActionType,
     scan,
-    scan::unix_ms,
+    scan::{Finding, unix_ms},
     stats::{DiskSpace, disk_space},
     walk::Cancelled,
 };
@@ -94,11 +95,16 @@ pub struct SpaceCheck {
 impl From<&ScanReport> for SpaceCheck {
     fn from(report: &ScanReport) -> Self {
         let mut space = Self { partial: !report.skipped_areas.is_empty(), ..Self::default() };
-        for total in report.tiers.iter().filter(|total| total.tier.is_actionable()) {
-            space.reclaimable_bytes += total.reclaimable_bytes;
-            space.items += total.items as u64;
-            if total.tier.may_preselect() {
-                space.safest_bytes += total.reclaimable_bytes;
+        // Some rules of tier 2 only show something, such as the runtimes of simulators.
+        let cleans = |finding: &&Finding| {
+            finding.tier.is_actionable()
+                && !matches!(finding.action, ActionType::ReviewOnly | ActionType::OpenUi)
+        };
+        for finding in report.findings.iter().filter(cleans) {
+            space.reclaimable_bytes += finding.reclaimable_bytes;
+            space.items += finding.items.len() as u64;
+            if finding.tier.may_preselect() {
+                space.safest_bytes += finding.reclaimable_bytes;
             }
         }
         space

@@ -1,0 +1,12 @@
+id: nvm.cache
+app: {name: nvm}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.nvm/.cache", search: file}
+never_touch: ["~/.nvm/{versions,alias}"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when you install a version again"}
+explanation: "Downloaded installers of Node.js. The installed versions are not affected."
+references:
+  - https://github.com/nvm-sh/nvm

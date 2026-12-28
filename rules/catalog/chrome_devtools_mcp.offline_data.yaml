@@ -1,0 +1,13 @@
+id: chrome_devtools_mcp.offline_data
+app: {name: Chrome DevTools MCP}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.cache/chrome-devtools-mcp/chrome-profile/Default/Service Worker/CacheStorage", search: file}
+in_use:
+  lock_files: ["~/.cache/chrome-devtools-mcp/chrome-profile/SingletonLock"]
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "What a website stored only there is gone for good"}
+explanation: "What websites stored in the Chrome window that AI agents control, to work offline. Most of it is a cache, but some websites keep work in it."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

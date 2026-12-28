@@ -1,0 +1,15 @@
+id: jupyter.runtime
+app: {name: Jupyter}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Jupyter/runtime", search: file}
+  - {path: "~/.jupyter/runtime", search: file}
+in_use: {processes: [Python, python, python3, jupyter-lab]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Jupyter makes new ones at the next start"}
+explanation: "Notes about running notebooks, which are left behind when Jupyter does not end properly. Your notebooks and settings are not affected."
+warning: "A running notebook loses the connection to its program."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.jupyter.org/en/stable/use/jupyter-directories.html

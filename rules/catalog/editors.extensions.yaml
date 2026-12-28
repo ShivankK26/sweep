@@ -1,0 +1,11 @@
+id: editors.extensions
+app: {name: VS Code and Cursor extensions, bundle_ids: [com.microsoft.VSCode, com.microsoft.VSCodeInsiders]}
+category: developer
+tier: 3
+targets:
+  - {path: "~/{.vscode,.vscode-insiders,.cursor}/extensions/*", search: glob, exclude: ['^\.', '\.json$']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again from the marketplace. Extensions from a file may be gone"}
+explanation: "Extensions of Visual Studio Code and Cursor. Remove one in the editor. It deletes old versions itself the next time it starts."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

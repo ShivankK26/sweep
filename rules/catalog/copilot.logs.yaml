@@ -1,0 +1,10 @@
+id: copilot.logs
+app: {name: GitHub Copilot CLI}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.copilot/logs", search: children, min_age_days: 7}
+in_use: {processes: [copilot]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of GitHub Copilot's command line agent that are older than 7 days."

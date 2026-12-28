@@ -1,0 +1,18 @@
+id: yarn.berry_cache
+app: {name: Yarn}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.yarn/berry/cache", search: file}
+  - {path: "~/.yarn/cache", search: file}
+never_touch:
+  - "~/.yarnrc.yml"
+  - "~/.yarn/{releases,plugins}"
+in_use: {processes: [node, yarn]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Run 'yarn install' in each project to download the packages again"}
+explanation: "Packages that Yarn 2 and later have downloaded for all projects."
+warning: "Projects with Plug'n'Play run packages straight from here and stop working until then."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://yarnpkg.com/features/caching

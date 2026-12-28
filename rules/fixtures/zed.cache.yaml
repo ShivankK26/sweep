@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/Zed/x}
+  - {path: Library/Logs/Zed/Zed.log}
+  - {path: Library/Application Support/Zed/db/0-stable/db.sqlite}
+  - {path: .config/zed/settings.json}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Zed
+    - Library/Logs/Zed

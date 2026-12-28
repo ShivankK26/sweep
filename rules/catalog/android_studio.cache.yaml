@@ -1,0 +1,15 @@
+id: android_studio.cache
+app: {name: Android Studio, bundle_ids: [com.google.android.studio]}
+category: developer
+tier: 1
+targets:
+  # Built on JetBrains' platform, so Local History is in here too. See jetbrains.caches.
+  - {path: "~/Library/Caches/Google/AndroidStudio*/{index,vcs-log}", search: glob}
+never_touch: ["~/Library/Caches/Google/AndroidStudio*/{LocalHistory,caches}"]
+in_use: {processes: [studio]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Android Studio indexes each project again when you open it, which can take minutes"}
+explanation: "Search indexes that Android Studio builds from your projects. Settings and Local History are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://developer.android.com/studio/intro/studio-config

@@ -1,0 +1,6 @@
+files:
+  - {path: .cache/node/corepack/v1/pnpm/10.0.0/bin/pnpm.cjs}
+  - {path: .cache/node/corepack/lastKnownGood.json}
+expect:
+  tier: 2
+  items: [.cache/node/corepack/v1]

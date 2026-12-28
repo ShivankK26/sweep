@@ -1,0 +1,12 @@
+id: sccache.cache
+app: {name: sccache}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Mozilla.sccache", search: file}
+in_use: {processes: [sccache]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next build of each project compiles everything again"}
+explanation: "Results of earlier Rust, C and C++ builds."
+references:
+  - https://github.com/mozilla/sccache

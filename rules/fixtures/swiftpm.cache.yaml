@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/org.swift.swiftpm/repositories/x}
+  - {path: .cache/swift-package-manager/x}
+  - {path: .swiftpm/configuration/registries.json}
+  - {path: .swiftpm/security/x}
+expect:
+  tier: 2
+  items:
+    - .cache/swift-package-manager
+    - Library/Caches/org.swift.swiftpm

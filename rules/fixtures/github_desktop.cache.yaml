@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/com.github.GitHubDesktop/x}
+  - {path: Library/Caches/com.github.GitHubDesktop.ShipIt/update.zip}
+  - {path: Library/Application Support/GitHub Desktop/Local Storage/x}
+expect:
+  tier: 2
+  items: [Library/Caches/com.github.GitHubDesktop]

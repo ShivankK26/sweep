@@ -1,0 +1,13 @@
+id: codex.sessions
+app: {name: Codex}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.codex/{sessions,archived_sessions,history.jsonl,generated_images,shell_snapshots}", search: file}
+in_use: {processes: [codex, Codex]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Your chats with Codex and what it needs to continue them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://developers.openai.com/codex/

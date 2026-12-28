@@ -1,0 +1,17 @@
+id: containers.vm_disks
+app: {name: Container machines}
+category: developer
+tier: 4
+targets:
+  - {path: "~/Library/Group Containers/*dev.orbstack/data", search: glob}
+  - {path: "~/.colima", search: file}
+  - {path: "~/.lima", search: file}
+  - {path: "~/.local/share/containers/podman/machine", search: file}
+  - {path: "~/Library/Application Support/rancher-desktop/lima", search: file}
+  - {path: "~/.minikube/machines", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Every image, container and volume is lost, including databases in volumes"}
+explanation: "The disks of virtual machines that run containers. They hold all of your images, containers and volumes, so Sweep never touches them. To make one smaller, remove what you do not need with 'docker' or 'podman'."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.orbstack.dev/architecture

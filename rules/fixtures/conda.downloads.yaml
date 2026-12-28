@@ -1,0 +1,16 @@
+files:
+  - {path: miniconda3/pkgs/numpy-2.0.0.conda}
+  - {path: miniconda3/pkgs/old-1.0.tar.bz2}
+  - {path: miniconda3/pkgs/cache/1a2b.json}
+  - {path: .conda/pkgs/x-1.0.conda}
+  - {path: miniconda3/pkgs/numpy-2.0.0/info/index.json}
+  - {path: miniconda3/pkgs/urls.txt}
+  - {path: miniconda3/envs/work/bin/python}
+  - {path: .condarc}
+expect:
+  tier: 2
+  items:
+    - .conda/pkgs/x-1.0.conda
+    - miniconda3/pkgs/cache
+    - miniconda3/pkgs/numpy-2.0.0.conda
+    - miniconda3/pkgs/old-1.0.tar.bz2

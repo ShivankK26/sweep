@@ -1,0 +1,12 @@
+id: zig.cache
+app: {name: Zig}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.cache/{zig,zls}", search: file}
+in_use: {processes: [zig, zls]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next build of each project compiles everything again, and downloads its packages"}
+explanation: "Results of earlier Zig builds, and packages it has downloaded."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

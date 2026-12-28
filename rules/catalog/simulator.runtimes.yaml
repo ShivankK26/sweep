@@ -1,0 +1,19 @@
+id: simulator.runtimes
+app: {name: Simulator, bundle_ids: [com.apple.iphonesimulator]}
+category: developer
+tier: 2
+targets:
+  # A runtime in use is mounted in Volumes, so it is on another disk and not measured.
+  # What is measured there is a leftover.
+  - {path: "/Library/Developer/CoreSimulator/{Volumes,Cryptex}", search: children}
+  - {path: "/Library/Developer/CoreSimulator/Images/*.dmg", search: glob}
+  - {path: "/Library/Developer/CoreSimulator/Profiles/Runtimes/*.simruntime", search: glob}
+  - {path: "~/Library/Developer/CoreSimulator/Profiles/Runtimes/*.simruntime", search: glob}
+in_use: {processes: [Simulator, Xcode, xcodebuild, launchd_sim]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Downloaded again in Xcode, 5 to 8 GB for each version"}
+explanation: "Versions of iOS, watchOS and others for the simulator. Remove those you no longer test on in Xcode under Settings > Components, or with 'xcrun simctl runtime delete <id>'."
+warning: "Never delete the files by hand: simulators that need them stop working."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components

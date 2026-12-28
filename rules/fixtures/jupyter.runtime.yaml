@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Jupyter/runtime/kernel-1.json}
+  - {path: .jupyter/runtime/kernel-1.json}
+  - {path: .jupyter/jupyter_notebook_config.py}
+  - {path: Library/Jupyter/kernels/mine/kernel.json}
+expect:
+  tier: 2
+  items:
+    - .jupyter/runtime
+    - Library/Jupyter/runtime

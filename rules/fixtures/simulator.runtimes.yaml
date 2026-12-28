@@ -1,0 +1,16 @@
+files:
+  - {path: system/Library/Developer/CoreSimulator/Volumes/iOS_21F79/x}
+  - {path: system/Library/Developer/CoreSimulator/Cryptex/Images/x}
+  - {path: system/Library/Developer/CoreSimulator/Images/A.dmg}
+  - {path: system/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime/Contents/x}
+  - {path: Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 15.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Caches/x}
+  - {path: system/Library/Developer/CoreSimulator/Images/images.plist}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000001/device.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 15.5.simruntime
+    - system/Library/Developer/CoreSimulator/Cryptex/Images
+    - system/Library/Developer/CoreSimulator/Images/A.dmg
+    - system/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 16.4.simruntime
+    - system/Library/Developer/CoreSimulator/Volumes/iOS_21F79

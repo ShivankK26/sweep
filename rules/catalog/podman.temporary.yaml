@@ -1,0 +1,13 @@
+id: podman.temporary
+app: {name: Podman}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.local/share/containers/storage/tmp", search: children}
+never_touch: ["~/.local/share/containers/{podman,storage/volumes}"]
+in_use: {processes: [podman, gvproxy, vfkit, krunkit]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Podman downloads or makes them again"}
+explanation: "Files that Podman was working on, left behind by an operation that did not finish."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

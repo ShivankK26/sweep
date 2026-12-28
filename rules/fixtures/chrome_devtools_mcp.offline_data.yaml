@@ -1,0 +1,6 @@
+files:
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Service Worker/CacheStorage/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Cache/x}
+expect:
+  tier: 3
+  items: [.cache/chrome-devtools-mcp/chrome-profile/Default/Service Worker/CacheStorage]

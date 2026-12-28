@@ -1,0 +1,7 @@
+files:
+  - {path: .cache/uv/wheels-v5/x}
+  - {path: .local/share/uv/tools/ruff/bin/ruff}
+  - {path: .local/share/uv/python/cpython-3.14.0-macos-aarch64-none/bin/python3}
+expect:
+  tier: 2
+  items: [.cache/uv]

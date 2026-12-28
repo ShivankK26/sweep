@@ -1,0 +1,9 @@
+files:
+  - {path: .cocoapods/repos/trunk/x}
+  - {path: .cocoapods/repos/master/Specs/x}
+  - {path: .cocoapods/repos/private/x.podspec}
+expect:
+  tier: 2
+  items:
+    - .cocoapods/repos/master
+    - .cocoapods/repos/trunk

@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Caches/pypoetry/cache/x}
+  - {path: Library/Caches/pypoetry/artifacts/x}
+  - {path: .cache/poetry/cache/x}
+  - {path: Library/Caches/pypoetry/virtualenvs/app-1a2b-py3.14/bin/python}
+  - {path: .cache/poetry/virtualenvs/app/bin/python}
+expect:
+  tier: 2
+  items:
+    - .cache/poetry/cache
+    - Library/Caches/pypoetry/artifacts
+    - Library/Caches/pypoetry/cache

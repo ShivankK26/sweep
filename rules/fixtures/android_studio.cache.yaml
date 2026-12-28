@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/Google/AndroidStudio2025.1/index/x}
+  - {path: Library/Caches/Google/AndroidStudio2025.1/vcs-log/x}
+  - {path: Library/Caches/Google/AndroidStudio2025.1/LocalHistory/changes.storageData}
+  - {path: Library/Caches/Google/AndroidStudio2025.1/caches/names.dat}
+  - {path: Library/Application Support/Google/AndroidStudio2025.1/options/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Google/AndroidStudio2025.1/index
+    - Library/Caches/Google/AndroidStudio2025.1/vcs-log

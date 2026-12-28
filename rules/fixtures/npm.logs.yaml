@@ -1,0 +1,10 @@
+files:
+  - {path: .npm/_logs/debug.log}
+  - {path: .npm/_prebuilds/x}
+  - {path: .npmrc}
+  - {path: .npm/_cacache/x}
+expect:
+  tier: 2
+  items:
+    - .npm/_logs
+    - .npm/_prebuilds

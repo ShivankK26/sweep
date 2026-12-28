@@ -1,0 +1,13 @@
+id: python.versions
+app: {name: Python versions}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.pyenv/versions/*", search: glob}
+  - {path: "~/.local/share/uv/python/*", search: glob, exclude: ['^\.']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again with the same tool, with packages one by one"}
+explanation: "Versions of Python that pyenv or uv installed, with the packages in them. Projects may need a certain one. Remove one with 'pyenv uninstall <version>' or 'uv python uninstall <version>'."
+references:
+  - https://github.com/pyenv/pyenv
+  - https://docs.astral.sh/uv/concepts/python-versions/

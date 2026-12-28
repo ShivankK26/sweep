@@ -1,0 +1,11 @@
+files:
+  - {path: .pyenv/versions/3.12.0/bin/python}
+  - {path: .local/share/uv/python/cpython-3.14.0-macos-aarch64-none/bin/python3}
+  - {path: .pyenv/version}
+  - {path: .pyenv/cache/x}
+  - {path: .local/share/uv/python/.lock}
+expect:
+  tier: 3
+  items:
+    - .local/share/uv/python/cpython-3.14.0-macos-aarch64-none
+    - .pyenv/versions/3.12.0

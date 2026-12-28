@@ -1,0 +1,18 @@
+files:
+  - {path: Library/Caches/com.apple.dt.Xcode/Cache.db}
+  - {path: Library/Developer/Xcode/DocumentationCache/v300/a.index}
+  - {path: Library/Developer/Xcode/DocumentationIndex/a}
+  - {path: Library/Developer/Xcode/UserData/IB Support/Simulator Devices/x}
+  - {path: Library/Developer/Xcode/UserData/Previews/Simulator Devices/x}
+  - {path: Library/Developer/Xcode/UserData/CodeSnippets/mine.codesnippet}
+  - {path: Library/Developer/Xcode/UserData/KeyBindings/mine.idekeybindings}
+  - {path: Library/Developer/Xcode/UserData/xcschemes/a}
+  - {path: Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/Info.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.dt.Xcode
+    - Library/Developer/Xcode/DocumentationCache
+    - Library/Developer/Xcode/DocumentationIndex
+    - Library/Developer/Xcode/UserData/IB Support
+    - Library/Developer/Xcode/UserData/Previews

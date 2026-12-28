@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Caches/com.sublimetext.4/x}
+  - {path: Library/Application Support/Sublime Text/Packages/User/x}
+expect:
+  tier: 2
+  items: [Library/Caches/com.sublimetext.4]

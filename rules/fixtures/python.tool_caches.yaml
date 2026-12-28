@@ -1,0 +1,12 @@
+files:
+  - {path: .cache/ruff/x}
+  - {path: .cache/mypy/x}
+  - {path: .pytest_cache/x}
+  - {path: .config/ruff/ruff.toml}
+  - {path: .mypy.ini}
+expect:
+  tier: 2
+  items:
+    - .cache/mypy
+    - .cache/ruff
+    - .pytest_cache

@@ -1,0 +1,12 @@
+id: xcode.system_documentation
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 2
+targets:
+  - {path: "/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation*.index", search: glob}
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Xcode downloads the index again"}
+explanation: "Indexes of Apple's documentation for all users of this Mac. Each version of Xcode adds one, and only the newest is used. They belong to the system, so Sweep only shows them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

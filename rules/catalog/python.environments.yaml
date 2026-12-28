@@ -1,0 +1,13 @@
+id: python.environments
+app: {name: Python environments}
+category: developer
+tier: 3
+targets:
+  - {path: "~/{Library/Caches,.cache}/{pypoetry,poetry}/virtualenvs/*", search: glob, exclude: ['\.toml$']}
+  - {path: "~/.local/share/virtualenvs/*", search: glob}
+  - {path: "~/.virtualenvs/*", search: glob, exclude: ['^(pre|post|get|init)']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Made again with 'poetry install' or 'pipenv install' in the project, or by hand"}
+explanation: "Virtual environments with the packages of your Python projects, made by Poetry, Pipenv or virtualenvwrapper."
+references:
+  - https://python-poetry.org/docs/managing-environments/

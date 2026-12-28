@@ -8,7 +8,7 @@ use std::{
 };
 
 use sweep_core::{
-    Catalog, Cleaner, FullDiskAccess, InUse, InUseProbe, PathGuard, PlannedAction, ScanError,
+    Catalog, Cleaner, FullDiskAccess, InUse, InUseProbe, PathGuard, PlannedAction, Rule, ScanError,
     ScanOptions, ScanReport, Selection, SkipReason, Tier, Tools, Unmeasured, UnmeasuredReason,
     rule::ActionType,
     scan,
@@ -470,6 +470,13 @@ fn snapshot(root: &Path) -> Vec<(PathBuf, u32, u64, u64, i64, i64)> {
     out
 }
 
+/// The built-in rules, without those that also look outside of the home folder. A Mac has
+/// real files there.
+fn rules_for_a_home() -> Catalog {
+    let in_home = |rule: &Rule| rule.targets.iter().all(|target| target.path.starts_with("~/"));
+    Catalog::embedded().unwrap().filtered(in_home)
+}
+
 #[test]
 fn a_scan_changes_nothing() {
     let home = Home::new(&[
@@ -481,7 +488,7 @@ fn a_scan_changes_nothing() {
     ]);
     let before = snapshot(home.0.path());
     let options = ScanOptions::new(home.0.path());
-    let report = scan(&Catalog::embedded().unwrap(), &options, &Unsupported).unwrap();
+    let report = scan(&rules_for_a_home(), &options, &Unsupported).unwrap();
     assert_eq!(report.findings.len(), 5);
     assert_eq!(snapshot(home.0.path()), before);
 }

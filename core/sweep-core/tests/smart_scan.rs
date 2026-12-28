@@ -10,7 +10,7 @@ use std::{
 
 use sweep_core::{
     CancelToken, Catalog, CleanReport, Cleaner, Commands, FolderTrash, FullDiskAccess, GuardedPath,
-    InUseProbe, Journal, OpenPath, PathGuard, Preview, ScanError, ScanOptions, Selection,
+    InUseProbe, Journal, OpenPath, PathGuard, Preview, Rule, ScanError, ScanOptions, Selection,
     SkipReason, SmartScan, SmartScanError, StepProgress, Tier, Tools, Trash, UndoTarget, Watch,
     progress::Phase,
     rule::{ActionType, Category},
@@ -549,7 +549,9 @@ fn a_stopped_cleanup_starts_no_command() {
 #[test]
 fn the_built_in_rules_select_nothing_until_one_is_verified() {
     let home = Home::new(&[], &["Library/Developer/Xcode/DerivedData/App/x"]);
-    let catalog = Catalog::embedded().unwrap();
+    // Without rules that also look outside of the home folder: a Mac has real files there.
+    let in_home = |rule: &Rule| rule.targets.iter().all(|target| target.path.starts_with("~/"));
+    let catalog = Catalog::embedded().unwrap().filtered(in_home);
     let scan = SmartScan::run(&catalog, &home.options(), &home.machine).unwrap();
     let cleaner = Cleaner { catalog: &catalog, ..home.cleaner(&home.trash) };
     let preview = scan.preview(&cleaner);

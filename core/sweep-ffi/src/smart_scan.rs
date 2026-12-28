@@ -471,7 +471,14 @@ pub(crate) mod tests {
         let results = scan(home.path());
 
         let preview = results.preview();
-        let tiers: Vec<_> = preview.tiers.iter().map(|t| (t.tier, t.actionable, t.items)).collect();
+        // On a Mac there are also things from outside of the home folder.
+        let root = home.path().canonicalize().unwrap();
+        let in_home = |t: &CleanupTier| {
+            let items = t.groups.iter().flat_map(|g| &g.entries).flat_map(|entry| &entry.items);
+            items.filter(|item| Path::new(&item.path).starts_with(&root)).count()
+        };
+        let tiers: Vec<_> =
+            preview.tiers.iter().map(|t| (t.tier, t.actionable, in_home(t))).collect();
         let expected = [
             (SafetyTier::Safest, true, 0),
             (SafetyTier::CheckFirst, true, 2),
@@ -480,12 +487,14 @@ pub(crate) mod tests {
         ];
         assert_eq!(tiers, expected);
         let group = &preview.tiers[1].groups[0];
-        assert_eq!((group.category, group.items), (CleanupCategory::Developer, 2));
-        let entry = &group.entries[0];
-        assert_eq!((entry.rule_id.as_str(), entry.undoable), ("xcode.derived_data", Some(true)));
+        assert_eq!(group.category, CleanupCategory::Developer);
+        let entries = entries(&preview);
+        let of = |rule: &str| *entries.iter().find(|entry| entry.rule_id == rule).unwrap();
+        let entry = of("xcode.derived_data");
+        assert_eq!((entry.items.len(), entry.undoable), (2, Some(true)));
         assert_eq!(entry.command, None);
         assert!(entry.items.iter().all(|item| item.selectable && !item.preselected));
-        let archives = &preview.tiers[2].groups[0].entries[0];
+        let archives = of("xcode.archives");
         assert!(archives.kept_because.is_some() && !archives.items[0].selectable);
 
         for wrong in [vec![], vec![archive.clone()], vec![app.clone(), "/etc/hosts".into()]] {

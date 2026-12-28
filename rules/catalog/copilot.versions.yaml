@@ -1,0 +1,13 @@
+id: copilot.versions
+app: {name: GitHub Copilot CLI}
+category: developer
+tier: 2
+targets:
+  # A rule cannot tell which version is in use, so all are only shown.
+  - {path: "~/.copilot/pkg/universal/[0-9]*", search: glob}
+in_use: {processes: [copilot]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Downloaded again"}
+explanation: "Versions of GitHub Copilot's command line agent. The newest is in use, and the one before is the way back."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

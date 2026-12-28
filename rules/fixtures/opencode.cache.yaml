@@ -1,0 +1,11 @@
+files:
+  - {path: .cache/opencode/node_modules/x}
+  - {path: .local/share/opencode/log/x.log}
+  - {path: .local/share/opencode/auth.json}
+  - {path: .local/share/opencode/storage/x}
+  - {path: .local/share/opencode/opencode.db}
+expect:
+  tier: 2
+  items:
+    - .cache/opencode
+    - .local/share/opencode/log

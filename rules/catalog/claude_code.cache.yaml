@@ -1,0 +1,14 @@
+id: claude_code.cache
+app: {name: Claude Code}
+category: developer
+tier: 1
+targets:
+  # Its program is named after its version, so nothing tells whether it runs. The age does.
+  - {path: "~/.claude/{cache,debug,shell-snapshots,statsig,telemetry}", search: children, min_age_days: 7}
+  - {path: "~/{Library/Caches,.cache}/claude-cli-nodejs", search: children, min_age_days: 7}
+never_touch: ["~/.claude/{projects,plugins,skills,.credentials.json,history.jsonl}"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Claude Code makes them again when they are needed"}
+explanation: "Logs and temporary files of Claude Code that are older than 7 days. Chats, settings, plugins and your sign-in are not affected."
+references:
+  - https://code.claude.com/docs/en/settings

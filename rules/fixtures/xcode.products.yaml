@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Developer/Xcode/Products/com.example.app/App.app/App}
+  - {path: Library/Developer/Xcode/Products/App.xcarchive/Info.plist}
+  - {path: Library/Developer/Xcode/Products/App.app.dSYM/Contents/Info.plist}
+expect:
+  tier: 2
+  items: [Library/Developer/Xcode/Products/com.example.app]

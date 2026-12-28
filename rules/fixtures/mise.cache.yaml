@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/mise/node/x}
+  - {path: .local/share/mise/installs/node/22.0.0/bin/node}
+  - {path: .config/mise/config.toml}
+expect:
+  tier: 2
+  items: [Library/Caches/mise]

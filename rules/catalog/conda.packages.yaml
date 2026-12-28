@@ -1,0 +1,13 @@
+id: conda.packages
+app: {name: conda}
+category: developer
+tier: 2
+targets:
+  - {path: "~/{.conda,anaconda3,miniconda3,miniforge3,mambaforge,micromamba,opt/anaconda3,opt/miniconda3}/pkgs", search: children, exclude: ['\.(conda|tar\.bz2)$', '^\.', '^cache$', '^urls(\.txt)?$', '\.lock$']}
+in_use: {processes: [Python, python, python3, conda, mamba, micromamba]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Downloaded again, or environments break"}
+explanation: "Unpacked packages. Environments share their files, so removing one here rarely gives much space back and can break an environment. 'conda clean --packages' finds the ones that nothing uses."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.conda.io/projects/conda/en/stable/commands/clean.html

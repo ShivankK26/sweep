@@ -1,0 +1,13 @@
+id: prometheus.data
+app: {name: Prometheus}
+category: developer
+tier: 4
+targets:
+  - {path: "~/.prometheus/data", search: file}
+in_use: {processes: [prometheus]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Your measurements are lost"}
+explanation: "The database of Prometheus. Its 'wal' folder looks like a log, but holds the newest measurements before they are written to the database."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://prometheus.io/docs/prometheus/latest/storage/

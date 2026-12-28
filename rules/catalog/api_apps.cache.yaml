@@ -1,0 +1,12 @@
+id: api_apps.cache
+app: {name: API apps, bundle_ids: [com.konghq.insomnia, com.getpaw.Paw, com.charlesproxy.charles, com.proxyman.NSProxy]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/{com.konghq.insomnia,com.getpaw.Paw,com.charlesproxy.charles,com.proxyman.NSProxy}", search: file}
+in_use: {processes: [Insomnia, Paw, RapidAPI, Charles, Proxyman]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The apps make them again when they are needed"}
+explanation: "Temporary files of Insomnia, Paw, Charles and Proxyman. Your requests, recordings and certificates are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -1,0 +1,13 @@
+id: pyenv.cache
+app: {name: pyenv}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.pyenv/cache", search: file}
+never_touch: ["~/.pyenv/versions"]
+in_use: {processes: [python-build]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when you install a version again"}
+explanation: "Downloaded source code of Python versions. The installed versions are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

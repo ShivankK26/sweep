@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/251.23774.435/IntelliJ IDEA.app/x}
+  - {path: Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/243.21565.193/IntelliJ IDEA.app/x}
+  - {path: Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/current/x}
+  - {path: Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/plugins/x}
+  - {path: Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/251.23774.435.plugins/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/243.21565.193
+    - Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/251.23774.435

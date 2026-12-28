@@ -1,0 +1,15 @@
+id: vscode.cache
+app: {name: Visual Studio Code, bundle_ids: [com.microsoft.VSCode, com.microsoft.VSCodeInsiders]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/{Code,Code - Insiders}/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,logs,CachedData,CachedExtensionVSIXs,CachedExtensions}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/{Code,Code - Insiders}/{Backups,User}"
+in_use: {processes: [Code, Code Helper, "Code Helper (Renderer)", "Code Helper (Plugin)", Code - Insiders, Code - Insiders Helper]}
+action: {type: trash}
+rebuild: {cost: low, notes: "VS Code makes or downloads them again when they are needed"}
+explanation: "Temporary files and logs of Visual Studio Code. Your settings, extensions and unsaved files are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

@@ -125,19 +125,21 @@ mod tests {
         let results = scan(home.path());
 
         let overview = results.developer();
-        assert_eq!(overview.groups.len(), 1);
-        let xcode = &overview.groups[0];
-        assert_eq!((xcode.app.as_str(), xcode.items), ("Xcode", 2));
-        let caches: Vec<_> = xcode.entries.iter().map(|c| (c.tier, c.actionable)).collect();
-        assert_eq!(caches, [(SafetyTier::CheckFirst, true), (SafetyTier::Personal, false)]);
-        let item = &xcode.entries[0].entry.items[0];
+        // On a Mac there are also things from outside of the home folder.
+        let xcode = overview.groups.iter().find(|group| group.app == "Xcode").unwrap();
+        let entry = |rule: &str| xcode.entries.iter().find(|c| c.entry.rule_id == rule).unwrap();
+        let (caches, archives) = (entry("xcode.derived_data"), entry("xcode.archives"));
+        assert_eq!((caches.tier, caches.actionable), (SafetyTier::CheckFirst, true));
+        assert_eq!((archives.tier, archives.actionable), (SafetyTier::Personal, false));
+        let item = &caches.entry.items[0];
         assert!(item.path == app && item.selectable && item.changed_unix_ms.is_some());
 
         let go = &overview.tools[0];
         assert!(go.tool == "go" && go.installed && go.worth_asking);
         assert_eq!(go.entry.command.as_deref(), Some("go clean -cache"));
         assert_eq!(go.entry.undoable, Some(false));
-        assert!(overview.tools[1..].iter().all(|tool| !tool.installed && !tool.worth_asking));
+        let others = &overview.tools[1..];
+        assert!(others.iter().all(|t| t.installed == (t.tool == "go") && !t.worth_asking));
 
         for wrong in [archive, model, "/etc/hosts".into()] {
             let cleanup = SmartCleanup::new(results.clone(), vec![app.clone(), wrong]);

@@ -1,0 +1,10 @@
+files:
+  - {path: .cpan/build/x}
+  - {path: .cpan/sources/x}
+  - {path: .cpan/CPAN/MyConfig.pm}
+  - {path: perl5/lib/perl5/x.pm}
+expect:
+  tier: 2
+  items:
+    - .cpan/build
+    - .cpan/sources

@@ -113,8 +113,14 @@ impl Home {
 
     fn did_clean(&self) -> bool {
         self.calls().iter().any(|call| {
-            ["go clean -cache", "brew cleanup --prune=all", "docker builder prune --force"]
-                .contains(&call.as_str())
+            [
+                "go clean -cache",
+                "go clean -modcache",
+                "uv cache prune",
+                "brew cleanup --prune=all",
+                "docker builder prune --force",
+            ]
+            .contains(&call.as_str())
         })
     }
 
@@ -220,7 +226,8 @@ fn a_cleanup_without_permission_for_commands_runs_none() {
     let home = Home::with_go("");
     let report = home.run(&home.plan(GO), Commands::Forbidden);
     assert!(report.ran.is_empty());
-    assert_eq!(report.skipped[0].reason, SkipReason::CommandNotAllowed("go clean -cache".into()));
+    let skipped = report.skipped.iter().find(|skipped| skipped.rule_id == GO).unwrap();
+    assert_eq!(skipped.reason, SkipReason::CommandNotAllowed("go clean -cache".into()));
     assert!(!home.did_clean() && home.path(CACHED).exists());
     assert!(home.journal().entries().is_empty());
 }
@@ -498,6 +505,44 @@ fn tools_get_a_clean_environment() {
 }
 
 const DOCKER: &str = "docker.build_cache";
+
+/// The modules of Go and the cache of uv, with a tool that works in the usual place and one
+/// that was told to work somewhere else.
+#[test]
+fn stores_of_packages_are_only_cleaned_in_their_usual_place() {
+    let home = Home::new();
+    home.write("go/pkg/mod/cache/download/x");
+    home.write("elsewhere/x");
+    let go = |folder: &str| {
+        let answers = format!(
+            r#""version") echo "go version go1.27.5 darwin/arm64" ;;
+            "env GOMODCACHE") echo "$HOME/{folder}" ;;
+            "clean -n -modcache") echo "rm -rf $HOME/{folder}" ;;"#
+        );
+        home.tool("bin/go", &answers);
+    };
+    go("go/pkg/mod");
+    let planned = home.planned("go.module_cache");
+    assert_eq!(planned.command, ["go", "clean", "-modcache"]);
+    assert_eq!(planned.paths[0].as_path(), home.path("go/pkg/mod"));
+    go("elsewhere");
+    assert!(home.refusal("go.module_cache").to_string().contains("does not cover"));
+
+    home.write(".cache/uv/wheels-v5/x");
+    let uv = |folder: &str| {
+        let answers = format!(
+            r#""--version") echo "uv 0.9.18 (0cee76417 2025-12-16)" ;;
+            "cache dir") echo "$HOME/{folder}" ;;"#
+        );
+        home.tool("bin/uv", &answers);
+    };
+    uv(".cache/uv");
+    let planned = home.planned("uv.cache");
+    assert_eq!(planned.command, ["uv", "cache", "prune"]);
+    assert!(planned.upper_bound && planned.dry_run.is_none(), "uv decides what goes");
+    uv("elsewhere");
+    assert!(home.refusal("uv.cache").to_string().contains("does not cover"));
+}
 
 fn with_docker(answers: &str) -> Home {
     let home = Home::new();

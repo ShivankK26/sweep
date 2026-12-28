@@ -1,0 +1,15 @@
+id: bazel.output
+app: {name: Bazel}
+category: developer
+tier: 2
+targets:
+  - {path: "/private/var/tmp/_bazel_*", search: glob}
+  - {path: "~/Library/Caches/bazel", search: file}
+  - {path: "~/.cache/bazel", search: file}
+in_use: {processes: [bazel, java]}
+action: {type: review_only}
+rebuild: {cost: high, notes: "The next build of each project downloads and builds everything again"}
+explanation: "Everything that Bazel has built and downloaded. Its files are read-only, so the Trash is no way out. Run 'bazel clean --expunge' in a project that you no longer build."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://bazel.build/remote/output-directories

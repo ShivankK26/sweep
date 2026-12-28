@@ -308,6 +308,8 @@ fn full_home() -> TestHome {
     let home = TestHome::new();
     home.add(&format!("{CACHE}/x"), &[1; 50_000]);
     home.add("Library/Caches/Homebrew/x", &[1; 10_000]);
+    // Of tier 2, but only shown. It must not count as space that Sweep can free.
+    home.add("Library/Android/sdk/ndk/27.0.1/x", &[1; 2_000_000]);
     home.add("Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/x", &[1; 10_000]);
     home.add("Documents/letter.txt", b"private");
     home.add(".Trash/old.txt", b"old");

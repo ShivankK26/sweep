@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Developer/Xcode/iOS DeviceSupport/device.log}
+  - {path: Library/Developer/Xcode/watchOS DeviceSupport/device.log}
+  - {path: Library/Developer/Xcode/iOS DeviceSupport/17.5 (21F79)/Info.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Developer/Xcode/iOS DeviceSupport/device.log
+    - Library/Developer/Xcode/watchOS DeviceSupport/device.log

@@ -1,0 +1,12 @@
+id: jenkins.build_output
+app: {name: Jenkins}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.jenkins/workspace/*/target", search: glob}
+in_use: {processes: [java]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Built again by the next job"}
+explanation: "What Jenkins built with Maven or Cargo on this Mac. Saved results and settings of your jobs are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

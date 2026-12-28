@@ -1,0 +1,7 @@
+files:
+  - {path: .pyenv/cache/Python-3.14.0.tar.xz}
+  - {path: .pyenv/versions/3.12.0/bin/python}
+  - {path: .pyenv/version}
+expect:
+  tier: 2
+  items: [.pyenv/cache]

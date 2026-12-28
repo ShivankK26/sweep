@@ -1,0 +1,18 @@
+files:
+  - {path: .claude/projects/-code-app/1a2b.jsonl}
+  - {path: .claude/history.jsonl}
+  - {path: .claude/todos/x.json}
+  - {path: .claude/plans/x.md}
+  - {path: .claude/file-history/x}
+  - {path: .claude/image-cache/x.png}
+  - {path: .claude/debug/new.txt}
+  - {path: .claude/settings.json}
+expect:
+  tier: 3
+  items:
+    - .claude/file-history
+    - .claude/history.jsonl
+    - .claude/image-cache
+    - .claude/plans
+    - .claude/projects
+    - .claude/todos

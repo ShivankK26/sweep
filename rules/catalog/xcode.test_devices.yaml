@@ -1,0 +1,13 @@
+id: xcode.test_devices
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Developer/XCTestDevices", search: file}
+never_touch: ["~/Library/Developer/CoreSimulator/Devices"]
+in_use: {processes: [Simulator, Xcode, xcodebuild, launchd_sim, xctest, XCTRunner]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Xcode copies the simulators again for the next parallel test"}
+explanation: "Copies of your simulators that Xcode makes to run tests side by side. Your own simulators are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

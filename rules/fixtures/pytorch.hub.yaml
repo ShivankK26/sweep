@@ -1,0 +1,6 @@
+files:
+  - {path: .cache/torch/hub/checkpoints/resnet50.pth}
+  - {path: .cache/other/x}
+expect:
+  tier: 3
+  items: [.cache/torch/hub]

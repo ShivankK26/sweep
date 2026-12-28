@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Caches/bazelisk/downloads/x}
+  - {path: .bazelrc}
+expect:
+  tier: 2
+  items: [Library/Caches/bazelisk]

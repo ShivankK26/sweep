@@ -1,0 +1,11 @@
+id: ruby.versions
+app: {name: Ruby versions}
+category: developer
+tier: 3
+targets:
+  - {path: "~/{.rbenv/versions,.rvm/rubies,.rubies}/*", search: glob, exclude: ['^(default|current)$']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again with the same tool, with gems one by one"}
+explanation: "Versions of Ruby that rbenv, RVM or ruby-install installed, with their gems. Projects may need a certain one. Remove one with 'rbenv uninstall <version>' or 'rvm remove <version>'."
+references:
+  - https://github.com/rbenv/rbenv

@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/composer/files/x}
+  - {path: .composer/cache/files/x}
+  - {path: .composer/auth.json}
+  - {path: .composer/vendor/bin/x}
+expect:
+  tier: 2
+  items:
+    - .composer/cache
+    - Library/Caches/composer

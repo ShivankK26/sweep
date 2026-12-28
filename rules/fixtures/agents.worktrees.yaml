@@ -1,0 +1,10 @@
+files:
+  - {path: .codex/worktrees/1a2b/app/x}
+  - {path: .cursor/worktrees/app/1a2b/x}
+  - {path: code/app/.claude/worktrees/fix-1/x}
+  - {path: .codex/auth.json}
+expect:
+  tier: 3
+  items:
+    - .codex/worktrees/1a2b
+    - .cursor/worktrees/app

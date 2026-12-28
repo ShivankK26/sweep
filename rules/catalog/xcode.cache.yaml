@@ -1,0 +1,18 @@
+id: xcode.cache
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.apple.dt.Xcode", search: file}
+  - {path: "~/Library/Developer/Xcode/{DocumentationCache,DocumentationIndex}", search: file}
+  - {path: "~/Library/Developer/Xcode/UserData/{IB Support,Previews}", search: file}
+never_touch:
+  - "~/Library/Developer/Xcode/Archives"
+  - "~/Library/Developer/Xcode/UserData/{CodeSnippets,FontAndColorThemes,KeyBindings,Provisioning Profiles}"
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService, Simulator, launchd_sim]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Xcode builds previews and indexes again, and downloads its documentation again"}
+explanation: "Temporary files of Xcode: downloads, documentation and its index, and what it prepares for Interface Builder and SwiftUI previews. Your projects, snippets and settings are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

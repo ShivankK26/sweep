@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Application Support/Claude/pending-uploads/x}
+  - {path: Library/Application Support/Claude/local-agent-mode-sessions/x}
+  - {path: Library/Application Support/Claude/vm_bundles/claudevm.bundle/rootfs.img}
+  - {path: Library/Application Support/Claude/Cache/x}
+expect:
+  tier: 3
+  items:
+    - Library/Application Support/Claude/local-agent-mode-sessions
+    - Library/Application Support/Claude/pending-uploads
+    - Library/Application Support/Claude/vm_bundles

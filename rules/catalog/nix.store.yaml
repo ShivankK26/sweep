@@ -1,0 +1,13 @@
+id: nix.store
+app: {name: Nix}
+category: developer
+tier: 2
+targets:
+  - {path: "/nix/store", search: file}
+action: {type: review_only}
+rebuild: {cost: high, notes: "Older generations cannot be restored afterwards. Packages are downloaded or built again"}
+explanation: "All programs that Nix has installed, now and in earlier generations. Only Nix knows what is still needed: 'nix-collect-garbage --delete-older-than 30d' removes the rest, and '--dry-run' shows it first."
+warning: "Never delete anything in here by hand."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://nix.dev/manual/nix/stable/package-management/garbage-collection

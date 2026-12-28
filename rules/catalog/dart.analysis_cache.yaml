@@ -1,0 +1,10 @@
+id: dart.analysis_cache
+app: {name: Dart and Flutter}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.dartServer/.analysis-driver", search: file}
+in_use: {processes: [dart, dartaotruntime]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Your editor analyses each project again when you open it"}
+explanation: "What the Dart analysis server remembers about your code to answer faster."

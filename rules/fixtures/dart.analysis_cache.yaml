@@ -1,0 +1,6 @@
+files:
+  - {path: .dartServer/.analysis-driver/x}
+  - {path: .dartServer/.prompts/x}
+expect:
+  tier: 2
+  items: [.dartServer/.analysis-driver]

@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/typescript/5.9/x}
+  - {path: .cache/typescript/5.9/x}
+  - {path: code/app/tsconfig.json}
+expect:
+  tier: 2
+  items:
+    - .cache/typescript
+    - Library/Caches/typescript

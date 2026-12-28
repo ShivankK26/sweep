@@ -1,0 +1,16 @@
+files:
+  - {path: Library/Application Support/Filo/production/Cache/x}
+  - {path: Library/Application Support/Filo/production/Code Cache/x}
+  - {path: Library/Application Support/Filo/production/GPUCache/x}
+  - {path: Library/Application Support/Filo/production/DawnGraphiteCache/x}
+  - {path: Library/Application Support/Filo/production/DawnWebGPUCache/x}
+  - {path: Library/Application Support/Filo/production/Cookies}
+  - {path: Library/Application Support/Filo/production/IndexedDB/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Filo/production/Cache
+    - Library/Application Support/Filo/production/Code Cache
+    - Library/Application Support/Filo/production/DawnGraphiteCache
+    - Library/Application Support/Filo/production/DawnWebGPUCache
+    - Library/Application Support/Filo/production/GPUCache

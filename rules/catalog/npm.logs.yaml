@@ -1,0 +1,14 @@
+id: npm.logs
+app: {name: npm}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.npm/{_logs,_prebuilds}", search: file}
+never_touch: ["~/.npmrc"]
+in_use: {processes: [node, npm]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Logs are not recreated. Ready-made parts of packages are downloaded again"}
+explanation: "Logs of npm commands, and ready-made parts of packages that were downloaded for an install."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://docs.npmjs.com/cli/using-npm/logging

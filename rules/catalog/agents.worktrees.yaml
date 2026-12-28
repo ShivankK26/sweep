@@ -1,0 +1,11 @@
+id: agents.worktrees
+app: {name: AI agents}
+category: developer
+tier: 3
+targets:
+  # Not those in projects: a tier 3 rule would keep 'sweep purge' from cleaning the builds in them.
+  - {path: "~/.codex/worktrees/*", search: glob}
+  - {path: "~/.cursor/worktrees/*", search: glob}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Changes that are not committed and pushed are gone for good"}
+explanation: "Copies of your projects in which AI agents work side by side. One may hold changes that are nowhere else. In the project it belongs to, 'git worktree list' shows them and 'git worktree remove <path>' removes one, unless it has changes."

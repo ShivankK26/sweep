@@ -1,0 +1,11 @@
+files:
+  - {path: .cabal/packages/hackage/x}
+  - {path: .cache/cabal/packages/hackage/x}
+  - {path: .cabal/config}
+  - {path: .cabal/store/x}
+  - {path: .cabal/bin/x}
+expect:
+  tier: 2
+  items:
+    - .cabal/packages
+    - .cache/cabal/packages

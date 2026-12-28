@@ -1,0 +1,12 @@
+id: xcode.device_support_logs
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Developer/Xcode/{iOS,watchOS,tvOS,visionOS} DeviceSupport/*.log", search: glob}
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs that Xcode wrote while it copied debug symbols from your devices."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

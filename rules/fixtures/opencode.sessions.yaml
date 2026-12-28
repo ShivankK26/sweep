@@ -1,0 +1,10 @@
+files:
+  - {path: .local/share/opencode/snapshot/x}
+  - {path: .local/share/opencode/storage/session/x.json}
+  - {path: .local/share/opencode/log/x.log}
+  - {path: .local/share/opencode/auth.json}
+expect:
+  tier: 3
+  items:
+    - .local/share/opencode/snapshot
+    - .local/share/opencode/storage

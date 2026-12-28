@@ -1,0 +1,12 @@
+id: database_apps.cache
+app: {name: Database apps, bundle_ids: [com.sequel-ace.sequel-ace, org.jkiss.dbeaver.core.product, com.redis.RedisInsight, com.tinyapp.TablePlus, com.mongodb.compass]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/{com.sequel-ace.sequel-ace,com.eggerapps.Sequel-Pro,redis-desktop-manager,com.navicat.*,com.dbeaver.*,org.jkiss.dbeaver.core.product,com.redis.RedisInsight,com.tinyapp.TablePlus,com.mongodb.compass}", search: glob, exclude: ['\.ShipIt$']}
+in_use: {processes: [Sequel Ace, Sequel Pro, rdm, Navicat Premium, dbeaver, Redis Insight, TablePlus, MongoDB Compass]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The apps make them again when they are needed"}
+explanation: "Temporary files of Sequel Ace, Sequel Pro, Redis Desktop Manager, Navicat, DBeaver, Redis Insight, TablePlus and MongoDB Compass. Your databases, connections and saved queries are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

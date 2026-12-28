@@ -1,0 +1,21 @@
+files:
+  - {path: .claude/debug/old.txt, age_days: 30}
+  - {path: .claude/statsig/x, age_days: 30}
+  - {path: .claude/shell-snapshots/old.sh, age_days: 30}
+  - {path: .claude/cache/changelog.md, age_days: 30}
+  - {path: .claude/telemetry/x, age_days: 30}
+  - {path: Library/Caches/claude-cli-nodejs/-code-app/mcp-logs/x, age_days: 30}
+  - {path: .claude/debug/new.txt}
+  - {path: .claude/projects/-code-app/1a2b.jsonl, age_days: 30}
+  - {path: .claude/.credentials.json, age_days: 30}
+  - {path: .claude/plugins/x, age_days: 30}
+  - {path: .claude/settings.json, age_days: 30}
+expect:
+  tier: 2
+  items:
+    - .claude/cache/changelog.md
+    - .claude/debug/old.txt
+    - .claude/shell-snapshots/old.sh
+    - .claude/statsig/x
+    - .claude/telemetry/x
+    - Library/Caches/claude-cli-nodejs/-code-app

@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Caches/SentryCrash/App/x}
+  - {path: Library/Caches/KSCrash/App/x}
+  - {path: Library/Caches/com.crashlytics.data/com.example/x}
+  - {path: Library/Caches/SentryCrash/Warp/x}
+  - {path: Library/Caches/com.example/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/KSCrash/App
+    - Library/Caches/SentryCrash/App
+    - Library/Caches/com.crashlytics.data/com.example

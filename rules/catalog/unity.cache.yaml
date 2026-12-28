@@ -1,0 +1,13 @@
+id: unity.cache
+app: {name: Unity, bundle_ids: [com.unity3d.UnityEditor5.x, com.unity3d.unityhub]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.unity3d.*", search: glob, exclude: ['\.ShipIt$']}
+  - {path: "~/Library/Unity/cache", search: file}
+in_use: {processes: [Unity, Unity Hub]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Unity downloads packages again when you open a project"}
+explanation: "Temporary files of Unity and Unity Hub, and copies of packages. Your projects, licence and Asset Store downloads are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

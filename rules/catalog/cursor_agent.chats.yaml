@@ -1,0 +1,9 @@
+id: cursor_agent.chats
+app: {name: Cursor Agent}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.cursor/{chats,projects,plans}", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Your chats with Cursor's agent, and what it noted about your projects. Chats in the editor itself are in its database, which stays as well."

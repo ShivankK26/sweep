@@ -1,0 +1,7 @@
+files:
+  - {path: .azure/logs/x.log}
+  - {path: .azure/msal_token_cache.json}
+  - {path: .azure/azureProfile.json}
+expect:
+  tier: 2
+  items: [.azure/logs]

@@ -241,261 +241,261 @@ From `app_caches.sh`, and the cloud, office and virtualization parts of `user.sh
 
 ## Developer
 
-From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_caches.sh`. Where a tool has a cleanup command, one of the two rows is enough: the command, or the folder to the Trash.
+From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_caches.sh`. Where a tool has a cleanup command, one of the two rows is enough: the command, or the folder to the Trash. Rules use the usual place of a cache. One that was moved with a variable such as `$COREPACK_HOME` is missed, not guessed.
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
 | `~/Library/Developer/Xcode/DerivedData/*` | `xcode.derived_data` | 1 | |
 | `~/Library/Developer/CoreSimulator/Caches/*` | `simulator.caches` | 1 | |
-| `~/Library/Developer/CoreSimulator/Devices/*/data/tmp/*` | gap | 2 | Temporary files of simulators. `simulator.app_caches` has only those of apps. Not while one is booted |
-| `~/Library/Logs/CoreSimulator/*` | partly `user.old_logs` | 1 | Only `.log` files and crash reports that are 30 days old |
-| `~/Library/Caches/com.apple.dt.Xcode/*` | gap | 1 | Xcode cache. Not while Xcode runs |
-| `~/Library/Developer/Xcode/iOS Device Logs/*` | gap | 2 | Crash reports of test devices. May be the only copy, so by age |
-| `~/Library/Developer/Xcode/watchOS Device Logs/*` | gap | 2 | Crash reports of test devices. May be the only copy, so by age |
-| `~/Library/Developer/Xcode/Products/*` | gap | 2 | Build products. Look for `.xcarchive` and `.dSYM` first, those are tier 3 |
-| `~/Library/Developer/Xcode/DocumentationCache/*` | gap | 1 | Xcode documentation. Not while Xcode runs |
-| `~/Library/Developer/Xcode/DocumentationIndex/*` | gap | 1 | Xcode documentation. Not while Xcode runs |
+| `~/Library/Developer/CoreSimulator/Devices/*/data/tmp/*` | `simulator.app_caches` | 2 | |
+| `~/Library/Logs/CoreSimulator/*` | `simulator.logs` | 1 | |
+| `~/Library/Caches/com.apple.dt.Xcode/*` | `xcode.cache` | 1 | |
+| `~/Library/Developer/Xcode/iOS Device Logs/*` | `xcode.device_logs` | 2 | Only what is 30 days old |
+| `~/Library/Developer/Xcode/watchOS Device Logs/*` | `xcode.device_logs` | 2 | Only what is 30 days old |
+| `~/Library/Developer/Xcode/Products/*` | `xcode.products` | 2 | Without archives and debug symbols |
+| `~/Library/Developer/Xcode/DocumentationCache/*` | `xcode.cache` | 1 | |
+| `~/Library/Developer/Xcode/DocumentationIndex/*` | `xcode.cache` | 1 | |
 | `xcrun simctl delete unavailable` | `xcode.unavailable_simulators` | 2 | The same command |
-| `~/.vscode/extensions/<named in .obsolete>` | gap | 2 | Needs the engine: the folder names are in the file `.obsolete` |
-| `~/.vscode-insiders/extensions/<named in .obsolete>` | gap | 2 | Needs the engine: the folder names are in the file `.obsolete` |
-| `~/.cursor/extensions/<named in .obsolete>` | gap | 2 | Needs the engine: the folder names are in the file `.obsolete` |
-| `~/Library/Application Support/Code/logs/*` | gap | 1 | VS Code logs |
-| `~/Library/Application Support/Code/Cache/*` | gap | 1 | VS Code cache |
-| `~/Library/Application Support/Code/CachedExtensions/*` | gap | 1 | VS Code extension cache |
-| `~/Library/Application Support/Code/CachedData/*` | gap | 1 | VS Code data cache |
-| `~/Library/Application Support/Code/WebStorage/*/CacheStorage/*` | gap | 2 | Offline data of web views, not only a cache |
-| `~/Library/Caches/com.sublimetext.*/*` | gap | 1 | Sublime Text cache |
-| `~/Library/Caches/Zed/*` | gap | 1 | Zed cache |
-| `~/Library/Logs/Zed/*` | partly `user.old_logs` | 1 | Only `.log` files and crash reports that are 30 days old |
-| `~/Library/Application Support/CodeBuddyExtension/Cache/*` | gap | 1 | CodeBuddy Extension cache |
-| `~/Library/Application Support/CodeBuddyExtension/logs/*` | gap | 1 | CodeBuddy Extension logs |
-| `~/Library/Application Support/CodeBuddy CN/Cache/*` | gap | 1 | CodeBuddy CN cache |
-| `~/Library/Application Support/CodeBuddy CN/CachedData/*` | gap | 1 | CodeBuddy CN cached data |
-| `~/Library/Application Support/CodeBuddy CN/CachedExtensionVSIXs/*` | gap | 1 | CodeBuddy CN extension cache |
-| `~/Library/Application Support/CodeBuddy CN/Code Cache/*` | gap | 1 | CodeBuddy CN code cache |
-| `~/Library/Application Support/CodeBuddy CN/GPUCache/*` | gap | 1 | CodeBuddy CN GPU cache |
-| `~/Library/Application Support/CodeBuddy CN/DawnGraphiteCache/*` | gap | 1 | CodeBuddy CN Dawn cache |
-| `~/Library/Application Support/CodeBuddy CN/DawnWebGPUCache/*` | gap | 1 | CodeBuddy CN WebGPU cache |
-| `~/Library/Application Support/CodeBuddy CN/logs/*` | gap | 1 | CodeBuddy CN logs |
-| `corepack cache clean` | gap | 1 | Downloaded versions of yarn and pnpm. New command in `tool.rs`, or the next row |
-| `~/.cache/node/corepack/*` | gap | 1 | Downloaded versions of yarn and pnpm. `$COREPACK_HOME` can move it |
-| `uv cache prune` | gap | 1 | Removes only what nothing uses. New command in `tool.rs`, `uv cache dir` says where. Preferred to the next row |
-| `~/.cache/uv/*` | gap | 2 | uv cache. Environments can link into it, so prefer `uv cache prune` |
-| `conda clean --yes --index-cache --tarballs --logfiles` | gap | 1 | New command in `tool.rs`, has `--dry-run`. Not `--packages`: environments link to those |
-| `~/.conda/pkgs` | gap | 2 | conda packages. Mole only shows them. Environments link to them, so review only |
-| `~/anaconda3/pkgs` | gap | 2 | conda packages. Mole only shows them. Environments link to them, so review only |
-| `~/miniconda3/pkgs` | gap | 2 | conda packages. Mole only shows them. Environments link to them, so review only |
-| `~/miniforge3/pkgs` | gap | 2 | conda packages. Mole only shows them. Environments link to them, so review only |
-| `~/mambaforge/pkgs` | gap | 2 | conda packages. Mole only shows them. Environments link to them, so review only |
+| `~/.vscode/extensions/<named in .obsolete>` | partly `editors.extensions` | 3 | Shows all of them. Needs the engine: which ones are old is in the file `.obsolete`. The editor deletes those itself at its next start |
+| `~/.vscode-insiders/extensions/<named in .obsolete>` | partly `editors.extensions` | 3 | Shows all of them. Needs the engine: which ones are old is in the file `.obsolete`. The editor deletes those itself at its next start |
+| `~/.cursor/extensions/<named in .obsolete>` | partly `editors.extensions` | 3 | Shows all of them. Needs the engine: which ones are old is in the file `.obsolete`. The editor deletes those itself at its next start |
+| `~/Library/Application Support/Code/logs/*` | `vscode.cache` | 1 | |
+| `~/Library/Application Support/Code/Cache/*` | `vscode.cache` | 1 | |
+| `~/Library/Application Support/Code/CachedExtensions/*` | `vscode.cache` | 1 | |
+| `~/Library/Application Support/Code/CachedData/*` | `vscode.cache` | 1 | |
+| `~/Library/Application Support/Code/WebStorage/*/CacheStorage/*` | `vscode.web_storage` | 2 | Offline data of web views, not only a cache |
+| `~/Library/Caches/com.sublimetext.*/*` | `sublime_text.cache` | 1 | |
+| `~/Library/Caches/Zed/*` | `zed.cache` | 1 | |
+| `~/Library/Logs/Zed/*` | `zed.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddyExtension/Cache/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddyExtension/logs/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/Cache/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/CachedData/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/CachedExtensionVSIXs/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/Code Cache/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/GPUCache/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/DawnGraphiteCache/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/DawnWebGPUCache/*` | `codebuddy.cache` | 1 | |
+| `~/Library/Application Support/CodeBuddy CN/logs/*` | `codebuddy.cache` | 1 | |
+| `corepack cache clean` | `corepack.cache` | 1 | The same files, to the Trash |
+| `~/.cache/node/corepack/*` | `corepack.cache` | 1 | In its usual place |
+| `uv cache prune` | `uv.cache` | 1 | The same command |
+| `~/.cache/uv/*` | `uv.cache` | 1 | `uv cache prune` decides what can go |
+| `conda clean --yes --index-cache --tarballs --logfiles` | `conda.downloads` | 1 | The same files, to the Trash |
+| `~/.conda/pkgs` | `conda.packages` | 2 | Shown only. Environments link to them |
+| `~/anaconda3/pkgs` | `conda.packages` | 2 | Shown only. Environments link to them |
+| `~/miniconda3/pkgs` | `conda.packages` | 2 | Shown only. Environments link to them |
+| `~/miniforge3/pkgs` | `conda.packages` | 2 | Shown only. Environments link to them |
+| `~/mambaforge/pkgs` | `conda.packages` | 2 | Shown only. Environments link to them |
 | `npm cache clean --force` | `npm.cache` | 1 | The same command |
 | `pnpm store prune` | `pnpm.store` | 2 | The same command |
-| `~/.bun/install/cache/*` | gap | 1 | bun cache. `bun pm cache` says where |
-| `~/.tnpm/_cacache/*` | gap | 1 | tnpm cache |
-| `~/.tnpm/_logs/*` | gap | 1 | tnpm logs |
-| `~/.yarn/cache/*` | gap | 1 | Yarn 2 and later. Its usual place is `~/.yarn/berry/cache`, so cover both |
+| `~/.bun/install/cache/*` | `bun.cache` | 1 | In its usual place |
+| `~/.tnpm/_cacache/*` | `tnpm.cache` | 1 | |
+| `~/.tnpm/_logs/*` | `tnpm.cache` | 1 | |
+| `~/.yarn/cache/*` | `yarn.berry_cache` | 2 | Together with `~/.yarn/berry/cache`. Projects can run packages straight from there, so tier 2 |
 | `~/Library/Caches/Yarn/*` | `yarn.cache` | 1 | To the Trash |
-| `bun pm cache rm` | gap | 1 | New command in `tool.rs`, or the row above to the Trash. One of them is enough |
+| `bun pm cache rm` | `bun.cache` | 1 | The same files, to the Trash |
 | `~/.npm/_cacache/*` | `npm.cache` | 1 | `npm cache clean` empties it |
-| `~/.npm/_npx/*` | gap | 2 | Packages that `npx` runs from here. Not while node runs |
-| `~/.npm/_logs/*` | gap | 1 | npm logs |
-| `~/.npm/_prebuilds/*` | gap | 1 | Downloaded binaries of npm packages |
+| `~/.npm/_npx/*` | `npm.npx` | 2 | Programs run from here. Not while node runs |
+| `~/.npm/_logs/*` | `npm.logs` | 1 | |
+| `~/.npm/_prebuilds/*` | `npm.logs` | 1 | |
 | `pip3 cache purge` | `pip.cache` | 1 | The same command |
-| `~/.pyenv/cache/*` | gap | 1 | pyenv cache |
-| `~/.cache/poetry/*` | gap | 1 | Poetry on Linux. On a Mac it is `~/Library/Caches/pypoetry`. Never its folder `virtualenvs` |
-| `~/.cache/ruff/*` | gap | 1 | Ruff cache |
-| `~/.cache/mypy/*` | gap | 1 | MyPy cache |
-| `~/.pytest_cache/*` | gap | 1 | Pytest cache |
-| `~/.jupyter/runtime/*` | gap | 2 | Connection files of kernels. Not while Jupyter runs. On a Mac they are in `~/Library/Jupyter/runtime` |
-| `~/.cache/huggingface/*` | partly `huggingface.hub` | 3 | Missing: `datasets`, `xet`, `assets`. Keep `token` and `stored_tokens`. Mole skips the folder by default |
-| `~/.cache/torch/*` | gap | 3 | Has downloaded models in `hub`, and Sweep treats models as tier 3 |
-| `~/.cache/tensorflow/*` | gap | 2 | TensorFlow downloads |
-| `~/.cache/wandb/*` | gap | 2 | Weights & Biases downloads |
-| `go clean -modcache` | gap | 2 | New command in `tool.rs`. The files in `~/go/pkg/mod` are read-only, so the Trash is no option. Private modules may be gone from the server |
+| `~/.pyenv/cache/*` | `pyenv.cache` | 1 | |
+| `~/.cache/poetry/*` | `poetry.cache` | 1 | Together with `~/Library/Caches/pypoetry`. Never the virtual environments |
+| `~/.cache/ruff/*` | `python.tool_caches` | 1 | |
+| `~/.cache/mypy/*` | `python.tool_caches` | 1 | |
+| `~/.pytest_cache/*` | `python.tool_caches` | 1 | |
+| `~/.jupyter/runtime/*` | `jupyter.runtime` | 2 | Together with `~/Library/Jupyter/runtime` |
+| `~/.cache/huggingface/*` | `huggingface.hub`, `huggingface.datasets` | 3 | Without `token` and `stored_tokens`. Mole skips the folder by default |
+| `~/.cache/torch/*` | `pytorch.hub` | 3 | Has downloaded models, so tier 3 |
+| `~/.cache/tensorflow/*` | `tensorflow.downloads` | 2 | |
+| `~/.cache/wandb/*` | `wandb.cache` | 2 | |
+| `go clean -modcache` | `go.module_cache` | 2 | The same command |
 | `go clean -cache` | `go.build_cache` | 1 | The same command |
-| `mise cache clear` | gap | 1 | New command in `tool.rs`, or the next row to the Trash |
-| `~/Library/Caches/mise/*` | gap | 1 | mise cache. `$MISE_CACHE_DIR` can move it |
+| `mise cache clear` | `mise.cache` | 1 | The same files, to the Trash |
+| `~/Library/Caches/mise/*` | `mise.cache` | 1 | In its usual place |
 | `~/.cargo/registry/cache/*` | `cargo.registry` | 1 | |
 | `~/.cargo/git/*` | `cargo.registry` | 1 | |
-| `~/.rustup/downloads/*` | gap | 1 | Rust downloads cache |
-| `~/.rbenv/cache/*` | gap | 1 | rbenv download cache |
-| `~/.gem/specs/*` | gap | 1 | List of Ruby gems |
-| `~/.gem/ruby/*/cache/*.gem` | gap | 1 | gem package cache |
-| `~/.bundle/cache/*` | gap | 1 | Ruby Bundler cache |
-| `~/.cpan/build/*` | gap | 1 | CPAN build artifacts |
-| `~/.cpan/sources/*` | gap | 1 | CPAN source cache |
-| `~/.rustup/toolchains/*` | gap | 2 | Mole only counts them. Sizes, and `rustup toolchain uninstall` for single ones |
-| `~/.docker/buildx/cache/*` | gap | 1 | Docker BuildX cache |
+| `~/.rustup/downloads/*` | `rustup.downloads` | 1 | |
+| `~/.rbenv/cache/*` | `ruby.downloads` | 1 | |
+| `~/.gem/specs/*` | `ruby.downloads` | 1 | |
+| `~/.gem/ruby/*/cache/*.gem` | `ruby.downloads` | 1 | |
+| `~/.bundle/cache/*` | `ruby.downloads` | 1 | |
+| `~/.cpan/build/*` | `cpan.cache` | 1 | |
+| `~/.cpan/sources/*` | `cpan.cache` | 1 | |
+| `~/.rustup/toolchains/*` | `rustup.toolchains` | 3 | Shown only, like in Mole. Projects may need a certain one |
+| `~/.docker/buildx/cache/*` | `docker.buildx_cache` | 1 | |
 | `docker system prune --filter until=720h` | partly `docker.build_cache` | 2 | Mole only names the command. Missing: a list of images, containers and volumes. Never run `system prune`, it removes stopped containers |
-| `~/Library/Group Containers/*dev.orbstack/data` | gap | 4 | Mole only shows it. Holds images, containers and volumes, like `docker.vm_disk` |
-| `nix-collect-garbage --delete-older-than 30d` | gap | 2 | New command in `tool.rs`, has `--dry-run`. Older generations cannot be restored afterwards |
+| `~/Library/Group Containers/*dev.orbstack/data` | `containers.vm_disks` | 4 | Images, containers and volumes |
+| `nix-collect-garbage --delete-older-than 30d` | partly `nix.store` | 2 | Shown only, with the command. Needs the engine: only Nix can tell how much it would free |
 | `~/.kube/cache/*` | gap | 4 | Blocked: `~/.kube` |
-| `~/.local/share/containers/storage/tmp/*` | gap | 2 | Podman temporary files. Not while Podman runs |
+| `~/.local/share/containers/storage/tmp/*` | `podman.temporary` | 2 | |
 | `~/.aws/cli/cache/*` | gap | 4 | Blocked: `~/.aws`. AWS CLI cache |
 | `~/.config/gcloud/logs/*` | gap | 4 | Blocked: `~/.config/gcloud`. Google Cloud logs |
-| `~/.azure/logs/*` | gap | 1 | Azure CLI logs |
-| `~/.cache/typescript/*` | gap | 1 | TypeScript cache |
-| `~/.cache/electron/*` | gap | 1 | Electron cache |
-| `~/.cache/node-gyp/*` | gap | 1 | node-gyp cache |
-| `~/.node-gyp/*` | gap | 1 | Node headers for native modules. Newer versions use `~/Library/Caches/node-gyp`, so cover both |
-| `~/.turbo/cache/*` | gap | 1 | Turbo cache |
-| `~/.vite/cache/*` | gap | 1 | Vite cache |
-| `~/.cache/vite/*` | gap | 1 | Vite global cache |
-| `~/.cache/webpack/*` | gap | 1 | Webpack cache |
-| `~/.parcel-cache/*` | gap | 1 | Parcel cache |
-| `~/.cache/eslint/*` | gap | 1 | ESLint cache |
-| `~/.cache/prettier/*` | gap | 1 | Prettier cache |
-| `~/Library/Android/sdk/ndk/*` | gap | 2 | Mole only counts them. Projects ask for exact versions, so review only |
-| `/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation*.index` | gap | 2 | Needs an administrator: a rule can only show it. Only old indexes, keep the newest |
-| `~/Library/Developer/XCTestDevices` | gap | 2 | Copies of simulators for parallel tests. Not while Xcode or a test runs |
-| `/Library/Developer/CoreSimulator/Caches/*` | gap | 2 | Needs an administrator: a rule can only show it. Often several GB |
-| `~/Library/Developer/Xcode/iOS DeviceSupport/*/Symbols/System/Library/Caches/*` | gap | 2 | Not a cache: most of the symbols of that version are here. Part of the row with the versions, so no rule of its own |
-| `~/Library/Developer/Xcode/iOS DeviceSupport/*.log` | gap | 1 | Logs of copying device support |
-| `~/Library/Developer/Xcode/watchOS DeviceSupport/*/Symbols/System/Library/Caches/*` | gap | 2 | Not a cache: most of the symbols of that version are here. Part of the row with the versions, so no rule of its own |
-| `~/Library/Developer/Xcode/watchOS DeviceSupport/*.log` | gap | 1 | Logs of copying device support |
-| `~/Library/Developer/Xcode/tvOS DeviceSupport/*/Symbols/System/Library/Caches/*` | gap | 2 | Not a cache: most of the symbols of that version are here. Part of the row with the versions, so no rule of its own |
-| `~/Library/Developer/Xcode/tvOS DeviceSupport/*.log` | gap | 1 | Logs of copying device support |
-| `/Library/Developer/CoreSimulator/Volumes/*` | gap | 2 | Simulator runtimes, 5 to 8 GB each. Never delete the files: `simctl runtime delete` with a new command in `tool.rs`, and only for one that nothing uses |
-| `/Library/Developer/CoreSimulator/Cryptex/*` | gap | 2 | Simulator runtimes, 5 to 8 GB each. Never delete the files: `simctl runtime delete` with a new command in `tool.rs`, and only for one that nothing uses |
-| `~/Library/Developer/CoreSimulator/Profiles/Runtimes/*/Contents/Resources/RuntimeRoot/System/Library/Caches/*` | gap | 2 | Inside a simulator runtime of an old Xcode. Rare |
-| `~/Library/Caches/Google/AndroidStudio*/*` | gap | 1 | Android Studio cache |
-| `~/.android/build-cache/*` | gap | 1 | Android build cache |
-| `~/.android/cache/*` | gap | 1 | Android SDK cache |
-| `~/Library/Developer/Xcode/UserData/IB Support/*` | gap | 1 | Interface Builder cache. Not while Xcode runs. `UserData/Previews` next to it is worth a rule too |
-| `~/.cache/swift-package-manager/*` | gap | 1 | Swift packages. Not while Xcode or `swift` runs |
-| `~/Library/Caches/org.swift.swiftpm/*` | gap | 1 | Swift packages. Not while Xcode or `swift` runs |
-| `~/.expo/expo-go/*` | gap | 1 | Expo Go cache |
-| `~/.expo/android-apk-cache/*` | gap | 1 | Expo Android APK cache |
-| `~/.expo/ios-simulator-app-cache/*` | gap | 1 | Expo iOS simulator app cache |
-| `~/.expo/native-modules-cache/*` | gap | 1 | Expo native modules cache |
-| `~/.expo/schema-cache/*` | gap | 1 | Expo schema cache |
-| `~/.expo/template-cache/*` | gap | 1 | Expo template cache |
-| `~/.expo/versions-cache/*` | gap | 1 | Expo versions cache |
-| `~/Library/Developer/Xcode/iOS DeviceSupport/*` | gap | 2 | Needs the engine: keep the newest versions. Mole keeps 2. 1 to 3 GB each, copied again from the device |
-| `~/Library/Developer/Xcode/watchOS DeviceSupport/*` | gap | 2 | Needs the engine: keep the newest versions. Mole keeps 2. 1 to 3 GB each, copied again from the device |
-| `~/Library/Developer/Xcode/tvOS DeviceSupport/*` | gap | 2 | Needs the engine: keep the newest versions. Mole keeps 2. 1 to 3 GB each, copied again from the device |
-| `~/.sbt/boot/*` | gap | 1 | SBT boot cache |
-| `~/.sbt/launchers/*` | gap | 1 | SBT launcher cache |
-| `~/.ivy2/cache/*` | gap | 1 | Ivy cache |
+| `~/.azure/logs/*` | `azure.logs` | 1 | |
+| `~/.cache/typescript/*` | `typescript.cache` | 1 | |
+| `~/.cache/electron/*` | `electron.downloads` | 1 | |
+| `~/.cache/node-gyp/*` | `node_gyp.headers` | 1 | |
+| `~/.node-gyp/*` | `node_gyp.headers` | 1 | |
+| `~/.turbo/cache/*` | `javascript.build_caches` | 1 | |
+| `~/.vite/cache/*` | `javascript.build_caches` | 1 | |
+| `~/.cache/vite/*` | `javascript.build_caches` | 1 | |
+| `~/.cache/webpack/*` | `javascript.build_caches` | 1 | |
+| `~/.parcel-cache/*` | `javascript.build_caches` | 1 | |
+| `~/.cache/eslint/*` | `javascript.build_caches` | 1 | |
+| `~/.cache/prettier/*` | `javascript.build_caches` | 1 | |
+| `~/Library/Android/sdk/ndk/*` | `android.sdk` | 2 | Shown only, like in Mole. Projects ask for exact versions |
+| `/Library/Developer/Xcode/DocumentationCache/DeveloperDocumentation*.index` | `xcode.system_documentation` | 2 | Shown only: belongs to root |
+| `~/Library/Developer/XCTestDevices` | `xcode.test_devices` | 2 | |
+| `/Library/Developer/CoreSimulator/Caches/*` | `simulator.system_caches` | 2 | Shown only: belongs to root. Often several GB |
+| `~/Library/Developer/Xcode/iOS DeviceSupport/*/Symbols/System/Library/Caches/*` | `xcode.device_support` | 2 | Not a cache: most of the symbols of that version are here. Goes with the version |
+| `~/Library/Developer/Xcode/iOS DeviceSupport/*.log` | `xcode.device_support_logs` | 1 | |
+| `~/Library/Developer/Xcode/watchOS DeviceSupport/*/Symbols/System/Library/Caches/*` | `xcode.device_support` | 2 | Not a cache: most of the symbols of that version are here. Goes with the version |
+| `~/Library/Developer/Xcode/watchOS DeviceSupport/*.log` | `xcode.device_support_logs` | 1 | |
+| `~/Library/Developer/Xcode/tvOS DeviceSupport/*/Symbols/System/Library/Caches/*` | `xcode.device_support` | 2 | Not a cache: most of the symbols of that version are here. Goes with the version |
+| `~/Library/Developer/Xcode/tvOS DeviceSupport/*.log` | `xcode.device_support_logs` | 1 | |
+| `/Library/Developer/CoreSimulator/Volumes/*` | `simulator.runtimes` | 2 | Shown only, with the command. One that is in use is another disk, so it is listed without a size |
+| `/Library/Developer/CoreSimulator/Cryptex/*` | `simulator.runtimes` | 2 | Shown only, with the command. One that is in use is another disk, so it is listed without a size |
+| `~/Library/Developer/CoreSimulator/Profiles/Runtimes/*/Contents/Resources/RuntimeRoot/System/Library/Caches/*` | `simulator.runtimes` | 2 | Shown as part of the runtime it is in |
+| `~/Library/Caches/Google/AndroidStudio*/*` | `android_studio.cache` | 1 | Only the search indexes. Local History is next to them |
+| `~/.android/build-cache/*` | `android.caches` | 1 | |
+| `~/.android/cache/*` | `android.caches` | 1 | |
+| `~/Library/Developer/Xcode/UserData/IB Support/*` | `xcode.cache` | 1 | |
+| `~/.cache/swift-package-manager/*` | `swiftpm.cache` | 1 | |
+| `~/Library/Caches/org.swift.swiftpm/*` | `swiftpm.cache` | 1 | |
+| `~/.expo/expo-go/*` | `expo.caches` | 1 | |
+| `~/.expo/android-apk-cache/*` | `expo.caches` | 1 | |
+| `~/.expo/ios-simulator-app-cache/*` | `expo.caches` | 1 | |
+| `~/.expo/native-modules-cache/*` | `expo.caches` | 1 | |
+| `~/.expo/schema-cache/*` | `expo.caches` | 1 | |
+| `~/.expo/template-cache/*` | `expo.caches` | 1 | |
+| `~/.expo/versions-cache/*` | `expo.caches` | 1 | |
+| `~/Library/Developer/Xcode/iOS DeviceSupport/*` | `xcode.device_support` | 2 | Versions that did not change for 90 days. Mole keeps the newest two instead, which needs the engine |
+| `~/Library/Developer/Xcode/watchOS DeviceSupport/*` | `xcode.device_support` | 2 | Versions that did not change for 90 days. Mole keeps the newest two instead, which needs the engine |
+| `~/Library/Developer/Xcode/tvOS DeviceSupport/*` | `xcode.device_support` | 2 | Versions that did not change for 90 days. Mole keeps the newest two instead, which needs the engine |
+| `~/.sbt/boot/*` | `scala.downloads` | 1 | |
+| `~/.sbt/launchers/*` | `scala.downloads` | 1 | |
+| `~/.ivy2/cache/*` | `scala.downloads` | 1 | |
 | `~/.gradle/caches/build-cache-*/*` | `gradle.caches` | 2 | Sweep offers all of `~/.gradle/caches` |
-| `~/.gradle/notifications/*` | gap | 1 | Notes about shown messages, a few bytes |
-| `~/.gradle/daemon/*` | partly `gradle.daemon_logs` | 1 | Missing: the registry of running daemons next to the logs. A few kB, so the logs may be enough |
-| `~/.gradle/workers/*` | gap | 1 | Temporary files of Gradle workers. Not while a daemon runs |
-| `~/Library/Application Support/JetBrains/Toolbox/apps/*/ch-*/<version>` | gap | 2 | Needs the engine: keep the current version and the newest other one. The old one is the way back |
+| `~/.gradle/notifications/*` | `gradle.temporary` | 1 | |
+| `~/.gradle/daemon/*` | `gradle.daemon_logs` | 1 | |
+| `~/.gradle/workers/*` | `gradle.temporary` | 1 | |
+| `~/Library/Application Support/JetBrains/Toolbox/apps/*/ch-*/<version>` | partly `jetbrains.toolbox_versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
 | `~/Library/Logs/JetBrains/*` | `jetbrains.logs`, `user.old_logs` | 1 | Logs of each IDE version. Others, such as Toolbox, after 30 days |
-| `~/Library/Application Support/Claude/claude-code/<version>` | gap | 2 | Needs the engine: keep the version in use and the newest other one. The old one is the way back |
-| `~/Library/Application Support/Claude/claude-code-vm/<version>` | gap | 2 | Needs the engine: keep the version in use and the newest other one. The old one is the way back |
-| `~/.local/share/claude/versions/<version>` | gap | 2 | Needs the engine: keep the version in use and the newest other one. The old one is the way back |
-| `~/.local/share/cursor-agent/versions/<version>` | gap | 2 | Needs the engine: keep the version in use and the newest other one. The old one is the way back |
-| `~/.copilot/pkg/universal/<version>` | gap | 2 | Needs the engine: keep the version in use and the newest other one. The old one is the way back |
-| `~/.composer/cache/*` | gap | 1 | PHP Composer cache (legacy) |
-| `~/Library/Caches/composer/*` | gap | 1 | PHP Composer cache |
-| `~/.nuget/packages/*` | gap | 2 | NuGet packages. Projects build from here, so they need a restore afterwards |
-| `~/.cache/bazel/*` | gap | 2 | Bazel on Linux. On a Mac it is `/private/var/tmp/_bazel_<user>`. Read-only files |
-| `~/.cache/zig/*` | gap | 1 | Zig cache |
-| `~/Library/Caches/deno/*` | gap | 1 | Deno cache |
-| `~/.cache/terraform/*` | gap | 1 | Terraform cache |
-| `~/.grafana/cache/*` | gap | 1 | Grafana cache |
-| `~/.prometheus/data/wal/*` | gap | 4 | Not a cache: the newest measurements, before Prometheus writes them to its database. Skip |
-| `~/.jenkins/workspace/*/target/*` | gap | 2 | Build output. Not while Jenkins runs |
-| `~/.cache/gitlab-runner/*` | gap | 1 | GitLab Runner cache |
-| `~/.github/cache/*` | gap | 1 | GitHub Actions cache |
-| `~/.circleci/cache/*` | gap | 1 | CircleCI cache |
-| `~/.sonar/*` | gap | 1 | Only `~/.sonar/cache`. Settings can be next to it |
-| `~/Library/Caches/com.sequel-ace.sequel-ace/*` | gap | 1 | Sequel Ace cache |
-| `~/Library/Caches/com.eggerapps.Sequel-Pro/*` | gap | 1 | Sequel Pro cache |
-| `~/Library/Caches/redis-desktop-manager/*` | gap | 1 | Redis Desktop Manager cache |
-| `~/Library/Caches/com.navicat.*` | gap | 1 | Navicat cache |
-| `~/Library/Caches/com.dbeaver.*` | gap | 1 | DBeaver cache |
-| `~/Library/Caches/com.redis.RedisInsight` | gap | 1 | Redis Insight cache |
+| `~/Library/Application Support/Claude/claude-code/<version>` | partly `claude_code.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/Library/Application Support/Claude/claude-code-vm/<version>` | partly `claude_code.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/.local/share/claude/versions/<version>` | partly `claude_code.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/.local/share/cursor-agent/versions/<version>` | partly `cursor_agent.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/.copilot/pkg/universal/<version>` | partly `copilot.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/.composer/cache/*` | `composer.cache` | 1 | |
+| `~/Library/Caches/composer/*` | `composer.cache` | 1 | |
+| `~/.nuget/packages/*` | `nuget.packages` | 2 | Projects build from here, so they need a restore afterwards |
+| `~/.cache/bazel/*` | `bazel.output` | 2 | Together with `/private/var/tmp/_bazel_<user>`. Shown only: its files are read-only, so the Trash cannot be emptied |
+| `~/.cache/zig/*` | `zig.cache` | 1 | |
+| `~/Library/Caches/deno/*` | `deno.cache` | 1 | Without `location_data`, where programs save things |
+| `~/.cache/terraform/*` | `terraform.cache` | 1 | |
+| `~/.grafana/cache/*` | `grafana.cache` | 1 | |
+| `~/.prometheus/data/wal/*` | `prometheus.data` | 4 | Not a cache: the newest measurements, before Prometheus writes them to its database |
+| `~/.jenkins/workspace/*/target/*` | `jenkins.build_output` | 2 | |
+| `~/.cache/gitlab-runner/*` | `ci_tools.caches` | 1 | |
+| `~/.github/cache/*` | `ci_tools.caches` | 1 | |
+| `~/.circleci/cache/*` | `ci_tools.caches` | 1 | |
+| `~/.sonar/*` | `ci_tools.caches` | 1 | Only `~/.sonar/cache`. Settings can be next to it |
+| `~/Library/Caches/com.sequel-ace.sequel-ace/*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/com.eggerapps.Sequel-Pro/*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/redis-desktop-manager/*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/com.navicat.*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/com.dbeaver.*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/com.redis.RedisInsight` | `database_apps.cache` | 1 | |
 | `~/Library/Caches/com.postmanlabs.mac/*` | `user.app_caches` | 1 | |
-| `~/Library/Caches/com.konghq.insomnia/*` | gap | 1 | Insomnia cache |
-| `~/Library/Caches/com.tinyapp.TablePlus/*` | gap | 1 | TablePlus cache |
-| `~/Library/Caches/com.getpaw.Paw/*` | gap | 1 | Paw API cache |
-| `~/Library/Caches/com.charlesproxy.charles/*` | gap | 1 | Charles Proxy cache |
-| `~/Library/Caches/com.proxyman.NSProxy/*` | gap | 1 | Proxyman cache |
-| `~/.cache/codex-runtimes/*` | gap | 2 | Needs the engine: only incomplete ones. Complete ones have the Node and Python that Codex uses |
-| `~/.codex` | gap | 3 | Mole only shows it. Split it: sessions and history tier 3, `auth.json` tier 4, logs tier 1. Never a live SQLite file |
-| `~/.gemini/antigravity-browser-profile/Default/Cache/*` | gap | 1 | Antigravity browser cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/Default/Code Cache/*` | gap | 1 | Antigravity code cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/Default/GPUCache/*` | gap | 1 | Antigravity GPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/Default/DawnGraphiteCache/*` | gap | 1 | Antigravity Dawn cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/Default/DawnWebGPUCache/*` | gap | 1 | Antigravity WebGPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/GraphiteDawnCache/*` | gap | 1 | Antigravity Graphite cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/component_crx_cache/*` | gap | 1 | Antigravity component cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/antigravity-browser-profile/extensions_crx_cache/*` | gap | 1 | Antigravity extension cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.gemini/tmp/*` | gap | 3 | Not only temporary files: Gemini CLI keeps chats and restore points here |
-| `~/.gemini/antigravity-browser-profile/Default/Service Worker/CacheStorage/*` | gap | 3 | Antigravity offline caches of websites. Some websites keep work in it. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/Cache/*` | gap | 1 | Chrome DevTools MCP browser cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/Code Cache/*` | gap | 1 | Chrome DevTools MCP code cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/GPUCache/*` | gap | 1 | Chrome DevTools MCP GPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnGraphiteCache/*` | gap | 1 | Chrome DevTools MCP Dawn cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnWebGPUCache/*` | gap | 1 | Chrome DevTools MCP WebGPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnCache/*` | gap | 1 | Chrome DevTools MCP Dawn cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/GrShaderCache/*` | gap | 1 | Chrome DevTools MCP shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/GraphiteDawnCache/*` | gap | 1 | Chrome DevTools MCP Graphite cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/GraphiteDawnCache/*` | gap | 1 | Chrome DevTools MCP Graphite cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/component_crx_cache/*` | gap | 1 | Chrome DevTools MCP component cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/extensions_crx_cache/*` | gap | 1 | Chrome DevTools MCP extension cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/Service Worker/CacheStorage/*` | gap | 3 | Chrome DevTools MCP offline caches of websites. Some websites keep work in it. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `<project>/.claude/worktrees/*` | gap | 3 | Mole only shows them unless told otherwise. May hold work that is nowhere else. Needs the engine: `git status` and unpushed commits |
-| `~/Library/Caches/com.unity3d.*/*` | gap | 1 | Unity cache |
-| `~/Library/Caches/com.mongodb.compass/*` | gap | 1 | MongoDB Compass cache |
-| `~/Library/Caches/com.github.GitHubDesktop/*` | gap | 1 | GitHub Desktop cache |
-| `~/Library/Caches/SentryCrash/*` | gap | 1 | Crash reports that apps did not send yet |
-| `~/Library/Caches/KSCrash/*` | gap | 1 | KSCrash reports |
-| `~/Library/Caches/com.crashlytics.data/*` | gap | 1 | Crashlytics data |
-| `~/Library/Application Support/Antigravity/Cache/*` | gap | 1 | Antigravity cache |
-| `~/Library/Application Support/Antigravity/Code Cache/*` | gap | 1 | Antigravity code cache |
-| `~/Library/Application Support/Antigravity/GPUCache/*` | gap | 1 | Antigravity GPU cache |
-| `~/Library/Application Support/Antigravity/DawnGraphiteCache/*` | gap | 1 | Antigravity Dawn cache |
-| `~/Library/Application Support/Antigravity/DawnWebGPUCache/*` | gap | 1 | Antigravity WebGPU cache |
-| `~/Library/Application Support/Filo/production/Cache/*` | gap | 1 | Filo cache |
-| `~/Library/Application Support/Filo/production/Code Cache/*` | gap | 1 | Filo code cache |
-| `~/Library/Application Support/Filo/production/GPUCache/*` | gap | 1 | Filo GPU cache |
-| `~/Library/Application Support/Filo/production/DawnGraphiteCache/*` | gap | 1 | Filo Dawn cache |
-| `~/Library/Application Support/Filo/production/DawnWebGPUCache/*` | gap | 1 | Filo WebGPU cache |
-| `~/Library/Application Support/Claude/Cache/*` | gap | 1 | Claude cache |
-| `~/Library/Application Support/Claude/Code Cache/*` | gap | 1 | Claude code cache |
-| `~/Library/Application Support/Claude/GPUCache/*` | gap | 1 | Claude GPU cache |
-| `~/Library/Application Support/Claude/DawnGraphiteCache/*` | gap | 1 | Claude Dawn cache |
-| `~/Library/Application Support/Claude/DawnWebGPUCache/*` | gap | 1 | Claude WebGPU cache |
-| `~/Library/Application Support/Claude/sentry/*` | gap | 1 | Claude sentry cache |
-| `~/Library/Application Support/Claude/pending-uploads/*` | gap | 3 | Files of the user that are not sent yet |
-| `~/Library/Application Support/Qoder/Cache/*` | gap | 1 | Qoder cache |
-| `~/Library/Application Support/Qoder/CachedData/*` | gap | 1 | Qoder cached data |
-| `~/Library/Application Support/Qoder/CachedExtensionVSIXs/*` | gap | 1 | Qoder extension cache |
-| `~/Library/Application Support/Qoder/Code Cache/*` | gap | 1 | Qoder code cache |
-| `~/Library/Application Support/Qoder/GPUCache/*` | gap | 1 | Qoder GPU cache |
-| `~/Library/Application Support/Qoder/DawnGraphiteCache/*` | gap | 1 | Qoder Dawn cache |
-| `~/Library/Application Support/Qoder/DawnWebGPUCache/*` | gap | 1 | Qoder WebGPU cache |
-| `~/Library/Application Support/Qoder/logs/*` | gap | 1 | Qoder logs |
-| `~/.cache/prisma/*` | gap | 1 | Prisma cache |
-| `~/.cache/opencode/*` | gap | 1 | OpenCode cache |
-| `~/.local/share/opencode/snapshot/*` | gap | 3 | What OpenCode needs to undo its changes |
-| `~/.local/share/opencode/log/*` | gap | 1 | OpenCode logs |
+| `~/Library/Caches/com.konghq.insomnia/*` | `api_apps.cache` | 1 | |
+| `~/Library/Caches/com.tinyapp.TablePlus/*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/com.getpaw.Paw/*` | `api_apps.cache` | 1 | |
+| `~/Library/Caches/com.charlesproxy.charles/*` | `api_apps.cache` | 1 | |
+| `~/Library/Caches/com.proxyman.NSProxy/*` | `api_apps.cache` | 1 | |
+| `~/.cache/codex-runtimes/*` | `codex.incomplete_runtimes` | 2 | By name. One that only lacks its `runtime.json` stays, like the complete ones (`agents.plugins`) |
+| `~/.codex` | `codex.sessions` | 3 | Mole only shows it. `codex.logs` cleans the logs. Sign-in, databases and plugins are tier 4 (`agents.*`) |
+| `~/.gemini/antigravity-browser-profile/Default/Cache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/Default/Code Cache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/Default/GPUCache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/Default/DawnGraphiteCache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/Default/DawnWebGPUCache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/GraphiteDawnCache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/component_crx_cache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/antigravity-browser-profile/extensions_crx_cache/*` | `antigravity.cache` | 1 | |
+| `~/.gemini/tmp/*` | `gemini.chats` | 3 | Not only temporary files: Gemini CLI keeps chats and restore points here |
+| `~/.gemini/antigravity-browser-profile/Default/Service Worker/CacheStorage/*` | `antigravity.chats` | 3 | Some websites keep work in it |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/Cache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/Code Cache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/GPUCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnGraphiteCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnWebGPUCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/DawnCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/GrShaderCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/GraphiteDawnCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/GraphiteDawnCache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/component_crx_cache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/extensions_crx_cache/*` | `chrome_devtools_mcp.cache` | 1 | |
+| `~/.cache/chrome-devtools-mcp/chrome-profile/Default/Service Worker/CacheStorage/*` | `chrome_devtools_mcp.offline_data` | 3 | Some websites keep work in it |
+| `<project>/.claude/worktrees/*` | partly `sweep purge` | 3 | Build artifacts in them. Missing: the work trees themselves, which may hold work that is nowhere else. Needs the engine: `git status` and unpushed commits. A rule would keep `sweep purge` out |
+| `~/Library/Caches/com.unity3d.*/*` | `unity.cache` | 1 | |
+| `~/Library/Caches/com.mongodb.compass/*` | `database_apps.cache` | 1 | |
+| `~/Library/Caches/com.github.GitHubDesktop/*` | `github_desktop.cache` | 1 | |
+| `~/Library/Caches/SentryCrash/*` | `crash_reporters.cache` | 1 | |
+| `~/Library/Caches/KSCrash/*` | `crash_reporters.cache` | 1 | |
+| `~/Library/Caches/com.crashlytics.data/*` | `crash_reporters.cache` | 1 | |
+| `~/Library/Application Support/Antigravity/Cache/*` | `antigravity.cache` | 1 | |
+| `~/Library/Application Support/Antigravity/Code Cache/*` | `antigravity.cache` | 1 | |
+| `~/Library/Application Support/Antigravity/GPUCache/*` | `antigravity.cache` | 1 | |
+| `~/Library/Application Support/Antigravity/DawnGraphiteCache/*` | `antigravity.cache` | 1 | |
+| `~/Library/Application Support/Antigravity/DawnWebGPUCache/*` | `antigravity.cache` | 1 | |
+| `~/Library/Application Support/Filo/production/Cache/*` | `filo.web_cache` | 1 | |
+| `~/Library/Application Support/Filo/production/Code Cache/*` | `filo.web_cache` | 1 | |
+| `~/Library/Application Support/Filo/production/GPUCache/*` | `filo.web_cache` | 1 | |
+| `~/Library/Application Support/Filo/production/DawnGraphiteCache/*` | `filo.web_cache` | 1 | |
+| `~/Library/Application Support/Filo/production/DawnWebGPUCache/*` | `filo.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/Cache/*` | `claude_desktop.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/Code Cache/*` | `claude_desktop.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/GPUCache/*` | `claude_desktop.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/DawnGraphiteCache/*` | `claude_desktop.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/DawnWebGPUCache/*` | `claude_desktop.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/sentry/*` | `claude_desktop.web_cache` | 1 | |
+| `~/Library/Application Support/Claude/pending-uploads/*` | `claude_desktop.work` | 3 | Files of the user that are not sent yet |
+| `~/Library/Application Support/Qoder/Cache/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/CachedData/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/CachedExtensionVSIXs/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/Code Cache/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/GPUCache/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/DawnGraphiteCache/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/DawnWebGPUCache/*` | `qoder.cache` | 1 | |
+| `~/Library/Application Support/Qoder/logs/*` | `qoder.cache` | 1 | |
+| `~/.cache/prisma/*` | `prisma.engines` | 1 | |
+| `~/.cache/opencode/*` | `opencode.cache` | 1 | |
+| `~/.local/share/opencode/snapshot/*` | `opencode.sessions` | 3 | What OpenCode needs to undo its changes |
+| `~/.local/share/opencode/log/*` | `opencode.cache` | 1 | |
 | `~/Library/Caches/ms-playwright/*` | `system.protected_caches` | 4 | Test tools run these browsers. Mole skips them by default |
-| `~/Library/Application Support/com.wondershare.Installer/*` | gap | 2 | Rest of an installer |
-| `~/.local/share/cursor-agent/**/*.log` | gap | 1 | Cursor Agent logs, after 7 days |
-| `~/.gitconfig.lock` | gap | 4 | Empty. Git is running, or crashed and says so. Not worth a rule |
-| `~/.gitconfig.bak*` | gap | 3 | Copies of the user's settings, a few kB |
-| `~/.oh-my-zsh/cache/*` | gap | 1 | Oh My Zsh cache |
-| `~/.config/fish/fish_history.bak*` | gap | 3 | Shell history. Belongs next to the `privacy.*_history` rules |
-| `~/.bash_history.bak*` | gap | 3 | Shell history. Belongs next to the `privacy.*_history` rules |
-| `~/.zsh_history.bak*` | gap | 3 | Shell history. Belongs next to the `privacy.*_history` rules |
-| `~/.cache/pre-commit/*` | gap | 1 | pre-commit tools. `pre-commit gc` would remove only unused ones |
-| `~/.cache/curl/*` | gap | 1 | curl cache |
-| `~/.cache/wget/*` | gap | 1 | wget cache |
-| `~/Library/Caches/curl/*` | gap | 1 | macOS curl cache |
-| `~/Library/Caches/wget/*` | gap | 1 | macOS wget cache |
-| `~/.hex/cache/*` | gap | 1 | Hex cache |
-| `~/.cabal/packages/*` | gap | 1 | Cabal install cache |
-| `~/.opam/download-cache/*` | gap | 1 | Opam cache |
+| `~/Library/Application Support/com.wondershare.Installer/*` | `wondershare.installer` | 2 | |
+| `~/.local/share/cursor-agent/**/*.log` | `cursor_agent.logs` | 1 | After 7 days, like in Mole |
+| `~/.gitconfig.lock` | `git.config_leftovers` | 3 | |
+| `~/.gitconfig.bak*` | `git.config_leftovers` | 3 | |
+| `~/.oh-my-zsh/cache/*` | `oh_my_zsh.cache` | 1 | |
+| `~/.config/fish/fish_history.bak*` | `shell.history_backups` | 3 | Shell history |
+| `~/.bash_history.bak*` | `shell.history_backups` | 3 | Shell history |
+| `~/.zsh_history.bak*` | `shell.history_backups` | 3 | Shell history |
+| `~/.cache/pre-commit/*` | `pre_commit.cache` | 1 | Without `patch*`, which are changes that were not committed |
+| `~/.cache/curl/*` | `network_tools.cache` | 1 | |
+| `~/.cache/wget/*` | `network_tools.cache` | 1 | |
+| `~/Library/Caches/curl/*` | `network_tools.cache` | 1 | |
+| `~/Library/Caches/wget/*` | `network_tools.cache` | 1 | |
+| `~/.hex/cache/*` | `hex.cache` | 1 | |
+| `~/.cabal/packages/*` | `cabal.packages` | 1 | |
+| `~/.opam/download-cache/*` | `opam.downloads` | 1 | |
 | `~/Library/Caches/Homebrew/*` | `homebrew.cache` | 1 | `brew cleanup` empties it |
-| `/opt/homebrew/var/homebrew/locks/*` | gap | 4 | Empty files. Removing one while `brew` runs breaks it. Not worth a rule |
-| `/usr/local/var/homebrew/locks/*` | gap | 4 | Empty files. Removing one while `brew` runs breaks it. Not worth a rule |
+| `/opt/homebrew/var/homebrew/locks/*` | gap | 4 | Left out on purpose. Empty files, and removing one while `brew` runs breaks it. A rule would list them on every Mac for good |
+| `/usr/local/var/homebrew/locks/*` | gap | 4 | Left out on purpose. Empty files, and removing one while `brew` runs breaks it. A rule would list them on every Mac for good |
 | `brew cleanup --prune=30` | `homebrew.cache` | 1 | Sweep uses `--prune=all` |
-| `brew autoremove` | gap | 2 | Left out on purpose: it uninstalls programs. Could be shown with `--dry-run` |
-| `~/.m2/repository/*` | gap | 2 | Mole skips it by default. `mvn install` puts your own packages here, and those may be the only copy |
+| `brew autoremove` | gap | 2 | Not a cleanup: it uninstalls programs. Left out on purpose. Could be shown with `--dry-run` |
+| `~/.m2/repository/*` | `maven.repository` | 3 | Shown only: `mvn install` puts your own packages here, and those may be the only copy. Mole skips it by default |
 
 ## User
 
@@ -890,8 +890,11 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | pnpm's store | `pnpm.store` | 2 | `pnpm store prune` keeps what projects use |
 | Stores without a good command: Cargo, Yarn 1 | `cargo.registry`, `yarn.cache` | 1 | To the Trash |
 | Gradle's downloads | `gradle.caches` | 2 | |
-| uv, bun, Corepack, mise, conda, Go modules, Maven, NuGet and others | gap | 2 | The rows are in Developer |
-| Runtimes and tool versions, apart from the stores | partly `gradle.wrapper_dists` | 2 | Missing: Rust toolchains, Node, Python and Ruby versions, conda environments, Android NDKs. Each is a choice of its own |
+| Stores of other tools that fill again by themselves | `uv.cache`, `bun.cache`, `corepack.cache`, `mise.cache`, `conda.downloads`, `poetry.cache`, `composer.cache`, `scala.downloads`, `swiftpm.cache`, `cocoapods.cache`, `ruby.downloads` | 1 | uv empties its own, the others go to the Trash. More rows are in Developer |
+| Stores that projects use directly: Go modules, NuGet, Yarn 2 and later, Dart | `go.module_cache`, `nuget.packages`, `yarn.berry_cache`, `dart.packages` | 2 | Projects need an install or restore afterwards |
+| Stores with packages of the user | `maven.repository` | 3 | Review only |
+| Versions of languages and tools, apart from the stores | `rustup.toolchains`, `node.versions`, `python.versions`, `ruby.versions`, `java.versions`, `mise.tools`, `conda.environments`, `python.environments` | 3 | Review only, because a project may need one that nothing else does. The one in use stays because all stay |
+| Versions that are downloaded again when a project asks for them | `gradle.wrapper_dists`, `android.sdk` | 2 | The Android SDK is only shown: its own manager removes parts of it |
 | Installed packages in projects, apart from the stores | `sweep purge` | 2 | |
 
 ## 5. Build outputs
@@ -902,7 +905,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Search indexes of JetBrains IDEs | `jetbrains.caches` | 1 | |
 | Build folders in projects | `sweep purge` | 2 | |
 | Release archives and debug symbols stay | `xcode.archives` | 3 | Review only |
-| Debug symbols of connected devices | gap | 2 | The `DeviceSupport` rows are in Developer |
+| Debug symbols of connected devices | `xcode.device_support` | 2 | Of versions that did not change for 90 days |
 
 ## 6. Docker
 
@@ -912,17 +915,18 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Images, containers and volumes, each with its size | gap | 3 | `docker system df` as a question in `tool.rs`. An unused volume may hold a database. Never `docker system prune` |
 | The virtual disk stays | `docker.vm_disk` | 4 | Shown with its size |
 | Caches and logs of the app itself | `docker.desktop_cache`, `docker.desktop_logs` | 1 | |
-| The disks of OrbStack, Colima, Lima and Podman stay | gap | 4 | Like `docker.vm_disk` |
+| The disks of OrbStack, Colima, Lima and Podman stay | `containers.vm_disks` | 4 | Like `docker.vm_disk` |
 
 ## 7. Simulators
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Downloaded runtimes, and which are in use | gap | 2 | `simctl runtime list -j` as a question in `tool.rs`. Ask which versions the user tests on |
+| Downloaded runtimes, and which are in use | partly `simulator.runtimes` | 2 | Each with its size, if it is not in use. Missing: `simctl runtime list -j` as a question in `tool.rs`, for names and last use. Ask which versions the user tests on |
 | Simulators whose runtime is gone | `xcode.unavailable_simulators` | 2 | |
 | Caches that Xcode makes for simulators | `simulator.caches` | 1 | |
+| The same for all users of the Mac | `simulator.system_caches` | 2 | Shown only: belongs to root |
 | Caches of apps in simulators | `simulator.app_caches` | 2 | |
-| Data in each simulator | gap | 3 | By device, with its name and when it was last used |
+| Data in each simulator | partly `simulator.app_data` | 3 | What apps saved, and photos. Missing: the name of the device, and when it was last used |
 | Booted simulators | `sweep mem` | - | They count as in use |
 
 ## 8. Updaters
@@ -969,13 +973,13 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
-| Chats of Claude, Codex, Cursor and others | gap | 3 | For example `~/.claude/projects` and `~/.codex/sessions`. Often several GB, and nowhere else |
-| Their databases | gap | 4 | Never one with a `-wal` or `-shm` file: it is open |
-| Their caches and logs | partly `user.old_logs` | 1 | Only what is in `~/Library/Logs`. Missing: the `Cache` rows of Claude, Antigravity and Qoder in Developer |
-| What they made for the user | gap | 3 | Pasted images, artifacts, worktrees |
-| Their sign-ins | gap | 4 | Such as `~/.codex/auth.json`. Not on the deny list yet |
-| Plugins and packages they run from | gap | 4 | `~/.claude/plugins`, `~/.cache/codex-runtimes` |
-| Old versions of their programs | gap | 2 | Needs the engine: keep the one in use and the newest other one, which is the way back |
+| Chats of Claude, Codex, Cursor and others | `claude_code.chats`, `codex.sessions`, `cursor_agent.chats`, `gemini.chats`, `antigravity.chats`, `copilot.sessions`, `opencode.sessions` | 3 | Often several GB, and nowhere else |
+| Their databases | `agents.databases` | 4 | Never one with a `-wal` or `-shm` file: it is open |
+| Their caches and logs | `claude_code.cache`, `claude_desktop.web_cache`, `codex.logs`, `cursor_agent.logs`, `copilot.logs`, `antigravity.cache`, `qoder.cache`, `opencode.cache`, `chrome_devtools_mcp.cache` | 1 | |
+| What they made for the user | partly `agents.worktrees`, `claude_desktop.work`, `claude_code.chats` | 3 | Work trees outside of projects, files that are not sent yet, and pasted images. Missing: `.claude/worktrees` in projects |
+| Their sign-ins | `agents.credentials` | 4 | With their settings, which can contain keys |
+| Plugins and packages they run from | `agents.plugins` | 4 | Also the complete ones in `~/.cache/codex-runtimes` |
+| Old versions of their programs | partly `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
 | Downloaded AI models | `huggingface.hub`, `lm_studio.models`, `ollama.models`, `sweep models` | 3 | One by one |
 
 ## 14. Output
@@ -1001,3 +1005,11 @@ Rules for things that are in neither list.
 | Folders of cloud services with an account or company in their name | `cloud.synced_folders` | 4 | Deleting there deletes everywhere. The path guard refuses the usual names |
 | What Box, Dropbox, Google Drive and OneDrive know about the files, and what is not uploaded yet | `cloud.sync_data` | 4 | |
 | Automatically saved copies of Office, WPS Office, Photoshop and InDesign | `documents.recovery` | 4 | After a crash they may be the only copy |
+| Downloads of CocoaPods and Carthage | `cocoapods.cache`, `carthage.cache` | 1 | In Mole only a comment |
+| CocoaPods' list of all public pods | `cocoapods.specs` | 2 | `master` is a git repository of several GB |
+| What the Dart analysis server remembers | `dart.analysis_cache` | 1 | |
+| Android emulators | `android.emulators` | 3 | With the apps and data in them |
+| Installers that nvm downloaded | `nvm.cache` | 1 | The versions are in `node.versions` |
+| What NuGet downloaded to look for packages | `nuget.http_cache` | 1 | |
+| Versions of Bazel that Bazelisk downloaded | `bazelisk.downloads` | 1 | |
+| Results of earlier builds in ccache and sccache | `ccache.cache`, `sccache.cache` | 1 | |

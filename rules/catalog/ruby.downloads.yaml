@@ -1,0 +1,17 @@
+id: ruby.downloads
+app: {name: Ruby}
+category: developer
+tier: 1
+targets:
+  - {path: "~/{.rbenv/cache,.gem/specs,.bundle/cache}", search: file}
+  - {path: "~/.gem/ruby/*/cache/*.gem", search: glob}
+never_touch:
+  - "~/.gem/credentials"
+  - "~/.bundle/config"
+  - "~/.rbenv/versions"
+in_use: {processes: [ruby]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again when needed"}
+explanation: "Downloads of rbenv, RubyGems and Bundler. Installed versions of Ruby and installed gems are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

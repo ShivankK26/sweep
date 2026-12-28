@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Developer/XCTestDevices/00000000-0000-0000-0000-000000000003/data/x}
+  - {path: Library/Developer/CoreSimulator/Devices/00000000-0000-0000-0000-000000000003/device.plist}
+expect:
+  tier: 2
+  items: [Library/Developer/XCTestDevices]

@@ -1,0 +1,8 @@
+files:
+  - {path: .codex/log/codex-tui.log}
+  - {path: .codex/auth.json}
+  - {path: .codex/sessions/2026/01/01/x.jsonl}
+  - {path: .codex/state_5.sqlite-wal}
+expect:
+  tier: 2
+  items: [.codex/log]

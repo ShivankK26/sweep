@@ -1,0 +1,8 @@
+files:
+  - {path: .docker/buildx/cache/x}
+  - {path: .docker/config.json}
+  - {path: .docker/buildx/instances/remote}
+expect:
+  tier: 2
+  items: [.docker/buildx/cache]
+  denied: [.docker/config.json]

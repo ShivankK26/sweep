@@ -1,0 +1,7 @@
+files:
+  - {path: .oh-my-zsh/cache/completions/_docker}
+  - {path: .oh-my-zsh/custom/mine.zsh}
+  - {path: .oh-my-zsh/cache/.zsh-update}
+expect:
+  tier: 2
+  items: [.oh-my-zsh/cache/completions]

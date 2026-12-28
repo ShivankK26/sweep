@@ -1,0 +1,10 @@
+files:
+  - {path: .rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc}
+  - {path: .rustup/toolchains/1.80.0-aarch64-apple-darwin/bin/rustc}
+  - {path: .rustup/settings.toml}
+  - {path: .cargo/bin/cargo}
+expect:
+  tier: 3
+  items:
+    - .rustup/toolchains/1.80.0-aarch64-apple-darwin
+    - .rustup/toolchains/stable-aarch64-apple-darwin

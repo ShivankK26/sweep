@@ -1,0 +1,12 @@
+files:
+  - {path: .pub-cache/hosted/pub.dev/x}
+  - {path: .pub-cache/hosted-hashes/x}
+  - {path: .pub-cache/git/x}
+  - {path: .pub-cache/bin/tool}
+  - {path: .pub-cache/global_packages/tool/x}
+expect:
+  tier: 2
+  items:
+    - .pub-cache/git
+    - .pub-cache/hosted
+    - .pub-cache/hosted-hashes

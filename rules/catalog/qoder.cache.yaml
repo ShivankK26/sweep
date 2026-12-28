@@ -1,0 +1,15 @@
+id: qoder.cache
+app: {name: Qoder}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Qoder/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache,logs,CachedData,CachedExtensionVSIXs}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  - "~/Library/Application Support/Qoder/{Backups,User}"
+in_use: {processes: [Qoder]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Qoder makes or downloads them again when they are needed"}
+explanation: "Temporary files and logs of the Qoder editor. Your settings, extensions and chats are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

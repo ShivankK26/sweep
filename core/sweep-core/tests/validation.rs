@@ -154,7 +154,7 @@ fn owner_commands_must_be_labelled_and_complete() {
 #[test]
 fn a_rule_cannot_bring_its_own_command() {
     for command in [
-        "[go, clean, -modcache]",
+        "[go, clean, -testcache]",
         "[go, clean, -cache, ./...]",
         "[/usr/local/go/bin/go, clean, -cache]",
         "[go, clean, -n, -cache]",

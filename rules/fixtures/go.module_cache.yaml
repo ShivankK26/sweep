@@ -1,0 +1,7 @@
+files:
+  - {path: go/pkg/mod/cache/download/x}
+  - {path: go/bin/gopls}
+  - {path: go/src/mine/main.go}
+expect:
+  tier: 2
+  items: [go/pkg/mod]

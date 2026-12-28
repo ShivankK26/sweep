@@ -1,0 +1,6 @@
+files:
+  - {path: .prometheus/data/wal/00000001}
+  - {path: .prometheus/prometheus.yml}
+expect:
+  tier: 4
+  items: [.prometheus/data]

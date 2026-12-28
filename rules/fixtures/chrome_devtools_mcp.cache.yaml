@@ -1,0 +1,30 @@
+files:
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Cache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Code Cache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/GPUCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/DawnGraphiteCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/DawnWebGPUCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/DawnCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/GrShaderCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/GraphiteDawnCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/GraphiteDawnCache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/component_crx_cache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/extensions_crx_cache/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Cookies}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Login Data}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Default/Service Worker/CacheStorage/x}
+  - {path: .cache/chrome-devtools-mcp/chrome-profile/Local State}
+expect:
+  tier: 2
+  items:
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/Cache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/Code Cache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/DawnCache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/DawnGraphiteCache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/DawnWebGPUCache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/GPUCache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/GrShaderCache
+    - .cache/chrome-devtools-mcp/chrome-profile/Default/GraphiteDawnCache
+    - .cache/chrome-devtools-mcp/chrome-profile/GraphiteDawnCache
+    - .cache/chrome-devtools-mcp/chrome-profile/component_crx_cache
+    - .cache/chrome-devtools-mcp/chrome-profile/extensions_crx_cache

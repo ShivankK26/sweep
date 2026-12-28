@@ -33,6 +33,8 @@ expect:
   denied: [Library/Keychains/x]  # optional: neighbours the path guard itself must refuse
 ```
 
+In a fixture, `system/` stands for the whole disk: `system/Library/x` is `/Library/x`. The tests look for paths outside of the home folder there, never on the real disk.
+
 ## Fields
 
 | Field | Meaning |

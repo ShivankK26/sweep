@@ -1,0 +1,11 @@
+id: conda.environments
+app: {name: conda}
+category: developer
+tier: 3
+targets:
+  - {path: "~/{.conda,anaconda3,miniconda3,miniforge3,mambaforge,micromamba,opt/anaconda3,opt/miniconda3}/envs/*", search: glob, exclude: ['^\.']}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Without a list of its packages, an environment cannot be made again exactly"}
+explanation: "Your conda environments. See them with 'conda env list' and remove one with 'conda env remove --name <name>'."
+references:
+  - https://docs.conda.io/projects/conda/en/stable/user-guide/tasks/manage-environments.html

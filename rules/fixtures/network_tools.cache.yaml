@@ -1,0 +1,14 @@
+files:
+  - {path: .cache/curl/x}
+  - {path: .cache/wget/x}
+  - {path: Library/Caches/curl/x}
+  - {path: Library/Caches/wget/x}
+  - {path: .curlrc}
+  - {path: .wget-hsts}
+expect:
+  tier: 2
+  items:
+    - .cache/curl
+    - .cache/wget
+    - Library/Caches/curl
+    - Library/Caches/wget

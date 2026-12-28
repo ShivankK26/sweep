@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/node-gyp/22.0.0/x}
+  - {path: .cache/node-gyp/22.0.0/x}
+  - {path: .node-gyp/22.0.0/x}
+  - {path: .nvm/versions/node/v22.0.0/bin/node}
+expect:
+  tier: 2
+  items:
+    - .cache/node-gyp
+    - .node-gyp
+    - Library/Caches/node-gyp

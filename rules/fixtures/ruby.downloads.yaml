@@ -1,0 +1,16 @@
+files:
+  - {path: .rbenv/cache/ruby-3.4.1.tar.gz}
+  - {path: .gem/specs/x}
+  - {path: .bundle/cache/x}
+  - {path: .gem/ruby/3.4.0/cache/rails-8.0.0.gem}
+  - {path: .gem/credentials}
+  - {path: .gem/ruby/3.4.0/gems/rails-8.0.0/x}
+  - {path: .bundle/config}
+  - {path: .rbenv/versions/3.4.1/bin/ruby}
+expect:
+  tier: 2
+  items:
+    - .bundle/cache
+    - .gem/ruby/3.4.0/cache/rails-8.0.0.gem
+    - .gem/specs
+    - .rbenv/cache

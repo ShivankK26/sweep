@@ -31,7 +31,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **`$ENV` and `${cmd:…}` in rule paths are refused for now.** Running commands during a scan would break "a scan only reads". A cache in a custom place is therefore missed, not guessed.
 - **pnpm's store is review only.** `pnpm store prune` has no dry run, and every owner command must have one. *(Changed in P1-03, see below.)*
 - **Yarn 1's cache goes to the Trash** instead of through `yarn cache clean`, because that keeps it undoable.
-- **iOS DeviceSupport is left out** until Sweep can tell which versions are still in use.
+- **iOS DeviceSupport is left out** until Sweep can tell which versions are still in use. *(Changed in P3-04, see below.)*
 - **XcodeGen, not a Swift package,** for the app. [Reasons](../app/README.md).
 - **Scanning is single-threaded** and APFS clones are not detected yet. Both belong to the `getattrlistbulk` scanner in Phase 1. *(Done in P1-02, see below.)*
 
@@ -387,6 +387,21 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Mapped is not cleaned.** A tier 4 rule that says why something stays covers it too.
 - **The tests check what a machine can check:** that rules and commands exist, that every rule is in a row, and that tiers agree. Whether a rule really covers a target is for the review. That the first list is complete is checked by the script and not in CI, because it goes online.
 - **Some gaps will stay.** Mole goes into browser profiles, Mail, Messages and `/private/var/db`, which the path guard refuses. It also repairs settings, which frees no space. Those rows say so instead of looking like work.
+
+### Developer tool rules (P3-04)
+
+- **The Trash is preferred to a command that deletes everything.** For bun, Corepack, mise and conda, Mole runs the tool's own command. It removes what a rule can move, and the Trash can be undone. Only two new commands are in `tool.rs`: `uv cache prune`, because only uv knows what is unused, and `go clean -modcache`, because its files are read-only and the Trash could not be emptied.
+- **Versions of languages are tier 3 and only shown.** Which one is in use depends on files in projects. Sweep names the command that removes one. That also keeps the active version without having to find it.
+- **Old versions of Claude Code, Cursor Agent, Copilot and Toolbox IDEs are only shown.** Mole keeps the active one and the newest other one. A rule cannot say that. By age alone, Sweep could take the only version somebody has.
+- **DeviceSupport goes by age,** 90 days. This changes the Phase 0 decision to leave it out. The worst that can happen is that Xcode copies the symbols again from a device that is still there, and the Trash has them until then.
+- **Maven's repository is tier 3.** What `mvn install` put there may be the only copy, and a rule cannot see the difference. Mole leaves the folder out by default.
+- **AI agents: by kind, not by folder.** `~/.claude`, `~/.codex` and `~/.gemini` are never an item. Three tier 4 rules keep sign-ins, databases and plugins from every other rule and from Space Lens. The path guard was not changed. The price: uninstalling Claude or Cursor leaves the folder with these files, as with Docker's disk, and says so.
+- **Claude Code's logs go by age,** 7 days, because its program is named after its version, so the list of running programs does not show it.
+- **What belongs to root is only shown,** such as the simulator caches for all users. The scheduled check counts nothing that Sweep only shows, so it does not promise that space. Simulator runtimes in use are mounted disks. They are listed without a size, and nothing in them is read.
+- **Bazel's output and the Nix store are only shown,** with the command that cleans them.
+- **Places outside of the home folder are tested in a fake one.** In a fixture, `system/` stands for the whole disk, so a test finds the same on every Mac. A test makes sure that none of these rules can clean.
+- **Left as gaps on purpose:** three folders next to passwords, which the path guard refuses (`~/.kube`, `~/.aws`, `~/.config/gcloud`), `brew autoremove`, which uninstalls programs, and Homebrew's locks, which are empty and would be listed on every Mac for good.
+- **Cursor's own window caches are not covered.** Mole does not have them either.
 
 ### Project build artifacts: `sweep purge` (P3-06)
 

@@ -1,0 +1,20 @@
+files:
+  - {path: Library/Application Support/Claude/Cache/x}
+  - {path: Library/Application Support/Claude/Code Cache/x}
+  - {path: Library/Application Support/Claude/GPUCache/x}
+  - {path: Library/Application Support/Claude/DawnGraphiteCache/x}
+  - {path: Library/Application Support/Claude/DawnWebGPUCache/x}
+  - {path: Library/Application Support/Claude/sentry/x}
+  - {path: Library/Application Support/Claude/claude_desktop_config.json}
+  - {path: Library/Application Support/Claude/Cookies}
+  - {path: Library/Application Support/Claude/IndexedDB/x}
+  - {path: Library/Application Support/Claude/pending-uploads/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Claude/Cache
+    - Library/Application Support/Claude/Code Cache
+    - Library/Application Support/Claude/DawnGraphiteCache
+    - Library/Application Support/Claude/DawnWebGPUCache
+    - Library/Application Support/Claude/GPUCache
+    - Library/Application Support/Claude/sentry

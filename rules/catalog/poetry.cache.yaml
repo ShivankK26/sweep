@@ -1,0 +1,15 @@
+id: poetry.cache
+app: {name: Poetry (Python)}
+category: developer
+tier: 1
+targets:
+  - {path: "~/{Library/Caches,.cache}/pypoetry/{cache,artifacts}", search: file}
+  - {path: "~/.cache/poetry", search: children, exclude: ['^virtualenvs$']}
+never_touch: ["~/{Library/Caches,.cache}/{pypoetry,poetry}/virtualenvs"]
+in_use: {processes: [Python, python, python3, poetry]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
+explanation: "Python packages Poetry has downloaded. The virtual environments of your projects, which are in the same folder, are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://python-poetry.org/docs/configuration/#cache-dir

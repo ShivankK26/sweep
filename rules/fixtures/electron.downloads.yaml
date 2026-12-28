@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Caches/electron/x.zip}
+  - {path: Library/Caches/electron-builder/x}
+  - {path: .cache/electron/x.zip}
+  - {path: Library/Caches/com.example.electron/x}
+expect:
+  tier: 2
+  items:
+    - .cache/electron
+    - Library/Caches/electron
+    - Library/Caches/electron-builder

@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Caches/CocoaPods/Pods/Release/x}
+  - {path: .cocoapods/repos/private/x.podspec}
+expect:
+  tier: 2
+  items: [Library/Caches/CocoaPods]

@@ -1,0 +1,10 @@
+files:
+  - {path: .rbenv/versions/3.4.1/bin/ruby}
+  - {path: .rvm/rubies/ruby-3.3.0/bin/ruby}
+  - {path: .rbenv/version}
+  - {path: .rvm/rubies/default/x}
+expect:
+  tier: 3
+  items:
+    - .rbenv/versions/3.4.1
+    - .rvm/rubies/ruby-3.3.0

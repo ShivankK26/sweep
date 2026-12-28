@@ -1,0 +1,9 @@
+files:
+  - {path: .tnpm/_cacache/x}
+  - {path: .tnpm/_logs/x}
+  - {path: .tnpmrc}
+expect:
+  tier: 2
+  items:
+    - .tnpm/_cacache
+    - .tnpm/_logs

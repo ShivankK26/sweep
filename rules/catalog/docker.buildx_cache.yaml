@@ -1,0 +1,12 @@
+id: docker.buildx_cache
+app: {name: Docker}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.docker/buildx/cache", search: file}
+in_use: {processes: [docker, docker-buildx, com.docker.backend]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The next image build may run all of its steps again"}
+explanation: "Results of image builds that buildx keeps outside of Docker. Images, containers and volumes are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

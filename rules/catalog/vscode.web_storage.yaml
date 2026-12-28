@@ -1,0 +1,14 @@
+id: vscode.web_storage
+app: {name: Visual Studio Code, bundle_ids: [com.microsoft.VSCode, com.microsoft.VSCodeInsiders]}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Application Support/{Code,Code - Insiders}/WebStorage/*/CacheStorage", search: glob}
+never_touch: ["**/{IndexedDB,Local Storage}"]
+in_use: {processes: [Code, Code Helper, "Code Helper (Renderer)", Code - Insiders]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Extensions download them again when you open their pages"}
+explanation: "Files that pages of extensions keep in Visual Studio Code, for example previews and notebooks."
+warning: "An extension may keep something in there that it cannot download again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

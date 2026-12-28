@@ -1,0 +1,16 @@
+id: javascript.build_caches
+app: {name: JavaScript build tools}
+category: developer
+tier: 1
+targets:
+  - {path: "~/.turbo/cache", search: file}
+  - {path: "~/.vite/cache", search: file}
+  - {path: "~/.parcel-cache", search: file}
+  - {path: "~/.cache/{vite,webpack,eslint,prettier}", search: file}
+never_touch: ["~/.turbo/config.json"]
+in_use: {processes: [node, bun, turbo]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The next build or check of each project takes longer"}
+explanation: "Earlier results of Turborepo, Vite, webpack, Parcel, ESLint and Prettier. Caches inside of projects are not in this list."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

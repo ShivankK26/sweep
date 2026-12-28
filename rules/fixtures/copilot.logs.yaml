@@ -1,0 +1,8 @@
+files:
+  - {path: .copilot/logs/old.log, age_days: 10}
+  - {path: .copilot/logs/new.log}
+  - {path: .copilot/config.json, age_days: 10}
+  - {path: .copilot/session-state/1a2b/events.jsonl, age_days: 10}
+expect:
+  tier: 2
+  items: [.copilot/logs/old.log]

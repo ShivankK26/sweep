@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Developer/Xcode/iOS Device Logs/old.crash, age_days: 40}
+  - {path: Library/Developer/Xcode/watchOS Device Logs/old.crash, age_days: 40}
+  - {path: Library/Developer/Xcode/tvOS Device Logs/old.crash, age_days: 40}
+  - {path: Library/Developer/Xcode/iOS Device Logs/new.crash, age_days: 2}
+  - {path: Library/Developer/Xcode/Archives/2026-01-01/App.xcarchive/Info.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Developer/Xcode/iOS Device Logs/old.crash
+    - Library/Developer/Xcode/tvOS Device Logs/old.crash
+    - Library/Developer/Xcode/watchOS Device Logs/old.crash

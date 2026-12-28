@@ -1,0 +1,6 @@
+files:
+  - {path: .grafana/cache/x}
+  - {path: .grafana/data/grafana.db}
+expect:
+  tier: 2
+  items: [.grafana/cache]

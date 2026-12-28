@@ -1,0 +1,18 @@
+files:
+  - {path: Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img.raw}
+  - {path: .colima/default/x}
+  - {path: .lima/default/diffdisk}
+  - {path: .local/share/containers/podman/machine/x.raw}
+  - {path: Library/Application Support/rancher-desktop/lima/0/diffdisk}
+  - {path: .minikube/machines/minikube/x}
+  - {path: .minikube/cache/x}
+  - {path: .local/share/containers/storage/tmp/x}
+expect:
+  tier: 4
+  items:
+    - .colima
+    - .lima
+    - .local/share/containers/podman/machine
+    - .minikube/machines
+    - Library/Application Support/rancher-desktop/lima
+    - Library/Group Containers/HUAQ24HBR6.dev.orbstack/data

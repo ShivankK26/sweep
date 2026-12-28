@@ -1,0 +1,10 @@
+files:
+  - {path: .rustup/downloads/x}
+  - {path: .rustup/tmp/x}
+  - {path: .rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc}
+  - {path: .rustup/settings.toml}
+expect:
+  tier: 2
+  items:
+    - .rustup/downloads
+    - .rustup/tmp

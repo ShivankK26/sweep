@@ -1,0 +1,14 @@
+id: electron.downloads
+app: {name: Electron}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/{electron,electron-builder}", search: file}
+  - {path: "~/.cache/{electron,electron-builder}", search: file}
+in_use: {processes: [node]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again when a project is installed or packaged, about 100 MB for each version"}
+explanation: "Versions of Electron, and tools that pack apps made with it. Apps that you use are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://www.electronjs.org/docs/latest/tutorial/installation#cache

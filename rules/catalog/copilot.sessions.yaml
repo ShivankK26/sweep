@@ -1,0 +1,10 @@
+id: copilot.sessions
+app: {name: GitHub Copilot CLI}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.copilot/{session-state,history-session-state,command-history-state.json}", search: file}
+in_use: {processes: [copilot]}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Your chats with GitHub Copilot's command line agent."

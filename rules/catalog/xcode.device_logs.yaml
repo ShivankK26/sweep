@@ -1,0 +1,13 @@
+id: xcode.device_logs
+app: {name: Xcode, bundle_ids: [com.apple.dt.Xcode]}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Developer/Xcode/{iOS,watchOS,tvOS} Device Logs", search: children, min_age_days: 30}
+in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Xcode copies logs again if they are still on the device"}
+explanation: "Crash reports and logs that Xcode copied from your test devices more than 30 days ago."
+warning: "These may be the only copies. Keep them if you are still looking into a crash."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

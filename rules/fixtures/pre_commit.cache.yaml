@@ -1,0 +1,10 @@
+files:
+  - {path: .cache/pre-commit/repo1a2b/x}
+  - {path: .cache/pre-commit/db.db}
+  - {path: .cache/pre-commit/patch1700000000-1}
+  - {path: code/app/.pre-commit-config.yaml}
+expect:
+  tier: 2
+  items:
+    - .cache/pre-commit/db.db
+    - .cache/pre-commit/repo1a2b

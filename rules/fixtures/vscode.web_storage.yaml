@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Application Support/Code/WebStorage/1/CacheStorage/x}
+  - {path: Library/Application Support/Code/WebStorage/1/IndexedDB/x}
+  - {path: Library/Application Support/Code/WebStorage/QuotaManager}
+expect:
+  tier: 2
+  items: [Library/Application Support/Code/WebStorage/1/CacheStorage]

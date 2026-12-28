@@ -1,0 +1,12 @@
+id: cocoapods.specs
+app: {name: CocoaPods}
+category: developer
+tier: 2
+targets:
+  - {path: "~/.cocoapods/repos/{trunk,master}", search: file}
+in_use: {processes: [ruby]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The list of all public pods is downloaded again, which can take minutes"}
+explanation: "CocoaPods' list of public pods. The old kind, 'master', is a whole git repository of several GB. Lists you added yourself are not affected."
+references:
+  - https://blog.cocoapods.org/CocoaPods-1.8.0-beta/

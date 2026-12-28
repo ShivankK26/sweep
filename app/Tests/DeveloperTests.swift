@@ -57,6 +57,14 @@ final class DeveloperModelTests: XCTestCase {
         try home.remove()
     }
 
+    /// The apps with something in `home`. A Mac also has things outside of it, such as the
+    /// runtimes of simulators.
+    private func apps(_ overview: DeveloperOverview?, in home: TestHome) -> [String] {
+        let groups = overview?.groups ?? []
+        return groups.filter { $0.allItems.contains { $0.path.hasPrefix(home.path("")) } }
+            .map(\.app)
+    }
+
     private func scanned() async throws -> (DeveloperModel, DeveloperOverview) {
         let model = DeveloperModel(home: home.url)
         await model.start()?.value
@@ -65,9 +73,9 @@ final class DeveloperModelTests: XCTestCase {
 
     func testCachesAreGroupedByApp() async throws {
         let (model, overview) = try await scanned()
-        XCTAssertEqual(Set(overview.groups.map(\.app)), ["Cargo (Rust)", "Xcode"])
-        XCTAssertEqual(
-            Set(overview.allItems.map(\.path)), [home.path(Self.cache), home.path(Self.archive)])
+        XCTAssertEqual(Set(apps(overview, in: home)), ["Cargo (Rust)", "Xcode"])
+        let paths = overview.allItems.map(\.path).filter { $0.hasPrefix(home.path("")) }
+        XCTAssertEqual(Set(paths), [home.path(Self.cache), home.path(Self.archive)])
         XCTAssertGreaterThanOrEqual(overview.reclaimableBytes, 20_000)
         XCTAssertTrue(overview.allItems.allSatisfy { $0.changedUnixMs != nil && !$0.preselected })
         XCTAssertTrue(model.selection.isEmpty)
@@ -99,14 +107,14 @@ final class DeveloperModelTests: XCTestCase {
         XCTAssertFalse(home.exists(Self.cache))
         XCTAssertTrue(home.exists("\(Self.archive)/x"))
         XCTAssertTrue(home.exists("Library/Caches/com.hnc.Discord/x"))
-        XCTAssertEqual(model.overview?.groups.map(\.app), ["Xcode"], "the list is up to date")
+        XCTAssertEqual(apps(model.overview, in: home), ["Xcode"], "the list is up to date")
         XCTAssertTrue(model.selection.isEmpty)
 
         await model.undo()
         XCTAssertEqual(model.outcome?.isGood, true, model.outcome?.message ?? "")
         XCTAssertNil(model.outcome?.sessionID)
         XCTAssertTrue(home.exists("\(Self.cache)/x"))
-        XCTAssertEqual(model.overview?.groups.count, 2)
+        XCTAssertEqual(apps(model.overview, in: home).count, 2)
     }
 
     func testEveryToolIsListedAndAskedButNotRun() async throws {
@@ -114,7 +122,7 @@ final class DeveloperModelTests: XCTestCase {
         let go = try XCTUnwrap(overview.tools.first { $0.entry.ruleId == "go.build_cache" })
         XCTAssertEqual(go.entry.command, "go clean -cache")
         XCTAssertTrue(overview.tools.allSatisfy { $0.entry.undoable == false })
-        XCTAssertEqual(overview.installedTools.count + overview.missingTools.count, 7)
+        XCTAssertEqual(overview.installedTools.count + overview.missingTools.count, 9)
         for tool in overview.tools {
             let check = model.checks[tool.entry.ruleId]
             XCTAssertEqual(check != nil, tool.worthAsking, tool.tool)
@@ -138,7 +146,8 @@ final class DeveloperModelTests: XCTestCase {
         defer { try? empty.remove() }
         let model = DeveloperModel(home: empty.url)
         await model.start()?.value
-        XCTAssertEqual(model.overview?.groups.count, 0)
+        XCTAssertNotNil(model.overview)
+        XCTAssertEqual(apps(model.overview, in: empty), [])
 
         let bad = DeveloperModel(home: URL(filePath: "/System"))
         await bad.start()?.value

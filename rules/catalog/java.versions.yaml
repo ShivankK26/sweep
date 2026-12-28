@@ -1,0 +1,14 @@
+id: java.versions
+app: {name: Java versions}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.sdkman/candidates/*/*", search: glob, exclude: ['^current$']}
+  - {path: "~/Library/Java/JavaVirtualMachines/*", search: glob}
+  - {path: "/Library/Java/JavaVirtualMachines/*", search: glob}
+  - {path: "~/.gradle/jdks/*", search: glob, exclude: ['^\.', '\.(lock|zip|tar\.gz)$']}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Installed again from where you got them"}
+explanation: "Versions of Java, and tools that SDKMAN! installed. Projects may need a certain one."
+references:
+  - https://sdkman.io/usage

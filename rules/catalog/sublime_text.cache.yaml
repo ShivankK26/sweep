@@ -1,0 +1,12 @@
+id: sublime_text.cache
+app: {name: Sublime Text, bundle_ids: [com.sublimetext.4, com.sublimetext.3]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.sublimetext.*", search: glob, exclude: ['\.ShipIt$']}
+in_use: {processes: [sublime_text]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Sublime Text makes it again"}
+explanation: "Temporary files that Sublime Text keeps to start faster. Your settings and packages are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/app_caches.sh

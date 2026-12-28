@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Caches/deno/deps/x}
+  - {path: Library/Caches/deno/gen/x}
+  - {path: Library/Caches/deno/npm/x}
+  - {path: Library/Caches/deno/remote/x}
+  - {path: Library/Caches/deno/location_data/1a2b/kv.sqlite3}
+  - {path: Library/Caches/deno/location_data/1a2b/kv.sqlite3-wal}
+  - {path: Library/Caches/deno/check_cache_v2}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/deno/deps
+    - Library/Caches/deno/gen
+    - Library/Caches/deno/npm
+    - Library/Caches/deno/remote

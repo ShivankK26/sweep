@@ -72,13 +72,14 @@ fn entry(dir: BorrowedFd<'_>, name: &OsStr, stat: &Stat) -> Entry {
 
 #[allow(clippy::unnecessary_cast)]
 fn plain(name: &OsStr, stat: &Stat) -> Entry {
+    let kind = match FileType::from_raw_mode(stat.st_mode as _) {
+        FileType::RegularFile => Kind::File,
+        FileType::Directory => Kind::Folder,
+        _ => Kind::Other,
+    };
     Entry {
         name: name.to_owned(),
-        kind: match FileType::from_raw_mode(stat.st_mode as _) {
-            FileType::RegularFile => Kind::File,
-            FileType::Directory => Kind::Folder,
-            _ => Kind::Other,
-        },
+        kind,
         id: id(stat),
         mode: stat.st_mode as u32 & 0o7777,
         links: stat.st_nlink as u64,
@@ -86,6 +87,7 @@ fn plain(name: &OsStr, stat: &Stat) -> Entry {
         allocated: u64::try_from(stat.st_blocks).unwrap_or(0) * 512,
         modified: (stat.st_mtime as i64, stat.st_mtime_nsec as i64),
         changed: (stat.st_ctime as i64, stat.st_ctime_nsec as i64),
+        accessed: (kind == Kind::File).then_some((stat.st_atime as i64, stat.st_atime_nsec as i64)),
         cloud_only: false,
         // `stat` always shows what is on top.
         covered: false,

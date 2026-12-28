@@ -41,6 +41,8 @@ const COMMON: attrgroup_t = libc::ATTR_CMN_NAME
     | libc::ATTR_CMN_ACCESSMASK
     | libc::ATTR_CMN_FLAGS
     | libc::ATTR_CMN_FILEID;
+/// Nice to have. A file system may not know it.
+const ACCESSED: attrgroup_t = libc::ATTR_CMN_ACCTIME;
 const FILE: attrgroup_t =
     libc::ATTR_FILE_LINKCOUNT | libc::ATTR_FILE_ALLOCSIZE | libc::ATTR_FILE_DATALENGTH;
 const FOLDER: attrgroup_t = ATTR_DIR_MOUNTSTATUS | ATTR_DIR_ALLOCSIZE;
@@ -121,7 +123,7 @@ impl Buffer {
     #[allow(unsafe_code)]
     fn fill(&mut self, dir: BorrowedFd<'_>) -> io::Result<usize> {
         let mut request =
-            request(COMMON | ATTR_CMN_ERROR, FOLDER, FILE, libc::ATTR_CMNEXT_EXT_FLAGS);
+            request(COMMON | ACCESSED | ATTR_CMN_ERROR, FOLDER, FILE, libc::ATTR_CMNEXT_EXT_FLAGS);
         loop {
             // SAFETY: `request` has the type the call expects, and the buffer is
             // writable for the given length.
@@ -272,6 +274,7 @@ fn parse(record: &[u8]) -> io::Result<(OsString, io::Result<Entry>)> {
     };
     let modified = fields.time()?;
     let changed = fields.time()?;
+    let accessed = (returned.common & ACCESSED != 0).then(|| fields.time()).transpose()?;
     let mode = fields.u32()? & 0o7777;
     let flags = fields.u32()?;
     let inode = fields.u64()?;
@@ -287,6 +290,7 @@ fn parse(record: &[u8]) -> io::Result<(OsString, io::Result<Entry>)> {
         allocated: 0,
         modified,
         changed,
+        accessed: accessed.filter(|_| kind == Kind::File),
         cloud_only: is_cloud_only(flags),
         covered: is_firmlink(flags),
         sharing: None,

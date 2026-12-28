@@ -63,6 +63,8 @@ expect:
 | `include`, `exclude` | Regexes on the path relative to `path`, or on the name for `file` and `glob` |
 | `min_age_days` | Only items with no newer content |
 
+[How paths expand](../docs/RULES-CATALOG.md#how-paths-expand) has patterns for containers, versions and browser profiles, and explains how to find out why a rule matches nothing.
+
 ### Owner commands
 
 Some tools clean up best by themselves. Their commands delete immediately and cannot be undone, so they need more:

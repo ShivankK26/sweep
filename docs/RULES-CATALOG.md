@@ -170,6 +170,60 @@ references:
   - https://huggingface.co/docs/huggingface_hub/guides/manage-cache
 ```
 
+## How paths expand
+
+Built in P3-01, in [`scan/expand.rs`](../core/sweep-core/src/scan/expand.rs). `sweep scan`, `sweep clean` and `sweep dev` use the same code. [`rules/README.md`](../rules/README.md) lists the fields of a rule.
+
+| You write | It matches |
+|---|---|
+| `~/…` | The home folder of the user, or `--root`. Always literal, even if its name has wildcards. `$ENV`, `${cmd:…}` and `..` are refused |
+| `*`, `?`, `[0-9]` | Within **one** folder name, hidden ones too, and ignoring case. A wildcard may be in any part of the path, and in several |
+| `**` | Refused. Use `search: walk`, which finds files at any depth |
+| `{a,b/c}` | One path for each. May contain `/` and wildcards, but no other braces |
+
+| For | Write |
+|---|---|
+| Containers | `~/Library/Containers/com.example.app/Data/Library/Caches`. For every app: `~/Library/Containers/*/Data/Library/Caches` with `search: glob` and `include: ['^Caches$']` |
+| Group containers | `~/Library/Group Containers/*.com.example.app/Library/Caches`. The part before the first dot is a Team ID or `group` |
+| Folders with a version | `~/Library/Caches/JetBrains/*2024*`, or stricter: `*20[0-9][0-9].[0-9]` |
+| Browser profiles | `…/{Default,Profile *,Guest Profile}/{Cache,Code Cache}` for Chromium, `…/Profiles/*/cache2` for Firefox |
+| Everything directly in a folder | `search: children`, with `include` if other apps use the folder too |
+
+A `*` alone right in a folder that many apps share, such as `~/Library/Containers/*`, is refused unless the target has an `include`, or the rule is of tier 4. That is on purpose: such a rule is about every app there is, so say what exactly it wants. For `glob` and `file`, `include` is about the name of the item, which is the last part of the path.
+
+What you can rely on:
+
+- **Only what exists is reported.** A path is followed one folder at a time, and the first missing part ends it. A rule for an app that is not installed costs one or two `lstat` calls, and nothing is listed or walked for it. So do not hold back with paths.
+- **Rules share the work.** The beginning of a path is looked at once per scan, and a folder is listed once, however many rules name it. Rules are expanded and items measured on several threads.
+- **Links are not followed.** A link in the middle of a path, or as the item itself, becomes "unmeasured: symbolic link". Only tier 4 rules keep a link itself. A folder on another disk, or one that is only in iCloud, is not entered either.
+- **Without Full Disk Access** `~/Library/Containers`, `~/Library/Group Containers` and the other places in [`access.rs`](../core/sweep-core/src/access.rs) are skipped as a whole, and the report says so.
+- **The path guard comes after the expansion** and checks every single match. A wildcard that reaches a protected folder shows up under "Found but not offered".
+- **Overlaps:** the higher tier wins. Between rules of the same tier the outer path wins, and then the first id.
+
+Each item has: `path`, `owner` (app and bundle id), the three sizes, `files`, `changed_unix_ms`, `last_used_unix_ms`, `in_use` and `complete`. The tier is on the finding around it.
+
+- **`owner.bundle_id`** is the id in the rule's `app.bundle_ids` that is in the path, or else the one that a container or cache folder is named after, or else the only one in the rule. A rule for several apps should list all their ids.
+- **`last_used_unix_ms`** is the latest time a file in it was written *or read*. macOS does not note every read, and backups read too, so it is a hint. `min_age_days` goes by changes only.
+- **`in_use`** is "yes" if a process or lock file of the rule says so, or if any program of the user has something in the item open. A cleanup asks again right before it moves anything.
+
+### To find out why a rule matches nothing
+
+```sh
+sweep scan --all                         # also lists rules that found nothing, with the reason and their paths
+sweep scan --rule <id> --all --json      # everything about one rule
+sweep scan --all --json | ../scripts/check-scan.py   # compares the report with the disk
+```
+
+The reason is *nothing there*, *too recent* (`min_age_days`), *found but not offered* (guard, `never_touch` or another rule), *could not look* (access, link, or only the owner tool knows) or *tool not installed*.
+
+### Folders that no rule knows
+
+`sweep scan` also measures every folder directly in `~/Library/{Caches,Application Support,Containers,Group Containers,Logs}`, `~/.cache` and `~/.local/share`, and the hidden folders in `~`. Those of 200 MB or more are listed as "Check first, unknown". `--unknown-min 50MB` changes the limit. **This is the list of rules to write next.**
+
+- What a rule matches is not in the size, whatever its tier and also if it is too recent or withheld. So `~/.cargo` is listed only if something besides the registry is large. What the path guard protects, such as browser profiles, is left out too.
+- To take a folder off the list without offering it, write a tier 3 or 4 rule that explains it.
+- Nothing cleans these folders, with any option. They are in no total and in no preview.
+
 ## Open checks
 - Confirm Cargo 1.88 automatic cache cleanup (not found in changelog).
 - Rows not backed by a cited source rely on Apple/tool-owner docs; verify each before shipping.

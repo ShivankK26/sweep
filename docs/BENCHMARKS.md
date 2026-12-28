@@ -14,6 +14,26 @@ The test tree is the same every time: 100,000 files of 0 to 12 kB in 5,000 folde
 
 CI runs this for every pull request and shows the table in the job summary. There is no pass mark, because the shared machines are too noisy: the same code can take 50% longer from one run to the next.
 
+### Finding out what exists
+
+```sh
+cargo bench -p sweep-core --bench probe              # makes two home folders and removes them
+cargo bench -p sweep-core --bench probe -- ~         # a real one, read-only
+```
+
+This measures a whole scan with the built-in catalog: expanding all rules, settling overlaps, the path guard, and measuring what was found. One home folder is empty. The other has the files of all rule fixtures and 60,000 more, in 1,500 folders for apps. The tests repeat this with a smaller home and fail if it takes longer than 5 seconds, or 15 with unknown folders. They also count the looks at the disk: an empty home may cost at most one per path in the catalog, and no listing.
+
+On 2026-12-27, with 38 rules, on a busy Linux server with 6 cores:
+
+| Home | Looking for | Time |
+|---|---|---:|
+| Empty | rules | 26 ms |
+| Empty | rules and unknown folders | 13 ms |
+| Full | rules, which found 572 items with 20,078 files | 265 ms |
+| Full | rules and unknown folders | 528 ms |
+
+The two times for the empty home are the same within the noise of that machine. The job summary of CI has the numbers of a Mac.
+
 ## Baseline, 2026-12-25
 
 ### macOS

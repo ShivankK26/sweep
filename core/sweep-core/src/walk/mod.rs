@@ -107,8 +107,8 @@ impl Progress {
         self.0.allocated.load(Ordering::Relaxed)
     }
 
-    fn add(&self, items: usize, allocated: u64) {
-        self.0.items.fetch_add(items as u64, Ordering::Relaxed);
+    fn add(&self, items: u64, allocated: u64) {
+        self.0.items.fetch_add(items, Ordering::Relaxed);
         self.0.allocated.fetch_add(allocated, Ordering::Relaxed);
     }
 }
@@ -126,6 +126,8 @@ pub struct WalkOptions {
     pub mounted_root: bool,
     /// Set for finding files that the user may pick, otherwise `None`.
     pub picks: Option<PickFilter>,
+    /// Left out of the result, as if they did not exist.
+    pub excluded: Excluded,
     pub cancel: CancelToken,
     pub progress: Progress,
 }
@@ -141,6 +143,7 @@ impl Default for WalkOptions {
             off_limits: OffLimits::default(),
             mounted_root: false,
             picks: None,
+            excluded: Excluded::default(),
             cancel: CancelToken::default(),
             progress: Progress::default(),
         }
@@ -154,6 +157,23 @@ pub struct PickFilter {
     pub guard: PathGuard,
     /// Smaller files are left out.
     pub min_size: u64,
+}
+
+/// Files and folders that a walk leaves out, for measuring the rest of a folder. Known
+/// by device and inode, so it does not matter how their paths are written.
+#[derive(Clone, Debug, Default)]
+pub struct Excluded(Arc<HashSet<FileId>>);
+
+impl Excluded {
+    /// What is at these paths now. A link is itself, not what it points to.
+    pub(crate) fn new<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Self {
+        let ids = paths.into_iter().filter_map(|path| fs::symlink_metadata(path).ok());
+        Self(Arc::new(ids.map(|meta| (meta.dev(), meta.ino())).collect()))
+    }
+
+    pub(crate) fn contains(&self, id: FileId) -> bool {
+        !self.0.is_empty() && self.0.contains(&id)
+    }
 }
 
 /// What [`tree_size`] found.
@@ -213,6 +233,8 @@ pub(crate) struct Entry {
     /// Seconds and nanoseconds since 1970.
     pub modified: (i64, i64),
     pub changed: (i64, i64),
+    /// When a file was last read. `None` for folders, because looking at them counts too.
+    pub accessed: Option<(i64, i64)>,
     /// In the cloud only. Listing such a folder would download it.
     pub cloud_only: bool,
     /// This is what is under a mount point or firmlink, not what shows up there.
@@ -339,16 +361,7 @@ pub(crate) fn walk<S: Sink>(
     never_touch: &PathSet,
     options: &WalkOptions,
 ) -> Result<S, Cancelled> {
-    let walk = Walk {
-        options,
-        never_touch,
-        off_limits: options.off_limits.within(root),
-        queue: Mutex::default(),
-        more: Condvar::new(),
-        hungry: AtomicUsize::new(0),
-        next_number: AtomicU32::new(0),
-        entered: Mutex::default(),
-    };
+    let walk = Walk::new(root, never_touch, options);
     let mut sink = S::default();
     let mut folders = Vec::new();
     walk.root(root, &mut sink, &mut folders);
@@ -385,12 +398,56 @@ pub(crate) fn walk<S: Sink>(
     if options.cancel.is_cancelled() { Err(Cancelled) } else { Ok(sink) }
 }
 
+/// The same with this thread alone. `None` if there are more folders than that: then
+/// [`walk`] is the better way.
+pub(crate) fn walk_small<S: Sink>(
+    root: &Path,
+    never_touch: &PathSet,
+    options: &WalkOptions,
+    max_folders: usize,
+) -> Result<Option<S>, Cancelled> {
+    // What is given up on is seen again, and has to count once.
+    let progress = Progress::default();
+    let alone = WalkOptions { progress: progress.clone(), ..options.clone() };
+    let walk = Walk::new(root, never_touch, &alone);
+    let mut sink = S::default();
+    let mut folders = Vec::new();
+    walk.root(root, &mut sink, &mut folders);
+    let mut lister = Lister::default();
+    let mut listed = 0;
+    while let Some(folder) = folders.pop() {
+        if options.cancel.is_cancelled() {
+            return Err(Cancelled);
+        }
+        if listed == max_folders {
+            return Ok(None);
+        }
+        walk.folder(folder, &mut lister, &mut sink, &mut folders);
+        listed += 1;
+    }
+    options.progress.add(progress.items(), progress.allocated_bytes());
+    Ok(Some(sink))
+}
+
 /// A panic elsewhere does not make the data unusable, and it is passed on anyway.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-impl Walk<'_> {
+impl<'a> Walk<'a> {
+    fn new(root: &Path, never_touch: &'a PathSet, options: &'a WalkOptions) -> Self {
+        Self {
+            options,
+            never_touch,
+            off_limits: options.off_limits.within(root),
+            queue: Mutex::default(),
+            more: Condvar::new(),
+            hungry: AtomicUsize::new(0),
+            next_number: AtomicU32::new(0),
+            entered: Mutex::default(),
+        }
+    }
+
     fn root(&self, path: &Path, sink: &mut impl Sink, folders: &mut Vec<Folder>) {
         if self.never_touch.matches(path) {
             sink.forbid(path.to_path_buf());
@@ -401,6 +458,9 @@ impl Walk<'_> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return,
             Err(e) => return sink.gap(path.to_path_buf(), reason_for(&e), None),
         };
+        if self.options.excluded.contains(entry.id) {
+            return;
+        }
         // An item that is itself a mount point is on another volume than its parent.
         let parent = path.parent().filter(|_| !self.options.mounted_root);
         let volume = parent.and_then(|p| fs::symlink_metadata(p).ok()).map(|m| m.dev());
@@ -485,9 +545,12 @@ impl Walk<'_> {
         folder.path.hash(&mut hasher);
         let place = Place { folder: Some(folder.number), hasher: &hasher };
         let allocated = listing.entries.iter().map(|entry| entry.allocated).sum();
-        self.options.progress.add(listing.entries.len(), allocated);
+        self.options.progress.add(listing.entries.len() as u64, allocated);
         let min_size = self.options.picks.as_ref().map_or(0, |picks| picks.min_size);
         for entry in listing.entries {
+            if self.options.excluded.contains(entry.id) {
+                continue;
+            }
             if entry.kind == Kind::File && entry.logical < min_size {
                 continue;
             }

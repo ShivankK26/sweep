@@ -12,7 +12,7 @@ use sweep_core::{
     journal::Event,
     memory::{Pressure, SuspectKind, SystemMemory, format_memory},
     rule::{ActionType, Category},
-    scan::{Finding, WithheldReason},
+    scan::{Finding, UnknownFolders, Unmatched, WithheldReason},
     smart_scan::RuleGroup,
     undo::{PastCommand, UndoableItem, Undone},
 };
@@ -121,8 +121,115 @@ fn selected(rule: &RuleGroup) -> String {
     }
 }
 
+/// Items of a rule in the short list.
+const TOP_ITEMS: usize = 3;
+
+/// `~/…` instead of the whole path.
+fn short(path: &str, home: &str) -> String {
+    let inside = path.strip_prefix(home).filter(|rest| rest.starts_with('/'));
+    printable(&inside.map_or_else(|| path.into(), |rest| format!("~{rest}")))
+}
+
+fn last_used(at: Option<u64>) -> String {
+    at.map_or_else(|| "unknown".into(), |at| format!("used {}", ago(at)))
+}
+
+/// The items of a rule, the largest first.
+fn items(out: &mut String, finding: &Finding, home: &str, limit: usize) {
+    let mut rows: Vec<_> = finding
+        .items
+        .iter()
+        .take(limit)
+        .map(|item| {
+            // The table above shows it if the app runs.
+            let used = match &item.in_use {
+                InUse::Yes { evidence } if finding.in_use.is_clear() => {
+                    format!("IN USE: {}", printable(evidence))
+                }
+                _ => String::new(),
+            };
+            vec![
+                String::new(),
+                hedged_size(item.reclaimable_bytes, item.complete, false),
+                short(&item.path.to_string(), home),
+                last_used(item.last_used_unix_ms),
+                used,
+            ]
+        })
+        .collect();
+    let rest = finding.items.get(limit..).unwrap_or_default();
+    if !rest.is_empty() {
+        let bytes = rest.iter().map(|item| item.reclaimable_bytes).sum();
+        let more = format!("… and {} more, see --items", rest.len());
+        rows.push(vec![String::new(), size(bytes), more]);
+    }
+    columns(out, &rows);
+}
+
+/// Large folders that no rule knows.
+fn unknown_folders(out: &mut String, unknown: &UnknownFolders, home: &str) {
+    let min = size(unknown.min_bytes);
+    if unknown.folders.is_empty() {
+        let _ = writeln!(out, "Unknown folders of {min} or more: none found\n");
+        return;
+    }
+    let total = unknown.folders.iter().map(|folder| folder.allocated_bytes).sum();
+    let _ = writeln!(
+        out,
+        "Tier 2  Check first, unknown: {}\n  Folders of {min} or more that no rule knows. \
+         Only to look at, Sweep does not clean them.",
+        size(total)
+    );
+    let mut rows = vec![["", "SIZE", "FOLDER", "OWNER", "LAST USE", ""].map(String::from).to_vec()];
+    rows.extend(unknown.folders.iter().map(|folder| {
+        let owner = folder.owner.as_ref();
+        let owner = owner.and_then(|owner| owner.name.as_ref().or(owner.bundle_id.as_ref()));
+        let mut notes = Vec::new();
+        if let InUse::Yes { evidence } = &folder.in_use {
+            notes.push(format!("IN USE: {}", printable(evidence)));
+        }
+        if folder.partly_known {
+            notes.push("without what is listed above".into());
+        }
+        vec![
+            String::new(),
+            hedged_size(folder.allocated_bytes, folder.complete, false),
+            short(&folder.path, home),
+            owner.map_or_else(|| "unknown".into(), |owner| printable(owner)),
+            last_used(folder.last_used_unix_ms),
+            notes.join(", "),
+        ]
+    }));
+    columns(out, &rows);
+    out.push('\n');
+}
+
+fn unmatched(out: &mut String, rules: &[Unmatched]) {
+    let _ = writeln!(out, "Rules that found nothing ({}):", rules.len());
+    let mut rows = vec![["RULE", "TIER", "WHY", "LOOKED AT"].map(String::from).to_vec()];
+    for rule in rules {
+        let mut places = rule.looked_at.iter();
+        rows.push(vec![
+            rule.rule_id.clone(),
+            rule.tier.number().to_string(),
+            rule.reason.label().into(),
+            places.next().cloned().unwrap_or_else(|| "-".into()),
+        ]);
+        rows.extend(
+            places.map(|place| vec![String::new(), String::new(), String::new(), place.clone()]),
+        );
+    }
+    columns(out, &rows);
+    out.push('\n');
+}
+
 /// `preview` is there if every rule ran.
-pub fn report(report: &ScanReport, preview: Option<&Preview>, show_items: bool) -> String {
+pub fn report(
+    report: &ScanReport,
+    preview: Option<&Preview>,
+    show_items: bool,
+    show_unmatched: bool,
+) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "Sweep looked at {} (read-only)\n", printable(&report.root));
 
@@ -161,40 +268,41 @@ pub fn report(report: &ScanReport, preview: Option<&Preview>, show_items: bool) 
             rows.last_mut().into_iter().for_each(|row| row.extend(rule.map(selected)));
         }
         columns(&mut out, &rows);
-        if show_items {
-            for f in findings() {
+        for f in findings() {
+            if show_items {
                 let _ = writeln!(out, "\n  {}: {}", f.rule_id, f.explanation);
                 if let Some(warning) = &f.warning {
                     let _ = writeln!(out, "  Note: {warning}");
                 }
-                let rows: Vec<_> = f
-                    .items
-                    .iter()
-                    .map(|i| {
-                        vec![
-                            String::new(),
-                            size(i.reclaimable_bytes),
-                            printable(&i.path.to_string()),
-                        ]
-                    })
-                    .collect();
-                columns(&mut out, &rows);
+                items(&mut out, f, &report.root, usize::MAX);
+            } else {
+                let _ = writeln!(out, "\n  {}", f.rule_id);
+                items(&mut out, f, &report.root, TOP_ITEMS);
             }
         }
         out.push('\n');
     }
+    if let Some(unknown) = &report.unknown {
+        unknown_folders(&mut out, unknown, &report.root);
+    }
+    if show_unmatched {
+        unmatched(&mut out, &report.unmatched);
+    }
 
     let needs_access = UnmeasuredReason::NeedsFullDiskAccess;
-    let other_gaps: Vec<_> =
-        report.unmeasured.iter().filter(|u| u.reason != needs_access).collect();
-    notes(
-        &mut out,
-        "Unmeasured, so not in the totals",
-        other_gaps.into_iter().map(|u| {
-            let what = u.path.as_deref().map_or_else(|| u.rule_id.clone(), printable);
-            format!("{what}: {}", u.reason.label())
-        }),
-    );
+    let gaps = report.unmeasured.iter().map(|u| {
+        let what = u.path.as_deref().map_or_else(|| u.rule_id.clone(), printable);
+        (what, u.reason)
+    });
+    let others = report.unknown.iter().flat_map(|unknown| &unknown.unmeasured);
+    let mut lines: Vec<String> = Vec::new();
+    for (what, reason) in gaps.chain(others.map(|gap| (printable(&gap.path), gap.reason))) {
+        let line = format!("{what}: {}", reason.label());
+        if reason != needs_access && !lines.contains(&line) {
+            lines.push(line);
+        }
+    }
+    notes(&mut out, "Unmeasured, so not in the totals", lines.into_iter());
     let skipped = skipped_areas(&report.skipped_areas);
     if !skipped.is_empty() {
         out.push_str(&skipped);

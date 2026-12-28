@@ -9,7 +9,12 @@ use std::{
 
 use serde::Serialize;
 
-use crate::{PathGuard, Rule, access::OffLimits, guard::path_key, scan::check_in_use};
+use crate::{
+    PathGuard, Rule,
+    access::OffLimits,
+    guard::path_key,
+    scan::{check_in_use, expand::Expander},
+};
 
 /// Result of an in-use check. Not knowing is its own answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -74,16 +79,47 @@ pub(crate) struct Activity<'a> {
 struct Snapshot {
     taken: Instant,
     processes: io::Result<Vec<String>>,
-    /// Program names with the folded path they use.
-    open: io::Result<Vec<(String, Vec<String>)>>,
+    open: OpenFiles,
+}
+
+/// What programs have open at one moment, for asking about many places.
+pub(crate) struct OpenFiles(
+    /// Folded paths with the name of the program, in order.
+    io::Result<Vec<(Vec<String>, String)>>,
+);
+
+impl OpenFiles {
+    pub fn take(probe: &dyn InUseProbe) -> Self {
+        Self(probe.open_paths().map(|paths| {
+            let mut open: Vec<_> =
+                paths.into_iter().filter_map(|p| Some((open_key(&p.path)?, p.process))).collect();
+            open.sort();
+            open
+        }))
+    }
+
+    /// Whether anybody uses `path` or something in it.
+    pub fn check(&self, path: &Path) -> InUse {
+        let open = match &self.0 {
+            Ok(open) => open,
+            Err(e) => return InUse::Unknown { reason: e.to_string() },
+        };
+        let Ok(key) = path_key(path) else {
+            return InUse::Unknown { reason: "its path is not valid text".into() };
+        };
+        // What is inside of a folder comes right after the folder itself.
+        let first = open.get(open.partition_point(|(used, _)| *used < key));
+        match first.filter(|(used, _)| used.starts_with(&key)) {
+            Some((_, process)) => InUse::Yes { evidence: format!("{process} is using it") },
+            None => InUse::No,
+        }
+    }
 }
 
 impl Snapshot {
     fn take(probe: &dyn InUseProbe) -> Self {
         let taken = Instant::now();
-        let open = probe.open_paths().map(|paths| {
-            paths.into_iter().filter_map(|p| Some((p.process, open_key(&p.path)?))).collect()
-        });
+        let open = OpenFiles::take(probe);
         Self { taken, processes: probe.running_processes(), open }
     }
 }
@@ -110,25 +146,22 @@ impl<'a> Activity<'a> {
         guard: &PathGuard,
         paths: &[&Path],
     ) -> Result<InUse, globset::Error> {
-        let by_rule = check_in_use(rule, guard, &OffLimits::default(), &self.latest().processes)?;
+        // As things are now, so nothing that an earlier look remembers.
+        let (home, nothing) = (guard.home(), OffLimits::default());
+        let by_rule = check_in_use(rule, &Expander::new(home, &nothing), &self.latest().processes)?;
         Ok(if by_rule.is_clear() { self.check_open(paths) } else { by_rule })
     }
 
     /// Whether anybody uses one of `paths`.
     pub fn check_open(&mut self, paths: &[&Path]) -> InUse {
-        let open = match &self.latest().open {
-            Ok(open) => open,
-            Err(e) => return InUse::Unknown { reason: e.to_string() },
-        };
-        for path in paths {
-            let Ok(key) = path_key(path) else {
-                return InUse::Unknown { reason: "its path is not valid text".into() };
-            };
-            if let Some((process, _)) = open.iter().find(|(_, used)| used.starts_with(&key)) {
-                return InUse::Yes { evidence: format!("{process} is using it") };
-            }
+        let open = &self.latest().open;
+        // Also if there is no path to ask about: a tool may work somewhere else.
+        if let Err(e) = &open.0 {
+            return InUse::Unknown { reason: e.to_string() };
         }
-        InUse::No
+        // The first one that is not idle decides.
+        let busy = paths.iter().map(|path| open.check(path)).find(|state| !state.is_clear());
+        busy.unwrap_or(InUse::No)
     }
 
     fn latest(&mut self) -> &Snapshot {
@@ -420,6 +453,35 @@ mod tests {
         ] {
             assert_eq!(error.kind(), io::ErrorKind::Unsupported);
         }
+    }
+
+    #[test]
+    fn a_folder_is_in_use_if_anything_in_it_is() {
+        struct Open;
+        impl InUseProbe for Open {
+            fn running_processes(&self) -> io::Result<Vec<String>> {
+                Ok(Vec::new())
+            }
+            fn open_paths(&self) -> io::Result<Vec<OpenPath>> {
+                let paths = ["/h/a b/x", "/h/a/deep/er/file", "/h/c", "/h/ab", "/z"];
+                let open = |path: &&str| OpenPath { process: "App".into(), path: path.into() };
+                Ok(paths.iter().map(open).collect())
+            }
+        }
+        let open = OpenFiles::take(&Open);
+        for (path, used) in [
+            ("/h/a", true),
+            ("/H/A/deep", true),
+            ("/h/a/deep/er/file", true),
+            ("/h/a/deep/er/file/x", false),
+            ("/h/a/other", false),
+            ("/h/c", true),
+            ("/h/b", false),
+            ("/zz", false),
+        ] {
+            assert_eq!(open.check(Path::new(path)) != InUse::No, used, "{path}");
+        }
+        assert!(matches!(open.check(Path::new("relative")), InUse::Unknown { .. }));
     }
 
     #[test]

@@ -193,7 +193,7 @@ pub(crate) fn info(bundle: &Path) -> Option<Dictionary> {
     }
 }
 
-fn text(info: &Dictionary, key: &str) -> Option<String> {
+pub(crate) fn text(info: &Dictionary, key: &str) -> Option<String> {
     let text = info.get(key)?.as_string()?.trim();
     (!text.is_empty()).then(|| text.to_string())
 }

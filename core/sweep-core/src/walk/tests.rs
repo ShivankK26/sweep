@@ -28,7 +28,9 @@ fn measure(root: &Path, options: &WalkOptions) -> Measurement {
 
 /// Measures every way, compares the results and returns one.
 fn agreed(root: &Path) -> Measurement {
-    let mut all = all_options().map(|options| measure(root, &options));
+    // Somebody may read a file of the system in between.
+    let mut all =
+        all_options().map(|options| Measurement { last_used: None, ..measure(root, &options) });
     let text = |m: &Measurement| format!("{m:#?}");
     for (options, m) in all_options().iter().zip(&all) {
         assert_eq!(text(m), text(&all[0]), "{options:?}");
@@ -91,6 +93,91 @@ fn both_walkers_agree_with_any_number_of_threads() {
     assert!(agreed(tmp.path()).fingerprint != 0);
     for options in all_options() {
         assert_eq!(tree_size(tmp.path(), &options).unwrap(), expected, "{options:?}");
+    }
+}
+
+#[test]
+fn many_items_are_measured_like_one_after_the_other() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut roots = Vec::new();
+    for i in 0..40 {
+        // One in ten is too large for a single thread.
+        let root = tmp.path().join(format!("item {i}"));
+        for j in 0..if i % 10 == 0 { 150 } else { i % 4 + 1 } {
+            fs::create_dir_all(root.join(format!("{j}"))).unwrap();
+            fs::write(root.join(format!("{j}/x")), vec![1; 5000 + i]).unwrap();
+        }
+        // Shared by all, so it counts for the first item only.
+        let shared = tmp.path().join("item 0/0/x");
+        fs::hard_link(shared, root.join("shared")).unwrap();
+        roots.push(root);
+    }
+    let text = |m: &Measurement| format!("{m:#?}");
+    for options in all_options() {
+        let nothing = PathSet::default();
+        let mut meter = Meter::new(options.clone());
+        let expected: Vec<_> =
+            roots.iter().map(|root| text(&meter.measure(root, &nothing).unwrap())).collect();
+        let items = Progress::default();
+        let mut meter = Meter::new(WalkOptions { progress: items.clone(), ..options.clone() });
+        let mut all = Vec::new();
+        meter
+            .measure_all(
+                &roots,
+                |root| (root.as_path(), &nothing),
+                |root, m| {
+                    assert_eq!(*root, roots[all.len()]);
+                    all.push(text(&m));
+                },
+            )
+            .unwrap();
+        assert_eq!(all, expected, "{options:?}");
+        assert_eq!(items.items(), options.progress.items(), "nothing is counted twice");
+    }
+}
+
+#[test]
+fn excluded_files_and_folders_are_as_if_they_were_not_there() {
+    let tmp = tempfile::tempdir().unwrap();
+    fixture(tmp.path());
+    let path = |name: &str| tmp.path().join(name);
+    let excluded = [path("many"), path("0/first"), path("missing")];
+    let excluded = Excluded::new(excluded.iter().map(PathBuf::as_path));
+    let results = all_options()
+        .map(|options| measure(tmp.path(), &WalkOptions { excluded: excluded.clone(), ..options }));
+    fs::remove_dir_all(path("many")).unwrap();
+    fs::remove_file(path("0/first")).unwrap();
+    // The other name of the same file.
+    fs::remove_file(path("4/second")).unwrap();
+    let expected = measure(tmp.path(), &options(Walker::Portable, 1));
+    for m in results {
+        assert_eq!(
+            (m.files, m.folders, m.logical),
+            (expected.files, expected.folders, expected.logical)
+        );
+    }
+    let options = WalkOptions { excluded: Excluded::new([tmp.path()]), ..Default::default() };
+    assert_eq!(measure(tmp.path(), &options).folders, 0, "also the root");
+}
+
+#[test]
+fn reading_a_file_is_using_it_and_listing_a_folder_is_not() {
+    let tmp = tempfile::tempdir().unwrap();
+    let time = |secs| std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs);
+    let file = tmp.path().join("x");
+    fs::write(&file, "x").unwrap();
+    let set = |accessed, modified| {
+        let times = fs::FileTimes::new().set_accessed(time(accessed)).set_modified(time(modified));
+        fs::File::options().write(true).open(&file).unwrap().set_times(times).unwrap();
+        fs::File::open(tmp.path()).unwrap().set_modified(time(1)).unwrap();
+    };
+    for (accessed, modified) in [(5000, 3000), (3000, 5000)] {
+        set(accessed, modified);
+        for options in all_options() {
+            let m = measure(tmp.path(), &options);
+            assert_eq!(m.last_used, Some(time(5000)), "{options:?}");
+            assert_eq!(m.newest, Some(time(modified)));
+        }
     }
 }
 

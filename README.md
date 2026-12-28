@@ -27,8 +27,10 @@ You need [Rust](https://rustup.rs).
 
 ```sh
 cd core
-cargo run --release -- scan            # your home folder
+cargo run --release -- scan            # what exists in your home folder, by tier
 cargo run --release -- scan --items    # list every item
+cargo run --release -- scan --all      # also the rules that found nothing, and where they looked
+cargo run --release -- scan --unknown-min 1GB   # unknown folders from this size on, not 200 MB
 cargo run --release -- scan --json     # for scripts
 
 cargo run --release -- lens                      # what takes up space, as a tree
@@ -89,6 +91,8 @@ cargo run --release -- coverage        # how much of what it should find Sweep d
 ```
 
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
+
+`scan` lists only paths that exist, with their size, when they were last used and whether something uses them now. It also lists large folders that no rule knows, with the app they seem to belong to. Those are only to look at: no option of `clean` takes them.
 
 `lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
 

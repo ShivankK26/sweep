@@ -25,6 +25,7 @@ fn entry(name: &str, kind: Kind, inode: u64) -> Entry {
         allocated: if kind == Kind::Folder { 0 } else { 10 * MB },
         modified: (0, 0),
         changed: (0, 0),
+        accessed: None,
         cloud_only: false,
         covered: false,
         sharing: None,

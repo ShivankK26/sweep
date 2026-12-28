@@ -20,9 +20,20 @@ use std::{
 use crate::{
     access::is_privacy_refusal,
     pattern::PathSet,
+    pool,
     scan::UnmeasuredReason,
-    walk::{Cancelled, Entry, FileId, FolderId, Kind, Place, Sharing, Sink, WalkOptions, walk},
+    walk::{
+        Cancelled, Entry, FileId, FolderId, Kind, Place, Sharing, Sink, WalkOptions, walk,
+        walk_small,
+    },
 };
+
+/// Folders in an item that one thread reads alone. If there are more, that was in vain,
+/// so this has to stay cheap.
+const SMALL_ITEM: usize = 64;
+
+/// How many items [`Meter::measure_all`] takes on at once.
+const ITEMS_PER_THREAD: usize = 16;
 
 #[derive(Debug, Default)]
 pub struct Measurement {
@@ -36,6 +47,8 @@ pub struct Measurement {
     /// `false` if some files may be clones without us knowing.
     pub clones_detected: bool,
     pub newest: Option<SystemTime>,
+    /// The latest of `newest` and when a file in it was read.
+    pub last_used: Option<SystemTime>,
     /// By path.
     pub gaps: Vec<(PathBuf, UnmeasuredReason)>,
     /// A path inside that the rule must never touch.
@@ -89,6 +102,7 @@ pub(crate) struct Tally {
     clones: Vec<(u64, SharedFile)>,
     unknown_sharing: bool,
     newest: Option<(i64, i64)>,
+    accessed: Option<(i64, i64)>,
     fingerprint: u64,
     forbidden: Option<PathBuf>,
     gaps: Vec<(PathBuf, UnmeasuredReason)>,
@@ -107,6 +121,8 @@ impl Sink for Tally {
         // A sum, because threads find files in any order.
         self.fingerprint = self.fingerprint.wrapping_add(hasher.finish());
         self.newest = self.newest.max(Some(entry.modified));
+        // Not part of the fingerprint: reading a file does not change it.
+        self.accessed = self.accessed.max(entry.accessed);
 
         if is_folder {
             self.folders += 1;
@@ -151,6 +167,7 @@ impl Sink for Tally {
         self.clones.extend(other.clones);
         self.unknown_sharing |= other.unknown_sharing;
         self.newest = self.newest.max(other.newest);
+        self.accessed = self.accessed.max(other.accessed);
         self.fingerprint = self.fingerprint.wrapping_add(other.fingerprint);
         if let Some(path) = other.forbidden {
             self.forbid(path);
@@ -177,6 +194,11 @@ impl Meter {
         Self { options, ..Self::default() }
     }
 
+    /// For what is measured from now on. What was counted already stays counted.
+    pub fn set_options(&mut self, options: WalkOptions) {
+        self.options = options;
+    }
+
     /// Measures `root` and everything in it.
     pub fn measure(
         &mut self,
@@ -184,6 +206,36 @@ impl Meter {
         never_touch: &PathSet,
     ) -> Result<Measurement, Cancelled> {
         walk(root, never_touch, &self.options).map(|tally| self.settle(tally))
+    }
+
+    /// Measures many items and passes each result on, in their order. Small ones are
+    /// read side by side, and large ones one after the other with all threads.
+    pub fn measure_all<'s, T: Sync>(
+        &mut self,
+        items: &[T],
+        what: impl Fn(&T) -> (&Path, &'s PathSet) + Sync,
+        mut then: impl FnMut(&T, Measurement),
+    ) -> Result<(), Cancelled> {
+        // Not all at once, so that whoever watches sees it move.
+        for part in items.chunks(self.options.threads.get() * ITEMS_PER_THREAD) {
+            let small = pool::map(part, self.options.threads, |item| {
+                let (root, never_touch) = what(item);
+                walk_small(root, never_touch, &self.options, SMALL_ITEM)
+            });
+            for (item, tally) in part.iter().zip(small) {
+                let tally = match tally? {
+                    Some(tally) => tally,
+                    None => {
+                        let (root, never_touch) = what(item);
+                        walk(root, never_touch, &self.options)?
+                    }
+                };
+                // One by one and in order, because this decides who gets shared files.
+                let measured = self.settle(tally);
+                then(item, measured);
+            }
+        }
+        Ok(())
     }
 
     /// Decides what files with several links or clones count for.
@@ -196,6 +248,7 @@ impl Meter {
             folders: tally.folders,
             clones_detected: cfg!(target_os = "macos") && !tally.unknown_sharing,
             newest: tally.newest.and_then(system_time),
+            last_used: tally.newest.max(tally.accessed).and_then(system_time),
             gaps: Vec::new(),
             forbidden: tally.forbidden,
             fingerprint: tally.fingerprint,
@@ -430,6 +483,7 @@ mod tests {
             allocated: 10 * MB,
             modified: (0, 0),
             changed: (0, 0),
+            accessed: None,
             cloud_only: false,
             covered: false,
             sharing: Some(Sharing { shared: true, private, clone_id: id, clones }),

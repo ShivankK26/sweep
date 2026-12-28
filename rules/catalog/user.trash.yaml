@@ -1,0 +1,14 @@
+id: user.trash
+app: {name: Trash, bundle_ids: [com.apple.finder]}
+category: system
+# Moving something from the Trash to the Trash frees nothing, so this is only a size.
+tier: 3
+targets:
+  - {path: "~/.Trash", search: children, exclude: ['^\.DS_Store$']}
+action: {type: open_ui}
+rebuild: {cost: irreplaceable, notes: "What was in the Trash is gone for good"}
+explanation: "Everything in your Trash. It takes up space until you empty it: in Finder, choose Finder > Empty Trash. What Sweep cleaned is in here too, and you can undo that only until then."
+warning: "Look into the Trash first. Nothing in it can be brought back afterwards."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://support.apple.com/guide/mac-help/mchlp1093/mac

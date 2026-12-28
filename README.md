@@ -64,6 +64,7 @@ cargo run --release -- scan --json     # for scripts
 
 cargo run --release -- lens                      # what takes up space, as a tree
 cargo run --release -- lens ~/Library --depth 3  # any folder; --top 20 shows more, --json everything
+cargo run --release -- kept                      # Messages, Mail and macOS itself: only sizes
 
 cargo run --release -- dev                       # developer caches by app, and tools that clean up by themselves
 cargo run --release -- dev --dry-run --tier 2    # preview; takes the options of 'clean'
@@ -131,6 +132,8 @@ cargo run --release -- coverage        # how much of what it should find Sweep d
 `scan` lists only paths that exist, with their size, when they were last used and whether something uses them now. It also lists large folders that no rule knows, with the app they seem to belong to. Those are only to look at: no option of `clean` takes them.
 
 `lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
+
+`kept` shows how large the places are that Sweep never cleans, such as attachments in Messages and the temporary files of macOS, and what you can do about them yourself.
 
 `dupes` and `large` look at your own files. They leave out hidden folders, `~/Library`, and what belongs to an app, such as a photo library. Of duplicates one copy always stays. Clones and hard links share their storage, so Sweep says that removing them gives nothing back.
 

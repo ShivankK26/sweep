@@ -1,0 +1,14 @@
+id: signal.cache
+app: {name: Signal, bundle_ids: [org.whispersystems.signal-desktop]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Signal/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Signal, Signal Helper, "Signal Helper (Renderer)"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Signal makes or downloads them again when they are needed"}
+explanation: "Temporary web files that Signal keeps to start faster. Your messages and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

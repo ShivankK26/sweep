@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Containers/com.apple.configurator.xpc.InternetService/Data/tmp/CFNetworkDownload_x.tmp, size: 20000}
+  - {path: Library/Containers/com.apple.configurator.xpc.InternetService/Data/Library/x}
+expect:
+  tier: 2
+  items: [Library/Containers/com.apple.configurator.xpc.InternetService/Data/tmp/CFNetworkDownload_x.tmp]

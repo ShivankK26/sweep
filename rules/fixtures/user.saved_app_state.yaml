@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Saved Application State/com.example.old.savedState/windows.plist, age_days: 60, size: 20000}
+  - {path: Library/Saved Application State/com.example.old.savedState/data.data, age_days: 60}
+  - {path: Library/Saved Application State/com.example.used.savedState/windows.plist, age_days: 60}
+  - {path: Library/Saved Application State/com.example.used.savedState/data.data, age_days: 1}
+  - {path: Library/Saved Application State/notes.txt, age_days: 60}
+expect:
+  tier: 2
+  items: [Library/Saved Application State/com.example.old.savedState]

@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Containers/com.apple.AMPArtworkAgent/Data/Library/Caches/AMPArtwork/x.jpeg, size: 20000}
+  - {path: Library/Containers/com.apple.AMPArtworkAgent/Data/Documents/artworkd.sqlite}
+  - {path: Music/Music/Music Library.musiclibrary/Library.musicdb}
+expect:
+  tier: 2
+  items: [Library/Containers/com.apple.AMPArtworkAgent/Data/Library/Caches/AMPArtwork]
+  denied: [Music/Music/Music Library.musiclibrary/Library.musicdb]

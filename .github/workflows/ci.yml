@@ -127,6 +127,57 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
           cargo run --locked --quiet -p sweep-cli -- undo --list
           cargo run --locked --quiet -p sweep-cli -- history
+      # Most of these places do not exist on a runner, and that must not be an error.
+      - name: Look at files of the user and the system, and at what Sweep never cleans (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          rules=()
+          for rule in ../rules/catalog/{user,system,macos,web_apps,wallpaper,ios,privacy}.*.yaml \
+            ../rules/catalog/{adobe.system_logs,apple_intelligence.caches,photos.analysis_cache}.yaml \
+            ../rules/catalog/{quicklook.thumbnails,siri.caches,downloads.unfinished}.yaml; do
+            rules+=(--rule "$(basename "$rule" .yaml)")
+          done
+          sweep scan "${rules[@]}" --items
+          sweep scan "${rules[@]}" --json | python3 -c '
+          import json, os, sys
+          report = json.load(sys.stdin)
+          assert report["rules_checked"] >= 30, report["rules_checked"]
+          for finding in report["findings"]:
+              assert not finding["preselected"], finding["rule_id"]
+              for item in finding["items"]:
+                  assert os.path.isabs(item["path"]) and item["allocated_bytes"] >= 0, item'
+          sweep kept
+          sweep kept --json | python3 -c '
+          import json, sys
+          places = {place["name"]: place for place in json.load(sys.stdin)["places"]}
+          print(*places, sep="\n")
+          assert all(place["tier"] >= 3 for place in places.values())
+          if sys.platform == "darwin":
+              assert places["Temporary files"]["files"] > 0
+              assert places["Caches that macOS manages"]["allocated_bytes"] > 0
+              assert "Log of macOS" in places'
+      # The machine is thrown away afterwards.
+      - name: Clean an unfinished download, but not one that is running
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          mkdir -p ~/Downloads
+          echo x | tee ~/Downloads/sweep-{old,open,new}.crdownload
+          touch -t 202501010000 ~/Downloads/sweep-{old,open}.crdownload
+          tail -f ~/Downloads/sweep-open.crdownload > /dev/null &
+          sleep 1
+          sweep clean --rule downloads.unfinished --yes | tee cleaned.txt
+          kill %1
+          grep "tail is using it" cleaned.txt
+          test ! -e ~/Downloads/sweep-old.crdownload
+          test -e ~/Downloads/sweep-open.crdownload -a -e ~/Downloads/sweep-new.crdownload
+          sweep scan --rule user.trash --items | grep "sweep-old.crdownload"
+          if sweep clean --rule user.trash --yes; then exit 1; fi
+          sweep undo last
+          test -e ~/Downloads/sweep-old.crdownload
+          rm ~/Downloads/sweep-{old,open,new}.crdownload
       - name: List developer files and AI models of this machine (read-only)
         run: |
           cargo run --locked --quiet -p sweep-cli -- dev

@@ -1,0 +1,26 @@
+id: user.old_container_logs
+app: {name: Logs of sandboxed apps}
+category: system
+tier: 1
+targets:
+  # For every app, because the name and the age say what these files are. A rule for one
+  # app with the same files counts if its id comes first, see user.old_logs.
+  - path: "~/Library/Containers/*/Data/Library/Logs"
+    search: walk
+    max_depth: 5
+    include: &logs
+      - '\.(log|asl|ips|crash|diag|hang|spin)$'
+      - '\.log[._-]\d[\d._-]*(\.(gz|bz2|zip))?$'
+      - '\.log\.(gz|bz2|zip|old)$'
+    min_age_days: 30
+  - path: "~/Library/Group Containers/*/{Logs,Library/Logs}"
+    search: walk
+    max_depth: 5
+    include: *logs
+    min_age_days: 30
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Log files of apps from the App Store and others that macOS keeps apart, which have not changed for 30 days. Files with other names stay, because some apps keep data next to their logs."
+warning: "Keep them if you are looking for a problem in one of these apps."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

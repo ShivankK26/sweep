@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Application Support/Linear/Cache/Cache_Data/x, size: 20000}
+  - {path: Library/Application Support/Linear/Code Cache/js/x}
+  - {path: Library/Application Support/Linear/GPUCache/x}
+  - {path: Library/Application Support/Linear/IndexedDB/x}
+  - {path: Library/Application Support/Linear/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Linear/Cache
+    - Library/Application Support/Linear/Code Cache
+    - Library/Application Support/Linear/GPUCache

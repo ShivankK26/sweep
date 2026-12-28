@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/GeoServices/Tiles/x, size: 20000}
+  - {path: Library/Containers/com.apple.geod/Data/tmp/x}
+  - {path: Library/Containers/com.apple.geod/Data/Library/Maps/offline.db}
+  - {path: Library/Containers/com.apple.Maps/Data/Library/Maps/bookmarks}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/GeoServices
+    - Library/Containers/com.apple.geod/Data/tmp/x

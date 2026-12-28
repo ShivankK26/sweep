@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Caches/x, size: 20000}
+  - {path: Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Preferences/x.plist}
+expect:
+  tier: 2
+  items: [Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Caches/x]

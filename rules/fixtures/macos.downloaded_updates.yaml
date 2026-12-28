@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Updates/091-1234/x.pkg, size: 20000}
+  - {path: Library/Caches/com.example/x}
+expect:
+  tier: 4
+  items: [Library/Updates]

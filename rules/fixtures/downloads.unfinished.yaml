@@ -1,0 +1,15 @@
+files:
+  - {path: Downloads/film.mp4.download/Info.plist, age_days: 8}
+  - {path: Downloads/film.mp4.download/film.mp4, age_days: 8, size: 20000}
+  - {path: Downloads/image.iso.crdownload, age_days: 60}
+  - {path: Downloads/archive.zip.part, age_days: 60}
+  - {path: Downloads/running.iso.crdownload, age_days: 1}
+  - {path: Downloads/archive.zip, age_days: 60}
+  - {path: Downloads/movie.part1.rar, age_days: 60}
+  - {path: Downloads/sub/x.part, age_days: 60}
+expect:
+  tier: 2
+  items:
+    - Downloads/archive.zip.part
+    - Downloads/film.mp4.download
+    - Downloads/image.iso.crdownload

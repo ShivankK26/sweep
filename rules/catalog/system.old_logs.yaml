@@ -1,0 +1,21 @@
+id: system.old_logs
+app: {name: System logs}
+category: system
+tier: 2
+targets:
+  - {path: "/private/var/log", search: walk, max_depth: 3, include: ['\.(log|gz|bz2|asl)$'], min_age_days: 7}
+  - path: "/Library/Logs"
+    search: walk
+    max_depth: 5
+    include:
+      - '\.(log|asl)$'
+      - '\.log[._-]\d[\d._-]*(\.(gz|bz2|zip))?$'
+      - '\.log\.(gz|bz2|zip|old)$'
+    # Those have rules of their own.
+    exclude: ['(?i)^(Adobe|CreativeCloud|DiagnosticReports)/', '(?i)^adobegc\.log$']
+    min_age_days: 7
+action: {type: review_only}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of macOS and of programs for all users, unchanged for a week. macOS removes most of its own by itself. They belong to the system, so Sweep only shows them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

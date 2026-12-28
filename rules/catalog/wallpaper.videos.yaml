@@ -1,0 +1,14 @@
+id: wallpaper.videos
+app: {name: Wallpaper, bundle_ids: [com.apple.idleassetsd, com.apple.wallpaper]}
+category: system
+tier: 2
+targets:
+  # Only the videos. The lists and databases next to them stay.
+  - {path: "~/Library/Application Support/com.apple.idleassetsd", search: walk, include: ['\.(mov|mp4)$'], min_age_days: 30}
+  - {path: "~/Library/Application Support/com.apple.wallpaper/aerials/videos", search: walk, include: ['\.(mov|mp4)$'], min_age_days: 30}
+action: {type: trash}
+rebuild: {cost: medium, notes: "macOS downloads a video again when you choose it, up to 1 GB each"}
+explanation: "Videos of landscapes and cities that macOS downloaded for the screen saver and the wallpaper more than 30 days ago. The one that is showing is in use and stays."
+warning: "If you use one of them, macOS shows a still picture until it is back."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

@@ -1,0 +1,12 @@
+id: adobe.system_logs
+app: {name: Adobe}
+category: system
+tier: 2
+targets:
+  - {path: "/Library/Logs/{Adobe,CreativeCloud}", search: walk, max_depth: 5, min_age_days: 7}
+  - {path: "/Library/Logs/adobegc.log", search: file, min_age_days: 7}
+action: {type: review_only}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of Adobe's installers and of Creative Cloud for all users of this Mac, unchanged for a week. They belong to the system, so Sweep only shows them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

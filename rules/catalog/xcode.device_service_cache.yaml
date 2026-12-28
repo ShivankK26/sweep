@@ -1,0 +1,12 @@
+id: xcode.device_service_cache
+app: {name: Xcode, bundle_ids: [com.apple.CoreDevice.CoreDeviceService]}
+category: developer
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Caches", search: children}
+in_use: {processes: [Xcode, xcodebuild, devicectl]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Xcode asks your devices again when you connect them"}
+explanation: "What Xcode remembers about connected iPhones and other devices. They stay paired."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

@@ -69,6 +69,7 @@ pub mod history;
 pub mod in_use;
 pub mod installers;
 pub mod journal;
+pub mod kept;
 pub mod lens;
 pub mod malware;
 mod measure;

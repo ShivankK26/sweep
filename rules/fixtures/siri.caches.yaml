@@ -1,0 +1,20 @@
+files:
+  - {path: Library/Caches/com.apple.parsecd/x, size: 20000}
+  - {path: Library/Caches/com.apple.duetexpertd/x}
+  - {path: Library/Caches/com.apple.assistantd/x}
+  - {path: Library/Caches/com.apple.siriknowledged/x}
+  - {path: Library/Caches/com.apple.speech.speechsynthesisd/x}
+  - {path: Library/Caches/com.apple.SpeechRecognitionCore.speechrecognitiond/x}
+  - {path: Library/Caches/com.apple.speechnotes/x}
+  - {path: Library/Suggestions/entities.db}
+  - {path: Library/Assistant/SiriVocabulary/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.SpeechRecognitionCore.speechrecognitiond
+    - Library/Caches/com.apple.assistantd
+    - Library/Caches/com.apple.duetexpertd
+    - Library/Caches/com.apple.parsecd
+    - Library/Caches/com.apple.siriknowledged
+    - Library/Caches/com.apple.speech.speechsynthesisd
+  denied: [Library/Suggestions/entities.db]

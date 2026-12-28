@@ -1,0 +1,12 @@
+id: downloads.unfinished
+app: {name: Unfinished downloads}
+category: system
+tier: 2
+targets:
+  - {path: "~/Downloads/{*.download,*.crdownload,*.part}", search: glob, min_age_days: 7}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Start the download again, if the page still has it"}
+explanation: "Downloads that Safari, Chrome, Firefox and similar programs began and did not finish, unchanged for a week. A finished download has no such name."
+warning: "The browser cannot resume such a download any more."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

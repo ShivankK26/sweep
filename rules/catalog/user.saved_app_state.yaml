@@ -1,0 +1,16 @@
+id: user.saved_app_state
+app: {name: Windows that apps open again}
+category: system
+tier: 2
+targets:
+  - path: "~/Library/Saved Application State"
+    search: children
+    include: ['\.savedState$']
+    min_age_days: 30
+action: {type: trash}
+rebuild: {cost: low, notes: "The next time, the app opens without its last windows"}
+explanation: "Which windows an app had open, so that it can show them again. Only of apps that you have not used for 30 days."
+warning: "A few apps, such as text editors, may keep text in here that was never saved."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/optimize/tasks.sh

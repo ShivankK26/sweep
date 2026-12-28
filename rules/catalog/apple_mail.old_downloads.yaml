@@ -1,0 +1,15 @@
+id: apple_mail.old_downloads
+app: {name: Apple Mail, bundle_ids: [com.apple.mail]}
+category: system
+tier: 2
+targets:
+  # Newer versions of macOS keep them in Mail's container, which the path guard refuses.
+  # `sweep kept` has their size.
+  - {path: "~/Library/Mail Downloads", search: walk, min_age_days: 30}
+in_use: {processes: [Mail]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Mail makes a new copy when you open the attachment again"}
+explanation: "Copies of attachments that you opened in Mail more than 30 days ago. The attachments themselves are in the messages and stay."
+warning: "If you changed such a copy and saved it in place, the change is only here."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

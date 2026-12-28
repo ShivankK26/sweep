@@ -1,0 +1,13 @@
+files:
+  - {path: Library/Caches/com.apple.akd/Cache.db, size: 20000}
+  - {path: Library/IdentityCaches/x}
+  - {path: Library/IdentityServices/ids.db}
+  - {path: Library/Accounts/Accounts4.sqlite}
+expect:
+  tier: 3
+  items:
+    - Library/Caches/com.apple.akd
+    - Library/IdentityCaches/x
+  denied:
+    - Library/Accounts/Accounts4.sqlite
+    - Library/IdentityServices/ids.db

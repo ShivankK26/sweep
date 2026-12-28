@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Mail Downloads/A1/offer.pdf, age_days: 31, size: 20000}
+  - {path: Library/Mail Downloads/A2/new.pdf, age_days: 3}
+  - {path: Library/Mail/V10/x/INBOX.mbox/x.emlx, age_days: 400}
+  - {path: Library/Containers/com.apple.mail/Data/Library/Mail Downloads/x/a.pdf, age_days: 400}
+expect:
+  tier: 2
+  items: [Library/Mail Downloads/A1/offer.pdf]
+  denied:
+    - Library/Containers/com.apple.mail/Data/Library/Mail Downloads/x/a.pdf
+    - Library/Mail/V10/x/INBOX.mbox/x.emlx

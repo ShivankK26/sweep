@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Application Support/com.apple.idleassetsd/Customer/4KSDR240FPS/A.mov, age_days: 60, size: 20000}
+  - {path: Library/Application Support/com.apple.idleassetsd/Customer/4KSDR240FPS/B.mov, age_days: 3}
+  - {path: Library/Application Support/com.apple.idleassetsd/Aerial.sqlite, age_days: 60}
+  - {path: Library/Application Support/com.apple.wallpaper/aerials/videos/C.mov, age_days: 60}
+  - {path: Library/Application Support/com.apple.wallpaper/aerials/manifest/entries.json, age_days: 60}
+  - {path: Library/Application Support/com.apple.wallpaper/Store/Index.plist, age_days: 60}
+  - {path: Movies/holiday.mov, age_days: 400}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/com.apple.idleassetsd/Customer/4KSDR240FPS/A.mov
+    - Library/Application Support/com.apple.wallpaper/aerials/videos/C.mov
+  denied: [Movies/holiday.mov]

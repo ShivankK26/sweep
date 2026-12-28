@@ -1,0 +1,12 @@
+id: macos.font_caches
+app: {name: Fonts, bundle_ids: [com.apple.FontRegistry, com.apple.ATS]}
+category: system
+# Only shown: macOS may keep in here which fonts the user turned off.
+tier: 3
+targets:
+  - {path: "~/Library/Caches/{com.apple.FontRegistry,com.apple.ATS}", search: file}
+action: {type: review_only}
+rebuild: {cost: low, notes: "macOS reads your fonts again, but may forget which ones you turned off"}
+explanation: "What macOS noted about your fonts to find them faster. If text is garbled or a new font does not show up, 'sweep optimize --task fonts' clears it."
+references:
+  - https://ss64.com/mac/atsutil.html

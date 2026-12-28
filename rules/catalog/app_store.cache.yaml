@@ -1,0 +1,12 @@
+id: app_store.cache
+app: {name: App Store, bundle_ids: [com.apple.AppStore]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.AppStore/Data/Library/Caches", search: children}
+in_use: {processes: [App Store]}
+action: {type: trash}
+rebuild: {cost: low, notes: "The App Store loads its pages and pictures again"}
+explanation: "Pages and pictures that the App Store has shown. Your apps and purchases stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

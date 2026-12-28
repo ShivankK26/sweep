@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Application Support/ClickUp/Cache/Cache_Data/x, size: 20000}
+  - {path: Library/Application Support/ClickUp/Code Cache/js/x}
+  - {path: Library/Application Support/ClickUp/GPUCache/x}
+  - {path: Library/Application Support/ClickUp/IndexedDB/x}
+  - {path: Library/Application Support/ClickUp/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/ClickUp/Cache
+    - Library/Application Support/ClickUp/Code Cache
+    - Library/Application Support/ClickUp/GPUCache

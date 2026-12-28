@@ -334,7 +334,8 @@ fn large_folders_that_no_rule_knows_are_listed_with_their_owner() {
         ]
     );
     // They are in no total and in no finding.
-    assert_eq!(report.tiers.iter().map(|tier| tier.items).sum::<usize>(), 0);
+    assert_eq!(home.items(&report), [".Trash/x"], "which has a rule");
+    assert_eq!(report.tiers.iter().map(|tier| tier.items).sum::<usize>(), 1);
     assert_eq!(unknown(&home.unknown(650 * KB)).len(), 3);
     assert!(home.scan(&["t.a: targets: [{path: ~/x}]"], &Machine::default()).unknown.is_none());
 }

@@ -1,0 +1,12 @@
+id: apple_music.artwork_cache
+app: {name: Music, bundle_ids: [com.apple.AMPArtworkAgent]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.AMPArtworkAgent/Data/Library/Caches", search: children}
+in_use: {processes: [Music, TV]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Music and TV load the covers again"}
+explanation: "Covers of albums and films that Music and TV have shown. Your library and covers that you added yourself are in the Music folder and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

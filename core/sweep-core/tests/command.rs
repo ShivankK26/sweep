@@ -285,7 +285,8 @@ fn a_question_that_takes_too_long_is_a_no() {
     home.tools.question_timeout = Duration::from_millis(200);
     let started = Instant::now();
     assert!(home.refusal(GO).to_string().contains("was stopped after 0.2 seconds"));
-    assert!(started.elapsed() < Duration::from_secs(10));
+    // Less than the tool would have slept. Most of it is loading and running all rules.
+    assert!(started.elapsed() < Duration::from_secs(25));
 }
 
 #[test]

@@ -9,6 +9,7 @@ mod extensions;
 mod free;
 mod history;
 mod installers;
+mod kept;
 mod lens;
 mod malware;
 mod models;
@@ -79,6 +80,9 @@ enum Command {
     History(history::HistoryArgs),
     /// Show what takes up space in a folder, as a tree. Read-only
     Lens(lens::LensArgs),
+    /// Show how large the things are that Sweep never cleans, such as attachments in Messages
+    /// and temporary files of macOS, and what you can do instead. Read-only
+    Kept(kept::KeptArgs),
     /// Find files with the same content, and move the copies you select to the Trash. Only
     /// shows them unless you add --yes
     Dupes(picked::DupesArgs),
@@ -277,6 +281,9 @@ fn main() -> ExitCode {
         }
         Command::Lens(args) => {
             home_guard().and_then(|guard| lens::run(args, &guard)).map(Output::from)
+        }
+        Command::Kept(args) => {
+            home_guard().and_then(|guard| kept::run(&args, &guard)).map(Output::from)
         }
         Command::Dupes(args) => home_guard().and_then(|guard| picked::dupes(args, &guard)),
         Command::Large(args) => home_guard().and_then(|guard| picked::large(args, &guard)),

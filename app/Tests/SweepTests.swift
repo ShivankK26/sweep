@@ -207,7 +207,11 @@ final class ScanModelTests: XCTestCase {
         XCTAssertEqual(preview.tiers.map(\.tier), SafetyTier.all)
         XCTAssertEqual(preview.tiers.map(\.actionable), [true, true, false, false])
         XCTAssertEqual(Set(preview.tiers[1].groups.map(\.category)), [.developer, .system])
-        XCTAssertEqual(preview.tiers[2].groups.map(\.category), [.developer])
+        // A Mac also has old files in the shared folders for temporary files.
+        let personal = preview.tiers[2].groups.filter {
+            $0.allItems.contains { $0.path.hasPrefix(path("")) }
+        }
+        XCTAssertEqual(personal.map(\.category), [.developer])
         XCTAssertTrue(preview.offersSomething)
         XCTAssertTrue(model.selection.isEmpty, "no rule is verified yet")
 

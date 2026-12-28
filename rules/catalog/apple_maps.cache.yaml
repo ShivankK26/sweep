@@ -1,0 +1,14 @@
+id: apple_maps.cache
+app: {name: Maps, bundle_ids: [com.apple.Maps, com.apple.geod]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/GeoServices", search: file}
+  - {path: "~/Library/Containers/com.apple.geod/Data/tmp", search: children}
+in_use: {processes: [Maps]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Maps are downloaded again when you look at them"}
+explanation: "Pieces of maps that Maps and other apps have shown. Your places and guides stay."
+warning: "Without the internet, areas that you looked at before are blank."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

@@ -284,6 +284,10 @@ pub fn report(
     }
     if let Some(unknown) = &report.unknown {
         unknown_folders(&mut out, unknown, &report.root);
+        out.push_str(
+            "Messages, Mail and what macOS keeps for itself are not in this list, see \
+             'sweep kept'.\n\n",
+        );
     }
     if show_unmatched {
         unmatched(&mut out, &report.unmatched);
@@ -541,7 +545,13 @@ pub fn plan(plan: &Plan, preview: &Preview) -> String {
 }
 
 pub fn skipped<'a>(out: &mut String, skipped: impl IntoIterator<Item = &'a Skipped>) {
-    let skipped: Vec<_> = skipped.into_iter().collect();
+    let mut skipped: Vec<_> = skipped.into_iter().collect();
+    // Only the first lines are printed. What nobody asked for must not hide why something
+    // that was asked for stays.
+    skipped.sort_by_key(|s| {
+        use SkipReason::{NotSelected, ReviewOnly, TierNeverCleaned};
+        matches!(s.reason, NotSelected | ReviewOnly | TierNeverCleaned)
+    });
     notes(
         out,
         "Staying where it is",

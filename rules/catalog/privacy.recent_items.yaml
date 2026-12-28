@@ -1,0 +1,12 @@
+id: privacy.recent_items
+app: {name: Recent items, bundle_ids: [com.apple.finder]}
+category: system
+tier: 3
+targets:
+  - {path: "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.Recent{Applications,Documents,Servers,Hosts}.sfl*", search: glob}
+  - {path: "~/Library/Preferences/com.apple.recentitems.plist", search: file}
+action: {type: open_ui}
+rebuild: {cost: irreplaceable, notes: "The lists start empty"}
+explanation: "The apps, documents and servers that you used last. They are traces and take up no space. To empty the lists, choose Apple menu > Recent Items > Clear Menu."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

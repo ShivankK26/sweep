@@ -1,0 +1,19 @@
+id: macos.service_caches
+app:
+  name: macOS services
+  bundle_ids: [
+    com.apple.helpd, com.apple.AppleMediaServices, com.apple.WebKit.Networking, com.apple.python,
+    com.apple.rosetta.update, com.apple.amp.mediasevicesd,
+    com.apple.AvatarUI.AvatarPickerMemojiPicker, com.apple.AppleMediaServicesUI.UtilityExtension
+  ]
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/{com.apple.helpd,com.apple.AppleMediaServices,com.apple.WebKit.Networking,com.apple.python,com.apple.rosetta.update,com.apple.amp.mediasevicesd}", search: file}
+  - {path: "~/Library/Containers/com.apple.AvatarUI.AvatarPickerMemojiPicker/Data/Library/Caches", search: children}
+  - {path: "~/Library/Containers/com.apple.AppleMediaServicesUI.UtilityExtension/Data/tmp", search: children}
+action: {type: trash}
+rebuild: {cost: low, notes: "macOS makes or downloads them again when it needs them"}
+explanation: "Temporary files of parts of macOS: help pages, the stores for apps and media, Memoji pictures, web content, and Python and Rosetta. These run all the time, so what they have open right now stays."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

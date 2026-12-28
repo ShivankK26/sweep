@@ -1,0 +1,15 @@
+files:
+  - {path: Library/iTunes/iPhone Software Updates/iPhone17_26.0_23A341_Restore.ipsw, size: 20000}
+  - {path: Library/iTunes/iPad Software Updates/iPad_26.0_Restore.ipsw}
+  - {path: Library/iTunes/iPod Software Updates/iPod_15.7_Restore.ipsw}
+  - {path: Library/iTunes/iPhone Software Updates/notes.txt}
+  - {path: Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Firmware/x.ipsw}
+  - {path: Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Preferences/x.plist}
+  - {path: Library/Application Support/MobileSync/Backup/00008110/x.ipsw}
+expect:
+  tier: 2
+  items:
+    - Library/Group Containers/K36BKF7T3D.group.com.apple.configurator/Library/Caches/Firmware/x.ipsw
+    - Library/iTunes/iPad Software Updates/iPad_26.0_Restore.ipsw
+    - Library/iTunes/iPhone Software Updates/iPhone17_26.0_23A341_Restore.ipsw
+    - Library/iTunes/iPod Software Updates/iPod_15.7_Restore.ipsw

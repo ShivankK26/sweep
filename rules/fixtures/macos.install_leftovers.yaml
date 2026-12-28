@@ -1,0 +1,6 @@
+files:
+  - {path: system/macOS Install Data/Locked Files/x, age_days: 30, size: 20000}
+  - {path: system/Library/Updates/x, age_days: 30}
+expect:
+  tier: 2
+  items: [system/macOS Install Data]

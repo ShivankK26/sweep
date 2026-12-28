@@ -1,0 +1,6 @@
+files:
+  - {path: system/Library/Application Support/com.apple.idleassetsd/Customer/4KSDR240FPS/A.mov, size: 20000}
+  - {path: system/Library/Application Support/com.apple.idleassetsd/snapshots/x}
+expect:
+  tier: 2
+  items: [system/Library/Application Support/com.apple.idleassetsd/Customer]

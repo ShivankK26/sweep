@@ -1,0 +1,16 @@
+id: photos.analysis_cache
+app: {name: Photos, bundle_ids: [com.apple.photoanalysisd, com.apple.mediaanalysisd]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.apple.photoanalysisd", search: file}
+  - {path: "~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches", search: children}
+  # Hidden ones, such as `.LINKS`, are in use as long as the service runs.
+  - {path: "~/Library/Containers/com.apple.mediaanalysisd/Data/tmp", search: children, exclude: ['^\.']}
+in_use: {processes: [Photos]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "macOS looks at your pictures again while the Mac is idle, which can take days"}
+explanation: "What macOS keeps while it looks for people, text and things in your pictures. On some Macs it grows to many GB. Your pictures are in the photo library and stay."
+warning: "Search in Photos may find less until macOS is done again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

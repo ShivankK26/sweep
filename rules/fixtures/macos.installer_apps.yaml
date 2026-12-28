@@ -1,0 +1,7 @@
+files:
+  - {path: system/Applications/Install macOS Sequoia.app/Contents/SharedSupport/SharedSupport.dmg, age_days: 60, size: 20000}
+  - {path: system/Applications/Install macOS Tahoe.app/Contents/SharedSupport/SharedSupport.dmg, age_days: 3}
+  - {path: system/Applications/Installer Maker.app/Contents/x, age_days: 60}
+expect:
+  tier: 2
+  items: [system/Applications/Install macOS Sequoia.app]

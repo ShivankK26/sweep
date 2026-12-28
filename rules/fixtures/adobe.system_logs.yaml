@@ -1,0 +1,12 @@
+files:
+  - {path: system/Library/Logs/Adobe/Installers/Photoshop.log.gz, age_days: 8, size: 20000}
+  - {path: system/Library/Logs/CreativeCloud/ACC/x.txt, age_days: 60}
+  - {path: system/Library/Logs/adobegc.log, age_days: 60}
+  - {path: system/Library/Logs/Adobe/new.log, age_days: 1}
+  - {path: system/Library/Logs/Other/x.log, age_days: 60}
+expect:
+  tier: 2
+  items:
+    - system/Library/Logs/Adobe/Installers/Photoshop.log.gz
+    - system/Library/Logs/CreativeCloud/ACC/x.txt
+    - system/Library/Logs/adobegc.log

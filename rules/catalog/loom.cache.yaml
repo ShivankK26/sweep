@@ -1,0 +1,14 @@
+id: loom.cache
+app: {name: Loom, bundle_ids: [com.loom.desktop]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Loom/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Loom, Loom Helper, "Loom Helper (Renderer)"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Loom makes or downloads them again when they are needed"}
+explanation: "Temporary web files that Loom keeps to start faster. Your recordings and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

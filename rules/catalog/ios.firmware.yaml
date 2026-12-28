@@ -1,0 +1,15 @@
+id: ios.firmware
+app: {name: iPhone and iPad updates, bundle_ids: [com.apple.finder, com.apple.configurator.ui]}
+category: system
+# Not tier 1: another download is 5 to 10 GB, and Apple only allows the newest versions.
+tier: 2
+targets:
+  - {path: "~/Library/iTunes/{iPhone,iPad,iPod} Software Updates/*.ipsw", search: glob}
+  - {path: "~/Library/Group Containers/*.group.com.apple.configurator", search: walk, include: ['\.ipsw$']}
+in_use: {processes: [MobileDeviceUpdater, iTunes, Apple Configurator, Apple Configurator 2]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "Downloaded again for the next update or restore over a cable, 5 to 10 GB each"}
+explanation: "Installers of iOS and iPadOS that Finder or Apple Configurator downloaded to update a device. It does not need them afterwards. Backups are somewhere else and stay."
+warning: "Not while a device is being updated or restored."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

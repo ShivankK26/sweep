@@ -1,0 +1,10 @@
+files:
+  - {path: system/Library/Logs/DiagnosticReports/Kernel-2026.panic, age_days: 8, size: 20000}
+  - {path: system/Library/Logs/DiagnosticReports/Retired/x.ips, age_days: 60}
+  - {path: system/Library/Logs/DiagnosticReports/new.ips, age_days: 1}
+  - {path: system/Library/Logs/Example/x.log, age_days: 60}
+expect:
+  tier: 2
+  items:
+    - system/Library/Logs/DiagnosticReports/Kernel-2026.panic
+    - system/Library/Logs/DiagnosticReports/Retired/x.ips

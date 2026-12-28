@@ -44,9 +44,15 @@ use sweep_core::{
     undo::{past_commands, undoable_items},
 };
 
+/// Builds of a release carry the version of their tag, see `.github/workflows/release.yml`.
+const VERSION: &str = match option_env!("SWEEP_BUILD_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 /// See what takes up space on your Mac, and clean it up. Pre-alpha.
 #[derive(Parser)]
-#[command(name = "sweep", version)]
+#[command(name = "sweep", version = VERSION)]
 struct Cli {
     #[command(subcommand)]
     command: Command,

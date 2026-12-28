@@ -649,107 +649,107 @@ From `user.sh`. The folders in `Application Support` are browser profiles, with 
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | gap | 2 | Needs the engine: keep the current version. The app usually belongs to the user who installed it. Changing a signed app needs care |
-| `~/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | gap | 2 | Needs the engine: keep the current version. The app usually belongs to the user who installed it. Changing a signed app needs care |
-| `/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | gap | 2 | Needs the engine: keep the current version. The app usually belongs to the user who installed it. Changing a signed app needs care |
-| `~/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | gap | 2 | Needs the engine: keep the current version. The app usually belongs to the user who installed it. Changing a signed app needs care |
-| `~/Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/<version>` | gap | 2 | Needs the engine: keep the newest version |
-| `/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | gap | 2 | Needs the engine: keep the current version. The app usually belongs to the user who installed it. Changing a signed app needs care |
-| `~/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | gap | 2 | Needs the engine: keep the current version. The app usually belongs to the user who installed it. Changing a signed app needs care |
+| `/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | `browser.chrome.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
+| `~/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | `browser.chrome.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
+| `/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | `browser.edge.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
+| `~/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | `browser.edge.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
+| `~/Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/<version>` | `browser.edge.updater_versions` | 2 | Shown only, all versions: a rule cannot keep the newest yet |
+| `/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | `browser.brave.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
+| `~/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | `browser.brave.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
 | `~/Library/Caches/com.apple.Safari/*` | `browser.safari.cache` | 3 | Shown with its size. The user empties it in Safari |
 | `~/Library/Caches/Google/Chrome/*` | partly `browser.chrome.cache` | 1 | Missing: anything but `Cache` and `Code Cache` of each profile |
-| `~/Library/Application Support/Google/Chrome/*/Application Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome app cache |
-| `~/Library/Application Support/Google/Chrome/*/Code Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome code cache |
-| `~/Library/Application Support/Google/Chrome/*/GPUCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome GPU cache |
-| `~/Library/Application Support/Google/Chrome/*/DawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome Dawn cache |
-| `~/Library/Application Support/Google/Chrome/*/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome GR shader cache |
-| `~/Library/Application Support/Google/Chrome/*/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome Graphite Dawn cache |
-| `~/Library/Application Support/Google/Chrome/component_crx_cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome component CRX cache. Downloaded installers of extensions, not the extensions |
-| `~/Library/Application Support/Google/Chrome/ShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome shader cache |
-| `~/Library/Application Support/Google/Chrome/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome GR shader cache |
-| `~/Library/Application Support/Google/Chrome/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome Dawn cache |
-| `~/Library/Application Support/Google/Chrome/Crashpad/completed/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Chrome crash reports that were sent |
-| `~/Library/Application Support/Google/GoogleUpdater/crx_cache/*` | gap | 1 | GoogleUpdater CRX cache. Downloaded installers of extensions, not the extensions |
-| `~/Library/Application Support/Google/GoogleUpdater/*.old` | gap | 1 | GoogleUpdater old files |
-| `~/Library/Caches/Chromium/*` | gap | 1 | Chromium cache |
+| `~/Library/Application Support/Google/Chrome/*/Application Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/*/Code Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/*/DawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/*/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/*/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/component_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/Crashpad/completed/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/GoogleUpdater/crx_cache/*` | `google_updater.downloads` | 2 | Tier 2, as for other downloaded updates |
+| `~/Library/Application Support/Google/GoogleUpdater/*.old` | `google_updater.downloads` | 2 | Tier 2, as for other downloaded updates |
+| `~/Library/Caches/Chromium/*` | partly `browser.chromium.cache` | 1 | Missing: anything but `Cache` and `Code Cache` of each profile |
 | `~/.cache/puppeteer/*` | `system.protected_caches` | 4 | Test tools run these browsers |
-| `~/Library/Caches/com.microsoft.edgemac/*` | gap | 1 | Edge cache. `browser.edge.cache` has the pages in `~/Library/Caches/Microsoft Edge`, but not this folder |
-| `~/Library/Caches/company.thebrowser.Browser/*` | gap | 1 | Arc cache. `browser.arc.cache` has the pages in `~/Library/Caches/Arc`, but not this folder |
-| `~/Library/Application Support/Arc/*/Code Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc code cache |
-| `~/Library/Application Support/Arc/*/GPUCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc GPU cache |
-| `~/Library/Application Support/Arc/*/DawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc Dawn cache |
-| `~/Library/Application Support/Arc/*/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc GR shader cache |
-| `~/Library/Application Support/Arc/*/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc Graphite Dawn cache |
-| `~/Library/Application Support/Arc/ShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc shader cache |
-| `~/Library/Application Support/Arc/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc GR shader cache |
-| `~/Library/Application Support/Arc/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc Dawn cache |
-| `~/Library/Application Support/Arc/Crashpad/completed/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc crash reports that were sent |
-| `~/Library/Application Support/Arc/User Data/*/Code Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc code cache |
-| `~/Library/Application Support/Arc/User Data/*/GPUCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc GPU cache |
-| `~/Library/Application Support/Arc/User Data/*/DawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc Dawn cache |
-| `~/Library/Application Support/Arc/User Data/*/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc GR shader cache |
-| `~/Library/Application Support/Arc/User Data/*/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc Graphite Dawn cache |
-| `~/Library/Application Support/Arc/User Data/ShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc shader cache |
-| `~/Library/Application Support/Arc/User Data/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc GR shader cache |
-| `~/Library/Application Support/Arc/User Data/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc Dawn cache |
-| `~/Library/Application Support/Arc/User Data/component_crx_cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc component CRX cache. Downloaded installers of extensions, not the extensions |
-| `~/Library/Application Support/Arc/User Data/extensions_crx_cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc extensions CRX cache. Downloaded installers of extensions, not the extensions |
-| `~/Library/Application Support/Arc/User Data/Crashpad/completed/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Arc crash reports that were sent |
-| `~/Library/Caches/company.thebrowser.dia/*` | gap | 1 | Dia cache |
+| `~/Library/Caches/com.microsoft.edgemac/*` | `browser.edge.cache` | 1 |  |
+| `~/Library/Caches/company.thebrowser.Browser/*` | `browser.arc.cache` | 1 |  |
+| `~/Library/Application Support/Arc/*/Code Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/*/DawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/*/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/*/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/Crashpad/completed/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/*/Code Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/*/DawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/*/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/*/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/component_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/extensions_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Arc/User Data/Crashpad/completed/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Caches/company.thebrowser.dia/*` | `browser.dia.cache` | 1 |  |
 | `~/Library/Caches/BraveSoftware/Brave-Browser/*` | partly `browser.brave.cache` | 1 | Missing: anything but `Cache` and `Code Cache` of each profile |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/Application Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave app cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/Code Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave code cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/GPUCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave GPU cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/DawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave Dawn cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave GR shader cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave Graphite Dawn cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/component_crx_cache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave component CRX cache. Downloaded installers of extensions, not the extensions |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/ShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave shader cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave GR shader cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave Dawn cache |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/Crashpad/completed/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Brave crash reports that were sent |
-| `~/Library/Caches/net.imput.helium/*` | gap | 1 | Helium cache |
-| `~/Library/Application Support/net.imput.helium/*/GPUCache/*` | gap | 1 | Helium GPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/net.imput.helium/component_crx_cache/*` | gap | 1 | Helium component cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/net.imput.helium/extensions_crx_cache/*` | gap | 1 | Helium extensions cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/net.imput.helium/GrShaderCache/*` | gap | 1 | Helium shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/net.imput.helium/GraphiteDawnCache/*` | gap | 1 | Helium Dawn cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/net.imput.helium/ShaderCache/*` | gap | 1 | Helium shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/net.imput.helium/*/Application Cache/*` | gap | 1 | Helium app cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Caches/Yandex/YandexBrowser/*` | gap | 1 | Yandex cache |
-| `~/Library/Application Support/Yandex/YandexBrowser/ShaderCache/*` | gap | 1 | Yandex shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/Yandex/YandexBrowser/GrShaderCache/*` | gap | 1 | Yandex GR shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/Yandex/YandexBrowser/GraphiteDawnCache/*` | gap | 1 | Yandex Dawn cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/Yandex/YandexBrowser/*/GPUCache/*` | gap | 1 | Yandex GPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/Application Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/Code Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/DawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/component_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/Crashpad/completed/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Caches/net.imput.helium/*` | `browser.helium.cache` | 1 |  |
+| `~/Library/Application Support/net.imput.helium/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/net.imput.helium/component_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/net.imput.helium/extensions_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/net.imput.helium/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/net.imput.helium/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/net.imput.helium/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/net.imput.helium/*/Application Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Caches/Yandex/YandexBrowser/*` | partly `browser.yandex.cache` | 1 | Missing: anything but `Cache` and `Code Cache` of each profile |
+| `~/Library/Application Support/Yandex/YandexBrowser/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Yandex/YandexBrowser/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Yandex/YandexBrowser/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Yandex/YandexBrowser/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
 | `~/Library/Caches/Firefox/*` | partly `browser.firefox.cache` | 1 | Missing: anything but `cache2` and `startupCache` of each profile |
-| `~/Library/Caches/com.operasoftware.Opera/*` | gap | 1 | Opera cache |
-| `~/Library/Caches/com.vivaldi.Vivaldi/*` | gap | 1 | Vivaldi cache |
-| `~/Library/Application Support/Vivaldi/*/Code Cache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi code cache |
-| `~/Library/Application Support/Vivaldi/*/GPUCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi GPU cache |
-| `~/Library/Application Support/Vivaldi/*/DawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi Dawn cache |
-| `~/Library/Application Support/Vivaldi/*/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi GR shader cache |
-| `~/Library/Application Support/Vivaldi/*/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi Graphite Dawn cache |
-| `~/Library/Application Support/Vivaldi/ShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi shader cache |
-| `~/Library/Application Support/Vivaldi/GrShaderCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi GR shader cache |
-| `~/Library/Application Support/Vivaldi/GraphiteDawnCache/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi Dawn cache |
-| `~/Library/Application Support/Vivaldi/Crashpad/completed/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Vivaldi crash reports that were sent |
-| `~/Library/Caches/Comet/*` | gap | 1 | Comet cache |
-| `~/Library/Caches/com.kagi.kagimacOS/*` | gap | 1 | Orion cache |
-| `~/Library/Caches/zen/*` | gap | 1 | Zen cache |
-| `~/Library/Application Support/Firefox/Profiles/*/cache2/*` | gap | 4 | Blocked: `~/Library/Application Support/Firefox`. Firefox profile cache |
-| `~/Library/Caches/com.tencent.QQBrowser3/*` | gap | 1 | QQ Browser cache |
-| `~/Library/Application Support/QQBrowser3/*/Code Cache/*` | gap | 1 | QQ Browser code cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/QQBrowser3/*/GPUCache/*` | gap | 1 | QQ Browser GPU cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/QQBrowser3/ShaderCache/*` | gap | 1 | QQ Browser shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/QQBrowser3/GrShaderCache/*` | gap | 1 | QQ Browser GR shader cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/QQBrowser3/GraphiteDawnCache/*` | gap | 1 | QQ Browser Dawn cache. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/QQBrowser3/component_crx_cache/*` | gap | 1 | QQ Browser component cache. Downloaded installers of extensions, not the extensions. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/QQBrowser3/Crashpad/completed/*` | gap | 1 | QQ Browser crash reports that were sent. The rest of the folder is a browser profile, so name it in `never_touch` |
-| `~/Library/Application Support/Google/Chrome/*/Service Worker/CacheStorage/*` | gap | 4 | Blocked: `~/Library/Application Support/Google/Chrome`. Offline data of websites. Some websites keep work in it |
-| `~/Library/Application Support/Arc/*/Service Worker/CacheStorage/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Offline data of websites. Some websites keep work in it |
-| `~/Library/Application Support/Arc/User Data/*/Service Worker/CacheStorage/*` | gap | 4 | Blocked: `~/Library/Application Support/Arc`. Offline data of websites. Some websites keep work in it |
-| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/Service Worker/CacheStorage/*` | gap | 4 | Blocked: `~/Library/Application Support/BraveSoftware`. Offline data of websites. Some websites keep work in it |
-| `~/Library/Application Support/Vivaldi/*/Service Worker/CacheStorage/*` | gap | 4 | Blocked: `~/Library/Application Support/Vivaldi`. Offline data of websites. Some websites keep work in it |
+| `~/Library/Caches/com.operasoftware.Opera/*` | `browser.opera.cache` | 1 |  |
+| `~/Library/Caches/com.vivaldi.Vivaldi/*` | `browser.vivaldi.cache` | 1 |  |
+| `~/Library/Application Support/Vivaldi/*/Code Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/*/DawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/*/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/*/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Vivaldi/Crashpad/completed/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Caches/Comet/*` | `browser.comet.cache` | 1 |  |
+| `~/Library/Caches/com.kagi.kagimacOS/*` | `browser.orion.cache` | 1 |  |
+| `~/Library/Caches/zen/*` | `browser.zen.cache` | 1 |  |
+| `~/Library/Application Support/Firefox/Profiles/*/cache2/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Caches/com.tencent.QQBrowser3/*` | `browser.qq.cache` | 1 |  |
+| `~/Library/Application Support/QQBrowser3/*/Code Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/QQBrowser3/*/GPUCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/QQBrowser3/ShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/QQBrowser3/GrShaderCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/QQBrowser3/GraphiteDawnCache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/QQBrowser3/component_crx_cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/QQBrowser3/Crashpad/completed/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |
+| `~/Library/Application Support/Google/Chrome/*/Service Worker/CacheStorage/*` | `sweep report` | 3 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by website. Some websites keep work in it |
+| `~/Library/Application Support/Arc/*/Service Worker/CacheStorage/*` | `sweep report` | 3 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by website. Some websites keep work in it |
+| `~/Library/Application Support/Arc/User Data/*/Service Worker/CacheStorage/*` | `sweep report` | 3 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by website. Some websites keep work in it |
+| `~/Library/Application Support/BraveSoftware/Brave-Browser/*/Service Worker/CacheStorage/*` | `sweep report` | 3 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by website. Some websites keep work in it |
+| `~/Library/Application Support/Vivaldi/*/Service Worker/CacheStorage/*` | `sweep report` | 3 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by website. Some websites keep work in it |
 
 ## Purge
 

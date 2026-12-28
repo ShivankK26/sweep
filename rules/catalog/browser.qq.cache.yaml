@@ -1,0 +1,15 @@
+id: browser.qq.cache
+app: {name: QQ Browser, bundle_ids: [com.tencent.QQBrowser3]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.tencent.QQBrowser3", search: file}
+# The profiles are in ~/Library/Application Support/QQBrowser3, which the path guard refuses.
+never_touch:
+  - "**/{Bookmarks,Cookies,Extensions,History,IndexedDB,Local Storage,Login Data,Session Storage,Web Data}*"
+in_use: {processes: [QQBrowser]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that QQ Browser keeps in the folder for caches of macOS. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

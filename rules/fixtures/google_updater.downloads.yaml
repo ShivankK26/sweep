@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Application Support/Google/GoogleUpdater/crx_cache/abc123, size: 20000}
+  - {path: Library/Application Support/Google/GoogleUpdater/updater.log.old}
+  - {path: Library/Application Support/Google/GoogleUpdater/prefs.json}
+  - {path: Library/Application Support/Google/Chrome/Default/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Google/GoogleUpdater/crx_cache/abc123
+    - Library/Application Support/Google/GoogleUpdater/updater.log.old
+  denied:
+    - Library/Application Support/Google/Chrome/Default/Cookies

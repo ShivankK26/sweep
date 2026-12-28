@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/company.thebrowser.dia/Cache.db, size: 20000}
+  - {path: Library/Caches/company.thebrowser.dia/fsCachedData/0A1B}
+  - {path: Library/Caches/company.thebrowser.dia-other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/company.thebrowser.dia

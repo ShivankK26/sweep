@@ -143,14 +143,22 @@ fn name_of(path: &Path) -> String {
 }
 
 fn chromium_stores(folder: &Path, browser: &'static Browser, found: &mut Vec<Store>) {
-    let shared = Profile { browser, name: None, folder: None, path: folder };
-    found.push(shared.fixed(
-        StoreKind::Caches,
-        &[
-            ("graphics", &["GrShaderCache", "GraphiteDawnCache", "ShaderCache"]),
-            ("extension downloads", &["component_crx_cache", "extensions_crx_cache"]),
-        ],
-    ));
+    let mut roots = vec![folder];
+    // Arc keeps its profiles in `User Data`, and older versions kept caches next to it.
+    if folder.ends_with("User Data") {
+        roots.extend(folder.parent());
+    }
+    for root in roots {
+        let shared = Profile { browser, name: None, folder: None, path: root };
+        found.push(shared.fixed(
+            StoreKind::Caches,
+            &[
+                ("graphics", &["GrShaderCache", "GraphiteDawnCache", "ShaderCache"]),
+                ("extension downloads", &["component_crx_cache", "extensions_crx_cache"]),
+                ("crash reports that were sent", &["Crashpad/completed"]),
+            ],
+        ));
+    }
     for (name, path) in chromium::profiles(folder).unwrap_or_default() {
         let folder = Some(name_of(&path));
         let profile = Profile { browser, name: Some(name), folder, path: &path };
@@ -166,6 +174,8 @@ fn chromium_stores(folder: &Path, browser: &'static Browser, found: &mut Vec<Sto
                         "DawnCache",
                         "DawnGraphiteCache",
                         "DawnWebGPUCache",
+                        "GrShaderCache",
+                        "GraphiteDawnCache",
                         "ShaderCache",
                     ],
                 ),
@@ -228,6 +238,7 @@ fn firefox_stores(places: &BrowserPlaces, browser: &'static Browser, found: &mut
         found.push(profile.fixed(
             StoreKind::Caches,
             &[
+                ("pages", &["cache2"]),
                 ("code", &["startupCache"]),
                 ("graphics", &["shader-cache"]),
                 ("icons", &["favicons.sqlite", "favicons.sqlite-wal", "favicons.sqlite-shm"]),

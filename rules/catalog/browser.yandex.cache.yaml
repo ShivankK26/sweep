@@ -1,0 +1,19 @@
+id: browser.yandex.cache
+app: {name: Yandex Browser, bundle_ids: [ru.yandex.desktop.yandex-browser]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Yandex/YandexBrowser/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+# Profiles are in Application Support. The small caches in there are left alone.
+never_touch:
+  - "~/Library/Application Support/Yandex/YandexBrowser"
+  - "**/{Bookmarks,Cookies,Extensions,History,Login Data,Web Data}*"
+in_use:
+  processes: [Yandex]
+  lock_files: ["~/Library/Application Support/Yandex/YandexBrowser/SingletonLock"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Yandex Browser keeps to load sites faster. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

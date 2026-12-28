@@ -1,0 +1,15 @@
+id: google_updater.downloads
+app: {name: Google Updater, bundle_ids: [com.google.GoogleUpdater]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Application Support/Google/GoogleUpdater/crx_cache/*", search: glob}
+  - {path: "~/Library/Application Support/Google/GoogleUpdater/*.old", search: glob}
+never_touch:
+  - "~/Library/Application Support/Google/Chrome"
+in_use: {processes: [GoogleUpdater, Google Chrome]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Downloaded again with the next update"}
+explanation: "Updates of Google's apps that were downloaded, and old files of the updater. The updater keeps the one it is installing; Chrome's profiles are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

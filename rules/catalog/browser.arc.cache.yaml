@@ -4,6 +4,7 @@ category: browsers
 tier: 1
 targets:
   - {path: "~/Library/Caches/Arc/User Data/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+  - {path: "~/Library/Caches/company.thebrowser.Browser", search: file}
 # Profiles are in Application Support. The small caches in there are left alone.
 never_touch:
   - "~/Library/Application Support/Arc"

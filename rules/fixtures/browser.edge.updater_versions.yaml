@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/130.0.1.2/x, size: 20000}
+  - {path: Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/131.0.3.4/x}
+  - {path: Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/prefs.json}
+  - {path: Library/Application Support/Microsoft Edge/Default/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/130.0.1.2
+    - Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/131.0.3.4
+  denied:
+    - Library/Application Support/Microsoft Edge/Default/Cookies

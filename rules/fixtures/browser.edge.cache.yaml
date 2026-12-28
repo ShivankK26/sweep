@@ -1,4 +1,5 @@
 files:
+  - {path: Library/Caches/com.microsoft.edgemac/Cache.db}
   - {path: Library/Caches/Microsoft Edge/Default/Cache/Cache_Data/f_000001, size: 20000}
   - {path: Library/Caches/Microsoft Edge/Default/Code Cache/js/index}
   - {path: Library/Caches/Microsoft Edge/Profile 1/Cache/Cache_Data/data_0}
@@ -15,6 +16,7 @@ files:
 expect:
   tier: 2
   items:
+    - Library/Caches/com.microsoft.edgemac
     - Library/Caches/Microsoft Edge/Default/Cache
     - Library/Caches/Microsoft Edge/Default/Code Cache
     - Library/Caches/Microsoft Edge/Profile 1/Cache

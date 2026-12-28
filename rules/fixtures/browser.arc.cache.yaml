@@ -1,4 +1,5 @@
 files:
+  - {path: Library/Caches/company.thebrowser.Browser/Cache.db}
   - {path: Library/Caches/Arc/User Data/Default/Cache/Cache_Data/f_000001, size: 20000}
   - {path: Library/Caches/Arc/User Data/Default/Code Cache/js/index}
   - {path: Library/Caches/Arc/User Data/Profile 1/Cache/Cache_Data/data_0}
@@ -15,6 +16,7 @@ files:
 expect:
   tier: 2
   items:
+    - Library/Caches/company.thebrowser.Browser
     - Library/Caches/Arc/User Data/Default/Cache
     - Library/Caches/Arc/User Data/Default/Code Cache
     - Library/Caches/Arc/User Data/Profile 1/Cache

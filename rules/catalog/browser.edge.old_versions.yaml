@@ -1,0 +1,15 @@
+id: browser.edge.old_versions
+app: {name: Microsoft Edge, bundle_ids: [com.microsoft.edgemac]}
+category: system
+tier: 2
+targets:
+  # A rule cannot tell which version `Current` leads to, so all are only shown.
+  - {path: "/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/[0-9]*", search: glob}
+  - {path: "~/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/[0-9]*", search: glob}
+in_use: {processes: [Microsoft Edge]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "The updater downloads a version again if one is missing"}
+explanation: "Versions of Microsoft Edge inside the app. After an update the old one can stay until the browser restarts. The one that 'Versions/Current' leads to is in use."
+warning: "Removing a version from a signed app can break it. Let the browser update and restart instead."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

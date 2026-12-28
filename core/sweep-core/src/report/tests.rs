@@ -606,6 +606,34 @@ fn browsers_are_split_by_profile_and_by_what_the_data_is() {
     assert_eq!(report.get("browsers:com.apple.Safari:shared:history").tier.number(), 4);
 }
 
+/// What Mole V1.42.0 deletes inside of profiles, which the path guard refuses.
+#[test]
+fn the_caches_that_mole_cleans_in_profiles_are_measured() {
+    let mac = full_mac();
+    mac.fill(&format!("{CHROME}/Default/GrShaderCache/data_1"), 10);
+    mac.fill(&format!("{CHROME}/Crashpad/completed/a.dmp"), 10);
+    mac.fill(&format!("{FIREFOX}/cache2/entries/1"), 10);
+    mac.fill("Library/Application Support/Arc/ShaderCache/data_1", 10);
+    mac.write("Library/Application Support/Arc/User Data/Default/Preferences", "{}");
+    let yandex = "Library/Application Support/Yandex/YandexBrowser";
+    mac.write(&format!("{yandex}/Default/Preferences"), "{}");
+    mac.fill(&format!("{yandex}/Default/GPUCache/data_1"), 10);
+    mac.write(&format!("{yandex}/Default/Login Data"), "hunter2");
+    let report = mac.report(&[Section::Browsers]);
+
+    let chrome = report.get("browsers:com.google.Chrome:Default:caches");
+    assert_eq!(parts(chrome), ["graphics", "icons"]);
+    let shared = report.get("browsers:com.google.Chrome:shared:caches");
+    assert_eq!(parts(shared), ["crash reports that were sent"]);
+    let firefox = report.get("browsers:org.mozilla.firefox:x1.default-release:caches");
+    assert_eq!(parts(firefox), ["pages"]);
+    let arc = report.get("browsers:company.thebrowser.Browser:shared:caches");
+    assert_eq!(parts(arc), ["graphics"]);
+    let id = "browsers:ru.yandex.desktop.yandex-browser:Default";
+    assert_eq!(parts(report.get(&format!("{id}:caches"))), ["graphics"]);
+    assert_eq!(report.get(&format!("{id}:passwords")).tier.number(), 4);
+}
+
 #[test]
 fn profiles_are_only_read_with_the_consent() {
     let mut mac = full_mac();

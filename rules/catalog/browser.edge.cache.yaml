@@ -4,6 +4,7 @@ category: browsers
 tier: 1
 targets:
   - {path: "~/Library/Caches/Microsoft Edge/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+  - {path: "~/Library/Caches/com.microsoft.edgemac", search: file}
 # Profiles are in Application Support. The small caches in there are left alone.
 never_touch:
   - "~/Library/Application Support/Microsoft Edge"

@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/Comet/Cache.db, size: 20000}
+  - {path: Library/Caches/Comet/fsCachedData/0A1B}
+  - {path: Library/Caches/Comet-other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Comet

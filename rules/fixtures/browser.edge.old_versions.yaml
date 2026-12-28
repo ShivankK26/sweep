@@ -1,0 +1,11 @@
+files:
+  - {path: system/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/130.0.1.2/Resources/x, size: 20000}
+  - {path: system/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/131.0.3.4/Resources/x}
+  - {path: Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/131.0.3.4/Resources/x}
+  - {path: system/Applications/Microsoft Edge.app/Contents/Info.plist}
+expect:
+  tier: 2
+  items:
+    - Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/131.0.3.4
+    - system/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/130.0.1.2
+    - system/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework/Versions/131.0.3.4

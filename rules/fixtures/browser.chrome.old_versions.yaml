@@ -1,0 +1,11 @@
+files:
+  - {path: system/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/130.0.1.2/Resources/x, size: 20000}
+  - {path: system/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4/Resources/x}
+  - {path: Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4/Resources/x}
+  - {path: system/Applications/Google Chrome.app/Contents/Info.plist}
+expect:
+  tier: 2
+  items:
+    - Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4
+    - system/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/130.0.1.2
+    - system/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4

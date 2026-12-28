@@ -458,14 +458,16 @@ mod tests {
         assert_eq!(expander.looks.load(Ordering::Relaxed), 1, "only ~/Library");
     }
 
-    /// What is missing costs a look per part of the path that other rules did not need,
-    /// and no folder is listed or walked for it.
+    /// What is missing costs a look per part of the path that other rules did not need.
+    /// Only the home folder itself is listed, once, for paths such as `~/.name*`.
     #[test]
     fn an_empty_home_costs_almost_nothing() {
         let (_tmp, home) = home(&[]);
         let off_limits = OffLimits::default();
         let expander = Expander::new(&home, &off_limits);
-        let catalog = Catalog::embedded().unwrap();
+        // The others are about the disk of this computer.
+        let in_home = |rule: &Rule| rule.targets.iter().all(|t| t.path.starts_with("~/"));
+        let catalog = Catalog::embedded().unwrap().filtered(in_home);
         let all = |catalog: &Catalog| {
             for rule in catalog.rules() {
                 let found = matches(rule, &expander, &CancelToken::default()).unwrap();
@@ -478,7 +480,7 @@ mod tests {
         let paths: usize =
             targets.map(|target| pattern::expand_braces(&target.path).unwrap().len()).sum();
         assert!(looks <= paths, "{looks} looks for {paths} paths");
-        assert!(lock(&expander.listed).is_empty());
+        assert!(lock(&expander.listed).keys().all(|folder| *folder == home));
         // Again, for free.
         all(&catalog);
         assert_eq!(expander.looks.load(Ordering::Relaxed), looks);

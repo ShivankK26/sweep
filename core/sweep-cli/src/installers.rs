@@ -108,6 +108,7 @@ pub fn run(args: &InstallersArgs, guard: &PathGuard) -> Result<Output, Box<dyn E
         trash: &*trash,
         installed: InstalledPlaces::system(guard.home()),
         walk: WalkOptions { off_limits, ..Default::default() },
+        users_shared: "/Users/Shared".into(),
     };
     let report = finder.find()?;
     if !args.clean {

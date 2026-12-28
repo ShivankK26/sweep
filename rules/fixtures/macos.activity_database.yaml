@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Application Support/Knowledge/knowledgeC.db, size: 40000}
+  - {path: Library/Application Support/Knowledge/knowledgeC.db-wal, size: 9000}
+  - {path: Library/Application Support/Knowledge/knowledgeC.db-shm, size: 3000}
+  - {path: Library/Application Support/Knowledge/other.plist}
+expect:
+  tier: 4
+  items:
+    - Library/Application Support/Knowledge/knowledgeC.db
+    - Library/Application Support/Knowledge/knowledgeC.db-shm
+    - Library/Application Support/Knowledge/knowledgeC.db-wal

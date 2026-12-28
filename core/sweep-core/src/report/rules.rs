@@ -383,6 +383,22 @@ impl Programs {
     pub fn around(&self, program: &Path) -> Option<&Installed> {
         self.0.iter().find(|app| program.starts_with(&app.path))
     }
+
+    /// The app that brings a helper with this name, which macOS copied to
+    /// `/Library/PrivilegedHelperTools`. Apps keep the original in
+    /// `Contents/Library/LaunchServices`, and name it after their own id.
+    pub fn of_helper(&self, name: &str) -> Option<&Installed> {
+        let ships = |app: &&Installed| {
+            app.path.join("Contents/Library/LaunchServices").join(name).symlink_metadata().is_ok()
+        };
+        let is_named_after = |app: &&Installed| {
+            app.bundle_id.as_deref().is_some_and(|id| {
+                let (name, id) = (name.to_ascii_lowercase(), id.to_ascii_lowercase());
+                name == id || name.strip_prefix(&id).is_some_and(|rest| rest.starts_with('.'))
+            })
+        };
+        self.0.iter().find(ships).or_else(|| self.0.iter().find(is_named_after))
+    }
 }
 
 impl Installed {

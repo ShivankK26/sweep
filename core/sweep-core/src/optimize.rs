@@ -9,11 +9,18 @@
 //!
 //! The commands themselves are in `tool.rs`, and only there. A task picks from them.
 
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
 use serde::Serialize;
 
 use crate::{
     Tier, Tools,
+    audit::plist::{ReadError, read},
     journal::{Event, Journal, JournalError},
+    measure::list,
     tool::SystemCommand,
 };
 
@@ -93,6 +100,24 @@ pub const TASKS: &[Task] = &[
         commands: &[SystemCommand::REINDEX_SPOTLIGHT],
         opt_in: true,
     },
+    Task {
+        id: "dock",
+        title: "Restart the Dock",
+        helps: "The Dock or Launchpad shows icons that are wrong, missing or of apps that are gone",
+        effect: "The Dock and the desktop disappear for a moment. Windows stay open",
+        commands: &[SystemCommand::RESTART_DOCK],
+        opt_in: false,
+    },
+    Task {
+        id: "memory",
+        title: "Empty the disk cache in memory (purge)",
+        helps: "You want to measure how fast something starts without cached files",
+        effect: "Takes up to a minute, and the Mac may not react until it is done. macOS fills \
+                 the memory again soon, so this frees nothing for long. To end what wastes \
+                 memory, use 'sweep mem free'",
+        commands: &[SystemCommand::PURGE_MEMORY],
+        opt_in: true,
+    },
 ];
 
 /// Something that Mole's `optimize` does and Sweep does not.
@@ -114,21 +139,17 @@ pub const LEFT_OUT: &[LeftOut] = &[
     ),
     left_out(
         "fix_broken_configs",
-        "Deletes settings that it cannot read. That is no proof that they are useless",
+        "Deletes settings that it cannot read. That is no proof that they are useless. Sweep \
+         names them instead",
     ),
     left_out(
         "sqlite_vacuum",
         "Writes into the live databases of Mail, Messages and Safari, which the path guard \
          refuses",
     ),
-    left_out("dock_refresh", "Restarts the Dock. That repairs nothing for long"),
     left_out(
         "prevent_network_dsstore",
         "Changes a setting of Finder for good, and is not maintenance",
-    ),
-    left_out(
-        "memory_pressure_relief",
-        "macOS fills the memory again at once. 'sweep mem free' ends what wastes it",
     ),
     left_out(
         "network_stack_optimize",
@@ -145,7 +166,8 @@ pub const LEFT_OUT: &[LeftOut] = &[
     ),
     left_out(
         "shared_file_list_repair",
-        "Deletes favourites of Finder and recent items if it cannot read them",
+        "Deletes favourites of Finder and recent items if it cannot read them. Sweep names them \
+         instead",
     ),
     left_out(
         "disk_verify",
@@ -170,6 +192,42 @@ pub const LEFT_OUT: &[LeftOut] = &[
          it",
     ),
 ];
+
+/// Settings files that no program can read. Mole deletes them (`fix_broken_configs`,
+/// `shared_file_list_repair`). Sweep only names them: that a file cannot be read is no proof
+/// that it is useless, and the app may still have the right settings in memory.
+///
+/// Reads only, and keeps nothing of what is in the files.
+pub fn damaged_settings(home: &Path) -> Vec<PathBuf> {
+    let library = home.join("Library");
+    let mut files = Vec::new();
+    let mut add = |folder: PathBuf, depth: usize, ends: &[&str]| {
+        collect(&folder, depth, ends, &mut files);
+    };
+    add(library.join("Preferences"), 0, &["plist"]);
+    add(library.join("Preferences/ByHost"), 2, &["plist"]);
+    add(library.join("Application Support/com.apple.sharedfilelist"), 3, &["sfl2", "sfl3"]);
+    files.retain(|file| matches!(read(file, MAX_SETTINGS), Err(ReadError::Malformed(_))));
+    files
+}
+
+/// Large settings are rare. Larger files are left out rather than read.
+const MAX_SETTINGS: u64 = 16 << 20;
+
+/// Files with one of `ends` in `folder`, and in folders up to `depth` levels below it. Follows
+/// no links.
+fn collect(folder: &Path, depth: usize, ends: &[&str], out: &mut Vec<PathBuf>) {
+    for path in list(folder).unwrap_or_default() {
+        let Ok(meta) = fs::symlink_metadata(&path) else { continue };
+        if meta.is_dir() && depth > 0 {
+            collect(&path, depth - 1, ends, out);
+        } else if meta.is_file()
+            && path.extension().and_then(|end| end.to_str()).is_some_and(|end| ends.contains(&end))
+        {
+            out.push(path);
+        }
+    }
+}
 
 /// Starts the commands. A trait so that tests never start one.
 pub trait CommandRunner {
@@ -398,7 +456,7 @@ mod tests {
         let planned = plan(&runner, &[]).unwrap();
         assert!(runner.started.borrow().is_empty());
         let sudo: Vec<_> = planned.iter().filter(|task| task.needs_sudo).map(|t| t.id).collect();
-        assert_eq!(sudo, ["dns", "periodic", "spotlight"]);
+        assert_eq!(sudo, ["dns", "periodic", "spotlight", "memory"]);
         for task in &planned {
             let uses_sudo = task.commands.iter().any(|command| command[0] == "/usr/bin/sudo");
             assert_eq!(task.needs_sudo, uses_sudo, "{}", task.id);
@@ -410,7 +468,7 @@ mod tests {
     fn what_costs_something_runs_only_if_somebody_names_it() {
         let runner = Pretend::default();
         let all = plan(&runner, &[]).unwrap();
-        assert_eq!(selected(&all), ["dns", "launch-services", "quick-look", "periodic"]);
+        assert_eq!(selected(&all), ["dns", "launch-services", "quick-look", "periodic", "dock"]);
         let one = plan(&runner, &named(&["spotlight"])).unwrap();
         assert_eq!(selected(&one), ["spotlight"]);
 
@@ -468,6 +526,41 @@ mod tests {
         assert_eq!((sessions.len(), sessions[0].commands.len()), (1, 3));
     }
 
+    #[test]
+    #[allow(clippy::disallowed_methods)]
+    fn damaged_settings_are_named_and_nothing_else() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let write = |file: &str, content: &[u8]| {
+            let path = home.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, content).unwrap();
+        };
+        let good = b"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict/></plist>";
+        write("Library/Preferences/com.example.good.plist", good);
+        write("Library/Preferences/com.example.bad.plist", b"<plist><dict><key>");
+        write("Library/Preferences/com.example.notes.txt", b"<plist><dict><key>");
+        write("Library/Preferences/ByHost/com.example.bad.0000.plist", b"bplist00 broken");
+        write("Library/Preferences/ByHost/com.example.good.0000.plist", good);
+        let lists = "Library/Application Support/com.apple.sharedfilelist";
+        write(
+            &format!("{lists}/com.apple.LSSharedFileList.FavoriteItems.sfl3"),
+            b"<plist><array><string>",
+        );
+        write(&format!("{lists}/x/com.example.RecentDocuments.sfl2"), good);
+        let found = damaged_settings(home);
+        let names: Vec<_> = found.iter().map(|p| p.strip_prefix(home).unwrap()).collect();
+        assert_eq!(
+            names,
+            [
+                Path::new("Library/Preferences/com.example.bad.plist"),
+                Path::new("Library/Preferences/ByHost/com.example.bad.0000.plist"),
+                Path::new(&format!("{lists}/com.apple.LSSharedFileList.FavoriteItems.sfl3")),
+            ]
+        );
+        assert!(home.join("Library/Preferences/com.example.bad.plist").exists());
+    }
+
     /// The names in `bin/optimize.sh` and `lib/check/health_json.sh` of Mole V1.42.0.
     #[test]
     fn everything_in_mole_is_here_or_explained_and_in_the_document() {
@@ -480,6 +573,8 @@ mod tests {
             ("launch_services_rebuild", "launch-services"),
             ("spotlight_index_optimize", "spotlight"),
             ("periodic_maintenance", "periodic"),
+            ("dock_refresh", "dock"),
+            ("memory_pressure_relief", "memory"),
         ];
         let known: BTreeSet<_> = here
             .iter()

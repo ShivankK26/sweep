@@ -1,12 +1,12 @@
 //! `sweep optimize`: repairs that macOS has commands for.
 
-use std::{error::Error, fmt::Write};
+use std::{error::Error, fmt::Write, path::PathBuf};
 
 use clap::Args;
 use serde::Serialize;
 use sweep_core::{
     Journal, PathGuard, Tools,
-    optimize::{self, LEFT_OUT, LeftOut, PlannedTask, TaskResult},
+    optimize::{self, LEFT_OUT, LeftOut, PlannedTask, TaskResult, damaged_settings},
 };
 
 use crate::{
@@ -22,7 +22,7 @@ pub struct OptimizeArgs {
     /// Together with --run: do not ask. 'sudo' may still ask for your password
     #[arg(long, requires = "run")]
     yes: bool,
-    /// Only this task (can be repeated). Without it all but 'fonts' and 'spotlight',
+    /// Only this task (can be repeated). Without it all but 'fonts', 'spotlight' and 'memory',
     /// which have a price
     #[arg(long = "task", value_name = "ID")]
     tasks: Vec<String>,
@@ -43,6 +43,8 @@ struct Plan<'a> {
     report_version: u32,
     tasks: &'a [PlannedTask],
     left_out: &'a [LeftOut],
+    /// Settings files that cannot be read. Only shown.
+    damaged_settings: &'a [PathBuf],
 }
 
 /// `optimize --run --yes --json`.
@@ -63,10 +65,17 @@ pub fn run(args: &OptimizeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Err
     let tools = Tools::system(guard.home());
     let planned = optimize::plan(&tools, &args.tasks)?;
     if !args.run {
+        let damaged = damaged_settings(guard.home());
         let text = if args.json {
-            crate::json(&Plan { report_version: 1, tasks: &planned, left_out: LEFT_OUT })?
+            let damaged_settings = &damaged;
+            crate::json(&Plan {
+                report_version: 1,
+                tasks: &planned,
+                left_out: LEFT_OUT,
+                damaged_settings,
+            })?
         } else {
-            plan(&planned, args)
+            plan(&planned, &damaged, args)
         };
         return Ok(text.into());
     }
@@ -138,7 +147,10 @@ fn describe(out: &mut String, task: &PlannedTask) {
     }
 }
 
-fn plan(planned: &[PlannedTask], args: &OptimizeArgs) -> String {
+/// Damaged settings files beyond this are only counted.
+const MAX_DAMAGED: usize = 10;
+
+fn plan(planned: &[PlannedTask], damaged: &[PathBuf], args: &OptimizeArgs) -> String {
     let mut out = String::from(
         "These help only if something is wrong. They free next to nothing, and cannot be undone.\n\n",
     );
@@ -151,6 +163,19 @@ fn plan(planned: &[PlannedTask], args: &OptimizeArgs) -> String {
             let _ = writeln!(out, "    Cannot run here: {}.", printable(why));
         } else if task.opt_in && !task.selected {
             let _ = writeln!(out, "    Runs only with --task {}.", task.id);
+        }
+        out.push('\n');
+    }
+    if !damaged.is_empty() {
+        out.push_str(
+            "Settings files that no program can read. Sweep only names them: the app may still \
+             have the right settings, so remove one yourself only if the app misbehaves:\n",
+        );
+        for path in damaged.iter().take(MAX_DAMAGED) {
+            let _ = writeln!(out, "  {}", printable(&path.display().to_string()));
+        }
+        if damaged.len() > MAX_DAMAGED {
+            let _ = writeln!(out, "  … and {} more, see --json", damaged.len() - MAX_DAMAGED);
         }
         out.push('\n');
     }

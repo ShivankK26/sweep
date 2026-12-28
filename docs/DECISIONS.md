@@ -400,7 +400,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **What belongs to root is only shown,** such as the simulator caches for all users. The scheduled check counts nothing that Sweep only shows, so it does not promise that space. Simulator runtimes in use are mounted disks. They are listed without a size, and nothing in them is read.
 - **Bazel's output and the Nix store are only shown,** with the command that cleans them.
 - **Places outside of the home folder are tested in a fake one.** In a fixture, `system/` stands for the whole disk, so a test finds the same on every Mac. A test makes sure that none of these rules can clean.
-- **Left as gaps on purpose:** three folders next to passwords, which the path guard refuses (`~/.kube`, `~/.aws`, `~/.config/gcloud`), `brew autoremove`, which uninstalls programs, and Homebrew's locks, which are empty and would be listed on every Mac for good.
+- **Left as gaps on purpose** (closed later, see "The last gaps outside of the browsers"): three folders next to passwords, which the path guard refuses (`~/.kube`, `~/.aws`, `~/.config/gcloud`), `brew autoremove`, which uninstalls programs, and Homebrew's locks, which are empty and would be listed on every Mac for good.
 - **Cursor's own window caches are not covered.** Mole does not have them either.
 
 ### Rules about the user and the system (P3-05)
@@ -415,7 +415,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Caches of macOS services have no list of processes.** `helpd`, `geod` and others run all the time, so a list would mean "never". The check for open files decides instead, and it sees them, because they run as the user.
 - **Rules for every app only where the name alone is proof.** That is the case for old files that are logs or crash dumps by their name, and for the caches that Chromium makes for the graphics chip (`GPUCache` and five more): nobody else uses these names, the content is always made again, and a running app has the files open. It is not the case for `Cache`, `Code Cache` and the `Caches` folders in containers, so those need a rule for each app.
 - **Font caches are tier 3 and only shown.** Without them macOS may forget which fonts the user turned off, so there is one way to clear them, by name: `sweep optimize --task fonts` (P3-07).
-- **Left as gaps on purpose:** `.DS_Store` and `._` files, which hold settings of the user and take no space, and an empty container of CleanMyMac. The caches of apps without a rule count as partly covered, because `sweep scan` lists the large ones.
+- **Left as gaps on purpose** (closed later, see "The last gaps outside of the browsers"): `.DS_Store` and `._` files, which hold settings of the user and take no space, and an empty container of CleanMyMac. The caches of apps without a rule count as partly covered, because `sweep scan` lists the large ones.
 - **Follow-ups for the engine:** "the app is gone" as a condition of a rule (for `/Library/PrivilegedHelperTools`), "all but the current version" (for macOS installers), and local snapshots, which need a new question in `tool.rs`.
 - **Not measured on a real Mac by a person yet,** like all rules. CI scans the places on a runner, where many of them do not exist.
 
@@ -475,3 +475,15 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **`sweep scan` stays as it is.** It is faster, starts nothing, and its items are what a cleanup takes.
 - **Installers in the download folders are not in it.** `sweep installers` lists those, because it has to look into each file.
 - **Known gaps:** local storage in Chromium by website, Opera and other browsers with profiles in unusual places, updates of apps that bring an updater of their own, and the login items of System Settings, which are in `sweep audit`.
+
+### The last gaps outside of the browsers
+
+- **"Left out" is a state of its own in [COVERAGE.md](COVERAGE.md).** A gap is work that is still to do. What somebody decided Sweep must never do, and that nothing in Sweep can even show, is `left out`, with the reason in the note and tier 4 or `-`. That is `.DS_Store` and `._` files, and the repairs of Mole that change settings, cut connections or can freeze the Mac. `sweep coverage` counts them in a column of their own, so 0 gaps does not hide them.
+- **What the path guard refuses gets a size in `sweep kept`, as in P3-05.** New there: the render files of Final Cut Pro and DaVinci Resolve in `~/Movies`, the caches next to the sign-ins of kubectl, AWS and Google Cloud, the live databases that Mole makes smaller (Mail's index, Messages, Safari's history, the notifications), and Time Machine backups that did not finish. Final Cut libraries are found in `~/Movies` and one folder below, not deeper.
+- **The deny list grew by `Backups.backupdb`** at the top of every disk. Only `tmutil` may change a Time Machine backup.
+- **`sweep installers` looks into more places, and offers nothing new.** `~/Public` and `/Users/Shared` are tier 3, because others may need what is there. `~/Library/Downloads`, Telegram's folder in `~/Library/Application Support` and the Downloads folder of iCloud Drive are tier 4, because the guards refuse them.
+- **Two more tasks in `sweep optimize`:** `dock` restarts the Dock, and `memory` runs `sudo purge`, only if the user names it. Both are in `tool.rs` like the others, asked about, written to the journal and not undoable. This changes P3-07, which left them out because they repair nothing for long; they are harmless, and Mole has them.
+- **`sweep optimize` names settings files that cannot be read,** in `~/Library/Preferences` and the favourites and recent items of Finder. It never removes one. Mole does.
+- **`sweep report` looks at privileged helpers and at `brew autoremove --dry-run`.** A helper that no installed app brings and no launch daemon starts is tier 2 and only shown, because only an administrator can remove it. Packages that Homebrew would autoremove are tier 3: removing them uninstalls programs. The new question is in `tool.rs`; `HOMEBREW_NO_AUTOREMOVE` does not change what an explicit `autoremove` lists.
+- **Homebrew's locks are covered by `brew cleanup`,** which removes those that no `brew` holds. No rule lists them.
+- **knowledgeC.db is kept by a tier 4 rule,** `macos.activity_database`, with its `-wal` and `-shm` files. Mole deletes the log of the live database.

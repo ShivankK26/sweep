@@ -33,20 +33,62 @@ use crate::{
 /// of folders in there are looked into. Most of them are from Mole V1.42.0 (`bin/installer.sh`,
 /// MIT, see NOTICE), which also looks into the folders in `~/Documents`. Those are somebody's
 /// work.
-pub const ROOTS: &[(&str, usize)] = &[
-    ("Downloads", 1),
-    ("Downloads/Telegram Desktop", 1),
-    ("Desktop", 1),
-    ("Documents", 0),
+pub const ROOTS: &[Root] = &[
+    Root { base: Base::Home, path: "Downloads", depth: 1 },
+    Root { base: Base::Home, path: "Downloads/Telegram Desktop", depth: 1 },
+    Root { base: Base::Home, path: "Desktop", depth: 1 },
+    Root { base: Base::Home, path: "Documents", depth: 0 },
     // Mail makes a folder for each message.
-    ("Library/Containers/com.apple.mail/Data/Library/Mail Downloads", 1),
-    ("Library/Mail Downloads", 1),
+    Root {
+        base: Base::Home,
+        path: "Library/Containers/com.apple.mail/Data/Library/Mail Downloads",
+        depth: 1,
+    },
+    Root { base: Base::Home, path: "Library/Mail Downloads", depth: 1 },
+    // The path guards refuse these, so what is in them is only shown.
+    Root { base: Base::Home, path: "Library/Downloads", depth: 1 },
+    Root { base: Base::Home, path: "Library/Application Support/Telegram Desktop", depth: 1 },
+    Root {
+        base: Base::Home,
+        path: "Library/Mobile Documents/com~apple~CloudDocs/Downloads",
+        depth: 1,
+    },
+    // Others may use what is in these, so it is only shown.
+    Root { base: Base::Shared, path: "Public", depth: 1 },
+    Root { base: Base::Users, path: "", depth: 1 },
+    Root { base: Base::Users, path: "Downloads", depth: 1 },
 ];
+
+/// A folder that [`InstallerFinder::find`] looks into.
+#[derive(Clone, Copy, Debug)]
+pub struct Root {
+    pub base: Base,
+    pub path: &'static str,
+    pub depth: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Base {
+    /// The home folder.
+    Home,
+    /// In the home folder, but others in the network may use it.
+    Shared,
+    /// The folder that all users of this Mac share, `/Users/Shared`.
+    Users,
+}
+
+impl Root {
+    pub fn is_shared(&self) -> bool {
+        self.base != Base::Home
+    }
+}
 
 struct Candidate {
     path: PathBuf,
     entry: Entry,
     kind: InstallerKind,
+    /// Others may use it.
+    shared: bool,
 }
 
 #[derive(Default)]
@@ -166,8 +208,9 @@ impl InstallerFinder<'_> {
     /// Lists the installers in [`ROOTS`].
     pub fn find(&self) -> Result<InstallerReport, ScanError> {
         let mut walk = Walk::default();
-        for (root, depth) in ROOTS {
-            self.walk(&self.guard.home().join(root), *depth, &mut walk)?;
+        let roots = self.roots();
+        for (root, depth, shared) in &roots {
+            self.walk(root, *depth, *shared, &roots, &mut walk)?;
         }
         let Walk { folders, found, mut gaps } = walk;
 
@@ -190,7 +233,7 @@ impl InstallerFinder<'_> {
         let mut meter = Meter::new(self.walk.clone());
         let mut installers = Vec::new();
         for ((candidate, used), contents) in found.into_iter().zip(used).zip(contents) {
-            let Candidate { path, entry, kind } = candidate;
+            let Candidate { path, entry, kind, shared } = candidate;
             if self.walk.cancel.is_cancelled() {
                 return Err(ScanError::Cancelled);
             }
@@ -213,6 +256,8 @@ impl InstallerFinder<'_> {
                 entry_at(&path).is_ok_and(|now| (now.id, now.changed) == (entry.id, entry.changed));
             let (tier, stays) = if kind == InstallerKind::PartialDownload || is_partial(&path) {
                 (Tier::Keep, Some(Stays::Downloading))
+            } else if shared {
+                (Tier::Personal, Some(Stays::Shared))
             } else if let Err(why) = allowed {
                 (Tier::Keep, Some(why))
             } else if entry.cloud_only {
@@ -262,7 +307,27 @@ impl InstallerFinder<'_> {
         })
     }
 
-    fn walk(&self, root: &Path, depth: usize, walk: &mut Walk) -> Result<(), ScanError> {
+    /// Each of [`ROOTS`] on this Mac, with its depth and whether others may use it.
+    fn roots(&self) -> Vec<(PathBuf, usize, bool)> {
+        let at = |root: &Root| {
+            let base = match root.base {
+                Base::Home | Base::Shared => self.guard.home(),
+                Base::Users => &self.users_shared,
+            };
+            let path = if root.path.is_empty() { base.to_path_buf() } else { base.join(root.path) };
+            (path, root.depth, root.is_shared())
+        };
+        ROOTS.iter().map(at).collect()
+    }
+
+    fn walk(
+        &self,
+        root: &Path,
+        depth: usize,
+        shared: bool,
+        roots: &[(PathBuf, usize, bool)],
+        walk: &mut Walk,
+    ) -> Result<(), ScanError> {
         if self.walk.off_limits.covering(root).is_some() {
             walk.gaps
                 .push(Gap { path: root.into(), reason: UnmeasuredReason::NeedsFullDiskAccess });
@@ -327,8 +392,7 @@ impl InstallerFinder<'_> {
                     Some(InstallerKind::PartialDownload | InstallerKind::Package) if is_folder => {}
                     Some(_) if entry.kind == EntryKind::File => {}
                     _ => {
-                        let is_root =
-                            ROOTS.iter().any(|(root, _)| path == self.guard.home().join(root));
+                        let is_root = roots.iter().any(|(root, _, _)| path == *root);
                         if is_folder && depth > 0 && !is_root && !is_managed_name(name) {
                             if entry.covered || entry.id.0 != folder.id.0 {
                                 gap(&path, UnmeasuredReason::OtherVolume);
@@ -342,7 +406,7 @@ impl InstallerFinder<'_> {
                     }
                 }
                 let kind = kind.expect("checked above");
-                walk.found.push(Candidate { path, entry, kind });
+                walk.found.push(Candidate { path, entry, kind, shared });
             }
         }
         Ok(())

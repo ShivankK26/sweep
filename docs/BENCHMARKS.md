@@ -21,7 +21,7 @@ cargo bench -p sweep-core --bench probe              # makes two home folders an
 cargo bench -p sweep-core --bench probe -- ~         # a real one, read-only
 ```
 
-This measures a whole scan with the built-in catalog: expanding all rules, settling overlaps, the path guard, and measuring what was found. One home folder is empty. The other has the files of all rule fixtures and 60,000 more, in 1,500 folders for apps. The tests repeat this with a smaller home and fail if it takes longer than 5 seconds, or 15 with unknown folders. They also count the looks at the disk: an empty home may cost at most one per path in the catalog, and no listing.
+This measures a whole scan with the built-in catalog: expanding all rules, settling overlaps, the path guard, and measuring what was found. One home folder is empty. The other has the files of all rule fixtures and 60,000 more, in 1,500 folders for apps. The tests repeat this with a smaller home and fail if it takes longer than 5 seconds, or 15 with unknown folders. They also count the looks at the disk: an empty home may cost at most one per path in the catalog, and no listing except of the home folder itself.
 
 On 2026-12-27, with 38 rules, on a busy Linux server with 6 cores:
 

@@ -196,6 +196,12 @@
       ],
       "tier": [
         "number"
+      ],
+      "unknown_bytes": [
+        "number"
+      ],
+      "unknown_folders": [
+        "number"
       ]
     }
   },

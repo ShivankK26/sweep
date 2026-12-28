@@ -6,6 +6,10 @@ files:
   - {path: Library/Application Support/Cursor/User/globalStorage/state.vscdb}
   - {path: Library/Application Support/Antigravity/User/globalStorage/state.vscdb}
   - {path: Library/Application Support/Qoder/User/globalStorage/state.vscdb}
+  - {path: .t3/userdata/statev2.sqlite}
+  - {path: .t3/userdata/statev2.sqlite-wal}
+  - {path: Library/Application Support/com.conductor.app.production/conductor.db}
+  - {path: Library/Application Support/com.conductor.app.production/bin/claude}
   - {path: .codex/log/codex-tui.log}
 expect:
   tier: 4
@@ -14,6 +18,9 @@ expect:
     - .codex/state_5.sqlite-shm
     - .codex/state_5.sqlite-wal
     - .local/share/opencode/opencode.db
+    - .t3/userdata/statev2.sqlite
+    - .t3/userdata/statev2.sqlite-wal
     - Library/Application Support/Antigravity/User/globalStorage/state.vscdb
     - Library/Application Support/Cursor/User/globalStorage/state.vscdb
     - Library/Application Support/Qoder/User/globalStorage/state.vscdb
+    - Library/Application Support/com.conductor.app.production/conductor.db

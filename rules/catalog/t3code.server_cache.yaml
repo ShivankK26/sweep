@@ -1,0 +1,14 @@
+id: t3code.server_cache
+app: {name: T3 Code, bundle_ids: [com.t3tools.t3code]}
+category: developer
+tier: 2
+targets:
+  # T3CODE_HOME can move ~/.t3. What the server knows about the agents' status, and ready
+  # copies of projects from which it makes new work trees quickly.
+  - {path: "~/.t3/caches", search: file}
+in_use: {processes: [T3 Code, t3, node]}
+action: {type: trash}
+rebuild: {cost: low, notes: "T3 Code fills it again. The next new work tree of a project may take longer"}
+explanation: "What the T3 Code server keeps to be faster: the status of the agents, and ready copies of your projects from which it makes new work trees. The work trees themselves are elsewhere, in t3code.worktrees."
+references:
+  - https://github.com/pingdotgg/t3code/blob/main/apps/server/src/config.ts

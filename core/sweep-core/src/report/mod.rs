@@ -216,6 +216,9 @@ pub struct Finding {
     pub(crate) paths: Vec<PathBuf>,
 }
 
+/// How the ids of folders that no rule knows begin.
+const UNKNOWN_FOLDER: &str = "measure:unknown:";
+
 /// Parts of a finding that are listed.
 const MAX_PARTS: usize = 10;
 
@@ -282,6 +285,11 @@ impl Finding {
         self
     }
 
+    /// A large folder that no rule knows. It is only to look at.
+    pub fn is_unknown_folder(&self) -> bool {
+        self.id.starts_with(UNKNOWN_FOLDER)
+    }
+
     /// Whether Sweep can clean it, and it does not count for something else.
     pub fn is_cleanable(&self) -> bool {
         self.tier.is_actionable()
@@ -315,8 +323,12 @@ pub struct TierTotal {
     pub tier: Tier,
     pub label: &'static str,
     pub findings: usize,
-    /// Without sizes that are not known, and without what counts for another finding.
+    /// Without sizes that are not known, without what counts for another finding, and without
+    /// the folders that no rule knows.
     pub bytes: u64,
+    /// Large folders that no rule knows, which are only to look at. Not in `findings`.
+    pub unknown_folders: usize,
+    pub unknown_bytes: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -548,13 +560,21 @@ impl Reporter<'_> {
         });
         let sections = sections.collect();
         let (skipped_areas, unmeasured) = ledger.gaps(&found, self.full_disk_access);
+        let all = &findings;
         let tiers = Tier::ALL.map(|tier| {
-            let of_tier = || findings.iter().filter(move |finding| finding.tier == tier);
+            let of_tier = |unknown: bool| {
+                all.iter().filter(move |f| f.tier == tier && f.is_unknown_folder() == unknown)
+            };
+            let bytes = |unknown| {
+                of_tier(unknown).filter(|f| f.part_of.is_none()).filter_map(|f| f.bytes).sum()
+            };
             TierTotal {
                 tier,
                 label: tier.label(),
-                findings: of_tier().count(),
-                bytes: of_tier().filter(|f| f.part_of.is_none()).filter_map(|f| f.bytes).sum(),
+                findings: of_tier(false).count(),
+                bytes: bytes(false),
+                unknown_folders: of_tier(true).count(),
+                unknown_bytes: bytes(true),
             }
         });
         Ok(Report {
@@ -633,7 +653,7 @@ fn main_finding(disk: Option<DiskSpace>, findings: &[Finding]) -> String {
 }
 
 /// Decimal units, like Finder.
-fn gigabytes(bytes: u64) -> String {
+pub(super) fn gigabytes(bytes: u64) -> String {
     match bytes as f64 / 1e6 {
         small if small < 0.95 => "less than 1 MB".into(),
         mb if mb < 999.5 => format!("{mb:.0} MB"),

@@ -1,0 +1,11 @@
+id: conductor.archived_contexts
+app: {name: Conductor, bundle_ids: [com.conductor.app]}
+category: developer
+tier: 3
+targets:
+  - {path: "~/conductor/archived-contexts/*", search: glob}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good. Restoring an archived workspace would miss them"}
+explanation: "The .context folders of workspaces you archived in Conductor: plans, notes, handoffs and attachments of their chats. Git never records them, so this may be the only copy."
+references:
+  - https://www.conductor.build/docs/concepts/workspaces-and-branches

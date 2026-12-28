@@ -1,0 +1,8 @@
+files:
+  - {path: .cache/gh/run-log-1234-1700000000.zip, size: 50000}
+  - {path: .cache/gh/http-cache/ab/cd}
+  - {path: .config/gh/hosts.yml}
+  - {path: .local/share/gh/extensions/gh-dash/gh-dash}
+expect:
+  tier: 2
+  items: [.cache/gh]

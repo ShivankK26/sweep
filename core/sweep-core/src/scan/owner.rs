@@ -10,7 +10,10 @@ use serde::Serialize;
 
 use crate::{
     Rule,
-    audit::plist::{MAX_CONFIG, read},
+    audit::{
+        launchd,
+        plist::{MAX_CONFIG, read},
+    },
     pool,
     uninstall::{
         apps::{bundle_id, info, is_bundle_id, text},
@@ -38,6 +41,9 @@ pub enum KnownBy {
     BundleId,
     /// It only has the same name as an installed app.
     AppName,
+    /// A launch agent of the user has its name, or starts a program in it. The agent may be
+    /// left over from an app that is gone: `sweep audit` says whether its program is there.
+    LaunchAgent,
 }
 
 /// The owner of something that `rule` found.
@@ -87,6 +93,15 @@ pub(super) struct Apps {
     ids: HashMap<String, String>,
     /// Names as [`plain`] writes them, with the app's name and bundle id.
     names: HashMap<String, (String, Option<String>)>,
+    /// The launch agents of the user.
+    agents: Vec<Agent>,
+}
+
+#[derive(Debug)]
+struct Agent {
+    label: String,
+    /// What it starts, if that is a whole path.
+    program: Option<PathBuf>,
 }
 
 impl Apps {
@@ -111,6 +126,24 @@ impl Apps {
         apps
     }
 
+    /// Also knows the launch agents in `~/Library/LaunchAgents`, which often outlive the app
+    /// that put them there.
+    pub fn with_launch_agents(mut self, home: &Path) -> Self {
+        let files = crate::measure::list(&home.join("Library/LaunchAgents")).unwrap_or_default();
+        let files = files.iter().filter(|file| file.extension().is_some_and(|ext| ext == "plist"));
+        for file in files {
+            let Some(config) = read(file, MAX_CONFIG).ok().and_then(|value| launchd::parse(&value))
+            else {
+                continue;
+            };
+            let Some(label) = config.label else { continue };
+            let program = config.program.map(PathBuf::from).filter(|path| path.is_absolute());
+            self.agents.push(Agent { label, program });
+        }
+        self.agents.sort_by(|a, b| a.label.cmp(&b.label));
+        self
+    }
+
     /// The owner of a folder that no rule knows.
     pub fn owner(&self, folder: &Path, home: &Path) -> Option<Owner> {
         if let Some(id) = id_in(folder, home) {
@@ -122,11 +155,29 @@ impl Apps {
         }
         // `~/.cursor` belongs to Cursor.
         let name = plain(folder.file_name()?.to_str()?);
-        if is_common_name(&name) {
-            return None;
+        if !is_common_name(&name)
+            && let Some((name, bundle_id)) = self.names.get(&name).cloned()
+        {
+            return Some(Owner { name: Some(name), bundle_id, known_by: KnownBy::AppName });
         }
-        let (name, bundle_id) = self.names.get(&name)?.clone();
-        Some(Owner { name: Some(name), bundle_id, known_by: KnownBy::AppName })
+        self.agent_of(folder, &name).map(|agent| Owner {
+            name: Some(agent.label.clone()),
+            bundle_id: is_bundle_id(&agent.label).then(|| agent.label.clone()),
+            known_by: KnownBy::LaunchAgent,
+        })
+    }
+
+    /// A launch agent that starts a program in the folder, or else one named like it:
+    /// `~/.recorder` and the agent `recorder`, or `com.example.recorder`.
+    fn agent_of(&self, folder: &Path, name: &str) -> Option<&Agent> {
+        let runs_from =
+            |agent: &&Agent| agent.program.as_ref().is_some_and(|p| p.starts_with(folder));
+        let named = |agent: &&Agent| {
+            !is_common_name(name)
+                && (plain(&agent.label) == name
+                    || agent.label.rsplit('.').next().is_some_and(|last| plain(last) == name))
+        };
+        self.agents.iter().find(runs_from).or_else(|| self.agents.iter().find(named))
     }
 
     /// Also for `com.example.app.helper`.
@@ -197,6 +248,45 @@ mod tests {
         for nobody in ["Library/Application Support/Data", ".local/share/thing", ".x"] {
             assert_eq!(owner(nobody), None, "{nobody}");
         }
+    }
+
+    #[test]
+    fn a_launch_agent_names_the_owner_of_a_folder_whose_app_is_gone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("home");
+        let agents = home.join("Library/LaunchAgents");
+        let agent = |file: &str, label: &str, program: &str| {
+            fs::create_dir_all(&agents).unwrap();
+            fs::write(
+                agents.join(file),
+                format!(
+                    "<plist version=\"1.0\"><dict><key>Label</key><string>{label}</string>\
+                     <key>ProgramArguments</key><array><string>{program}</string></array>\
+                     </dict></plist>"
+                ),
+            )
+            .unwrap();
+        };
+        agent("recorder.plist", "recorder", "/Applications/Recorder.app/Contents/MacOS/recorder");
+        let runner = home.join(".runner/bin/run");
+        agent("com.example.helper.plist", "com.example.helper", runner.to_str().unwrap());
+        agent("org.example.sync.plist", "org.example.sync", "/usr/local/bin/sync");
+        fs::write(agents.join("broken.plist"), "not a plist").unwrap();
+        let apps = Apps::read(&[], &WalkOptions::default()).with_launch_agents(&home);
+
+        let owner = |path: &str| {
+            let owner = apps.owner(&home.join(path), &home)?;
+            Some((owner.name.unwrap_or_default(), owner.bundle_id, owner.known_by))
+        };
+        assert_eq!(owner(".recorder"), Some(("recorder".into(), None, KnownBy::LaunchAgent)));
+        let helper = Some("com.example.helper".to_string());
+        assert_eq!(
+            owner(".runner"),
+            Some(("com.example.helper".into(), helper, KnownBy::LaunchAgent)),
+            "it starts a program in there"
+        );
+        assert_eq!(owner(".sync"), None, "too common a name to say");
+        assert_eq!(owner(".other"), None);
     }
 
     #[test]

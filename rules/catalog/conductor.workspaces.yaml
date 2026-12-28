@@ -1,0 +1,15 @@
+id: conductor.workspaces
+app: {name: Conductor, bundle_ids: [com.conductor.app]}
+category: developer
+tier: 3
+targets:
+  # The work trees of the agents, one for each repository and workspace, and the repositories
+  # they belong to. Conductor's settings can name another folder than ~/conductor.
+  - {path: "~/conductor/workspaces/*/*", search: glob}
+  - {path: "~/conductor/repos/*", search: glob}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Changes and notes that are not committed and pushed are gone for good"}
+explanation: "Copies of your projects in which Conductor's agents work, and the repositories they come from. A workspace may hold changes that are nowhere else, and notes in its .context folder that git never records. Archive a workspace in Conductor instead of deleting its folder."
+references:
+  - https://www.conductor.build/docs/concepts/workspaces-and-branches
+  - https://www.conductor.build/docs/faq

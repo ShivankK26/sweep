@@ -1,0 +1,12 @@
+files:
+  - {path: .t3/worktrees/app/fix-1/src/main.ts, size: 30000}
+  - {path: .t3/worktrees/app/feature-2/.git}
+  - {path: .t3/worktrees/site/t3code-1a2b/index.html}
+  - {path: .t3/worktrees/README}
+  - {path: .t3/caches/x}
+expect:
+  tier: 3
+  items:
+    - .t3/worktrees/app/feature-2
+    - .t3/worktrees/app/fix-1
+    - .t3/worktrees/site/t3code-1a2b

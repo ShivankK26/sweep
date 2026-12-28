@@ -2,6 +2,9 @@ files:
   - {path: .claude/plugins/x}
   - {path: .claude/skills/mine/SKILL.md}
   - {path: .codex/skills/mine/SKILL.md}
+  - {path: .t3/workflows/release.ts}
+  - {path: Library/Application Support/com.conductor.app.production/bin/claude}
+  - {path: Library/Application Support/com.conductor.app.production/conductor.db}
   - {path: .cache/codex-runtimes/codex-primary-runtime/runtime.json}
   - {path: .cache/codex-runtimes/tmp-1a2b/x}
   - {path: .claude/debug/new.txt}
@@ -12,3 +15,5 @@ expect:
     - .claude/plugins
     - .claude/skills
     - .codex/skills
+    - .t3/workflows
+    - Library/Application Support/com.conductor.app.production/bin

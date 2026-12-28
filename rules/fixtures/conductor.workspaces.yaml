@@ -1,0 +1,13 @@
+files:
+  - {path: conductor/workspaces/app/lisbon/src/main.rs, size: 30000}
+  - {path: conductor/workspaces/app/lisbon/.context/notes.md}
+  - {path: conductor/workspaces/site/oslo/.git}
+  - {path: conductor/repos/app/.git/HEAD}
+  - {path: conductor/archived-contexts/app/lisbon/notes.md}
+  - {path: conductor/workspaces/README}
+expect:
+  tier: 3
+  items:
+    - conductor/repos/app
+    - conductor/workspaces/app/lisbon
+    - conductor/workspaces/site/oslo

@@ -1,0 +1,19 @@
+id: t3code.cache
+app: {name: T3 Code, bundle_ids: [com.t3tools.t3code]}
+category: developer
+tier: 1
+targets:
+  # t3code-v2 is the folder of the app since its second version, the others are older names.
+  - {path: "~/Library/Application Support/{t3code-v2,t3code,T3 Code (Alpha)}/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache}", search: glob}
+  - {path: "~/Library/Caches/{com.t3tools.t3code,t3code-updater}", search: glob}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+  # Squirrel's copy of an update that may wait for a restart.
+  - "~/Library/Caches/com.t3tools.t3code.ShipIt"
+in_use: {processes: [T3 Code, "T3 Code Helper", "T3 Code Helper (Renderer)", "T3 Code Helper (GPU)"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "T3 Code makes them again when it starts"}
+explanation: "Temporary web files of the T3 Code app. Your threads, projects and sign-in stay."
+references:
+  - https://github.com/pingdotgg/t3code
+  - https://www.electronjs.org/docs/latest/api/app#appgetpathname

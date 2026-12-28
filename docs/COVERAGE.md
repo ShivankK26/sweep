@@ -887,7 +887,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Requirement | Sweep | Tier | Note |
 |---|---|---|---|
 | Stores that their own tool empties: Homebrew, npm, pip, Go builds | `homebrew.cache`, `npm.cache`, `pip.cache`, `go.build_cache` | 1 | |
-| pnpm's store | `pnpm.store` | 2 | `pnpm store prune` keeps what projects use |
+| pnpm's store | `pnpm.store` | 2 | One item for each store version (v3, v10, …) in all three places. `pnpm store prune` keeps what projects use and only prunes the store of the installed pnpm. The size is what removing gives back; the part projects share is shown next to it |
 | Stores without a good command: Cargo, Yarn 1 | `cargo.registry`, `yarn.cache` | 1 | To the Trash |
 | Gradle's downloads | `gradle.caches` | 2 | |
 | Stores of other tools that fill again by themselves | `uv.cache`, `bun.cache`, `corepack.cache`, `mise.cache`, `conda.downloads`, `poetry.cache`, `composer.cache`, `scala.downloads`, `swiftpm.cache`, `cocoapods.cache`, `ruby.downloads` | 1 | uv empties its own, the others go to the Trash. More rows are in Developer |
@@ -975,8 +975,8 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 |---|---|---|---|
 | Chats of Claude, Codex, Cursor and others | `claude_code.chats`, `codex.sessions`, `cursor_agent.chats`, `gemini.chats`, `antigravity.chats`, `copilot.sessions`, `opencode.sessions` | 3 | Often several GB, and nowhere else |
 | Their databases | `agents.databases` | 4 | Never one with a `-wal` or `-shm` file: it is open |
-| Their caches and logs | `claude_code.cache`, `claude_desktop.web_cache`, `codex.logs`, `cursor_agent.logs`, `copilot.logs`, `antigravity.cache`, `qoder.cache`, `opencode.cache`, `chrome_devtools_mcp.cache` | 1 | |
-| What they made for the user | `sweep report`, `agents.worktrees`, `claude_desktop.work`, `claude_code.chats` | 3 | Section `agents` adds the work trees in `.claude/worktrees` of projects |
+| Their caches and logs | `claude_code.cache`, `claude_desktop.web_cache`, `codex.logs`, `cursor_agent.logs`, `copilot.logs`, `antigravity.cache`, `qoder.cache`, `opencode.cache`, `chrome_devtools_mcp.cache`, `t3code.cache`, `t3code.logs` | 1 | `t3code.server_cache` and `conductor.cache` are tier 2 |
+| What they made for the user | `sweep report`, `agents.worktrees`, `t3code.worktrees`, `conductor.workspaces`, `conductor.archived_contexts`, `t3code.chats`, `claude_desktop.work`, `claude_code.chats` | 3 | Section `agents` adds the work trees in `.claude/worktrees` of projects. One item for each work tree, with its size |
 | Their sign-ins | `agents.credentials` | 4 | With their settings, which can contain keys |
 | Plugins and packages they run from | `agents.plugins` | 4 | Also the complete ones in `~/.cache/codex-runtimes` |
 | Old versions of their programs | `sweep report`, `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | The one in use and the newest other one, which is the way back, are tier 4 in the report. Only shown |
@@ -997,6 +997,15 @@ Rules for things that are in neither list.
 
 | Only in Sweep | Sweep | Tier | Note |
 |---|---|---|---|
+| Caches of the T3 Code app | `t3code.cache` | 1 | |
+| What the T3 Code server keeps to be faster: the agents' status and ready copies of projects | `t3code.server_cache` | 2 | |
+| Logs of the T3 Code server | `t3code.logs` | 1 | After 7 days |
+| Work trees of T3 Code and workspaces of Conductor | `t3code.worktrees`, `conductor.workspaces` | 3 | They may hold changes that are nowhere else |
+| What T3 Code's threads were given | `t3code.chats` | 3 | |
+| Notes of archived Conductor workspaces | `conductor.archived_contexts` | 3 | Git never records them |
+| Caches of Conductor | `conductor.cache` | 2 | |
+| What the GitHub CLI downloaded | `gh.cache` | 1 | Run logs and answers of the API, in `~/.cache/gh` on macOS too |
+| Old logs in the folders of apps in Application Support | `app_support.old_logs` | 1 | After 30 days, only files named like logs |
 | What the user typed in zsh | `privacy.zsh_history` | 3 | `sweep privacy` moves it to the Trash if the user asks |
 | What the user typed in bash | `privacy.bash_history` | 3 | The same |
 | What the user typed in fish | `privacy.fish_history` | 3 | The same |

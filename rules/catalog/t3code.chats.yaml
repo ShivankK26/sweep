@@ -1,0 +1,11 @@
+id: t3code.chats
+app: {name: T3 Code, bundle_ids: [com.t3tools.t3code]}
+category: developer
+tier: 3
+targets:
+  - {path: "~/.t3/userdata/{attachments,browser-artifacts}", search: file}
+action: {type: review_only}
+rebuild: {cost: irreplaceable, notes: "Gone for good"}
+explanation: "Pictures and files you gave T3 Code's agents in your threads, and what its browser saved for them."
+references:
+  - https://github.com/pingdotgg/t3code/blob/main/apps/server/src/config.ts

@@ -28,7 +28,7 @@ The sections follow the categories in [skill-categories.md](reference/skill-cate
 | `updaters` | Downloads of updates: which are installed by now, and which are not |
 | `startup` | Launch agents and daemons, and whether launchd has them loaded |
 | `leftovers` | Files of apps that are gone |
-| `activity` | Programs that use something in this report: who started them, where they work, and their ports |
+| `activity` | Programs that use something in this report: who started them, where they work, and their ports. One line for each place, however many programs use it |
 | `media` | Photo, film and music libraries, cloud folders, backups, attachments, databases and keys |
 | `agents` | Chats, caches, versions and work trees of coding agents, and AI models |
 
@@ -61,7 +61,7 @@ Only these commands, which list something. If one of them is not there or does n
 | `disk` | `total_bytes`, `free_bytes`, and `purgeable_bytes`: what macOS could free by itself. `null` if unknown |
 | `main_finding` | One or two sentences for people |
 | `cleanable_bytes` | What Sweep could clean if the user wants all of it |
-| `tiers` | All four, each with `tier`, `label`, the number of `findings`, and their `bytes` |
+| `tiers` | All four, each with `tier`, `label`, the number of `findings`, and their `bytes`. Large folders that no rule knows are only to look at, so they are not in those two but in `unknown_folders` and `unknown_bytes`, and the text has a line of their own for them |
 | `findings` | See below. By tier, then the largest first. Those of unknown size come last |
 | `overview` | `folders` with `path`, `bytes`, `complete` and the largest `folders` in them, and `system_data`. `null` without the section `measure` |
 | `sections` | `id`, `title`, `status` (`checked`, `partly` or `skipped`), `notes`, and the number of `findings` |
@@ -79,7 +79,7 @@ A finding:
 | `section`, `title` | |
 | `path` | `null` if it is in several places, or no file |
 | `items` | How many files, folders or other things it is about |
-| `bytes` | Space on the disk. For tiers 1 and 2, what removing it gives back. `null` if unknown |
+| `bytes` | Space on the disk. For tiers 1 and 2, what removing it gives back. `null` if unknown. `sweep scan` shows the same: if hard links or clones elsewhere share much of it, as with pnpm's store, `reason` says how much it takes up on the disk |
 | `estimate` | Whether `bytes` is anything but exact |
 | `accuracy` | `exact`, `at_least` (parts could not be read), `at_most` (the tool may leave some of it), `about` (rounded by another program, or changing right now) or `unknown` |
 | `tier` | 1 to 4 |

@@ -133,7 +133,7 @@ impl Search<'_> {
         let mut folders = Vec::new();
         if !found.is_empty() {
             let limits = Limits::new(self.guard, self.catalog, self.off_limits)?;
-            let apps = Apps::read(self.applications, walk);
+            let apps = Apps::read(self.applications, walk).with_launch_agents(self.guard.home());
             folders.extend(found.into_iter().map(|(path, m, complete)| UnknownFolder {
                 tier: TIER,
                 owner: apps.owner(&path, self.guard.home()),

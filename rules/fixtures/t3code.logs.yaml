@@ -1,0 +1,11 @@
+files:
+  - {path: .t3/userdata/logs/server.trace.ndjson, age_days: 10}
+  - {path: .t3/userdata/logs/provider/events.log, age_days: 10}
+  - {path: .t3/userdata/logs/terminals/abc.log, age_days: 1}
+  - {path: .t3/userdata/statev2.sqlite, age_days: 10}
+  - {path: .t3/userdata/settings.json, age_days: 10}
+expect:
+  tier: 2
+  items:
+    - .t3/userdata/logs/provider/events.log
+    - .t3/userdata/logs/server.trace.ndjson

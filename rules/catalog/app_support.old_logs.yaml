@@ -1,0 +1,22 @@
+id: app_support.old_logs
+app: {name: Logs of apps}
+category: system
+tier: 1
+targets:
+  # Electron apps and agents often keep their logs next to their data instead of in
+  # ~/Library/Logs. Only files with the names of logs, so that data next to them stays.
+  # The id is this late in the alphabet so that rules for single apps come first.
+  - path: "~/Library/Application Support/*/{logs,Logs,log}"
+    search: walk
+    max_depth: 4
+    include:
+      - '\.log$'
+      - '\.log[._-]\d[\d._-]*(\.(gz|bz2|zip))?$'
+      - '\.log\.(gz|bz2|zip|old)$'
+    min_age_days: 30
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Log files in the folders of apps that have not changed for 30 days. Apps only write to newer ones. Files with other names stay, because some apps keep data next to their logs."
+warning: "Keep them if you are looking for a problem in one of these apps."
+references:
+  - https://www.electronjs.org/docs/latest/api/app#appgetpathname

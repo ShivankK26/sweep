@@ -25,8 +25,9 @@ pub fn look(reporter: &Reporter, draft: &mut Draft) {
         })
         .collect();
 
-    // A browser has dozens of helpers that all do the same.
-    let mut uses: BTreeMap<(usize, &str), Vec<&Program>> = BTreeMap::new();
+    // A browser has dozens of helpers that all do the same, and one folder can be used by
+    // many programs: one line for each place, or the lines would add up to more than the tier.
+    let mut uses: BTreeMap<usize, Vec<&Program>> = BTreeMap::new();
     for program in &programs {
         let mut open: Vec<_> = program.open.iter().filter_map(|path| path_key(path).ok()).collect();
         open.sort();
@@ -37,18 +38,19 @@ pub fn look(reporter: &Reporter, draft: &mut Draft) {
         };
         for (index, places) in &targets {
             if places.iter().any(is_open) {
-                uses.entry((*index, &program.name)).or_default().push(program);
+                uses.entry(*index).or_default().push(program);
             }
         }
     }
     let new: Vec<Finding> = uses
         .into_iter()
-        .map(|((index, name), programs)| {
+        .map(|(index, programs)| {
             let target = &draft.findings[index];
+            let names = names(&programs);
             let mut finding = Finding::new(
                 Section::Activity,
-                format!("{name}:{}", target.id),
-                format!("{name} uses {}", target.title),
+                target.id.clone(),
+                format!("{} in use by {}", target.title, names.join(", ")),
                 Tier::Keep,
             )
             .because(describe(&programs, &home))
@@ -57,11 +59,33 @@ pub fn look(reporter: &Reporter, draft: &mut Draft) {
             finding.path.clone_from(&target.path);
             finding.owner.clone_from(&target.owner);
             finding.part_of = Some(target.id.clone());
-            finding.in_use = InUse::Yes { evidence: format!("{name} is using it") };
+            finding.in_use = InUse::Yes { evidence: format!("in use by {}", names.join(", ")) };
             finding
         })
         .collect();
     draft.findings.extend(new);
+}
+
+/// Most programs to name in a title.
+const NAMED: usize = 3;
+
+/// The names of the programs, each once, those with the most processes first.
+fn names(programs: &[&Program]) -> Vec<String> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for program in programs {
+        *counts.entry(&program.name).or_default() += 1;
+    }
+    let mut counts: Vec<(&str, usize)> = counts.into_iter().collect();
+    counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let shown = if counts.len() > NAMED { NAMED - 1 } else { counts.len() };
+    let mut names: Vec<String> =
+        counts.iter().take(shown).map(|(name, _)| (*name).to_string()).collect();
+    if counts.len() > shown
+        && let Some(last) = names.pop()
+    {
+        names.push(format!("{last} and {} more", counts.len() - shown));
+    }
+    names
 }
 
 fn describe(programs: &[&Program], home: &str) -> String {
@@ -83,5 +107,6 @@ fn describe(programs: &[&Program], home: &str) -> String {
         let ports: Vec<String> = ports.iter().map(u16::to_string).collect();
         out += &format!(", listening on port {}", ports.join(", "));
     }
-    out + ". Quit it before you remove anything there."
+    let quit = if programs.len() == 1 { "Quit it" } else { "Quit them" };
+    out + &format!(". {quit} before you remove anything there.")
 }

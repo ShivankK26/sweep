@@ -1,0 +1,20 @@
+files:
+  - {path: Library/Application Support/t3code-v2/Cache/Cache_Data/data_0, size: 40000}
+  - {path: Library/Application Support/t3code-v2/Code Cache/js/index}
+  - {path: Library/Application Support/t3code-v2/GPUCache/data_1}
+  - {path: Library/Application Support/t3code-v2/Local Storage/leveldb/000003.log}
+  - {path: Library/Application Support/t3code-v2/IndexedDB/x/1.ldb}
+  - {path: Library/Application Support/t3code-v2/Cookies}
+  - {path: Library/Application Support/T3 Code (Alpha)/Cache/Cache_Data/data_0}
+  - {path: Library/Caches/com.t3tools.t3code/x}
+  - {path: Library/Caches/com.t3tools.t3code.ShipIt/update.zip}
+  - {path: Library/Caches/t3code-updater/pending/T3-Code.zip}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/T3 Code (Alpha)/Cache
+    - Library/Application Support/t3code-v2/Cache
+    - Library/Application Support/t3code-v2/Code Cache
+    - Library/Application Support/t3code-v2/GPUCache
+    - Library/Caches/com.t3tools.t3code
+    - Library/Caches/t3code-updater

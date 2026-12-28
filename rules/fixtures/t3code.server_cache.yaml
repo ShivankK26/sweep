@@ -1,0 +1,8 @@
+files:
+  - {path: .t3/caches/worktree-checkouts/app/HEAD}
+  - {path: .t3/caches/provider-status/codex.json}
+  - {path: .t3/worktrees/app/fix-1/src/main.ts}
+  - {path: .t3/userdata/statev2.sqlite}
+expect:
+  tier: 2
+  items: [.t3/caches]

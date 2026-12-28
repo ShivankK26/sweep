@@ -1,0 +1,9 @@
+files:
+  - {path: .t3/userdata/attachments/1a2b.png}
+  - {path: .t3/userdata/browser-artifacts/shot.png}
+  - {path: .t3/userdata/statev2.sqlite}
+expect:
+  tier: 3
+  items:
+    - .t3/userdata/attachments
+    - .t3/userdata/browser-artifacts

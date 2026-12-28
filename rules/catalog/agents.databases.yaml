@@ -8,6 +8,8 @@ targets:
   - {path: "~/.local/share/opencode/opencode*.db*", search: glob}
   - {path: "~/.cursor/ai-tracking", search: file}
   - {path: "~/Library/Application Support/{Antigravity,Cursor,Qoder}/User/globalStorage/state.vscdb*", search: glob}
+  - {path: "~/.t3/userdata/*.sqlite*", search: glob}
+  - {path: "~/Library/Application Support/{com.conductor.app,com.conductor.app.production}/*.db*", search: glob}
 action: {type: review_only}
 rebuild: {cost: irreplaceable, notes: "Chats and history in them are gone for good"}
 explanation: "Databases of AI agents and editors, with chats and history. Cursor's can take several GB. A file that ends with 'wal' or 'shm' belongs to a database that is open, and holds its newest changes."

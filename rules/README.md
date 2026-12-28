@@ -113,4 +113,4 @@ Every command has to be in the list in [`tool.rs`](../core/sweep-core/src/tool.r
 
 ## Credits
 
-The starter rules follow [`docs/RULES-CATALOG.md`](../docs/RULES-CATALOG.md) and the documentation linked in each rule. The places of the app cache rules come from [Mole V1.42.0](https://github.com/tw93/mole/tree/V1.42.0) by tw93, under the [MIT licence](../NOTICE), and each rule links to the file. No rule file was copied from another project. The principle that a folder a tool runs from is not a cache comes from [Mole](https://github.com/tw93/Mole).
+The starter rules follow [`docs/RULES-CATALOG.md`](../docs/RULES-CATALOG.md) and the documentation linked in each rule. The places of the app cache, user and system rules come from [Mole V1.42.0](https://github.com/tw93/mole/tree/V1.42.0) by tw93, under the [MIT licence](../NOTICE), and each rule links to the file. No rule file was copied from another project. The principle that a folder a tool runs from is not a cache comes from [Mole](https://github.com/tw93/Mole).

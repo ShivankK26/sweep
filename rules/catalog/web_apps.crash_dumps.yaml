@@ -1,0 +1,16 @@
+id: web_apps.crash_dumps
+app: {name: Crash reports of apps}
+category: system
+tier: 1
+targets:
+  - path: "~/Library/Application Support/*/Crashpad/{completed,pending}"
+    search: walk
+    include: ['\.(dmp|meta)$']
+    min_age_days: 30
+action: {type: trash}
+rebuild: {cost: none, notes: "They are not made again, and you do not need them"}
+explanation: "What apps such as chat and note apps wrote down when they crashed, unchanged for 30 days."
+warning: "Keep them if you are still reporting a crash to a developer."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://chromium.googlesource.com/crashpad/crashpad/+/HEAD/doc/overview_design.md

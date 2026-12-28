@@ -106,6 +106,31 @@ Traps next to caches. Each has a line in a fixture that must not match:
 - `~/Library/Caches/Coursier/{arc,jvm}` are installed programs.
 - `~/.ccache/ccache.conf`, `~/.bundle/config`, `~/.expo/state.json`: settings and sign-ins.
 
+## The user and the system
+
+Built in P3-05 from the places in `user.sh` and `system.sh` of [Mole V1.42.0](https://github.com/tw93/mole/tree/V1.42.0) (MIT, tw93, see [NOTICE](../NOTICE)). [COVERAGE.md](COVERAGE.md#user) has every single one.
+
+| What | T | Why not lower | Rules |
+|---|---|---|---|
+| Logs and crash reports of the user, 30 days old | 1 | | `user.old_logs`, `user.old_container_logs`, `user.crash_reports`, `web_apps.crash_dumps`, `transporter.logs` |
+| Icons, thumbnails, compiled graphics programs | 1 | | `macos.icon_cache`, `quicklook.thumbnails`, `web_apps.gpu_caches` |
+| Caches of macOS services, Siri, Maps, Photos, fonts | 2 | macOS uses them all the time, and some take long to build again | `macos.service_caches`, `siri.caches`, `apple_maps.cache`, `photos.analysis_cache`, `apple_intelligence.caches`, `macos.font_caches` and others |
+| Unfinished downloads, copies of attachments, windows of apps, temporary items | 2 | In rare cases somebody still wants them | `downloads.unfinished`, `apple_mail.old_downloads`, `user.saved_app_state`, `user.temporary_items` |
+| Firmware for iPhones, videos of the wallpaper | 2 | Another download is large | `ios.firmware`, `wallpaper.videos` |
+| Logs, caches, videos and installers of the system | 2 | They need an administrator, so Sweep only shows them | `system.*`, `adobe.system_logs`, `macos.installer_apps`, `macos.install_leftovers` |
+| The Trash, backups of iPhones, recent items | 3 | Only the user can decide | `user.trash`, `ios.device_backups`, `privacy.recent_items` |
+| Sign-in caches, `/private/tmp` | 3 | Nobody can tell what still needs them | `macos.account_caches`, `system.old_temp_files` |
+| Downloaded updates | 4 | One may be waiting for a restart | `macos.downloaded_updates` |
+
+Messages, Mail, and what macOS keeps in `/private/var` have no rules, because the path guard refuses them. `sweep kept` shows their sizes.
+
+Traps next to them. Each has a line in a fixture that must not match:
+
+- `~/Library/Logs/**/*.sqlite`: some apps keep data next to their logs.
+- `~/Library/Containers/*/Data/Documents/*.log` belongs to the user, whatever it is called.
+- `~/Library/Application Support/com.apple.wallpaper/Store` has the user's choice of wallpaper.
+- `/private/tmp/.s.PGSQL.5432.lock` is in use as long as the database runs.
+
 ## Rule schema (YAML)
 ```yaml
 id: string                # dotted: xcode.derived_data

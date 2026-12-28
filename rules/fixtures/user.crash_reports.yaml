@@ -1,0 +1,18 @@
+files:
+  - {path: Library/Logs/DiagnosticReports/App-2026.ips, age_days: 45, size: 20000}
+  - {path: Library/Logs/DiagnosticReports/Retired/App.cpu_resource.diag, age_days: 45}
+  - {path: Library/Logs/DiagnosticReports/App-new.ips, age_days: 2}
+  - {path: Library/Logs/CrashReporter/MobileDevice/My iPhone/App.ips.synced, age_days: 400}
+  - {path: Library/DiagnosticReports/App.crash, age_days: 31}
+  - {path: Library/Application Support/CrashReporter/App_0A1B.plist, age_days: 60}
+  - {path: Library/Application Support/CrashReporter/App_2C3D.plist, age_days: 29}
+  - {path: Library/Logs/App/old.log, age_days: 400}
+  - {path: Library/Preferences/com.example.app.plist, age_days: 400}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/CrashReporter/App_0A1B.plist
+    - Library/DiagnosticReports/App.crash
+    - Library/Logs/CrashReporter/MobileDevice/My iPhone/App.ips.synced
+    - Library/Logs/DiagnosticReports/App-2026.ips
+    - Library/Logs/DiagnosticReports/Retired/App.cpu_resource.diag

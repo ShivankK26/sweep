@@ -1,0 +1,12 @@
+id: apple_intelligence.caches
+app: {name: Apple Intelligence, bundle_ids: [com.apple.e5rt.e5bundlecache, com.apple.NeptuneOneExtension]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.apple.e5rt.e5bundlecache", search: file}
+  - {path: "~/Library/Containers/com.apple.NeptuneOneExtension/Data/Library/Caches", search: children}
+action: {type: trash}
+rebuild: {cost: medium, notes: "macOS prepares the models for this Mac again. The first use takes longer"}
+explanation: "Models that macOS has prepared for the Neural Engine of this Mac. The downloaded models themselves belong to macOS and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

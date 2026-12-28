@@ -1,0 +1,18 @@
+files:
+  - {path: Library/Containers/com.example.app/Data/Library/Logs/app.log, age_days: 31, size: 20000}
+  - {path: Library/Containers/com.example.app/Data/Library/Logs/old/app.log.2.gz, age_days: 90}
+  - {path: Library/Containers/com.example.app/Data/Library/Logs/new.log, age_days: 2}
+  - {path: Library/Containers/com.example.app/Data/Library/Logs/chats.sqlite, age_days: 400}
+  - {path: Library/Containers/com.example.app/Data/Documents/diary.log, age_days: 400}
+  - {path: Library/Group Containers/ABCDE12345.com.example/Logs/sync-1.log, age_days: 45}
+  - {path: Library/Group Containers/group.com.example/Library/Logs/x.log-20260101, age_days: 45}
+  - {path: Library/Group Containers/group.com.example/Library/Preferences/x.log, age_days: 45}
+  - {path: Library/Containers/com.apple.mail/Data/Documents/x, age_days: 400}
+expect:
+  tier: 2
+  items:
+    - Library/Containers/com.example.app/Data/Library/Logs/app.log
+    - Library/Containers/com.example.app/Data/Library/Logs/old/app.log.2.gz
+    - Library/Group Containers/ABCDE12345.com.example/Logs/sync-1.log
+    - Library/Group Containers/group.com.example/Library/Logs/x.log-20260101
+  denied: [Library/Containers/com.apple.mail/Data/Documents/x]

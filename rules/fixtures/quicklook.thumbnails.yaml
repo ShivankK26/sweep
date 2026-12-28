@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/com.apple.QuickLook.thumbnailcache/index.sqlite, size: 20000}
+  - {path: Library/Caches/Quick Look/thumbnails.data}
+  - {path: Library/QuickLook/Example.qlgenerator/Contents/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Quick Look/thumbnails.data
+    - Library/Caches/com.apple.QuickLook.thumbnailcache

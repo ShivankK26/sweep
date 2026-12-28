@@ -1,0 +1,18 @@
+id: web_apps.gpu_caches
+app: {name: Apps built on Chromium}
+category: system
+tier: 1
+targets:
+  # The one kind of folder that is safe to name for every app: only Chromium uses these
+  # names, the content is always made again, and an app that runs has the files open.
+  # `Cache` and `Code Cache` do not have all three, so they need a rule for each app.
+  # The id is this late in the alphabet so that rules for single apps come first.
+  - path: "~/Library/Application Support/*/{GPUCache,DawnCache,GrShaderCache,GraphiteDawnCache,DawnGraphiteCache,DawnWebGPUCache}"
+    search: glob
+    include: ['(?i)^(GPUCache|DawnCache|GrShaderCache|GraphiteDawnCache|DawnGraphiteCache|DawnWebGPUCache)$']
+action: {type: trash}
+rebuild: {cost: low, notes: "The app makes them again. Its next start can take a moment longer"}
+explanation: "Programs for the graphics chip that apps such as chat and note apps have prepared. They are made with the same technology as Chrome. Nothing of yours is in them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md

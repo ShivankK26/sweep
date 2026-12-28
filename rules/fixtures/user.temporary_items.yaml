@@ -1,0 +1,7 @@
+files:
+  - {path: Library/Caches/TemporaryItems/folder.501/x.tmp, age_days: 8, size: 20000}
+  - {path: Library/Caches/TemporaryItems/now/x.tmp, age_days: 1}
+  - {path: Library/Caches/com.example/TemporaryItems/x, age_days: 90}
+expect:
+  tier: 2
+  items: [Library/Caches/TemporaryItems/folder.501]

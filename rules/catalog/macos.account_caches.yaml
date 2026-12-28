@@ -1,0 +1,13 @@
+id: macos.account_caches
+app: {name: Apple Account, bundle_ids: [com.apple.akd]}
+category: system
+# Mole cleans these. Nobody has shown that signing in survives it, and they are small.
+tier: 3
+targets:
+  - {path: "~/Library/Caches/com.apple.akd", search: file}
+  - {path: "~/Library/IdentityCaches", search: children}
+action: {type: review_only}
+rebuild: {cost: low, notes: "macOS asks Apple's servers again, and may ask you to sign in"}
+explanation: "What macOS remembers about your Apple Account and the people you are in contact with. Sweep only shows it, because it is about signing in."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

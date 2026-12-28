@@ -1,0 +1,14 @@
+files:
+  - {path: system/private/tmp/build-old/x.o, age_days: 8, size: 20000}
+  - {path: system/private/tmp/dump.sql, age_days: 60}
+  - {path: system/private/var/tmp/x.tmp, age_days: 60}
+  - {path: system/private/tmp/now.txt, age_days: 1}
+  - {path: system/private/tmp/.s.PGSQL.5432.lock, age_days: 60}
+  - {path: system/private/var/tmp/_bazel_alex/x, age_days: 60}
+  - {path: system/private/var/db/x, age_days: 60}
+expect:
+  tier: 3
+  items:
+    - system/private/tmp/build-old
+    - system/private/tmp/dump.sql
+    - system/private/var/tmp/x.tmp

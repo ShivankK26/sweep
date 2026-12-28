@@ -1,0 +1,13 @@
+id: system.crash_reports
+app: {name: Crash reports}
+category: system
+tier: 2
+targets:
+  - {path: "/Library/Logs/DiagnosticReports", search: walk, min_age_days: 7}
+action: {type: review_only}
+rebuild: {cost: none, notes: "They are not made again, and nothing needs them"}
+explanation: "What macOS wrote down when a part of the system crashed, hung or used too much energy, more than a week ago. The reports belong to the system, so Sweep only shows them."
+warning: "Keep them if you are looking for the reason why your Mac restarts or is slow."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh
+  - https://support.apple.com/guide/console/welcome/mac

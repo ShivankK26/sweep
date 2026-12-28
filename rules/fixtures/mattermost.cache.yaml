@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Application Support/Mattermost/Cache/Cache_Data/x, size: 20000}
+  - {path: Library/Application Support/Mattermost/Code Cache/js/x}
+  - {path: Library/Application Support/Mattermost/GPUCache/x}
+  - {path: Library/Application Support/Mattermost/IndexedDB/x}
+  - {path: Library/Application Support/Mattermost/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Mattermost/Cache
+    - Library/Application Support/Mattermost/Code Cache
+    - Library/Application Support/Mattermost/GPUCache

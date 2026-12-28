@@ -1,0 +1,18 @@
+files:
+  - {path: system/private/var/log/install.log, age_days: 8, size: 20000}
+  - {path: system/private/var/log/system.log.0.gz, age_days: 8}
+  - {path: system/private/var/log/asl/2026.01.01.G80.asl, age_days: 60}
+  - {path: system/private/var/log/system.log, age_days: 0}
+  - {path: system/private/var/log/wtmp, age_days: 60}
+  - {path: system/private/var/db/diagnostics/Persist/x.tracev3, age_days: 60}
+  - {path: system/Library/Logs/Example/x.log.1, age_days: 60}
+  - {path: system/Library/Logs/Example/state.db, age_days: 60}
+  - {path: system/Library/Logs/Adobe/x.log, age_days: 60}
+  - {path: system/Library/Logs/DiagnosticReports/x.log, age_days: 60}
+expect:
+  tier: 2
+  items:
+    - system/Library/Logs/Example/x.log.1
+    - system/private/var/log/asl/2026.01.01.G80.asl
+    - system/private/var/log/install.log
+    - system/private/var/log/system.log.0.gz

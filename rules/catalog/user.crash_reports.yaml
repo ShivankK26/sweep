@@ -1,0 +1,16 @@
+id: user.crash_reports
+app: {name: Crash reports}
+category: system
+tier: 1
+targets:
+  # Everything in here is a report, whatever its name ends with.
+  - {path: "~/Library/Logs/{DiagnosticReports,CrashReporter}", search: walk, min_age_days: 30}
+  - {path: "~/Library/DiagnosticReports", search: walk, min_age_days: 30}
+  - {path: "~/Library/Application Support/CrashReporter", search: walk, min_age_days: 30}
+action: {type: trash}
+rebuild: {cost: none, notes: "They are not made again, and nothing needs them"}
+explanation: "What macOS wrote down when an app crashed or hung, also on iPhones and iPads that you connected. Only reports that are 30 days old."
+warning: "Keep them if you are still reporting a crash to a developer."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://support.apple.com/guide/console/welcome/mac

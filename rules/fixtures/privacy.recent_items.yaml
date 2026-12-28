@@ -1,0 +1,16 @@
+files:
+  - {path: Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl2}
+  - {path: Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl4}
+  - {path: Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentServers.sfl}
+  - {path: Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl3}
+  - {path: Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.FavoriteItems.sfl2}
+  - {path: Library/Preferences/com.apple.recentitems.plist}
+  - {path: Library/Preferences/com.apple.finder.plist}
+expect:
+  tier: 3
+  items:
+    - Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl2
+    - Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl4
+    - Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl3
+    - Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentServers.sfl
+    - Library/Preferences/com.apple.recentitems.plist

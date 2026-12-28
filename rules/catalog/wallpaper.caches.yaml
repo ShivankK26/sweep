@@ -1,0 +1,16 @@
+id: wallpaper.caches
+app:
+  name: Wallpaper
+  bundle_ids: [com.apple.wallpaper.agent, com.apple.wallpaper.extension.aerials, com.apple.wallpaper]
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches", search: children}
+  - {path: "~/Library/Containers/com.apple.wallpaper.extension.aerials/Data/tmp", search: children}
+  - {path: "~/Library/Application Support/com.apple.wallpaper/aerials/thumbnails", search: children}
+never_touch: ["~/Library/Application Support/com.apple.wallpaper/Store"]
+action: {type: trash}
+rebuild: {cost: low, notes: "macOS makes or downloads them again when you open the Wallpaper settings"}
+explanation: "Small pictures and temporary files of the wallpaper settings. Your wallpaper and your own pictures stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

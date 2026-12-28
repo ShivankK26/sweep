@@ -1,0 +1,21 @@
+files:
+  - {path: Library/Application Support/Example/GPUCache/data_0, size: 20000}
+  - {path: Library/Application Support/Example/DawnCache/data_0}
+  - {path: Library/Application Support/Example/GrShaderCache/data_0}
+  - {path: Library/Application Support/Example/GraphiteDawnCache/data_0}
+  - {path: Library/Application Support/Example/DawnGraphiteCache/data_0}
+  - {path: Library/Application Support/Example/DawnWebGPUCache/data_0}
+  - {path: Library/Application Support/Example/Cache/Cache_Data/data_0}
+  - {path: Library/Application Support/Example/Code Cache/js/x}
+  - {path: Library/Application Support/Example/Local Storage/leveldb/x}
+  - {path: Library/Application Support/Example/Cookies}
+  - {path: Library/Application Support/Game/Saves/GPUCache/x}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Example/DawnCache
+    - Library/Application Support/Example/DawnGraphiteCache
+    - Library/Application Support/Example/DawnWebGPUCache
+    - Library/Application Support/Example/GPUCache
+    - Library/Application Support/Example/GrShaderCache
+    - Library/Application Support/Example/GraphiteDawnCache

@@ -1,0 +1,6 @@
+files:
+  - {path: system/Library/Caches/com.apple.iconservices.store/x.isdata, size: 20000}
+  - {path: system/Library/Caches/com.apple.other/x}
+expect:
+  tier: 2
+  items: [system/Library/Caches/com.apple.iconservices.store]

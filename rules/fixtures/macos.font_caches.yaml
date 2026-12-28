@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/com.apple.FontRegistry/user/fontregistry.user, size: 20000}
+  - {path: Library/Caches/com.apple.ATS/x}
+  - {path: Library/Fonts/Example.ttf}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.ATS
+    - Library/Caches/com.apple.FontRegistry

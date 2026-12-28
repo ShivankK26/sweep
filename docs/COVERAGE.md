@@ -24,7 +24,7 @@ Some notes start with words that tell which gaps need more than a rule file:
 
 | Words | Meaning |
 |---|---|
-| Blocked | The path guard refuses the place, and that does not change. A rule of tier 1 to 3 is refused. One of tier 4 is accepted, but a scan then lists the place under "Found but not offered", without a size. Everything else needs a way of its own, such as `sweep large` has for single files |
+| Blocked | The path guard refuses the place, and that does not change. A rule of tier 1 to 3 is refused. One of tier 4 is accepted, but a scan then lists the place under "Found but not offered", without a size. Everything else needs a way of its own: `sweep kept` has the sizes of what is left alone, and `sweep large` moves single files |
 | Needs the engine | A rule cannot say this yet, for example "all versions but the newest" |
 | Needs an administrator | The place belongs to root, and no cleanup asks for a password. Only `sweep optimize` runs a few commands of macOS with `sudo`. A rule with `requires_admin: true` shows it and cannot clean it |
 | Planned | Somebody works on it |
@@ -503,105 +503,105 @@ From `user.sh` and `apps.sh`.
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `~/.Trash/*` | gap | 2 | Moving it to the Trash frees nothing. Show the size and let the user empty it in Finder |
-| `~/Library/Caches/*` | partly `user.app_caches` | 1 | A rule for all apps is refused on purpose. Missing: every app that has no rule. The rows with single apps are the list to work through |
-| `~/Library/Logs/*` | partly `user.old_logs` | 1 | Only `.log` files and crash reports that are 30 days old |
-| `~/Library/Preferences/com.apple.recentitems.plist` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl2` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl2` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentServers.sfl2` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl2` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentServers.sfl` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl` | gap | 3 | Recent items. A trace, not space: for `sweep privacy`. Newer macOS versions use `.sfl3` and `.sfl4` |
-| `~/Downloads/*.download` | gap | 2 | Unfinished download. Only if nothing has it open and it is some days old |
-| `~/Downloads/*.crdownload` | gap | 2 | Unfinished download. Only if nothing has it open and it is some days old |
-| `~/Downloads/*.part` | gap | 2 | Unfinished download. Only if nothing has it open and it is some days old |
-| `~/Library/Mail Downloads/*` | gap | 2 | The same on older macOS versions, after 30 days. Not while Mail runs |
-| `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/*` | gap | 4 | Blocked: `~/Library/Containers/com.apple.mail`. Copies of attachments that were opened. Mole takes them after 30 days |
-| `$DARWIN_USER_TEMP_DIR/**` | gap | 2 | Blocked: `/var/folders`. macOS cleans it itself after 3 days |
-| `$DARWIN_USER_CACHE_DIR/**` | gap | 4 | Blocked: `/var/folders`. macOS manages it itself |
-| `~/**/.DS_Store` | gap | 3 | How the user arranged folders in Finder, a few kB each. No space to gain |
-| `~/Library/Messages/StickerCache/*` | gap | 4 | Blocked: `~/Library/Messages`. Messages sticker cache |
-| `~/Library/Messages/Caches/Previews/Attachments/*` | gap | 4 | Blocked: `~/Library/Messages`. Messages preview attachment cache |
-| `~/Library/Messages/Caches/Previews/StickerCache/*` | gap | 4 | Blocked: `~/Library/Messages`. Messages preview sticker cache |
-| `~/Library/Application Support/CrashReporter/**` | gap | 1 | Notes about crashes, after 30 days |
-| `~/Library/Application Support/com.apple.idleassetsd/**` | gap | 2 | Videos of the screen saver, after 30 days. Downloaded again |
-| `~/Library/Saved Application State/*` | gap | 2 | Windows that apps open again after a restart. By app, never as a whole |
-| `~/Library/Caches/com.apple.photoanalysisd` | gap | 2 | Photo analysis cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.akd` | gap | 2 | Apple ID cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.WebKit.Networking/*` | gap | 2 | WebKit network cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/DiagnosticReports/*` | gap | 1 | Crash reports. macOS uses `~/Library/Logs/DiagnosticReports`, which `user.old_logs` has |
-| `~/Library/Caches/com.apple.QuickLook.thumbnailcache` | gap | 1 | Quick Look on older macOS versions. Now in `/private/var/folders`, see `qlmanage -r cache` |
-| `~/Library/Caches/Quick Look/*` | gap | 1 | Quick Look on older macOS versions. Now in `/private/var/folders`, see `qlmanage -r cache` |
-| `~/Library/Caches/com.apple.iconservices*` | gap | 1 | Icon cache. Built again at once |
-| `~/Library/IdentityCaches/*` | gap | 2 | Identity caches. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Suggestions/*` | gap | 4 | Blocked: `~/Library/Suggestions`. Siri suggestions cache |
-| `~/Library/Calendars/Calendar Cache` | gap | 4 | Blocked: `~/Library/Calendars`. Calendar cache |
-| `~/Library/Application Support/AddressBook/Sources/*/Photos.cache` | gap | 4 | Blocked: `~/Library/Application Support/AddressBook`. Address Book photo cache |
-| `~/Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches/*` | gap | 2 | Wallpaper agent cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/*` | gap | 2 | What macOS worked out about photos. Said to grow to many GB on some Macs, so measure it first |
-| `~/Library/Containers/com.apple.mediaanalysisd/Data/tmp/*` | gap | 2 | What macOS worked out about photos. Said to grow to many GB on some Macs, so measure it first |
-| `~/Library/Containers/com.apple.AppStore/Data/Library/Caches/*` | gap | 2 | App Store cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.configurator.xpc.InternetService/Data/tmp/*` | gap | 2 | Apple Configurator temp files. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.wallpaper.extension.aerials/Data/tmp/*` | gap | 2 | Wallpaper aerials temp files. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.geod/Data/tmp/*` | gap | 2 | Geod temp files. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.stocks/Data/Library/Caches/*` | gap | 2 | Stocks cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Application Support/com.apple.wallpaper/aerials/thumbnails/*` | gap | 1 | Wallpaper aerials thumbnails |
-| `~/Library/Caches/com.apple.helpd/*` | gap | 2 | macOS Help system cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/GeoServices/*` | gap | 2 | Maps geo tile cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.AvatarUI.AvatarPickerMemojiPicker/Data/Library/Caches/*` | gap | 2 | Memoji picker cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.AMPArtworkAgent/Data/Library/Caches/*` | gap | 2 | Music album art cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Caches/*` | gap | 2 | CoreDevice service cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.NeptuneOneExtension/Data/Library/Caches/*` | gap | 2 | Apple Intelligence extension cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/com.apple.AppleMediaServicesUI.UtilityExtension/Data/tmp/*` | gap | 2 | Apple Media Services temp files. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.AppleMediaServices/*` | gap | 2 | Apple Media Services cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.duetexpertd/*` | gap | 2 | Duet Expert cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.parsecd/*` | gap | 2 | Parsecd cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.python/*` | gap | 2 | Apple Python cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Caches/com.apple.e5rt.e5bundlecache/*` | gap | 2 | Apple Intelligence runtime cache. macOS keeps it itself. Measure it on a Mac before writing a rule |
-| `~/Library/Containers/*/Data/Library/Caches/*` | gap | 1 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Needs Full Disk Access |
-| `~/Library/Group Containers/*/Logs/*` | gap | 1 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never Apple's. Needs Full Disk Access |
-| `~/Library/Group Containers/*/Library/Logs/*` | gap | 1 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never Apple's. Needs Full Disk Access |
-| `~/Library/Group Containers/*/tmp/*` | gap | 2 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never Apple's. Needs Full Disk Access |
-| `~/Library/Group Containers/*/Library/tmp/*` | gap | 2 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never Apple's. Needs Full Disk Access |
-| `~/Library/Group Containers/*/Caches/*` | gap | 1 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never Apple's. Needs Full Disk Access |
-| `~/Library/Group Containers/*/Library/Caches/*` | gap | 1 | A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never Apple's. Needs Full Disk Access |
-| `/Volumes/<disk>/.TemporaryItems` | gap | 4 | Blocked: hidden folders at the top of a disk |
-| `/Volumes/<disk>/.Trashes` | gap | 4 | Blocked: hidden folders at the top of a disk. Finder empties it |
-| `/Volumes/<disk>/**/.DS_Store` | gap | 3 | `._` files hold tags and other attributes on disks that are not APFS. Almost no space to gain |
-| `/Volumes/<disk>/**/._*` | gap | 3 | `._` files hold tags and other attributes on disks that are not APFS. Almost no space to gain |
-| `~/Library/Application Support/*/Code Cache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/GPUCache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/DawnCache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/GrShaderCache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/GraphiteDawnCache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/DawnGraphiteCache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/DawnWebGPUCache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/Crashpad/completed/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. |
-| `~/Library/Application Support/*/Cache/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never where the folder has no other sign of Chromium |
-| `~/Library/Application Support/*/CachedData/*` | gap | 1 | Apps built on Chromium. A rule for all apps is refused on purpose. One rule per app, or a list of apps. Never where the folder has no other sign of Chromium |
-| `~/Library/Group Containers/group.com.apple.contentdelivery/Logs/*` | gap | 1 | Logs of Apple's upload tools |
-| `~/Library/Group Containers/group.com.apple.contentdelivery/Library/Logs/*` | gap | 1 | Logs of Apple's upload tools |
-| `~/Library/iTunes/iPhone Software Updates/*.ipsw` | gap | 2 | Downloaded firmware, 5 to 10 GB each. Not during an update of a device |
-| `~/Library/iTunes/iPad Software Updates/*.ipsw` | gap | 2 | Downloaded firmware, 5 to 10 GB each. Not during an update of a device |
-| `~/Library/iTunes/iPod Software Updates/*.ipsw` | gap | 2 | Downloaded firmware, 5 to 10 GB each. Not during an update of a device |
-| `~/Library/Group Containers/*.group.com.apple.configurator/**/*.ipsw` | gap | 2 | Downloaded firmware, 5 to 10 GB each. Not during an update of a device |
-| `~/Library/Application Support/MobileSync/Backup` | gap | 3 | Mole only shows it. Often the largest personal item. Review only, the user deletes backups in Finder |
-| `~/Library/Mail` | gap | 4 | Blocked: `~/Library/Mail`. Mole only shows it |
-| `~/Library/Updates` | gap | 4 | Mole only shows it. An update may be waiting in it |
+| `~/.Trash/*` | `user.trash` | 3 | Only the size. The user empties it in Finder. `sweep kept` has the Trash of other disks |
+| `~/Library/Caches/*` | partly `user.app_caches`, `sweep scan` | 1 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning apps that have no rule. One rule for all is refused on purpose, because some tools run from there |
+| `~/Library/Logs/*` | `user.old_logs`, `user.crash_reports` | 1 | After 30 days, and only what is a log or a report by its name or folder |
+| `~/Library/Preferences/com.apple.recentitems.plist` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl2` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl2` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentServers.sfl2` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl2` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentServers.sfl` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentHosts.sfl` | `privacy.recent_items` | 3 | Only shown. A trace, not space. Also `.sfl3` and `.sfl4` of newer macOS versions |
+| `~/Downloads/*.download` | `downloads.unfinished` | 2 | After 7 days, and only if nothing has it open |
+| `~/Downloads/*.crdownload` | `downloads.unfinished` | 2 | After 7 days, and only if nothing has it open |
+| `~/Downloads/*.part` | `downloads.unfinished` | 2 | After 7 days, and only if nothing has it open |
+| `~/Library/Mail Downloads/*` | `apple_mail.old_downloads` | 2 | After 30 days |
+| `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/*` | `sweep kept` | 3 | Only the size, because the path guard refuses the container of Mail |
+| `$DARWIN_USER_TEMP_DIR/**` | `sweep kept` | 4 | Only the size. The path guard refuses `/var/folders`, and macOS cleans it itself after 3 days |
+| `$DARWIN_USER_CACHE_DIR/**` | `sweep kept` | 4 | Only the size. The path guard refuses `/var/folders`, and macOS manages it itself |
+| `~/**/.DS_Store` | gap | 3 | On purpose. How the user arranged folders in Finder, a few kB each. Finding them means reading the whole home folder |
+| `~/Library/Messages/StickerCache/*` | `sweep kept` | 4 | Only the size. The path guard refuses `~/Library/Messages` |
+| `~/Library/Messages/Caches/Previews/Attachments/*` | `sweep kept` | 4 | Only the size. The path guard refuses `~/Library/Messages` |
+| `~/Library/Messages/Caches/Previews/StickerCache/*` | `sweep kept` | 4 | Only the size. The path guard refuses `~/Library/Messages` |
+| `~/Library/Application Support/CrashReporter/**` | `user.crash_reports` | 1 | After 30 days |
+| `~/Library/Application Support/com.apple.idleassetsd/**` | `wallpaper.videos` | 2 | After 30 days, and only the videos. Also those in `com.apple.wallpaper/aerials/videos` |
+| `~/Library/Saved Application State/*` | `user.saved_app_state` | 2 | By app, if it was not used for 30 days |
+| `~/Library/Caches/com.apple.photoanalysisd` | `photos.analysis_cache` | 2 | |
+| `~/Library/Caches/com.apple.akd` | `macos.account_caches` | 3 | Only shown. Nobody has checked that signing in survives it |
+| `~/Library/Caches/com.apple.WebKit.Networking/*` | `macos.service_caches` | 2 | |
+| `~/Library/DiagnosticReports/*` | `user.crash_reports` | 1 | After 30 days. Newer macOS versions use `~/Library/Logs/DiagnosticReports`, which is in the same rule |
+| `~/Library/Caches/com.apple.QuickLook.thumbnailcache` | `quicklook.thumbnails` | 1 | Older macOS versions. `sweep privacy` has the place of newer ones |
+| `~/Library/Caches/Quick Look/*` | `quicklook.thumbnails` | 1 | Older macOS versions. `sweep privacy` has the place of newer ones |
+| `~/Library/Caches/com.apple.iconservices*` | `macos.icon_cache` | 1 | |
+| `~/Library/IdentityCaches/*` | `macos.account_caches` | 3 | Only shown. Nobody has checked that signing in survives it |
+| `~/Library/Suggestions/*` | `sweep kept` | 4 | Only the size. A live database |
+| `~/Library/Calendars/Calendar Cache` | `sweep kept` | 4 | Only the size. A live database |
+| `~/Library/Application Support/AddressBook/Sources/*/Photos.cache` | `sweep kept` | 4 | Only the size, because it is next to the database of Contacts |
+| `~/Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches/*` | `wallpaper.caches` | 2 | |
+| `~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/*` | `photos.analysis_cache` | 2 | |
+| `~/Library/Containers/com.apple.mediaanalysisd/Data/tmp/*` | `photos.analysis_cache` | 2 | |
+| `~/Library/Containers/com.apple.AppStore/Data/Library/Caches/*` | `app_store.cache` | 2 | |
+| `~/Library/Containers/com.apple.configurator.xpc.InternetService/Data/tmp/*` | `apple_configurator.temp_files` | 2 | |
+| `~/Library/Containers/com.apple.wallpaper.extension.aerials/Data/tmp/*` | `wallpaper.caches` | 2 | |
+| `~/Library/Containers/com.apple.geod/Data/tmp/*` | `apple_maps.cache` | 2 | |
+| `~/Library/Containers/com.apple.stocks/Data/Library/Caches/*` | `stocks.cache` | 2 | |
+| `~/Library/Application Support/com.apple.wallpaper/aerials/thumbnails/*` | `wallpaper.caches` | 2 | |
+| `~/Library/Caches/com.apple.helpd/*` | `macos.service_caches` | 2 | |
+| `~/Library/Caches/GeoServices/*` | `apple_maps.cache` | 2 | |
+| `~/Library/Containers/com.apple.AvatarUI.AvatarPickerMemojiPicker/Data/Library/Caches/*` | `macos.service_caches` | 2 | |
+| `~/Library/Containers/com.apple.AMPArtworkAgent/Data/Library/Caches/*` | `apple_music.artwork_cache` | 2 | |
+| `~/Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/Library/Caches/*` | `xcode.device_service_cache` | 2 | |
+| `~/Library/Containers/com.apple.NeptuneOneExtension/Data/Library/Caches/*` | `apple_intelligence.caches` | 2 | |
+| `~/Library/Containers/com.apple.AppleMediaServicesUI.UtilityExtension/Data/tmp/*` | `macos.service_caches` | 2 | |
+| `~/Library/Caches/com.apple.AppleMediaServices/*` | `macos.service_caches` | 2 | |
+| `~/Library/Caches/com.apple.duetexpertd/*` | `siri.caches` | 2 | Also those of dictation and spoken text |
+| `~/Library/Caches/com.apple.parsecd/*` | `siri.caches` | 2 | Also those of dictation and spoken text |
+| `~/Library/Caches/com.apple.python/*` | `macos.service_caches` | 2 | |
+| `~/Library/Caches/com.apple.e5rt.e5bundlecache/*` | `apple_intelligence.caches` | 2 | |
+| `~/Library/Containers/*/Data/Library/Caches/*` | partly `sweep scan` | 1 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning them. A rule for all apps is refused on purpose, because not all of them can make it again. One rule per app, or a list of apps |
+| `~/Library/Group Containers/*/Logs/*` | `user.old_container_logs` | 1 | After 30 days, and only what is a log by its name. Also the logs in `~/Library/Containers` |
+| `~/Library/Group Containers/*/Library/Logs/*` | `user.old_container_logs` | 1 | After 30 days, and only what is a log by its name. Also the logs in `~/Library/Containers` |
+| `~/Library/Group Containers/*/tmp/*` | partly `sweep scan` | 2 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning them. A rule for all apps is refused on purpose, because apps share data here that they cannot make again. One rule per app, or a list of apps |
+| `~/Library/Group Containers/*/Library/tmp/*` | partly `sweep scan` | 2 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning them. A rule for all apps is refused on purpose, because apps share data here that they cannot make again. One rule per app, or a list of apps |
+| `~/Library/Group Containers/*/Caches/*` | partly `sweep scan` | 2 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning them. A rule for all apps is refused on purpose, because apps share data here that they cannot make again. One rule per app, or a list of apps |
+| `~/Library/Group Containers/*/Library/Caches/*` | partly `sweep scan` | 2 | `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning them. A rule for all apps is refused on purpose, because apps share data here that they cannot make again. One rule per app, or a list of apps |
+| `/Volumes/<disk>/.TemporaryItems` | `sweep kept` | 4 | Only the size. The path guard refuses hidden folders at the top of a disk |
+| `/Volumes/<disk>/.Trashes` | `sweep kept` | 3 | Only the size of what the user deleted. Finder empties it |
+| `/Volumes/<disk>/**/.DS_Store` | gap | 3 | On purpose. `._` files hold tags and other attributes on disks that are not APFS. Almost no space to gain |
+| `/Volumes/<disk>/**/._*` | gap | 3 | On purpose. `._` files hold tags and other attributes on disks that are not APFS. Almost no space to gain |
+| `~/Library/Application Support/*/Code Cache/*` | partly `notion.cache`, `signal.cache`, `linear.cache`, `element.cache`, `mattermost.cache`, `clickup.cache`, `loom.cache`, `sweep scan` | 1 | And the apps in App caches and Developer. `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning every other app. A rule for all is refused on purpose: the folder can belong to a program that is not built on Chromium, or that runs without having it open |
+| `~/Library/Application Support/*/GPUCache/*` | `web_apps.gpu_caches` | 1 | |
+| `~/Library/Application Support/*/DawnCache/*` | `web_apps.gpu_caches` | 1 | |
+| `~/Library/Application Support/*/GrShaderCache/*` | `web_apps.gpu_caches` | 1 | |
+| `~/Library/Application Support/*/GraphiteDawnCache/*` | `web_apps.gpu_caches` | 1 | |
+| `~/Library/Application Support/*/DawnGraphiteCache/*` | `web_apps.gpu_caches` | 1 | |
+| `~/Library/Application Support/*/DawnWebGPUCache/*` | `web_apps.gpu_caches` | 1 | |
+| `~/Library/Application Support/*/Crashpad/completed/*` | `web_apps.crash_dumps` | 1 | After 30 days |
+| `~/Library/Application Support/*/Cache/*` | partly `notion.cache`, `signal.cache`, `linear.cache`, `element.cache`, `mattermost.cache`, `clickup.cache`, `loom.cache`, `sweep scan` | 1 | And the apps in App caches and Developer. `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning every other app. A rule for all is refused on purpose: the folder can belong to a program that is not built on Chromium, or that runs without having it open |
+| `~/Library/Application Support/*/CachedData/*` | partly `vscode.cache`, `sweep scan` | 1 | Only editors have it. `sweep scan` lists folders of 200 MB or more that no rule knows, with their app. Missing: cleaning every other editor built on VS Code |
+| `~/Library/Group Containers/group.com.apple.contentdelivery/Logs/*` | `transporter.logs` | 1 | After 30 days |
+| `~/Library/Group Containers/group.com.apple.contentdelivery/Library/Logs/*` | `transporter.logs` | 1 | After 30 days |
+| `~/Library/iTunes/iPhone Software Updates/*.ipsw` | `ios.firmware` | 2 | 5 to 10 GB each |
+| `~/Library/iTunes/iPad Software Updates/*.ipsw` | `ios.firmware` | 2 | 5 to 10 GB each |
+| `~/Library/iTunes/iPod Software Updates/*.ipsw` | `ios.firmware` | 2 | 5 to 10 GB each |
+| `~/Library/Group Containers/*.group.com.apple.configurator/**/*.ipsw` | `ios.firmware` | 2 | 5 to 10 GB each |
+| `~/Library/Application Support/MobileSync/Backup` | `ios.device_backups` | 3 | One item for each backup. The user deletes them in Finder |
+| `~/Library/Mail` | `sweep kept` | 3 | Mole only shows it too |
+| `~/Library/Updates` | `macos.downloaded_updates` | 4 | Mole only shows it |
 | `~/Library/Developer/Xcode/Archives` | `xcode.archives` | 3 | Mole only shows it |
 | `~/.lmstudio/models` | `lm_studio.models` | 3 | Mole only shows it. `sweep models` removes single ones |
-| `~/OrbStack` | gap | 4 | Mole only shows it. OrbStack mounts its containers and volumes here, so do not measure it twice |
-| `~/.lima` | gap | 4 | Mole only shows it. The disks of virtual machines, also Colima's |
+| `~/OrbStack` | `containers.vm_disks` | 4 | Mole only shows it. The folder shows what is in the disk of OrbStack, so Sweep measures the disk |
+| `~/.lima` | `containers.vm_disks` | 4 | Mole only shows it. Also the disks of Colima |
 | `~/Library/pnpm/store` | `pnpm.store` | 2 | Mole only shows it |
 | `docker system df` | partly `docker.build_cache` | 2 | Mole only shows it. Missing: images, containers and volumes. Volumes can hold databases, so tier 3 |
 | `~/Library/Caches/{com,org,net,io}.* (app is gone)` | `sweep uninstall` | 2 | With `--orphans`, and in more folders than Mole |
 | `~/Library/Logs/{com,org,net,io}.* (app is gone)` | `sweep uninstall` | 2 | With `--orphans`, and in more folders than Mole |
 | `~/Library/Saved Application State/*.savedState (app is gone)` | `sweep uninstall` | 2 | With `--orphans`, and in more folders than Mole |
-| `~/Library/Application Support/Claude/**/*.bundle (app is gone)` | gap | 2 | Several GB. `sweep uninstall` has it if the user removes the app with Sweep. Afterwards `--orphans` misses it, because the folder has no bundle id |
-| `~/Library/Containers/*com.macpaw.CleanMyMac*` | gap | 2 | Empty container, no space to gain. macOS may refuse to remove it |
+| `~/Library/Application Support/Claude/**/*.bundle (app is gone)` | `claude_desktop.work` | 3 | Only shown, whether the app is gone or not |
+| `~/Library/Containers/*com.macpaw.CleanMyMac*` | gap | 2 | On purpose. An empty container, no space to gain, and macOS may refuse to remove it |
 
 ## System
 
@@ -609,39 +609,39 @@ From `system.sh`, and what the other files do in `/Library`. Mole asks for an ad
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `/Library/Application Support/com.apple.idleassetsd/Customer/**` | gap | 2 | Needs an administrator: a rule can only show it. Often several GB. Better: turn the videos off in System Settings |
-| `/Library/Apple/usr/share/rosetta/rosetta_update_bundle` | gap | 4 | Blocked: `/Library/Apple` |
-| `~/Library/Caches/com.apple.rosetta.update` | gap | 2 | Rosetta 2 update |
-| `~/Library/Caches/com.apple.amp.mediasevicesd` | gap | 2 | Media services. The name is misspelled in Mole, so it matches nothing |
-| `/Library/Caches/**/*.cache` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days. Never all of `/Library/Caches` |
-| `/Library/Caches/**/*.tmp` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days. Never all of `/Library/Caches` |
-| `/Library/Caches/**/*.log` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days. Never all of `/Library/Caches` |
-| `/private/tmp/*` | gap | 2 | Files at the top level after 7 days. Those of the user need no administrator. Programs may still need them |
-| `/private/var/tmp/*` | gap | 2 | Files at the top level after 7 days. Those of the user need no administrator. Programs may still need them |
-| `/Library/Logs/DiagnosticReports/*` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days |
-| `/private/var/log/**/*.log` | gap | 2 | Needs an administrator: a rule can only show it. macOS rotates most of them itself |
-| `/private/var/log/**/*.gz` | gap | 2 | Needs an administrator: a rule can only show it. macOS rotates most of them itself |
-| `/private/var/log/**/*.asl` | gap | 2 | Needs an administrator: a rule can only show it. macOS rotates most of them itself |
-| `/Library/Logs/Adobe/**` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days |
-| `/Library/Logs/CreativeCloud/**` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days |
-| `/Library/Logs/adobegc.log` | gap | 2 | Needs an administrator: a rule can only show it. After 7 days |
-| `/Library/Updates/*` | gap | 4 | Blocked: `/Library/Updates`. An update may be waiting in it |
-| `/macOS Install Data` | gap | 2 | Needs an administrator: a rule can only show it. Rest of an upgrade, after 14 days. Never while an update is waiting |
-| `/Applications/Install macOS*.app` | gap | 2 | 12 to 17 GB. Only if it is older than the installed macOS or 14 days old. Belongs to root, so usually only shown |
-| `/private/var/folders/*/*/X/*.code_sign_clone` | gap | 4 | Blocked: `/var/folders`. Copies of browsers, clones that take almost no space. Gone after a restart |
-| `/Library/Caches/com.apple.iconservices.store` | gap | 2 | Needs an administrator: a rule can only show it. Built again at once |
-| `/private/var/folders/*/*/C/*/com.apple.gpuarchiver` | gap | 4 | Blocked: `/var/folders`. Compiled graphics programs, which apps build again |
-| `/private/var/folders/*/*/C/*/com.apple.metal` | gap | 4 | Blocked: `/var/folders`. Compiled graphics programs, which apps build again |
-| `/private/var/folders/*/*/C/*/com.apple.metalfe` | gap | 4 | Blocked: `/var/folders`. Compiled graphics programs, which apps build again |
-| `/private/var/db/diagnostics/**` | gap | 4 | Blocked: `/var/db`. The unified log, which macOS limits itself |
-| `/private/var/db/DiagnosticPipeline/**` | gap | 4 | Blocked: `/var/db`. The unified log, which macOS limits itself |
-| `/private/var/db/powerlog/**` | gap | 4 | Blocked: `/var/db`. Battery statistics |
-| `/private/var/db/reportmemoryexception/MemoryLimitViolations/**` | gap | 4 | Blocked: `/var/db` |
-| `tmutil delete /Volumes/*/Backups.backupdb/**/*.inProgress` | gap | 3 | A backup that did not finish, after 48 hours. Show it. Only `tmutil` may remove it, and it needs an administrator |
-| `tmutil listlocalsnapshots /` | gap | 3 | Mole only counts them. A read-only list. Tell Time Machine's from those of macOS updates, and never suggest to delete the latter |
+| `/Library/Application Support/com.apple.idleassetsd/Customer/**` | `system.screen_saver_videos` | 2 | Shown only, because it needs an administrator. Often several GB |
+| `/Library/Apple/usr/share/rosetta/rosetta_update_bundle` | `sweep kept` | 4 | Only the size. The path guard refuses `/Library/Apple` |
+| `~/Library/Caches/com.apple.rosetta.update` | `macos.service_caches` | 2 | |
+| `~/Library/Caches/com.apple.amp.mediasevicesd` | `macos.service_caches` | 2 | The name is misspelled in Mole, so it probably matches nothing |
+| `/Library/Caches/**/*.cache` | `system.old_cache_files` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/Library/Caches/**/*.tmp` | `system.old_cache_files` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/Library/Caches/**/*.log` | `system.old_cache_files` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/private/tmp/*` | `system.old_temp_files` | 3 | Shown only, after 7 days. Sockets and locks of running programs are here, and Sweep cannot tell them apart |
+| `/private/var/tmp/*` | `system.old_temp_files` | 3 | Shown only, after 7 days. Sockets and locks of running programs are here, and Sweep cannot tell them apart |
+| `/Library/Logs/DiagnosticReports/*` | `system.crash_reports` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/private/var/log/**/*.log` | `system.old_logs` | 2 | Shown only, because it needs an administrator. After 7 days. Also logs in `/Library/Logs` |
+| `/private/var/log/**/*.gz` | `system.old_logs` | 2 | Shown only, because it needs an administrator. After 7 days. Also logs in `/Library/Logs` |
+| `/private/var/log/**/*.asl` | `system.old_logs` | 2 | Shown only, because it needs an administrator. After 7 days. Also logs in `/Library/Logs` |
+| `/Library/Logs/Adobe/**` | `adobe.system_logs` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/Library/Logs/CreativeCloud/**` | `adobe.system_logs` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/Library/Logs/adobegc.log` | `adobe.system_logs` | 2 | Shown only, because it needs an administrator. After 7 days |
+| `/Library/Updates/*` | `sweep kept` | 4 | Only the size. An update may be waiting in it |
+| `/macOS Install Data` | `macos.install_leftovers` | 2 | Shown only, because it needs an administrator. After 14 days |
+| `/Applications/Install macOS*.app` | `macos.installer_apps` | 2 | Shown only, because it needs an administrator. After 14 days, 12 to 17 GB each. Missing in comparison: Mole keeps the installer of the current version |
+| `/private/var/folders/*/*/X/*.code_sign_clone` | `sweep kept` | 4 | Only the size. Clones that take almost no space, gone after a restart |
+| `/Library/Caches/com.apple.iconservices.store` | `system.icon_cache` | 2 | Shown only, because it needs an administrator. |
+| `/private/var/folders/*/*/C/*/com.apple.gpuarchiver` | `sweep kept` | 4 | Only the size. Apps would have to make them again |
+| `/private/var/folders/*/*/C/*/com.apple.metal` | `sweep kept` | 4 | Only the size. Apps would have to make them again |
+| `/private/var/folders/*/*/C/*/com.apple.metalfe` | `sweep kept` | 4 | Only the size. Apps would have to make them again |
+| `/private/var/db/diagnostics/**` | `sweep kept` | 4 | Only the size. The unified log, which macOS limits itself |
+| `/private/var/db/DiagnosticPipeline/**` | `sweep kept` | 4 | Only the size. The unified log, which macOS limits itself |
+| `/private/var/db/powerlog/**` | `sweep kept` | 4 | Only the size. Battery statistics |
+| `/private/var/db/reportmemoryexception/MemoryLimitViolations/**` | `sweep kept` | 4 | Only the size |
+| `tmutil delete /Volumes/*/Backups.backupdb/**/*.inProgress` | gap | 3 | A backup that did not finish, after 48 hours. Show it. No rule may look on other disks, and only `tmutil` may remove it, as an administrator |
+| `tmutil listlocalsnapshots /` | gap | 3 | Mole only counts them. Needs a new question in `tool.rs`, like the rows in [Snapshots](#2-snapshots). Tell Time Machine's from those of macOS updates, and never suggest to delete the latter |
 | `/Library/LaunchDaemons/*.plist (app is gone)` | partly `sweep audit` | 2 | Shown with the reason. Missing: removing it needs an administrator |
 | `/Library/LaunchAgents/*.plist (app is gone)` | partly `sweep audit` | 2 | Shown with the reason. Missing: removing it needs an administrator |
-| `/Library/PrivilegedHelperTools/* (app is gone)` | gap | 2 | Needs an administrator: a rule can only show it. `sweep audit` does not look here yet |
+| `/Library/PrivilegedHelperTools/* (app is gone)` | gap | 2 | Needs the engine: a rule cannot say "the app is gone". Needs an administrator too. `sweep audit` does not look here yet |
 
 ## Browsers
 
@@ -821,9 +821,9 @@ From `lib/optimize/tasks.sh`, `lib/optimize/maintenance.sh` and `bin/optimize.sh
 | `dscacheutil -flushcache` | `sweep optimize` | 2 | Task `dns`. Frees nothing, and needs an administrator |
 | `killall -HUP mDNSResponder` | `sweep optimize` | 2 | Second half of the task `dns` |
 | `qlmanage -r cache` | `sweep optimize`, `sweep privacy` | 2 | Task `quick-look`. `sweep privacy` shows the size |
-| `~/Library/Caches/com.apple.iconservices.store` | gap | 1 | Icon cache. Built again at once |
-| `~/Library/Caches/com.apple.iconservices` | gap | 1 | Icon cache. Built again at once |
-| `~/Library/Saved Application State/**/*.savedState` | gap | 2 | Windows that apps open again, after 30 days. See `~/Library/Saved Application State/*` |
+| `~/Library/Caches/com.apple.iconservices.store` | `macos.icon_cache` | 1 | |
+| `~/Library/Caches/com.apple.iconservices` | `macos.icon_cache` | 1 | |
+| `~/Library/Saved Application State/**/*.savedState` | `user.saved_app_state` | 2 | After 30 days |
 | `~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2` | `privacy.download_history` | 3 | `sweep privacy` moves the file to the Trash if the user asks. Mole empties it |
 | `~/Library/Mail/V*/MailData/Envelope Index*` | gap | 4 | Blocked: `~/Library/Mail`. A live database, which Mole makes smaller with `VACUUM` |
 | `~/Library/Messages/chat.db` | gap | 4 | Blocked: `~/Library/Messages`. A live database, which Mole makes smaller with `VACUUM` |
@@ -965,8 +965,8 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Photos, Photo Booth and other libraries, each by its name | gap | 3 | `sweep lens` has the sizes, but does not say what a library is. Never look inside to clean |
 | Folders of cloud services, with the warning that deleting syncs | gap | 4 | Blocked: iCloud Drive, `~/Library/CloudStorage`, Dropbox. Tell files that are only online from those on the disk |
 | The user's own large and duplicate files | `sweep large`, `sweep dupes` | 3 | One by one, picked by the user |
-| Backups of iPhones and iPads | gap | 3 | `MobileSync/Backup` in User |
-| Attachments in Mail and Messages | gap | 4 | Blocked. Show the sizes and the way in the app |
+| Backups of iPhones and iPads | `ios.device_backups` | 3 | |
+| Attachments in Mail and Messages | `sweep kept` | 3 | Only their sizes, with the way to delete them in the app |
 | Projects, databases and keys stay | gap | 4 | The path guard refuses keys. Missing: saying so for databases, such as those of Postgres |
 
 ## 13. Agent tools
@@ -1013,3 +1013,5 @@ Rules for things that are in neither list.
 | What NuGet downloaded to look for packages | `nuget.http_cache` | 1 | |
 | Versions of Bazel that Bazelisk downloaded | `bazelisk.downloads` | 1 | |
 | Results of earlier builds in ccache and sccache | `ccache.cache`, `sccache.cache` | 1 | |
+| What macOS noted about the user's fonts | `macos.font_caches` | 2 | The caches of the whole system need `atsutil databases -remove` and a restart, which is a repair and belongs to [Optimize](#optimize) |
+| What programs left in `~/Library/Caches/TemporaryItems` | `user.temporary_items` | 2 | After 7 days |

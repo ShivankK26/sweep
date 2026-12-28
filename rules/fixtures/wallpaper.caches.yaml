@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches/com.apple.wallpaper.caches/x, size: 20000}
+  - {path: Library/Containers/com.apple.wallpaper.extension.aerials/Data/tmp/x.tmp}
+  - {path: Library/Application Support/com.apple.wallpaper/aerials/thumbnails/A.png}
+  - {path: Library/Containers/com.apple.wallpaper.agent/Data/Library/Preferences/x.plist}
+  - {path: Library/Application Support/com.apple.wallpaper/Store/Index.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/com.apple.wallpaper/aerials/thumbnails/A.png
+    - Library/Containers/com.apple.wallpaper.agent/Data/Library/Caches/com.apple.wallpaper.caches
+    - Library/Containers/com.apple.wallpaper.extension.aerials/Data/tmp/x.tmp

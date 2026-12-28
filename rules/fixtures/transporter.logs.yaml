@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Group Containers/group.com.apple.contentdelivery/Logs/upload.txt, age_days: 45, size: 20000}
+  - {path: Library/Group Containers/group.com.apple.contentdelivery/Library/Logs/ContentDelivery/x.log, age_days: 45}
+  - {path: Library/Group Containers/group.com.apple.contentdelivery/Library/Logs/ContentDelivery/new.log, age_days: 1}
+  - {path: Library/Group Containers/group.com.apple.contentdelivery/Library/Preferences/x.plist, age_days: 45}
+expect:
+  tier: 2
+  items:
+    - Library/Group Containers/group.com.apple.contentdelivery/Library/Logs/ContentDelivery/x.log
+    - Library/Group Containers/group.com.apple.contentdelivery/Logs/upload.txt

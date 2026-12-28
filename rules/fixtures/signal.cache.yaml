@@ -1,0 +1,12 @@
+files:
+  - {path: Library/Application Support/Signal/Cache/Cache_Data/x, size: 20000}
+  - {path: Library/Application Support/Signal/Code Cache/js/x}
+  - {path: Library/Application Support/Signal/GPUCache/x}
+  - {path: Library/Application Support/Signal/IndexedDB/x}
+  - {path: Library/Application Support/Signal/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Signal/Cache
+    - Library/Application Support/Signal/Code Cache
+    - Library/Application Support/Signal/GPUCache

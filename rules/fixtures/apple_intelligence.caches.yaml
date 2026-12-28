@@ -1,0 +1,9 @@
+files:
+  - {path: Library/Caches/com.apple.e5rt.e5bundlecache/25A354/x.bundle/H16G.e5, size: 20000}
+  - {path: Library/Containers/com.apple.NeptuneOneExtension/Data/Library/Caches/x}
+  - {path: Library/Containers/com.apple.NeptuneOneExtension/Data/Documents/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.e5rt.e5bundlecache
+    - Library/Containers/com.apple.NeptuneOneExtension/Data/Library/Caches/x

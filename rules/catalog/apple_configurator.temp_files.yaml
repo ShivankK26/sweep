@@ -1,0 +1,12 @@
+id: apple_configurator.temp_files
+app: {name: Apple Configurator, bundle_ids: [com.apple.configurator.ui, com.apple.configurator.xpc.InternetService]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.configurator.xpc.InternetService/Data/tmp", search: children}
+in_use: {processes: [Apple Configurator, Apple Configurator 2]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Apple Configurator downloads apps and updates again when it needs them"}
+explanation: "Downloads that Apple Configurator did not finish or did not remove."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

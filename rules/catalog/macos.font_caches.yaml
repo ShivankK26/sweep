@@ -1,0 +1,14 @@
+id: macos.font_caches
+app: {name: Fonts, bundle_ids: [com.apple.FontRegistry, com.apple.ATS]}
+category: system
+# Tier 2, because text can look wrong until the next restart. The caches of the whole
+# system are out of reach: only `atsutil databases -remove` and a restart build them again.
+tier: 2
+targets:
+  - {path: "~/Library/Caches/{com.apple.FontRegistry,com.apple.ATS}", search: file}
+never_touch: ["~/Library/Fonts"]
+action: {type: trash}
+rebuild: {cost: low, notes: "macOS reads your fonts again. Restart if text looks wrong"}
+explanation: "What macOS noted about your fonts to find them faster. The fonts themselves are not affected."
+references:
+  - https://ss64.com/mac/atsutil.html

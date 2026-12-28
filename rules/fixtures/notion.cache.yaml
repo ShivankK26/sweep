@@ -1,0 +1,15 @@
+files:
+  - {path: Library/Application Support/Notion/Cache/Cache_Data/x, size: 20000}
+  - {path: Library/Application Support/Notion/Code Cache/js/x}
+  - {path: Library/Application Support/Notion/GPUCache/x}
+  - {path: Library/Application Support/Notion/IndexedDB/x}
+  - {path: Library/Application Support/Notion/Cookies}
+  - {path: Library/Application Support/Notion/Partitions/notion/Cache/Cache_Data/x}
+  - {path: Library/Application Support/Notion/Partitions/notion/Cookies}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Notion/Cache
+    - Library/Application Support/Notion/Code Cache
+    - Library/Application Support/Notion/GPUCache
+    - Library/Application Support/Notion/Partitions/notion/Cache

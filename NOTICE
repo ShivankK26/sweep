@@ -25,6 +25,10 @@ from bin/installer.sh.
 Used for `sweep optimize` (core/sweep-core/src/optimize.rs) and docs/OPTIMIZE.md: the list of
 tasks and their commands, from lib/optimize/tasks.sh and lib/check/health_json.sh.
 
+Used for the rules about files of the user and the system in rules/catalog, and for `sweep kept`
+(core/sweep-core/src/kept.rs): the places they look in, from lib/clean/user.sh and
+lib/clean/system.sh. Each rule links to its file.
+
 Later versions of Mole have another licence, and nothing was taken from them.
 
 MIT License

@@ -284,6 +284,10 @@ pub fn report(
     }
     if let Some(unknown) = &report.unknown {
         unknown_folders(&mut out, unknown, &report.root);
+        out.push_str(
+            "Messages, Mail and what macOS keeps for itself are not in this list, see \
+             'sweep kept'.\n\n",
+        );
     }
     if show_unmatched {
         unmatched(&mut out, &report.unmatched);

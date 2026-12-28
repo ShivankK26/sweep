@@ -1711,3 +1711,40 @@ fn coverage_counts_what_is_mapped_and_lists_the_gaps() {
     }
     assert!(json(&["coverage", "--json"])["lists"]["mole"]["sections"][0].get("gaps").is_none());
 }
+
+#[test]
+fn kept_shows_sizes_of_what_no_command_cleans() {
+    let home = fake_home();
+    let photo = home.path().join("Library/Messages/Attachments/0a/photo.heic");
+    let trashed = home.path().join(".Trash/old.mov");
+    for path in [&photo, &trashed] {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, vec![1; 300_000]).unwrap();
+    }
+    let out = sweep(&["kept"], home.path());
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.ends_with("Nothing was changed.\n"), "{stdout}");
+    let line = stdout.lines().find(|line| line.starts_with("Attachments in Messages: ")).unwrap();
+    assert!(line.contains("personal"), "{line}");
+    assert!(stdout.contains("Library/Messages/Attachments\n"), "{stdout}");
+
+    let out = sweep(&["kept", "--json"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let places = report["places"].as_array().unwrap();
+    let messages = places.iter().find(|p| p["name"] == "Attachments in Messages").unwrap();
+    assert_eq!(
+        (&messages["tier"], &messages["bundle_id"]),
+        (&3.into(), &"com.apple.MobileSMS".into())
+    );
+
+    // The Trash and backups have rules, so that a scan shows them, but only for that.
+    for rule in ["user.trash", "ios.device_backups", "privacy.recent_items"] {
+        let out = sweep(&["clean", "--yes", "--rule", rule], home.path());
+        assert!(!out.status.success(), "{rule}");
+        assert!(text(&out.stderr).contains("is tier 3"), "{}", text(&out.stderr));
+    }
+    let out = sweep(&["scan", "--rule", "user.trash", "--items"], home.path());
+    assert!(text(&out.stdout).contains(".Trash/old.mov"), "{}", text(&out.stdout));
+    assert!(photo.exists() && trashed.exists());
+}

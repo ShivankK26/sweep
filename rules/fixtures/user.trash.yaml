@@ -1,0 +1,12 @@
+files:
+  - {path: .Trash/old-video.mov, size: 20000}
+  - {path: .Trash/Old Project/src/main.c}
+  - {path: .Trash/.hidden}
+  - {path: .Trash/.DS_Store}
+  - {path: Downloads/kept.zip}
+expect:
+  tier: 3
+  items:
+    - .Trash/.hidden
+    - .Trash/Old Project
+    - .Trash/old-video.mov

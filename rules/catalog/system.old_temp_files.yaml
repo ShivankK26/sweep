@@ -1,0 +1,14 @@
+id: system.old_temp_files
+app: {name: Temporary files}
+category: system
+# Programs leave sockets, locks and work in progress here, and Sweep cannot tell which of
+# them somebody still needs. So it shows them, and macOS cleans up at the next restart.
+tier: 3
+targets:
+  # Bazel's folder is in bazel.output.
+  - {path: "/private/{tmp,var/tmp}", search: children, exclude: ['^\.', '^_bazel_'], min_age_days: 7}
+action: {type: review_only}
+rebuild: {cost: low, notes: "Programs that still run may need them"}
+explanation: "What programs of all users put into the shared folders for temporary files, unchanged for a week. Restart your Mac to clear most of it."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

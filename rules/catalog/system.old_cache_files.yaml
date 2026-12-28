@@ -1,0 +1,15 @@
+id: system.old_cache_files
+app: {name: Caches of all users}
+category: system
+tier: 2
+targets:
+  - path: "/Library/Caches"
+    search: walk
+    max_depth: 5
+    include: ['\.(cache|tmp|log)$']
+    min_age_days: 7
+action: {type: review_only}
+rebuild: {cost: low, notes: "Programs make what they still need again"}
+explanation: "Temporary files and logs that programs keep for all users of this Mac, unchanged for a week. They belong to the system, so Sweep only shows them."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

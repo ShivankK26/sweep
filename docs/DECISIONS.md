@@ -403,6 +403,22 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Left as gaps on purpose:** three folders next to passwords, which the path guard refuses (`~/.kube`, `~/.aws`, `~/.config/gcloud`), `brew autoremove`, which uninstalls programs, and Homebrew's locks, which are empty and would be listed on every Mac for good.
 - **Cursor's own window caches are not covered.** Mole does not have them either.
 
+### Rules about the user and the system (P3-05)
+
+- **What the path guard refuses stays refused, and gets a size.** Mole cleans in Messages, Mail's container, `/private/var/folders` and `/private/var/db`. `sweep kept` shows how large these are, who has them open, and what the user can do in the app or in macOS. They are not rules, because a rule can only point to what the guard accepts. A test fails if the guard ever accepts one of them.
+- **`sweep kept` has no way to clean.** It has ordinary paths and never one that the guard has approved. It is a command of its own, so that everything `sweep scan` lists has passed the guard. The places are in code and not in YAML, because the folder in `/private/var/folders` has a random name that a rule cannot know.
+- **The Trash is tier 3.** Moving it to the Trash frees nothing, and emptying it is the user's decision. `sweep scan` shows what is in it, because that is where cleaned space still is.
+- **Backups of iPhones, recent items and caches about signing in are tier 3** and only shown. Mole cleans the last two.
+- **What belongs to the system is only shown,** as in P3-04: old logs and crash reports, videos of the screen saver, macOS installers. Sweep does not ask for a password, so these rules are `review_only`.
+- **`/private/tmp` is tier 3,** although some of it belongs to the user. Databases and other servers keep sockets and locks there for months, and the check for open files does not see a socket. Mole deletes files there after a week.
+- **Firmware for iPhones is tier 2, not 1.** Nothing needs it after the update, but another download is 5 to 10 GB, and Apple soon stops offering that version.
+- **Caches of macOS services have no list of processes.** `helpd`, `geod` and others run all the time, so a list would mean "never". The check for open files decides instead, and it sees them, because they run as the user.
+- **Rules for every app only where the name alone is proof.** That is the case for old files that are logs or crash dumps by their name, and for the caches that Chromium makes for the graphics chip (`GPUCache` and five more): nobody else uses these names, the content is always made again, and a running app has the files open. It is not the case for `Cache`, `Code Cache` and the `Caches` folders in containers, so those need a rule for each app.
+- **Font caches: only those of the user.** The ones of the system need `atsutil databases -remove` and a restart. That is a repair and belongs to `optimize`.
+- **Left as gaps on purpose:** `.DS_Store` and `._` files, which hold settings of the user and take no space, and an empty container of CleanMyMac. The caches of apps without a rule count as partly covered, because `sweep scan` lists the large ones.
+- **Follow-ups for the engine:** "the app is gone" as a condition of a rule (for `/Library/PrivilegedHelperTools`), "all but the current version" (for macOS installers), and local snapshots, which need a new question in `tool.rs`.
+- **Not measured on a real Mac by a person yet,** like all rules. CI scans the places on a runner, where many of them do not exist.
+
 ### Project build artifacts: `sweep purge` (P3-06)
 
 - **The list started as Mole's.** The names are those of Mole V1.42.0 (MIT, see [NOTICE](../NOTICE)). The checks are our own and stricter.

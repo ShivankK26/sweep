@@ -1,0 +1,13 @@
+files:
+  - {path: system/Library/Caches/com.example/a.cache, age_days: 8, size: 20000}
+  - {path: system/Library/Caches/com.example/b/c.tmp, age_days: 8}
+  - {path: system/Library/Caches/com.example/d.log, age_days: 8}
+  - {path: system/Library/Caches/com.example/new.log, age_days: 1}
+  - {path: system/Library/Caches/com.example/data.db, age_days: 90}
+  - {path: system/Library/Caches/a/b/c/d/e/deep.log, age_days: 90}
+expect:
+  tier: 2
+  items:
+    - system/Library/Caches/com.example/a.cache
+    - system/Library/Caches/com.example/b/c.tmp
+    - system/Library/Caches/com.example/d.log

@@ -1,0 +1,11 @@
+files:
+  - {path: Library/Application Support/MobileSync/Backup/00008110-0001/Manifest.db, size: 20000}
+  - {path: Library/Application Support/MobileSync/Backup/00008110-0001/3d/3d0d}
+  - {path: Library/Application Support/MobileSync/Backup/00008110-0001-20250101-120000/Info.plist}
+  - {path: Library/Application Support/MobileSync/Backup/.DS_Store}
+  - {path: Library/Application Support/MobileSync/Other/x}
+expect:
+  tier: 3
+  items:
+    - Library/Application Support/MobileSync/Backup/00008110-0001
+    - Library/Application Support/MobileSync/Backup/00008110-0001-20250101-120000

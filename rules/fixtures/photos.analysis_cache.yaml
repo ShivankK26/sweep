@@ -1,0 +1,13 @@
+files:
+  - {path: Library/Caches/com.apple.photoanalysisd/x, size: 20000}
+  - {path: Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/com.apple.mediaanalysisd/x}
+  - {path: Library/Containers/com.apple.mediaanalysisd/Data/tmp/x}
+  - {path: Library/Containers/com.apple.mediaanalysisd/Data/Library/Application Support/x}
+  - {path: Pictures/Photos Library.photoslibrary/database/Photos.sqlite}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.photoanalysisd
+    - Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/com.apple.mediaanalysisd
+    - Library/Containers/com.apple.mediaanalysisd/Data/tmp/x
+  denied: [Pictures/Photos Library.photoslibrary/database/Photos.sqlite]

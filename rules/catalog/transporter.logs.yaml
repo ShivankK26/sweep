@@ -1,0 +1,13 @@
+id: transporter.logs
+app: {name: Transporter, bundle_ids: [com.apple.TransporterApp]}
+category: developer
+tier: 1
+targets:
+  - {path: "~/Library/Group Containers/group.com.apple.contentdelivery/{Logs,Library/Logs}", search: walk, min_age_days: 30}
+in_use: {processes: [Transporter, Xcode, xcodebuild, altool]}
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
+explanation: "Logs of uploads to App Store Connect with Transporter or Xcode, unchanged for 30 days. What you uploaded is not affected."
+warning: "Keep them if Apple's support is looking into an upload."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

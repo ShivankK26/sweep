@@ -1,0 +1,13 @@
+id: siri.caches
+app:
+  name: Siri and dictation
+  bundle_ids: [com.apple.parsecd, com.apple.duetexpertd, com.apple.assistantd, com.apple.siriknowledged]
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Caches/com.apple.{parsecd,duetexpertd,assistantd,siriknowledged,speech.*,SpeechRecognitionCore*}", search: glob}
+action: {type: trash}
+rebuild: {cost: low, notes: "Siri and Spotlight download or make them again when they are used"}
+explanation: "Temporary files of Siri, dictation, spoken text and the suggestions in Spotlight. Voices, languages and what Siri learned about you are somewhere else and stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

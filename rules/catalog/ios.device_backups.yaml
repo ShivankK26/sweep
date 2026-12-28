@@ -1,0 +1,14 @@
+id: ios.device_backups
+app: {name: iPhone and iPad backups, bundle_ids: [com.apple.finder]}
+category: system
+tier: 3
+targets:
+  - {path: "~/Library/Application Support/MobileSync/Backup", search: children, exclude: ['^\.DS_Store$']}
+in_use: {processes: [MobileDeviceUpdater, iTunes]}
+action: {type: open_ui}
+rebuild: {cost: irreplaceable, notes: "A backup may be the only copy of what was on a device"}
+explanation: "Backups of iPhones and iPads on this Mac, one folder for each device. Often the largest personal item. To delete one, connect a device, select it in Finder and choose Manage Backups."
+warning: "A backup of a device that you no longer have cannot be made again."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://support.apple.com/en-us/108809

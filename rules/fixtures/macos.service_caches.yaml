@@ -1,0 +1,24 @@
+files:
+  - {path: Library/Caches/com.apple.helpd/x, size: 20000}
+  - {path: Library/Caches/com.apple.AppleMediaServices/x}
+  - {path: Library/Caches/com.apple.WebKit.Networking/x}
+  - {path: Library/Caches/com.apple.python/System/Library/x.pyc}
+  - {path: Library/Caches/com.apple.rosetta.update/x}
+  - {path: Library/Caches/com.apple.amp.mediasevicesd/x}
+  - {path: Library/Caches/com.apple.bird/x}
+  - {path: Library/Caches/com.apple.unknown/x}
+  - {path: Library/Containers/com.apple.AvatarUI.AvatarPickerMemojiPicker/Data/Library/Caches/x}
+  - {path: Library/Containers/com.apple.AvatarUI.AvatarPickerMemojiPicker/Data/Library/Preferences/x}
+  - {path: Library/Containers/com.apple.AppleMediaServicesUI.UtilityExtension/Data/tmp/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.apple.AppleMediaServices
+    - Library/Caches/com.apple.WebKit.Networking
+    - Library/Caches/com.apple.amp.mediasevicesd
+    - Library/Caches/com.apple.helpd
+    - Library/Caches/com.apple.python
+    - Library/Caches/com.apple.rosetta.update
+    - Library/Containers/com.apple.AppleMediaServicesUI.UtilityExtension/Data/tmp/x
+    - Library/Containers/com.apple.AvatarUI.AvatarPickerMemojiPicker/Data/Library/Caches/x
+  denied: [Library/Caches/com.apple.bird/x]

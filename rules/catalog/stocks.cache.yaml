@@ -1,0 +1,12 @@
+id: stocks.cache
+app: {name: Stocks, bundle_ids: [com.apple.stocks]}
+category: system
+tier: 2
+targets:
+  - {path: "~/Library/Containers/com.apple.stocks/Data/Library/Caches", search: children}
+in_use: {processes: [Stocks]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Stocks loads prices and news again"}
+explanation: "Prices, news and pictures that Stocks has shown. Your watchlists stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

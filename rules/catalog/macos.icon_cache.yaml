@@ -1,0 +1,12 @@
+id: macos.icon_cache
+app: {name: Icons, bundle_ids: [com.apple.iconservices, com.apple.iconservices.store]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Caches/com.apple.iconservices*", search: glob}
+action: {type: trash}
+rebuild: {cost: low, notes: "macOS draws them again. Icons can be missing for a moment"}
+explanation: "Copies of app and file icons in different sizes. macOS makes them from the apps."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/optimize/tasks.sh

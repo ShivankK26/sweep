@@ -1,0 +1,13 @@
+files:
+  - {path: Library/Application Support/Example/Crashpad/completed/0a1b.dmp, age_days: 45, size: 20000}
+  - {path: Library/Application Support/Example/Crashpad/completed/0a1b.meta, age_days: 45}
+  - {path: Library/Application Support/Example/Crashpad/pending/2c3d.dmp, age_days: 45}
+  - {path: Library/Application Support/Example/Crashpad/completed/new.dmp, age_days: 2}
+  - {path: Library/Application Support/Example/Crashpad/settings.dat, age_days: 45}
+  - {path: Library/Application Support/Example/completed/x.dmp, age_days: 45}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Example/Crashpad/completed/0a1b.dmp
+    - Library/Application Support/Example/Crashpad/completed/0a1b.meta
+    - Library/Application Support/Example/Crashpad/pending/2c3d.dmp

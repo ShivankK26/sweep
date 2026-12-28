@@ -1,0 +1,6 @@
+files:
+  - {path: Library/Containers/com.apple.AppStore/Data/Library/Caches/com.apple.AppStore/x, size: 20000}
+  - {path: Library/Containers/com.apple.AppStore/Data/Library/Preferences/x.plist}
+expect:
+  tier: 2
+  items: [Library/Containers/com.apple.AppStore/Data/Library/Caches/com.apple.AppStore]

@@ -1,0 +1,14 @@
+id: element.cache
+app: {name: Element, bundle_ids: [im.riot.app]}
+category: system
+tier: 1
+targets:
+  - {path: "~/Library/Application Support/Element/{Cache,Code Cache,GPUCache,DawnGraphiteCache,DawnWebGPUCache}", search: file}
+never_touch:
+  - "**/{Cookies,Cookies-journal,IndexedDB,Local Storage,Login Data,Session Storage}"
+in_use: {processes: [Element, Element Helper, "Element Helper (Renderer)"]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Element makes or downloads them again when they are needed"}
+explanation: "Temporary web files that Element keeps to start faster. Your messages and your sign-in stay."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

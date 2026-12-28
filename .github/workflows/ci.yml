@@ -364,34 +364,6 @@ jobs:
           grep "^1 of 1 task done" repaired.txt
           sweep history | tee history.txt
           grep "optimize:quick-look" history.txt
-      - name: Uninstall an app and undo it
-        if: runner.os == 'macOS'
-        shell: bash # so that a failure before a pipe counts
-        run: |
-          app=~/Applications/SweepExample.app
-          mkdir -p "$app/Contents/MacOS" ~/Library/Caches/com.example.sweep-example
-          cp target/debug/sweep "$app/Contents/MacOS/SweepExample"
-          defaults write com.example.sweep-example made-by ci
-          /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
-            -c "Add CFBundleIdentifier string com.example.sweep-example" \
-            -c "Add CFBundleExecutable string SweepExample"
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep uninstall --list | tee list.txt
-          grep "com.example.sweep-example" list.txt
-          sweep uninstall --orphans
-          sweep uninstall SweepExample --dry-run | tee preview.txt
-          grep "To the Trash: 3 items" preview.txt
-
-          "$app/Contents/MacOS/SweepExample" mem --watch --interval 60 > /dev/null &
-          sleep 2
-          if sweep uninstall SweepExample --yes; then exit 1; fi
-          kill $!; wait || true
-          test -d "$app"
-
-          sweep uninstall SweepExample --yes
-          test ! -e "$app" -a ! -e ~/Library/Caches/com.example.sweep-example
-          sweep undo last
-          test -x "$app/Contents/MacOS/SweepExample" -a -d ~/Library/Caches/com.example.sweep-example
       - name: Audit this machine (read-only)
         if: runner.os == 'macOS'
         run: |
@@ -480,6 +452,34 @@ jobs:
           grep "1 process  *not undoable  *free_memory" history.txt
       # These use the journal. Only now, because the Sweep in the background that the step
       # above waited for uses it too.
+      - name: Uninstall an app and undo it
+        if: runner.os == 'macOS'
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          app=~/Applications/SweepExample.app
+          mkdir -p "$app/Contents/MacOS" ~/Library/Caches/com.example.sweep-example
+          cp target/debug/sweep "$app/Contents/MacOS/SweepExample"
+          defaults write com.example.sweep-example made-by ci
+          /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
+            -c "Add CFBundleIdentifier string com.example.sweep-example" \
+            -c "Add CFBundleExecutable string SweepExample"
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep uninstall --list | tee list.txt
+          grep "com.example.sweep-example" list.txt
+          sweep uninstall --orphans
+          sweep uninstall SweepExample --dry-run | tee preview.txt
+          grep "To the Trash: 3 items" preview.txt
+
+          "$app/Contents/MacOS/SweepExample" mem --watch --interval 60 > /dev/null &
+          sleep 2
+          if sweep uninstall SweepExample --yes; then exit 1; fi
+          kill $!; wait || true
+          test -d "$app"
+
+          sweep uninstall SweepExample --yes
+          test ! -e "$app" -a ! -e ~/Library/Caches/com.example.sweep-example
+          sweep undo last
+          test -x "$app/Contents/MacOS/SweepExample" -a -d ~/Library/Caches/com.example.sweep-example
       - name: Schedule checks and do them now (read-only)
         shell: bash
         run: |

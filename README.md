@@ -2,7 +2,7 @@
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. It can look by itself on a schedule and tell you what it found. There is no release to download.
+> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. It can look by itself on a schedule and tell you what it found. The `sweep` command is there to [try](#try-it) as a test build. The app has to be built from source.
 
 ## The safety promise
 
@@ -23,7 +23,35 @@ No rule has been measured on a real Mac yet, so nothing is in tier 1 today. [You
 
 ## Try it
 
-You need [Rust](https://rustup.rs).
+On a Mac with macOS 14 or later, Apple silicon or Intel:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ShivankK26/sweep/main/scripts/install.sh | sh
+```
+
+This downloads the newest [release](https://github.com/ShivankK26/sweep/releases), checks its SHA-256 and puts one file, `sweep`, into `~/.local/bin`. It needs no password. If your shell does not look there, it says how to change that. [Read the script](scripts/install.sh) first if you like.
+
+Then look around. **None of these changes, moves or deletes anything:**
+
+```sh
+sweep doctor           # may Sweep look everywhere? If not, how to allow it
+sweep scan             # what exists on this Mac, with sizes, by tier
+sweep clean            # preview of the default selection, which is tier 1 only
+sweep clean --tier 2   # preview with the "check first" items as well
+sweep purge            # what build tools left in your projects
+sweep coverage         # what Sweep can find, and what it cannot find yet
+```
+
+- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`.
+- **Tiers 3 and 4 are never cleaned,** whatever you add.
+- **Files go to the Trash,** and `sweep undo last` puts them back. Only the [commands of other tools](#commands-of-other-tools) delete immediately, and they need `--allow-commands` as well.
+- **These builds are not signed by an Apple Developer account,** because the project has none. macOS blocks such programs if a browser downloaded them. The installer does not use a browser, and it removes that quarantine mark from `sweep`, from no other file. If you download the archive yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine sweep`.
+- **Another version or folder:** put `SWEEP_VERSION=v0.1.0-alpha.1` or `SWEEP_INSTALL_DIR=/usr/local/bin` in front of `sh`, not of `curl`. Run the same line again to update.
+- **To remove Sweep,** delete `~/.local/bin/sweep`. Its history of cleanups is in `~/Library/Application Support/Sweep`.
+
+## All commands
+
+From source, with [Rust](https://rustup.rs). With the test build, write `sweep` for `cargo run --release --`.
 
 ```sh
 cd core

@@ -1,0 +1,115 @@
+name: Release
+
+# Builds the `sweep` command for Apple silicon and Intel, and puts it on the releases page.
+# Only a tag starts this, never a push to a branch or a pull request:
+#   git tag v0.1.0-alpha.2 origin/main && git push origin v0.1.0-alpha.2
+# A tag never moves. If a release went wrong, fix it and use the next number.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  CARGO_TERM_COLOR: always
+  ASSET: sweep-macos-universal.tar.gz
+
+defaults:
+  run:
+    shell: bash # notices when the first command of a pipe fails
+
+jobs:
+  release:
+    name: Release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # to create the release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # only the last step gets the token
+      - name: Check the tag
+        run: |
+          pattern='^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$'
+          if ! [[ "$GITHUB_REF_NAME" =~ $pattern ]]; then
+            echo "::error::Not a version: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          echo "SWEEP_BUILD_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Build for Apple silicon and Intel
+        working-directory: core
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0' # as in scripts/build-ffi.sh
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            rustup target add "$target"
+            cargo build --locked --release -p sweep-cli --target "$target"
+          done
+      - name: Make one program of both
+        run: |
+          mkdir dist
+          lipo -create core/target/{aarch64,x86_64}-apple-darwin/release/sweep -output dist/sweep
+          lipo -info dist/sweep
+          lipo dist/sweep -verify_arch arm64 x86_64
+          # Without a developer account. Apple silicon runs nothing that has no signature.
+          codesign --force --sign - --identifier sweep dist/sweep
+          codesign --verify --strict --all-architectures --verbose dist/sweep
+      - name: Try it on this machine (read-only)
+        working-directory: dist
+        run: |
+          test "$(./sweep --version)" = "sweep $SWEEP_BUILD_VERSION"
+          ./sweep scan
+          ./sweep scan --json | python3 -m json.tool > /dev/null
+          ./sweep clean
+          ./sweep purge
+          ./sweep doctor
+          ./sweep coverage
+          # The Intel half, if this machine can run it.
+          if arch -x86_64 /usr/bin/true; then
+            test "$(arch -x86_64 ./sweep --version)" = "sweep $SWEEP_BUILD_VERSION"
+            arch -x86_64 ./sweep scan --json | python3 -m json.tool > /dev/null
+          else
+            echo "::notice::The Intel half was built but not started: no Rosetta here."
+          fi
+      - name: Pack it
+        run: |
+          cp LICENSE NOTICE dist
+          COPYFILE_DISABLE=1 tar -czf "$ASSET" -C dist sweep LICENSE NOTICE
+          shasum -a 256 "$ASSET" > "$ASSET.sha256"
+          cat "$ASSET.sha256"
+          tar -tvzf "$ASSET"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          options=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
+          cat > notes.md <<EOF
+          The \`sweep\` command for macOS 14 and later, for Apple silicon and Intel.
+
+          \`\`\`sh
+          curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/install.sh | sh
+          \`\`\`
+
+          Then look around. None of this changes anything:
+
+          \`\`\`sh
+          sweep doctor     # may Sweep look everywhere?
+          sweep scan       # what exists on this Mac, by tier
+          sweep clean      # preview of a cleanup
+          sweep purge      # build artifacts of your projects
+          sweep coverage   # what Sweep finds, and what it does not find yet
+          \`\`\`
+
+          This is a test build without a signature from an Apple Developer account. The installer
+          checks its SHA-256. [More about it.](https://github.com/$GITHUB_REPOSITORY#try-it)
+          EOF
+          # Bash 3.2 of macOS takes an empty list for an unset variable.
+          gh release create "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" --verify-tag \
+            --title "Sweep $GITHUB_REF_NAME" --notes-file notes.md ${options[@]+"${options[@]}"}

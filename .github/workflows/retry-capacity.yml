@@ -1,10 +1,10 @@
 name: Retry without a runner
 
-# Runs CI again, once, if all that went wrong is that GitHub had no free runner.
+# Runs CI or a release again, once, if all that went wrong is that GitHub had no free runner.
 # This has a token that can start runs, so it never checks out or runs code of a pull request.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Release]
     types: [completed]
 
 permissions:

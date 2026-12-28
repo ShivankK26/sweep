@@ -62,6 +62,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
+      - name: Check the installer
+        if: runner.os == 'Linux'
+        working-directory: scripts
+        run: |
+          shellcheck --severity=warning install.sh test-install.sh
+          ./test-install.sh
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

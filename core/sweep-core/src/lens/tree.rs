@@ -240,6 +240,27 @@ impl SizeTree {
         all.iter().copied().filter(|&child| !self.folders[child as usize].gone)
     }
 
+    /// The folders directly in a folder, the largest first, with name, size on the disk
+    /// and whether all of it could be read. Lists nothing again.
+    pub(crate) fn largest(&self, id: FolderId) -> Vec<(FolderId, String, u64, bool)> {
+        let mut folders: Vec<_> = self
+            .subfolders(id)
+            .map(|id| {
+                let folder = &self.folders[id as usize];
+                let name = folder.name.to_string_lossy().into_owned();
+                (id, name, folder.bytes.allocated, folder.gaps == 0)
+            })
+            .collect();
+        folders.sort_by(|a, b| (Reverse(a.2), &a.1).cmp(&(Reverse(b.2), &b.1)));
+        folders
+    }
+
+    /// Size on the disk of the whole tree, and whether all of it could be read.
+    pub(crate) fn whole(&self) -> (u64, bool) {
+        let root = &self.folders[ROOT as usize];
+        (root.bytes.allocated, root.gaps == 0)
+    }
+
     /// What is directly in a folder. Lists its files again.
     pub(super) fn contents(&self, id: FolderId, lister: &mut Lister) -> Contents {
         let folder = &self.folders[id as usize];

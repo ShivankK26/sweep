@@ -10,6 +10,7 @@ mod access;
 mod chromium;
 mod firefox;
 mod safari;
+pub(crate) mod storage;
 
 use std::path::{Path, PathBuf};
 
@@ -235,6 +236,11 @@ impl BrowserPlaces {
 
     fn is_off_limits(&self, path: &Path) -> bool {
         self.off_limits.covering(path).is_some()
+    }
+
+    /// Whether something about Safari is missing for lack of Full Disk Access.
+    pub(crate) fn needs_access(&self) -> bool {
+        self.is_off_limits(&self.home.join("Library/Safari"))
     }
 
     fn sizer(&self) -> Sizer {

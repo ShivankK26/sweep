@@ -29,6 +29,9 @@ Used for the rules about files of the user and the system in rules/catalog, and 
 (core/sweep-core/src/kept.rs): the places they look in, from lib/clean/user.sh and
 lib/clean/system.sh. Each rule links to its file.
 
+Used for `sweep report` (core/sweep-core/src/report/updaters.rs): where the updaters of Google
+and Microsoft Edge keep their downloads, from lib/clean/user.sh.
+
 Later versions of Mole have another licence, and nothing was taken from them.
 
 MIT License

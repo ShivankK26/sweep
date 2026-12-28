@@ -523,7 +523,7 @@ fn docker_build_cache(output: &str) -> Option<u64> {
 }
 
 /// Docker rounds to about four digits and uses decimal units.
-fn docker_bytes(text: &str) -> Option<u64> {
+pub(crate) fn docker_bytes(text: &str) -> Option<u64> {
     let unit = text.find(|c: char| !c.is_ascii_digit() && c != '.')?;
     let (number, unit) = text.split_at(unit);
     let factor = match unit {

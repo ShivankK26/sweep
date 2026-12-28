@@ -11,6 +11,8 @@
 //! * A [`SystemCommand`] is a repair by macOS itself, for `sweep optimize`. Only this file can
 //!   make one. Those are the only ones that may go through `sudo`, which asks the user for
 //!   their password itself: Sweep never sees it.
+//! * [`LAUNCHD_QUESTION`] ends with the number of a user. `sweep report` asks it what launchd
+//!   has loaded.
 //! * [`GIT_QUESTION`] asks git about one repository. What is not written here is its folder, and
 //!   plain names of folders in it.
 //! * There is no shell. Arguments go to the program one by one, as written here.
@@ -40,7 +42,10 @@ use std::{
 use regex::Regex;
 use rustix::process::{Pid, Signal, kill_process, kill_process_group};
 
-use crate::{read_only::may_change, uninstall::apps::is_bundle_id};
+use crate::{
+    read_only::{may_ask, may_change},
+    uninstall::apps::is_bundle_id,
+};
 
 /// Commands that only report something. These also run for a preview.
 const QUESTIONS: &[&[&str]] = &[
@@ -64,13 +69,24 @@ const QUESTIONS: &[&[&str]] = &[
     &["pip3", "cache", "dir"],
     &["pnpm", "--version"],
     &["pnpm", "store", "path"],
+    &["tmutil", "listlocalsnapshots", "/"],
     &["uv", "--version"],
     &["uv", "cache", "dir"],
     &["xcrun", "--version"],
     &["xcrun", "--find", "simctl"],
+    &["xcrun", "simctl", "list", "-j"],
     &["xcrun", "simctl", "list", "-j", "devices"],
     &["xcrun", "simctl", "list", "devices", "unavailable"],
+    &["xcrun", "simctl", "runtime", "list", "-j"],
 ];
+
+/// Asks launchd what it has loaded. What follows is `system`, or `gui/` or `user/` and the
+/// number of a user.
+const LAUNCHD_QUESTION: &[&str] = &["launchctl", "print"];
+
+/// Parts of macOS. They are only taken from here, whatever `$PATH` says.
+const SYSTEM_PROGRAMS: &[(&str, &str)] =
+    &[("launchctl", "/bin/launchctl"), ("tmutil", "/usr/bin/tmutil")];
 
 /// Commands that delete, immediately and for good.
 const CLEANUPS: &[&[&str]] = &[
@@ -282,6 +298,34 @@ pub(crate) fn is_model_name(name: &str) -> bool {
     name.len() <= 512 && MODEL_NAME.is_match(name) && !CHECKSUM.is_match(name)
 }
 
+fn is_launchd_question(argv: &[String]) -> bool {
+    let is_domain = |text: &str| match text.split_once('/') {
+        Some(("gui" | "user", user)) => {
+            (1..=10).contains(&user.len()) && user.bytes().all(|b| b.is_ascii_digit())
+        }
+        _ => text == "system",
+    };
+    argv.split_last().is_some_and(|(last, start)| start == LAUNCHD_QUESTION && is_domain(last))
+}
+
+/// Whether a program with these arguments only answers. A report may start nothing else, so
+/// this must not say yes to anything that it does not know.
+pub(crate) fn only_answers(argv: &[String]) -> bool {
+    is_question(argv)
+        || is_about_a_model(MODEL_QUESTION, argv)
+        || is_launchd_question(argv)
+        || is_git_question(argv)
+}
+
+fn is_git_question(argv: &[String]) -> bool {
+    let (start, end) = GIT_QUESTION;
+    // The folder is in between.
+    argv.get(..start.len()).is_some_and(|part| part == start)
+        && argv
+            .get(start.len() + 1..)
+            .is_some_and(|rest| rest.get(..end.len()).is_some_and(|part| part == end))
+}
+
 fn with_name(start: &[&str], name: &str) -> Vec<String> {
     start.iter().copied().chain([name]).map(String::from).collect()
 }
@@ -429,9 +473,23 @@ impl Tools {
             .collect()
     }
 
+    /// The program that answers a question, or `None` if it is not on this Mac.
+    pub(crate) fn who_answers(&self, name: &str) -> Option<PathBuf> {
+        match SYSTEM_PROGRAMS.iter().find(|(system, _)| *system == name) {
+            Some((_, path)) => {
+                let path = PathBuf::from(path);
+                (cfg!(target_os = "macos") && is_safe(&path, false)).then_some(path)
+            }
+            None => self.find(name).into_iter().next(),
+        }
+    }
+
     /// Runs a command that only reports something.
     pub(crate) fn ask(&self, program: &Path, argv: &[String]) -> Result<Finished, String> {
-        if !is_question(argv) && !is_about_a_model(MODEL_QUESTION, argv) {
+        let known = is_question(argv)
+            || is_about_a_model(MODEL_QUESTION, argv)
+            || is_launchd_question(argv);
+        if !known {
             return Err(format!("'{}' is not a known question", argv.join(" ")));
         }
         let finished = self.run(program, argv, self.question_timeout, true)?;
@@ -552,8 +610,8 @@ impl Tools {
             "git" => "git ls-files".into(),
             _ => argv.join(" "),
         };
-        let child = self
-            .start(program, &argv[1..], own_group)
+        let child = if only_answers(argv) { may_ask() } else { may_change() }
+            .and_then(|()| self.start(program, &argv[1..], own_group))
             .map_err(|e| format!("'{shown}' could not be started: {e}"))?;
         let mut run = Running::new(child, own_group);
         let ended = run.wait(timeout);
@@ -585,7 +643,6 @@ impl Tools {
 
     #[allow(clippy::disallowed_methods)]
     fn start(&self, program: &Path, args: &[String], own_group: bool) -> io::Result<Child> {
-        may_change()?;
         // Scripts look for their interpreter next to themselves, e.g. npm for node.
         let own_dir = program.parent().map(Path::to_path_buf);
         let system = SYSTEM_DIRS.iter().map(PathBuf::from);
@@ -931,12 +988,59 @@ mod tests {
             assert_eq!(command.needs_sudo(), shown.starts_with(SUDO), "{shown}");
             // No rule can use it.
             assert!(!is_question(&command.argv()) && !is_cleanup(&command.argv()));
+            assert!(!only_answers(&command.argv()), "no report can start it: {shown}");
         }
         assert!(all[4..].iter().all(|command| !command.needs_sudo()));
         if !cfg!(target_os = "macos") {
             let tools = Tools::in_dirs(Path::new("/"), []);
             assert!(tools.run_system_command(&all[1]).is_err(), "Linux has `killall` too");
         }
+    }
+
+    #[test]
+    fn a_report_can_only_ask() {
+        let argv = |command: &[&str]| command.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for domain in ["system", "gui/501", "user/0"] {
+            assert!(is_launchd_question(&argv(&["launchctl", "print", domain])), "{domain}");
+        }
+        for odd in [
+            &["launchctl", "print"][..],
+            &["launchctl", "print", "gui/501/com.example"],
+            &["launchctl", "print", "gui/"],
+            &["launchctl", "print", "gui/-1"],
+            &["launchctl", "print", "pid/1"],
+            &["launchctl", "print", "system", "system"],
+            &["launchctl", "bootout", "system"],
+            &["launchctl", "unload", "system"],
+        ] {
+            assert!(!is_launchd_question(&argv(odd)), "{odd:?}");
+        }
+
+        let tools = Tools::in_dirs(Path::new("/"), []);
+        let sh = Path::new("/bin/sh");
+        let refused = |result: Result<Finished, String>| {
+            result.unwrap_err().contains("a check or report may only look")
+        };
+        crate::read_only::only_ask(|| {
+            // It starts, whatever a shell makes of it.
+            assert!(!tools.ask(sh, &argv(QUESTIONS[0])).is_err_and(|e| e.contains("only look")));
+            for cleanup in CLEANUPS {
+                assert!(refused(tools.clean(sh, &argv(cleanup))), "{cleanup:?}");
+            }
+            let model = with_name(MODEL_REMOVAL, "a:latest");
+            assert!(refused(tools.clean(sh, &model)));
+            let device = "74815C59-F2D8-41E2-BEEC-1E9FF785356A";
+            assert!(refused(tools.shut_down_simulator(sh, device)));
+            assert!(refused(tools.ask_about_documents("com.example.app")));
+        });
+        let mut git = with_name(GIT_QUESTION.0, "/tmp");
+        assert!(!only_answers(&git));
+        git.push("clean".into());
+        assert!(!only_answers(&git));
+        git.pop();
+        git.extend(argv(GIT_QUESTION.1));
+        assert!(only_answers(&git));
+        crate::read_only::read_only(|| assert!(refused(tools.ask(sh, &argv(QUESTIONS[0])))));
     }
 
     #[test]

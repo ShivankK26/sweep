@@ -8,6 +8,7 @@
 | [COVERAGE.md](COVERAGE.md) | What Sweep should find, row by row, and which rule or command does. The to-do list for new rules |
 | [OPTIMIZE.md](OPTIMIZE.md) | What `sweep optimize` runs, and what of Mole it leaves out and why |
 | [skill-categories.md](reference/skill-categories.md) | What an audit of a Mac has to look at |
+| [REPORT.md](REPORT.md) | What `sweep report` looks at, and the format of its JSON |
 | [UNDO-JOURNAL.md](UNDO-JOURNAL.md) | Format of the undo journal |
 | [LOCALIZATION.md](LOCALIZATION.md) | How texts of the app are written, and how CI checks them |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | What was checked for accessibility, and what was not |

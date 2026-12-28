@@ -483,6 +483,30 @@ jobs:
           sweep schedule show | tee shown.txt
           grep -E "^Next: 20[0-9-]+ 09:30$" shown.txt
           sweep schedule off
+      - name: Report about this machine (read-only)
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          own=~/Library/"Application Support"/Sweep
+          before=$(ls -lR "$own" 2> /dev/null | cksum || true)
+          time sweep report --read-profiles | tee report.txt
+          tail -n 1 report.txt | grep "Nothing changed.$"
+          sweep report --json --read-profiles > report.json
+          python3 - <<'EOF'
+          import json, sys
+          report = json.load(open("report.json"))
+          status = {s["id"]: s["status"] for s in report["sections"]}
+          print(status)
+          assert len(status) == 13 and report["changed_anything"] is False
+          assert report["disk"]["free_bytes"] > 0
+          ranks = [(f["tier"], -(f["bytes"] if f["bytes"] is not None else -1)) for f in report["findings"]]
+          assert ranks == sorted(ranks)
+          for f in report["findings"]:
+              assert "://" not in json.dumps(f) and "\n" not in f["reason"], f
+              assert f["suggestion"]["action"] != "run" or f["tier"] <= 2, f
+          EOF
+          sweep report --section startup
+          test "$(ls -lR "$own" 2> /dev/null | cksum || true)" = "$before"
       - name: Find a harmless launch agent, remove it and undo that
         if: runner.os == 'macOS'
         shell: bash

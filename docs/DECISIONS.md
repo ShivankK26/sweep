@@ -439,6 +439,6 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 
 - **Only commands that are part of macOS, for something that macOS makes again.** Of Mole's 22 tasks, six are left, and they make five of ours. The font caches are not from Mole's list. [OPTIMIZE.md](OPTIMIZE.md) says why the others are missing.
 - **Sweep uses `sudo` here, and nowhere else.** This changes "Sweep never calls `sudo`" from P2-01 for these commands only. They are constants in `tool.rs` with whole paths and nothing to fill in. `sudo` asks in the terminal, and Sweep never sees the password. So the app cannot use them; that needs the privileged helper.
-- **Nothing runs by default, and each task asks.** `--yes` leaves out the questions, but never starts Spotlight's index. That needs `--task spotlight`.
+- **Nothing runs by default, and each task asks.** `--yes` leaves out the questions, but never starts what has a price: the index of Spotlight takes hours, and with the font caches macOS forgets which fonts the user turned off. Those need `--task spotlight` and `--task fonts`.
 - **Every command is in the journal before it starts,** with the events of owner commands. The format did not change.
 - **Tests cannot start a command.** They use a runner that only takes notes. On other systems than macOS the real one has no commands at all.

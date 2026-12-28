@@ -22,7 +22,8 @@ pub struct OptimizeArgs {
     /// Together with --run: do not ask. 'sudo' may still ask for your password
     #[arg(long, requires = "run")]
     yes: bool,
-    /// Only this task (can be repeated). Without it all but 'spotlight', which takes hours
+    /// Only this task (can be repeated). Without it all but 'fonts' and 'spotlight',
+    /// which have a price
     #[arg(long = "task", value_name = "ID")]
     tasks: Vec<String>,
     /// Only show what would run. This is the default

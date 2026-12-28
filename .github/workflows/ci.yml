@@ -295,31 +295,6 @@ jobs:
           grep "^1 of 1 task done" repaired.txt
           sweep history | tee history.txt
           grep "optimize:quick-look" history.txt
-      # TEMPORARY, to learn how macOS behaves. Remove it before the merge.
-      - name: Try all repairs
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        shell: bash
-        run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          set +e +o pipefail # every line is a question of its own
-          sw_vers
-          ls -l /usr/sbin/periodic /usr/bin/atsutil /usr/bin/qlmanage /usr/bin/mdutil
-          man atsutil | col -b || true
-          man mdutil | col -b | grep -A4 -- "-E" || true
-          d="$RUNNER_TEMP/dmg"; mkdir -p "$d/s"; echo x > "$d/s/x"
-          for f in UDRW UDRO UDZO ULFO UDTO; do
-            hdiutil create -quiet -srcfolder "$d/s" -format $f "$d/$f" || true
-          done
-          hdiutil create -quiet -size 2m -fs APFS "$d/size.dmg" || true
-          for f in "$d"/*.*; do echo "$f"; tail -c 512 "$f" | xxd | sed -n '1,2p;14,15p'; done
-          hdiutil info -plist | head -40
-          ls /var/db/receipts | head
-          for task in dns launch-services quick-look fonts; do
-            time sweep optimize --run --yes --task $task
-          done
-          time sweep optimize --run --yes --task spotlight || true
-          sweep history
       - name: Uninstall an app and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts

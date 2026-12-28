@@ -138,7 +138,7 @@ cargo run --release -- coverage        # how much of what it should find Sweep d
 
 `installers` looks into `~/Downloads`, `~/Desktop`, `~/Documents` (not the folders in it) and the downloads of Mail. It reads what an archive or package says about itself and compares that with your apps and with what macOS noted about installed packages. For a disk image it has only the name to go by. What you have in the same version or a newer one is tier 1, everything else tier 2. It keeps unfinished downloads, open disk images, and images that can be written to, because those may hold your own files.
 
-`optimize` runs commands of macOS that repair or empty something macOS makes again: the DNS cache, the list of apps behind "Open With", Quick Look, font caches, the maintenance scripts and, only if you name it, the Spotlight index. It frees next to nothing, so run it only if something is wrong. [What each task does, and what was left out.](docs/OPTIMIZE.md)
+`optimize` runs commands of macOS that repair or empty something macOS makes again: the DNS cache, the list of apps behind "Open With", Quick Look, the maintenance scripts and, only if you name them, font caches and the Spotlight index. It frees next to nothing, so run it only if something is wrong. [What each task does, and what was left out.](docs/OPTIMIZE.md)
 
 `uninstall` takes the app and the files with its exact bundle id. Files that only share the developer or the name are listed with the reason, and stay unless you name them with `--include`. Quit the app first. Apps made by Apple stay, and so do apps that need an administrator, such as those from the App Store.
 

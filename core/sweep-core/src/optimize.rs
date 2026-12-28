@@ -34,7 +34,8 @@ pub struct Task {
     pub effect: &'static str,
     /// One after the other. If one fails, the rest does not run.
     pub commands: &'static [SystemCommand],
-    /// Runs only if the user names it, never as part of all tasks.
+    /// Runs only if the user names it, never as part of all tasks: it takes hours, or macOS
+    /// forgets something that the user chose.
     pub opt_in: bool,
 }
 
@@ -68,9 +69,11 @@ pub const TASKS: &[Task] = &[
         id: "fonts",
         title: "Clear your font caches",
         helps: "Text is garbled, or a font that you installed does not show up",
-        effect: "Log out afterwards. Fonts that you turned off in Font Book may be on again",
+        // Says the manual page of `atsutil`.
+        effect: "Log out afterwards. macOS forgets which fonts you turned off, your font \
+                 libraries, and fonts outside of the usual folders",
         commands: &[SystemCommand::RESET_FONTS],
-        opt_in: false,
+        opt_in: true,
     },
     Task {
         id: "periodic",
@@ -404,10 +407,10 @@ mod tests {
     }
 
     #[test]
-    fn spotlight_is_only_built_again_if_somebody_names_it() {
+    fn what_costs_something_runs_only_if_somebody_names_it() {
         let runner = Pretend::default();
         let all = plan(&runner, &[]).unwrap();
-        assert_eq!(selected(&all), ["dns", "launch-services", "quick-look", "fonts", "periodic"]);
+        assert_eq!(selected(&all), ["dns", "launch-services", "quick-look", "periodic"]);
         let one = plan(&runner, &named(&["spotlight"])).unwrap();
         assert_eq!(selected(&one), ["spotlight"]);
 

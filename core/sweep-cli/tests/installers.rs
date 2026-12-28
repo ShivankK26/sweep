@@ -205,7 +205,10 @@ fn optimize_shows_a_plan_and_runs_nothing() {
         assert!(CAN_MOVE || !task["unavailable"].is_null(), "{task}");
         assert!(task["unavailable"].is_null() || task["selected"] == false, "{task}");
     }
-    assert_eq!(tasks[5]["selected"], false);
+    // They have a price, so somebody has to name them.
+    for (task, id) in [(&tasks[3], "fonts"), (&tasks[5], "spotlight")] {
+        assert_eq!((&task["id"], &task["selected"]), (&id.into(), &false.into()));
+    }
     assert_eq!(plan["left_out"].as_array().unwrap().len(), 16);
 
     for (args, error) in [

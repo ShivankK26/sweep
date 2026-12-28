@@ -13,9 +13,9 @@ Repairs that macOS has commands for. None of them is a cleanup: they free next t
 | `dns` | `sudo dscacheutil -flushcache`, `sudo killall -HUP mDNSResponder` | yes | A website moved, and only this Mac does not find it | Takes a second |
 | `launch-services` | `lsregister -gc`, `lsregister -r -f -domain local -domain user -domain system` | no | "Open With" shows apps twice or apps that are gone | Up to a few minutes |
 | `quick-look` | `qlmanage -r cache` | no | Previews and thumbnails are wrong | Finder makes thumbnails again |
-| `fonts` | `atsutil databases -removeUser` | no | Text is garbled, or a new font does not show up | Log out afterwards. Fonts that were turned off in Font Book may be on again |
+| `fonts` | `atsutil databases -removeUser` | no | Text is garbled, or a new font does not show up | Log out afterwards. macOS forgets which fonts were turned off, font libraries, and fonts outside of the usual folders. **Runs only with `--task fonts`** |
 | `periodic` | `sudo periodic daily weekly monthly` | yes | The Mac is never on at night | Up to a few minutes. Rotates logs and removes old temporary files of the system |
-| `spotlight` | `sudo mdutil -E /` | yes | Spotlight does not find files that are there | Hours in the background. **Runs only with `--task spotlight`**, never together with the others |
+| `spotlight` | `sudo mdutil -E /` | yes | Spotlight does not find files that are there | Hours in the background. **Runs only with `--task spotlight`** |
 
 A task whose program is missing is shown with that reason. macOS 26 has no `periodic` any more.
 

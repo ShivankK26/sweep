@@ -281,7 +281,7 @@ jobs:
           find "$root" -not -path "$root/new*" -not -path "*/.git*" -exec touch -h -t 202501010000 {} +
           (cd "$root/busy" && exec sleep 600) &
           before=$(find "$root" | sort | cksum)
-          sweep purge --root "$root"
+          sweep purge --root "$root" --remember
           sweep purge --json | python3 -c '
           import json, sys
           report = json.load(sys.stdin)
@@ -291,7 +291,7 @@ jobs:
           mac = sys.platform == "darwin"
           assert why == {
               "old/node_modules": None if mac else "in_use_unknown",
-              "new/dist": "used_lately" if mac else "in_use_unknown",
+              "new/dist": "used_lately",
               "busy/target": "in_use" if mac else "in_use_unknown",
               "tracked/dist": "git_tracks",
           }'

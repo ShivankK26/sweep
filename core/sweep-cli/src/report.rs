@@ -147,15 +147,29 @@ fn text(report: &Report, style: Style) -> String {
     }
     for total in &report.tiers {
         let heading = format!("Tier {}  {}", total.tier.number(), total.label);
+        let of_tier = |unknown: bool| -> Vec<&Finding> {
+            let same = |f: &&Finding| f.tier == total.tier && f.is_unknown_folder() == unknown;
+            report.findings.iter().filter(same).collect()
+        };
         if total.findings == 0 {
             let _ = writeln!(out, "{}: nothing found\n", style.tier(total.tier, &heading));
-            continue;
+        } else {
+            let _ = writeln!(out, "{}: {}", style.tier(total.tier, &heading), size(total.bytes));
+            findings(&mut out, &of_tier(false), &report.home, style);
+            out.push('\n');
         }
-        let _ = writeln!(out, "{}: {}", style.tier(total.tier, &heading), size(total.bytes));
-        let of_tier: Vec<&Finding> =
-            report.findings.iter().filter(|finding| finding.tier == total.tier).collect();
-        findings(&mut out, &of_tier, &report.home, style);
-        out.push('\n');
+        // Not a part of the tier's total: nobody knows yet what they are.
+        if total.unknown_folders > 0 {
+            let heading = format!("{heading}, unknown folders (review only)");
+            let _ = writeln!(
+                out,
+                "{}: {}",
+                style.tier(total.tier, &heading),
+                size(total.unknown_bytes)
+            );
+            findings(&mut out, &of_tier(true), &report.home, style);
+            out.push('\n');
+        }
     }
 
     let sections = report.sections.iter().flat_map(|section| {

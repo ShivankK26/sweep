@@ -1,0 +1,10 @@
+files:
+  - {path: Library/Caches/com.conductor.app/WebKit/NetworkCache/x, size: 20000}
+  - {path: Library/Caches/com.conductor.app.production/x}
+  - {path: Library/Application Support/com.conductor.app.production/conductor.db}
+  - {path: Library/Preferences/com.conductor.app.plist}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.conductor.app
+    - Library/Caches/com.conductor.app.production

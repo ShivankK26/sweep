@@ -8,9 +8,12 @@ targets:
   - {path: "~/.cursor/{commands,plugins,rules,skills}", search: file}
   - {path: "~/.gemini/{commands,extensions,skills}", search: file}
   - {path: "~/.agents/skills", search: file}
+  - {path: "~/.t3/workflows", search: file}
+  - {path: "~/Library/Application Support/{com.conductor.app,com.conductor.app.production}/bin", search: glob}
   - {path: "~/.cache/codex-runtimes/*", search: glob, exclude: ['^(tmp|temp|incomplete|partial)', '(\.tmp|[.-]incomplete|\.partial)$']}
 action: {type: review_only}
 rebuild: {cost: high, notes: "The agents stop working as you set them up"}
-explanation: "Plugins, skills and instructions of AI agents, and the copies of Node and Python that Codex runs. They sit next to caches, but the agents need them."
+explanation: "Plugins, skills and instructions of AI agents, workflows you wrote for T3 Code, the copies of Node and Python that Codex runs, and the agents that Conductor brings along. They sit next to caches, but the agents need them."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh
+  - https://www.conductor.build/docs/faq

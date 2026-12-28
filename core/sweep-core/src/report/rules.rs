@@ -12,7 +12,7 @@ use crate::{
     purge::{Artifact, DEFAULT_MIN_AGE, Purger, Roots, Stays},
     report::ask::NoTrash,
     rule::{ActionType, Category},
-    scan,
+    scan::{self, KnownBy},
     uninstall::{
         apps::{bundle_id, info, text},
         find_apps,
@@ -48,6 +48,7 @@ const AGENTS: &[&str] = &[
     "claude_desktop",
     "codebuddy",
     "codex",
+    "conductor",
     "copilot",
     "cursor_agent",
     "gemini",
@@ -55,6 +56,7 @@ const AGENTS: &[&str] = &[
     "opencode",
     "pytorch.hub",
     "qoder",
+    "t3code",
 ];
 const MEDIA: &[&str] = &["cloud", "documents", "ios.device_backups", "spotify.offline_music"];
 const UPDATERS: &[&str] = &[
@@ -166,9 +168,7 @@ fn title(finding: &scan::Finding, catalog: &crate::Catalog) -> String {
 pub fn of_items(rule: &Rule, finding: &scan::Finding, items: &[&scan::Item]) -> Finding {
     let section = section_of(&rule.id, rule.category);
     // What stays gives nothing back.
-    let bytes = |item: &scan::Item| {
-        if finding.tier.is_actionable() { item.reclaimable_bytes } else { item.allocated_bytes }
-    };
+    let bytes = |item: &scan::Item| item.shown_bytes(finding.tier);
     let complete = items.iter().all(|item| item.complete);
     let accuracy = match (complete, finding.upper_bound) {
         (true, false) => Accuracy::Exact,
@@ -178,11 +178,23 @@ pub fn of_items(rule: &Rule, finding: &scan::Finding, items: &[&scan::Item]) -> 
     };
     let mut owners = items.iter().map(|item| item.owner.as_ref()?.bundle_id.as_deref());
     let bundle_id = owners.next().flatten().filter(|id| owners.all(|other| other == Some(id)));
+    let allocated: u64 = items.iter().map(|item| item.allocated_bytes).sum();
+    let freed: u64 = items.iter().map(|item| bytes(item)).sum();
+    let mut reason = one_line(&finding.explanation);
+    // pnpm's store, for example: projects link to most of it.
+    if finding.tier.is_actionable() && allocated.saturating_sub(freed) >= scan::SHARED_WORTH_A_WORD
+    {
+        reason += &format!(
+            " On the disk it takes up {}, but hard links or clones elsewhere, such as in \
+             projects, share the rest, which stays.",
+            super::gigabytes(allocated)
+        );
+    }
     let mut new = Finding::new(section, rule.id.clone(), finding.app.clone(), finding.tier)
-        .because(one_line(&finding.explanation))
+        .because(reason)
         .owned_by(Some(&finding.app), bundle_id)
         .at(items.iter().map(|item| item.path.as_path().into()).collect())
-        .sized(Some(items.iter().map(|item| bytes(item)).sum()), accuracy);
+        .sized(Some(freed), accuracy);
     if items.len() > 1 {
         let part =
             |item: &&scan::Item| Part { name: item.path.to_string(), bytes: Some(bytes(item)) };
@@ -223,17 +235,29 @@ pub fn unknown(found: &ScanReport, draft: &mut Draft) {
         let name = owner.and_then(|owner| owner.name.as_deref().or(owner.bundle_id.as_deref()));
         let folder_name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let accuracy = if folder.complete { Accuracy::Exact } else { Accuracy::AtLeast };
+        // So that its size is not mistaken for that of the whole folder.
+        let without = if explained > 0 || folder.partly_known {
+            " Its size is without what is listed elsewhere in this report."
+        } else {
+            ""
+        };
         let mut finding = Finding::new(
             Section::Measure,
             format!("unknown:{}", shortened(&path, &found.root)),
             format!("Unknown folder {folder_name}"),
             folder.tier,
         )
-        .because(match name {
-            Some(name) if name != folder_name => {
-                format!("No rule knows this folder. It seems to belong to {name}.")
+        .because(match (name, owner.map(|owner| owner.known_by)) {
+            (Some(name), Some(KnownBy::LaunchAgent)) => format!(
+                "No rule knows this folder. The launch agent {name} seems to belong to it, and \
+                 'sweep audit' says whether that still starts anything.{without}"
+            ),
+            (Some(name), _) if name != folder_name => {
+                format!("No rule knows this folder. It seems to belong to {name}.{without}")
             }
-            _ => "No rule knows this folder. Find out what it is before you do anything.".into(),
+            _ => format!(
+                "No rule knows this folder. Find out what it is before you do anything.{without}"
+            ),
         })
         .owned_by(
             owner.and_then(|owner| owner.name.as_deref()),
@@ -430,6 +454,9 @@ mod tests {
             ("simulator.app_data", Section::Simulators),
             ("docker.vm_disk", Section::Docker),
             ("claude_code.chats", Section::Agents),
+            ("t3code.worktrees", Section::Agents),
+            ("conductor.workspaces", Section::Agents),
+            ("gh.cache", Section::Stores),
             ("ollama.models", Section::Agents),
             ("browser.chrome.cache", Section::Browsers),
             ("cloud.synced_folders", Section::Media),

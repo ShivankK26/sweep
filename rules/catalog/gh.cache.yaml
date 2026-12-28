@@ -1,0 +1,19 @@
+id: gh.cache
+app: {name: GitHub CLI}
+category: developer
+tier: 1
+targets:
+  # gh uses XDG's folders on macOS too, not ~/Library/Caches.
+  - {path: "~/.cache/gh", search: file}
+never_touch:
+  # Sign-in and settings, and the extensions that were installed.
+  - "~/.config/gh"
+  - "~/.local/share/gh"
+in_use: {processes: [gh]}
+action: {type: trash}
+rebuild: {cost: low, notes: "gh downloads run logs and answers of the API again when a command needs them"}
+explanation: "What the GitHub CLI downloaded: logs of workflow runs ('gh run view --log') and answers of GitHub's API. Your sign-in and settings are in ~/.config/gh and stay."
+references:
+  - https://cli.github.com/manual/gh_help_environment
+  - https://github.com/cli/go-gh/blob/trunk/pkg/config/config.go
+  - https://github.com/cli/cli/blob/trunk/pkg/cmd/run/view/view.go

@@ -218,6 +218,40 @@ pub struct Item {
     pub(crate) fingerprint: u64,
 }
 
+/// What `sweep scan` and `sweep report` both show as the size of something: for tiers 1 and 2
+/// what removing it gives back, for tiers 3 and 4, which stay, the space it takes up.
+pub fn shown_bytes(tier: Tier, reclaimable: u64, allocated: u64) -> u64 {
+    if tier.is_actionable() { reclaimable } else { allocated }
+}
+
+/// Data on the disk that removing something would not give back, because hard links or
+/// clones elsewhere share it, is only worth a word if it is this much.
+pub const SHARED_WORTH_A_WORD: u64 = 50_000_000;
+
+impl Item {
+    pub fn shown_bytes(&self, tier: Tier) -> u64 {
+        shown_bytes(tier, self.reclaimable_bytes, self.allocated_bytes)
+    }
+}
+
+impl Finding {
+    pub fn shown_bytes(&self) -> u64 {
+        shown_bytes(self.tier, self.reclaimable_bytes, self.allocated_bytes)
+    }
+
+    /// The space on the disk that removing it would not give back, if that is much.
+    pub fn shared_bytes(&self) -> Option<u64> {
+        let shared = self.allocated_bytes.saturating_sub(self.reclaimable_bytes);
+        (self.tier.is_actionable() && shared >= SHARED_WORTH_A_WORD).then_some(shared)
+    }
+}
+
+impl TierTotal {
+    pub fn shown_bytes(&self) -> u64 {
+        shown_bytes(self.tier, self.reclaimable_bytes, self.allocated_bytes)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Withheld {
     pub rule_id: String,

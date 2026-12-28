@@ -1,0 +1,16 @@
+id: t3code.logs
+app: {name: T3 Code, bundle_ids: [com.t3tools.t3code]}
+category: developer
+tier: 1
+targets:
+  # The traces, the events of the agents and the output of terminals that the server wrote.
+  - path: "~/.t3/userdata/logs"
+    search: walk
+    include: ['\.(log|ndjson|jsonl|txt)(\.\d+)?$']
+    min_age_days: 7
+action: {type: trash}
+rebuild: {cost: none, notes: "Old logs are not made again, and nothing needs them"}
+explanation: "Logs of the T3 Code server that have not changed for 7 days: traces, the events of agents and the output of terminals. Your threads are in its database, which stays."
+warning: "Keep them if you are looking for a problem in T3 Code."
+references:
+  - https://github.com/pingdotgg/t3code/blob/main/apps/server/src/config.ts

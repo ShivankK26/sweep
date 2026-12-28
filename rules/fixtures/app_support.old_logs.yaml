@@ -1,0 +1,14 @@
+files:
+  - {path: Library/Application Support/SomeChat/logs/main.log, age_days: 40, size: 20000}
+  - {path: Library/Application Support/SomeChat/logs/main.old.log, age_days: 40}
+  - {path: Library/Application Support/SomeChat/logs/renderer1.log, age_days: 2}
+  - {path: Library/Application Support/SomeChat/logs/state.sqlite, age_days: 40}
+  - {path: Library/Application Support/SomeChat/logs/sessions/s1.json, age_days: 40}
+  - {path: Library/Application Support/Recorder/Logs/2026/11/rec.log.1.gz, age_days: 40}
+  - {path: Library/Application Support/Recorder/Data/notes.log, age_days: 40}
+expect:
+  tier: 2
+  items:
+    - Library/Application Support/Recorder/Logs/2026/11/rec.log.1.gz
+    - Library/Application Support/SomeChat/logs/main.log
+    - Library/Application Support/SomeChat/logs/main.old.log

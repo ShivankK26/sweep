@@ -1,0 +1,9 @@
+files:
+  - {path: conductor/archived-contexts/app/lisbon/plan.md}
+  - {path: conductor/archived-contexts/site/oslo/notes.md}
+  - {path: conductor/workspaces/app/rome/x}
+expect:
+  tier: 3
+  items:
+    - conductor/archived-contexts/app
+    - conductor/archived-contexts/site

@@ -509,10 +509,21 @@ fn findings_are_ranked_by_tier_and_then_by_size() {
     let ranks: Vec<_> = report.findings.iter().map(|f| (f.tier, Reverse(f.bytes))).collect();
     assert!(ranks.is_sorted());
     for total in &report.tiers {
-        let of_tier = report.findings.iter().filter(|f| f.tier == total.tier);
-        let bytes: u64 = of_tier.filter(|f| f.part_of.is_none()).filter_map(|f| f.bytes).sum();
-        assert_eq!(total.bytes, bytes);
+        let of_tier = |unknown: bool| {
+            report
+                .findings
+                .iter()
+                .filter(move |f| f.tier == total.tier && f.is_unknown_folder() == unknown)
+                .filter(|f| f.part_of.is_none())
+                .filter_map(|f| f.bytes)
+                .sum::<u64>()
+        };
+        assert_eq!((total.bytes, total.unknown_bytes), (of_tier(false), of_tier(true)));
     }
+    // Only to look at, so they are not in the headline of their tier.
+    let unknown = report.findings.iter().filter(|f| f.is_unknown_folder());
+    assert!(unknown.clone().all(|f| f.tier == Tier::CheckFirst));
+    assert_eq!(report.tiers[1].unknown_folders, unknown.count());
     let cleanable = report.findings.iter().filter(|f| f.is_cleanable());
     assert_eq!(report.cleanable_bytes, cleanable.filter_map(|f| f.bytes).sum::<u64>());
     // 20 of 500 GB are free.
@@ -794,13 +805,43 @@ fn programs_are_described_without_their_arguments() {
     let project = report.get("builds:project:~/code/app:stays");
     assert!(matches!(project.in_use, InUse::Yes { .. }));
     assert_eq!(project.suggestion, Suggestion::ReviewOnly);
-    let node = report.get("activity:node:builds:project:~/code/app:stays");
+    let node = report.get("activity:builds:project:~/code/app:stays");
     assert_eq!(
         node.reason,
         "One process, started by zsh, working in ~/code/app, listening on port 3000. Quit it \
          before you remove anything there."
     );
+    assert_eq!(node.title, "Build outputs of app in use by node");
     assert_eq!(node.part_of.as_ref(), Some(&project.id));
+}
+
+#[test]
+fn a_place_that_many_programs_use_is_listed_once() {
+    let mut mac = full_mac();
+    let used = |name: &str| Program {
+        name: name.into(),
+        parent: Some("launchd".into()),
+        folder: None,
+        ports: Vec::new(),
+        open: vec![mac.path("code/app/node_modules/a/index.js")],
+    };
+    let more = ["node", "node", "esbuild", "tsc", "vite"].map(used);
+    mac.programs.extend(more);
+    let report = mac.report(&[Section::Builds, Section::Activity]);
+    let in_use: Vec<&Finding> =
+        report.findings.iter().filter(|f| f.section == Section::Activity).collect();
+    assert_eq!(in_use.len(), 1, "{in_use:#?}");
+    assert_eq!(in_use[0].items, 6);
+    assert_eq!(in_use[0].title, "Build outputs of app in use by node, esbuild and 2 more");
+    assert!(in_use[0].reason.starts_with("6 processes"));
+    let keep = report.tiers.iter().find(|t| t.tier == Tier::Keep).unwrap();
+    let listed: u64 = report
+        .findings
+        .iter()
+        .filter(|f| f.tier == Tier::Keep && f.part_of.is_none())
+        .filter_map(|f| f.bytes)
+        .sum();
+    assert_eq!(keep.bytes, listed, "what another line counts is in no total");
 }
 
 #[test]
@@ -1052,4 +1093,35 @@ fn the_json_format_matches_the_snapshot() {
     folder["folders"] = json!({"list of": "the same"});
     let before: Value = serde_json::from_str(include_str!("snapshots/report.json")).unwrap();
     assert_eq!(reports, before, "{}", serde_json::to_string_pretty(&reports).unwrap());
+}
+
+/// `sweep scan` and `sweep report` measured the same folder differently when hard links or
+/// clones share data: one showed what removing gives back, the other the space on the disk.
+#[test]
+fn scan_and_report_show_the_same_size() {
+    let mac = Mac::new();
+    mac.fill("Library/pnpm/store/v3/files/00/a", 300);
+    mac.fill("Library/pnpm/store/v10/files/00/b", 200);
+    mac.fill(".t3/worktrees/app/fix/big.bin", 400);
+    // Projects link to most of the store, and a work tree shares a file with the project.
+    fs::create_dir_all(mac.path("code/app/node_modules")).unwrap();
+    fs::hard_link(
+        mac.path("Library/pnpm/store/v3/files/00/a"),
+        mac.path("code/app/node_modules/a"),
+    )
+    .unwrap();
+    fs::hard_link(mac.path(".t3/worktrees/app/fix/big.bin"), mac.path("code/app/big.bin")).unwrap();
+
+    let report = mac.report(&[Section::Stores, Section::Agents]);
+    let guard = PathGuard::for_home(&mac.home()).unwrap();
+    let catalog = Catalog::embedded().unwrap();
+    let found = scan(&catalog, &ScanOptions::new(guard.home()), &mac).unwrap();
+    for id in ["pnpm.store", "t3code.worktrees"] {
+        let scanned = found.findings.iter().find(|f| f.rule_id == id).unwrap();
+        assert_eq!(report.get(id).bytes, Some(scanned.shown_bytes()), "{id}");
+    }
+    let store = report.get("pnpm.store");
+    assert!(store.bytes.unwrap() < 250_000, "the linked file stays: {store:?}");
+    let tree = report.get("t3code.worktrees");
+    assert!(tree.bytes.unwrap() >= 400_000, "tier 3 is the space on the disk: {tree:?}");
 }

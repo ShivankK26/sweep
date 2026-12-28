@@ -1,0 +1,13 @@
+id: conductor.cache
+app: {name: Conductor, bundle_ids: [com.conductor.app]}
+category: developer
+tier: 2
+targets:
+  # What the app's web view keeps to load faster. Its chats are in its database.
+  - {path: "~/Library/Caches/{com.conductor.app,com.conductor.app.production}", search: glob}
+in_use: {processes: [Conductor, conductor]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Conductor makes it again"}
+explanation: "Temporary files of the Conductor app. Your workspaces, chats and settings are elsewhere and stay."
+references:
+  - https://www.conductor.build/docs/faq

@@ -3,7 +3,11 @@ app: {name: pnpm}
 category: developer
 tier: 2
 targets:
-  - {path: "~/Library/pnpm/store", search: file}
+  # One item for each version of the store layout, such as v3 of pnpm 7 to 9 and v10 of pnpm 10.
+  # The default place on macOS, the one under XDG_DATA_HOME, and the one of pnpm 6 and older.
+  - {path: "~/Library/pnpm/store/v*", search: glob}
+  - {path: "~/.local/share/pnpm/store/v*", search: glob}
+  - {path: "~/.pnpm-store/v*", search: glob}
 size: {method: du_allocated, upper_bound: true}
 in_use: {processes: [node, pnpm]}
 tool:
@@ -18,7 +22,8 @@ action:
   command: [pnpm, store, prune]
   undoable: false
 rebuild: {cost: medium, notes: "Packages are downloaded again on the next install"}
-explanation: "The shared package store. Projects link to these files, so only packages no project uses take up extra space. pnpm removes those."
+explanation: "The shared package stores, one for each version of pnpm's store layout. Projects link to these files, so only packages that no project uses free space. 'pnpm store prune' removes those from the store of the pnpm you have. A store of an older layout, such as v3, is only used by older versions of pnpm."
 warning: "pnpm also removes expired copies of programs that were started with 'pnpm dlx'."
 references:
   - https://pnpm.io/cli/store
+  - https://pnpm.io/settings#storedir

@@ -45,7 +45,11 @@ pub fn size(bytes: u64) -> String {
 /// "up to" if the action may free less, "at least" if parts were unreadable.
 fn finding_size(finding: &Finding) -> String {
     let complete = finding.items.iter().all(|item| item.complete);
-    hedged_size(finding.reclaimable_bytes, complete, finding.upper_bound)
+    hedged_size(
+        finding.shown_bytes(),
+        complete,
+        finding.upper_bound && finding.tier.is_actionable(),
+    )
 }
 
 pub fn hedged_size(bytes: u64, complete: bool, upper_bound: bool) -> String {
@@ -134,6 +138,19 @@ fn last_used(at: Option<u64>) -> String {
     at.map_or_else(|| "unknown".into(), |at| format!("used {}", ago(at)))
 }
 
+/// Why `du` says more: what a scan shows is what removing it gives back.
+fn shared(out: &mut String, finding: &Finding) {
+    if let Some(shared) = finding.shared_bytes() {
+        let _ = writeln!(
+            out,
+            "  {} on the disk. Hard links or clones elsewhere, such as in projects, share {} of \
+             it, which stays.",
+            size(finding.allocated_bytes),
+            size(shared)
+        );
+    }
+}
+
 /// The items of a rule, the largest first.
 fn items(out: &mut String, finding: &Finding, home: &str, limit: usize) {
     let mut rows: Vec<_> = finding
@@ -150,7 +167,7 @@ fn items(out: &mut String, finding: &Finding, home: &str, limit: usize) {
             };
             vec![
                 String::new(),
-                hedged_size(item.reclaimable_bytes, item.complete, false),
+                hedged_size(item.shown_bytes(finding.tier), item.complete, false),
                 short(&item.path.to_string(), home),
                 last_used(item.last_used_unix_ms),
                 used,
@@ -159,7 +176,7 @@ fn items(out: &mut String, finding: &Finding, home: &str, limit: usize) {
         .collect();
     let rest = finding.items.get(limit..).unwrap_or_default();
     if !rest.is_empty() {
-        let bytes = rest.iter().map(|item| item.reclaimable_bytes).sum();
+        let bytes = rest.iter().map(|item| item.shown_bytes(finding.tier)).sum();
         let more = format!("… and {} more, see --items", rest.len());
         rows.push(vec![String::new(), size(bytes), more]);
     }
@@ -237,24 +254,24 @@ pub fn summary(report: &ScanReport, preview: Option<&Preview>) -> String {
         let findings: Vec<&Finding> = report
             .findings
             .iter()
-            .filter(|f| f.tier == total.tier && f.reclaimable_bytes > 0)
+            .filter(|f| f.tier == total.tier && f.shown_bytes() > 0)
             .collect();
         let mut items: Vec<_> = findings
             .iter()
             .flat_map(|f| f.items.iter().map(move |item| (*f, item)))
-            .filter(|(_, item)| item.reclaimable_bytes > 0)
+            .filter(|(f, item)| item.shown_bytes(f.tier) > 0)
             .collect();
         if items.is_empty() {
             let _ = writeln!(out, "{name}  nothing found");
             continue;
         }
-        items.sort_by_key(|(_, item)| std::cmp::Reverse(item.reclaimable_bytes));
+        items.sort_by_key(|(f, item)| std::cmp::Reverse(item.shown_bytes(f.tier)));
         let rules =
             if findings.len() == 1 { "1 rule".into() } else { format!("{} rules", findings.len()) };
         let _ = writeln!(
             out,
             "{name}  {:>9}  {} from {rules}",
-            size(total.reclaimable_bytes),
+            size(total.shown_bytes()),
             count(items.len())
         );
         let mut rows = Vec::new();
@@ -268,7 +285,7 @@ pub fn summary(report: &ScanReport, preview: Option<&Preview>) -> String {
             }
             rows.push(vec![
                 "   ".into(),
-                hedged_size(item.reclaimable_bytes, item.complete, false),
+                hedged_size(item.shown_bytes(finding.tier), item.complete, false),
                 short(&item.path.to_string(), &report.root),
                 what,
             ]);
@@ -329,7 +346,7 @@ pub fn report(
             out.push_str(": nothing found\n\n");
             continue;
         }
-        let _ = writeln!(out, ": {}", size(total.reclaimable_bytes));
+        let _ = writeln!(out, ": {}", size(total.shown_bytes()));
         let mut rows = vec![
             ["RULE", "SIZE", "ITEMS", "ACTION", "IN USE", "SELECTED"].map(String::from).to_vec(),
         ];
@@ -343,7 +360,7 @@ pub fn report(
                 let same = || findings().filter(|other| other.category == f.category);
                 rows.push(vec![
                     f.category.label().into(),
-                    size(same().map(|f| f.reclaimable_bytes).sum()),
+                    size(same().map(Finding::shown_bytes).sum()),
                     same().map(|f| f.items.len()).sum::<usize>().to_string(),
                 ]);
             }
@@ -361,12 +378,14 @@ pub fn report(
         for f in findings() {
             if show_items {
                 let _ = writeln!(out, "\n  {}: {}", f.rule_id, f.explanation);
+                shared(&mut out, f);
                 if let Some(warning) = &f.warning {
                     let _ = writeln!(out, "  Note: {warning}");
                 }
                 items(&mut out, f, &report.root, usize::MAX);
             } else {
                 let _ = writeln!(out, "\n  {}", f.rule_id);
+                shared(&mut out, f);
                 items(&mut out, f, &report.root, TOP_ITEMS);
             }
         }
@@ -435,12 +454,18 @@ pub fn report(
             "Space from items moved to the Trash returns only once you empty the Trash.\n",
         );
     }
-    let shared: u64 =
-        report.tiers.iter().map(|t| t.allocated_bytes.saturating_sub(t.reclaimable_bytes)).sum();
+    let shared: u64 = report
+        .tiers
+        .iter()
+        .filter(|t| t.tier.is_actionable())
+        .map(|t| t.allocated_bytes.saturating_sub(t.reclaimable_bytes))
+        .sum();
     if shared > 0 {
         let _ = writeln!(
             out,
-            "Sizes are what you would get back. Another {} is shared with other files and may stay.",
+            "Sizes of tiers 1 and 2 are what you would get back. Another {} is shared with other \
+             files and may stay. Those of tiers 3 and 4 are the space on the disk, as in 'sweep \
+             report'.",
             size(shared)
         );
     }

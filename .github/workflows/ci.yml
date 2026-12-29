@@ -229,7 +229,6 @@ jobs:
           grep "Usage: sweep \[COMMAND\]" help.txt
       - name: Compare sweep status with the tools of macOS (read-only)
         if: runner.os == 'macOS'
-        continue-on-error: true
         run: |
           cargo run --locked --quiet -p sweep-cli -- status --once
           cargo run --locked --quiet -p sweep-cli -- status --once --json > status.json

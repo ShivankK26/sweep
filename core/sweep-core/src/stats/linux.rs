@@ -3,7 +3,10 @@
 
 use std::{fs, io};
 
-use super::rate::{Adapter, CoreTicks};
+use super::{
+    LoadAverage, Machine,
+    rate::{Adapter, CoreTicks},
+};
 
 pub fn cpu() -> io::Result<Vec<CoreTicks>> {
     some(parse_stat(&fs::read_to_string("/proc/stat")?))
@@ -25,6 +28,59 @@ pub fn disk() -> io::Result<(u64, u64)> {
 /// Linux has nothing like it.
 pub fn purgeable() -> Option<u64> {
     None
+}
+
+pub fn load() -> Option<LoadAverage> {
+    parse_loadavg(&fs::read_to_string("/proc/loadavg").ok()?)
+}
+
+/// Whole disks only: a partition counts its bytes again.
+pub fn disk_io() -> io::Result<(u64, u64)> {
+    let disks: Vec<String> = fs::read_dir("/sys/block")?
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    Ok(parse_diskstats(&fs::read_to_string("/proc/diskstats")?, &disks))
+}
+
+pub fn machine() -> Machine {
+    let mounts = fs::read_to_string("/proc/mounts").unwrap_or_default();
+    Machine {
+        model: fs::read_to_string("/sys/devices/virtual/dmi/id/product_name")
+            .ok()
+            .map(|name| name.trim().to_owned())
+            .filter(|name| !name.is_empty()),
+        filesystem: root_filesystem(&mounts),
+        ..Machine::default()
+    }
+}
+
+fn parse_loadavg(text: &str) -> Option<LoadAverage> {
+    let mut fields = text.split_whitespace().map(|field| field.parse::<f64>().ok());
+    Some(LoadAverage { one: fields.next()??, five: fields.next()??, fifteen: fields.next()?? })
+}
+
+/// Sectors are 512 bytes here, whatever the disk uses.
+fn parse_diskstats(text: &str, disks: &[String]) -> (u64, u64) {
+    let virtual_disk = |name: &str| ["loop", "ram", "zram"].iter().any(|s| name.starts_with(s));
+    text.lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let name = *fields.get(2)?;
+            if !disks.iter().any(|disk| disk == name) || virtual_disk(name) {
+                return None;
+            }
+            Some((fields.get(5)?.parse::<u64>().ok()?, fields.get(9)?.parse::<u64>().ok()?))
+        })
+        .fold((0, 0), |sum, (read, written)| (sum.0 + read * 512, sum.1 + written * 512))
+}
+
+fn root_filesystem(mounts: &str) -> Option<String> {
+    mounts.lines().rev().find_map(|line| {
+        let mut fields = line.split_whitespace();
+        let (_, point, kind) = (fields.next()?, fields.next()?, fields.next()?);
+        (point == "/").then(|| kind.to_owned())
+    })
 }
 
 fn some<T>(list: Vec<T>) -> io::Result<Vec<T>> {
@@ -75,4 +131,16 @@ fn proc_files_are_parsed() {
                lo: 5 1 0 0 0 0 0 0 5 1 0 0 0 0 0 0\n  \
                eth0: 1000 1 0 0 0 0 0 0 200 1 0 0 0 0 0 0\n";
     assert_eq!(parse_net_dev(net), [Adapter { name: "eth0".into(), received: 1000, sent: 200 }]);
+
+    let load = parse_loadavg("0.52 1.25 2.00 2/345 6789\n").unwrap();
+    assert_eq!((load.one, load.five, load.fifteen), (0.52, 1.25, 2.0));
+    assert_eq!(parse_loadavg("0.5 x"), None);
+
+    let stats = "   8       0 sda 10 0 4 0 20 0 6 0 0 0 0\n   8       1 sda1 10 0 4 0 20 0 6 0 0 0 0\n   \
+                 7       0 loop0 1 0 100 0 1 0 100 0 0 0 0\n";
+    let disks = ["sda".to_owned(), "loop0".to_owned()];
+    assert_eq!(parse_diskstats(stats, &disks), (4 * 512, 6 * 512));
+
+    let mounts = "rootfs / rootfs rw 0 0\n/dev/sda1 / ext4 rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n";
+    assert_eq!(root_filesystem(mounts).as_deref(), Some("ext4"));
 }

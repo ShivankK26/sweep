@@ -10,8 +10,12 @@ use objc2_core_foundation::{
     CFNumber, CFRetained, CFType, CFURL, kCFURLVolumeAvailableCapacityForImportantUsageKey,
 };
 
-use super::rate::{Adapter, CoreTicks};
-use crate::memory::macos::host;
+use super::{
+    LoadAverage, Machine,
+    iokit::{Entry, number_in},
+    rate::{Adapter, CoreTicks},
+};
+use crate::memory::macos::{host, sysctl, sysctl_text};
 
 pub fn cpu() -> io::Result<Vec<CoreTicks>> {
     let mut cores: libc::natural_t = 0;
@@ -127,6 +131,74 @@ fn is_adapter(name: &str) -> bool {
     })
 }
 
+pub fn load() -> Option<LoadAverage> {
+    let mut loads = [0f64; 3];
+    // SAFETY: `loads` is valid for writes of 3 values.
+    let found = unsafe { libc::getloadavg(loads.as_mut_ptr(), 3) };
+    (found == 3).then(|| LoadAverage { one: loads[0], five: loads[1], fifteen: loads[2] })
+}
+
+/// What every disk driver counted, as `iostat` adds it up.
+pub fn disk_io() -> io::Result<(u64, u64)> {
+    let drivers = Entry::services(c"IOBlockStorageDriver");
+    let mut sums = None;
+    for driver in &drivers {
+        let Some(statistics) = driver.numbers("Statistics") else { continue };
+        let count = |key| number_in(&statistics, key).and_then(|n| u64::try_from(n).ok());
+        let (read, written) = sums.get_or_insert((0u64, 0u64));
+        *read += count("Bytes (Read)").unwrap_or(0);
+        *written += count("Bytes (Write)").unwrap_or(0);
+    }
+    sums.ok_or_else(|| io::Error::other("no disk statistics"))
+}
+
+pub fn machine() -> Machine {
+    let (performance_cores, efficiency_cores) = core_kinds();
+    Machine { model: model(), performance_cores, efficiency_cores, filesystem: filesystem() }
+}
+
+/// Apple silicon names the model in the device tree, such as "MacBook Pro (14-inch,
+/// Nov 2023)". Intel Macs only have the identifier, such as "MacBookPro16,1".
+fn model() -> Option<String> {
+    let name = Entry::at(c"IODeviceTree:/product")
+        .and_then(|product| product.text("product-name"))
+        .or_else(|| sysctl_text(c"hw.model").ok())?;
+    let short = name.split(" (").next().unwrap_or(&name).trim();
+    (!short.is_empty()).then(|| short.to_owned())
+}
+
+/// `hw.perflevel0` is the fastest kind of core. Macs with one kind have no level 1.
+fn core_kinds() -> (Option<u32>, Option<u32>) {
+    if sysctl::<c_int>(c"hw.nperflevels").ok() != Some(2) {
+        return (None, None);
+    }
+    let mut kinds = (None, None);
+    for (count, name) in [
+        (c"hw.perflevel0.logicalcpu", c"hw.perflevel0.name"),
+        (c"hw.perflevel1.logicalcpu", c"hw.perflevel1.name"),
+    ] {
+        let count = sysctl::<c_int>(count).ok().and_then(|n| u32::try_from(n).ok());
+        match sysctl_text(name).map(|name| name.to_lowercase()).as_deref() {
+            Ok(name) if name.starts_with("perf") => kinds.0 = count,
+            Ok(name) if name.starts_with("eff") => kinds.1 = count,
+            _ => {}
+        }
+    }
+    kinds
+}
+
+fn filesystem() -> Option<String> {
+    let volume = rustix::fs::statfs("/").ok()?;
+    let name: Vec<u8> =
+        volume.f_fstypename.iter().take_while(|&&c| c != 0).map(|&c| c as u8).collect();
+    let name = String::from_utf8(name).ok()?;
+    match name.as_str() {
+        "" => None,
+        "apfs" | "hfs" | "exfat" | "msdos" | "ntfs" => Some(name.to_uppercase()),
+        _ => Some(name),
+    }
+}
+
 /// Total and free bytes. All volumes of an APFS container share both, so `/` also
 /// speaks for the user's files.
 pub fn disk() -> io::Result<(u64, u64)> {
@@ -190,6 +262,15 @@ mod tests {
         message.extend([20, 18, 1, 0, 6, 3, 0, 0, b'e', b'n', b'7', 0]);
         message[0] = message.len() as u8;
         assert_eq!(parse(&message), [Adapter { name: "en7".into(), received: 0, sent: 0 }]);
+    }
+
+    #[test]
+    fn this_mac_tells_its_model_and_load() {
+        let machine = machine();
+        assert!(machine.model.is_some(), "{machine:?}");
+        assert!(machine.filesystem.is_some(), "{machine:?}");
+        let load = load().unwrap();
+        assert!(load.one >= 0.0 && load.five >= 0.0 && load.fifteen >= 0.0, "{load:?}");
     }
 
     /// Checks the layout of the messages against the names the system gives.

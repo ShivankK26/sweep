@@ -44,6 +44,7 @@ impl SystemMemory {
 impl SystemMemory {
     fn with_totals(mut self) -> Self {
         self.used_bytes = self.app_bytes + self.wired_bytes + self.compressed_bytes;
+        self.available_bytes = self.total_bytes.saturating_sub(self.used_bytes);
         self.other_bytes =
             self.total_bytes.saturating_sub(self.used_bytes + self.cached_bytes + self.free_bytes);
         self

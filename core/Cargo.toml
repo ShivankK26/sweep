@@ -20,7 +20,7 @@ globset = "0.4"
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-fat", "tz-system", "tzdb-zoneinfo"] }
 libc = "0.2"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSRunningApplication", "libc"] }
-objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFError", "CFNumber", "CFString", "CFURL"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFData", "CFDictionary", "CFError", "CFNumber", "CFString", "CFURL"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSError", "NSFileManager", "NSString", "NSURL"] }
 objc2-security = { version = "0.3.2", default-features = false, features = ["std", "CSCommon", "SecBase", "SecCertificate", "SecCode", "SecRequirement", "SecStaticCode"] }
 # The unstable part is the stream of events, needed to limit what a hostile file

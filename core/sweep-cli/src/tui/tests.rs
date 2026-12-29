@@ -7,8 +7,8 @@ use std::{fs, path::PathBuf};
 use ratatui::{Terminal, backend::TestBackend, crossterm::event::KeyCode};
 use sweep_core::{
     StatsSnapshot, Tier,
-    memory::{Pressure, ProcessMemory, SystemMemory},
-    stats::{Battery, BatteryState, CpuUse, DiskSpace, NetworkUse},
+    memory::{Pressure, ProcessMemory, Swap, SystemMemory},
+    stats::{Battery, BatteryState, CpuUse, DiskIo, DiskSpace, LoadAverage, Machine, NetworkUse},
 };
 
 use super::{
@@ -17,13 +17,17 @@ use super::{
     jobs::{Done, Held, Job, Msg},
     pick::{Mode, PickList, Row},
     press,
-    status::{self, History, Status},
+    status::{self, Health, History, Status},
 };
 
 const PLAIN: Look = Look { color: false };
 
 fn render(app: &App) -> String {
-    let mut terminal = Terminal::new(TestBackend::new(80, 20)).unwrap();
+    render_at(app, 80, 20)
+}
+
+fn render_at(app: &App, width: u16, height: u16) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal.draw(|frame| app.draw(frame)).unwrap();
     let buffer = terminal.backend().buffer();
     let mut out = String::new();
@@ -37,7 +41,11 @@ fn render(app: &App) -> String {
 }
 
 fn snapshot(name: &str, app: &App) {
-    let actual = render(app);
+    snapshot_at(name, app, 80, 20);
+}
+
+fn snapshot_at(name: &str, app: &App, width: u16, height: u16) {
+    let actual = render_at(app, width, height);
     let path =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("src/tui/snapshots/{name}.txt"));
     if std::env::var_os("SWEEP_UPDATE_SNAPSHOTS").is_some() {
@@ -252,6 +260,7 @@ fn status() -> Status {
                 cached_bytes: 2 << 30,
                 free_bytes: 1 << 30,
                 pressure: Some(Pressure::Normal),
+                swap: Some(Swap { total_bytes: 2 << 30, used_bytes: 512 << 20 }),
                 ..Default::default()
             }),
             disk: Some(DiskSpace {
@@ -260,14 +269,27 @@ fn status() -> Status {
                 purgeable_bytes: None,
             }),
             network: Some(NetworkUse { received_per_second: 1_200_000, sent_per_second: 34_000 }),
+            load: Some(LoadAverage { one: 2.5, five: 1.75, fifteen: 1.0 }),
+            disk_io: Some(DiskIo { read_per_second: 18_000_000, written_per_second: 400_000 }),
         },
+        machine: Machine {
+            model: Some("MacBook Pro".into()),
+            performance_cores: Some(1),
+            efficiency_cores: Some(1),
+            filesystem: Some("APFS".into()),
+        },
+        health: Health { score: 93, reason: "all good".into() },
         battery: Some(Battery {
             percent: 81,
             state: BatteryState::Discharging,
             minutes_left: Some(222),
+            health_percent: Some(89),
+            cycle_count: Some(604),
+            adapter_watts: None,
         }),
         top_processes: vec![
             process(512, "Safari", 22.5, 900 << 20),
+            process(513, "Safari", 4.0, 100 << 20),
             process(77, "WindowServer", 9.0, 300 << 20),
         ],
         history: History {
@@ -281,8 +303,10 @@ fn status() -> Status {
 #[test]
 fn status_screen() {
     let mut app = App::new(PLAIN);
-    app.screen = Screen::Status(Some(status()));
+    app.screen = Screen::Status(Some(Box::new(status())));
     snapshot("status", &app);
+    snapshot_at("status-80x24", &app, 80, 24);
+    snapshot_at("status-120x40", &app, 120, 40);
     app.screen = Screen::Status(None);
     snapshot("status-first", &app);
 }
@@ -292,27 +316,34 @@ fn status_text() {
     let text = status::plain(&status());
     assert_eq!(
         text,
-        "CPU\n\
+        "Health 93 · all good\n\
+         MacBook Pro · 2 cores (1P+1E) · RAM 16.0 GB · Disk 500.0 GB\n\
+         CPU\n\
          \x20 Total  ██████░░░░░░░░░░   37.5%\n\
          \x20 Core1  ████████░░░░░░░░   50.0%\n\
          \x20 Core2  ████░░░░░░░░░░░░   25.0%\n\
-         \x20 Trend              ▂▂▇▄  2 cores\n\
+         \x20 Load   2.50 / 1.75 / 1.00 · 1P+1E\n\
+         \x20 Trend              ▂▂▆▃  last minute\n\
          Memory\n\
-         \x20 Used   ████████████░░░░   75.0%\n\
-         \x20 Cached ██░░░░░░░░░░░░░░   12.5%\n\
-         \x20 Free   1.0 GB of 16.0 GB\n\
-         \x20 Status normal\n\
+         \x20 Avail  ████░░░░░░░░░░░░  4.0 of 16.0 GB\n\
+         \x20 Used   ████████████░░░░  12.0 GB · 75%\n\
+         \x20 Cached ██░░░░░░░░░░░░░░  2.0 GB · 12%\n\
+         \x20 Swap   ████░░░░░░░░░░░░  0.5 of 2.0 GB\n\
+         \x20 Status pressure normal\n\
          Disk\n\
-         \x20 Used   ██████████████░░   90.0%\n\
-         \x20 Free   50.0 GB free of 500.0 GB\n\
+         \x20 Used   ██████████████░░  90% · 450.0 GB\n\
+         \x20 Free   50.0 GB of 500.0 GB · APFS\n\
+         \x20 I/O    R 18.0 MB/s · W 400.0 kB/s\n\
          Power\n\
-         \x20 Level  █████████████░░░   81.0%\n\
+         \x20 Level  ████████████░░░░   81.0%\n\
+         \x20 Health ██████████████░░  89% · Normal\n\
+         \x20 Cycles 604\n\
          \x20 Status On battery · 3:42 left\n\
          Processes\n\
-         \x20 Safari        ▮▯▯▯▯   22.5%    900 MB\n\
-         \x20 WindowServer  ▯▯▯▯▯    9.0%    300 MB\n\
+         \x20 #1 Safari ×2     ▮▯▯▯▯   26.5%  1000 MB\n\
+         \x20 #2 WindowServer  ▯▯▯▯▯    9.0%   300 MB\n\
          Network\n\
-         \x20 Down                ▁▅█  1.2 MB/s\n\
+         \x20 Down                ▁▄▇  1.2 MB/s\n\
          \x20 Up                  ▃▃▃  34.0 kB/s\n"
     );
     let json: serde_json::Value = serde_json::to_value(status()).unwrap();
@@ -321,16 +352,64 @@ fn status_text() {
     assert_eq!(json["top_processes"][0]["name"], "Safari");
     assert_eq!(json["disk"]["free_bytes"], 50_000_000_000u64);
     assert!(json.get("history").is_none());
+    assert_eq!(json["machine"]["filesystem"], "APFS");
+    assert_eq!(json["health"]["score"], 93);
+    assert_eq!(json["battery"]["cycle_count"], 604);
+    assert_eq!(json["load"]["one"], 2.5);
+    assert_eq!(json["disk_io"]["read_per_second"], 18_000_000);
+}
+
+#[test]
+fn health_loses_points_for_what_is_wrong() {
+    let base = status();
+    let score = |status: &Status| {
+        status::health(&status.stats, status.battery.as_ref(), &status.top_processes)
+    };
+    // Little processor use, no pressure, 0.5 GB of swap on 16 GB, 10% free, battery fine.
+    let calm = score(&base);
+    assert_eq!(calm.score, 89, "{calm:?}");
+    assert_eq!(calm.reason, "disk almost full");
+
+    let mut busy = base.clone();
+    busy.stats.cpu.as_mut().unwrap().percent = 100.0;
+    busy.top_processes[0].cpu_percent = Some(80.0);
+    let busy = score(&busy);
+    assert_eq!(busy.score, 59, "{busy:?}");
+    assert_eq!(busy.reason, "Safari high CPU");
+
+    let mut pressed = base.clone();
+    pressed.stats.memory.as_mut().unwrap().pressure = Some(Pressure::Critical);
+    assert_eq!(score(&pressed).reason, "memory pressure critical");
+    assert_eq!(score(&pressed).score, 49);
+
+    let mut fine = base.clone();
+    fine.stats.disk.as_mut().unwrap().free_bytes = 250_000_000_000;
+    fine.stats.memory.as_mut().unwrap().swap = None;
+    let fine = score(&fine);
+    assert_eq!((fine.score, fine.reason.as_str()), (100, "all good"));
+
+    let mut worn = base;
+    worn.battery.as_mut().unwrap().health_percent = Some(50);
+    worn.stats.disk.as_mut().unwrap().free_bytes = 250_000_000_000;
+    assert_eq!(score(&worn).reason, "battery worn");
+}
+
+#[test]
+fn processes_of_one_name_are_one_row() {
+    let groups = status::by_name(&status().top_processes);
+    let rows: Vec<_> = groups.iter().map(|g| (g.name.as_str(), g.count, g.bytes >> 20)).collect();
+    assert_eq!(rows, [("Safari", 2, 1000), ("WindowServer", 1, 300)]);
+    assert_eq!(groups[0].cpu, 26.5);
 }
 
 #[test]
 fn status_on_a_narrow_screen() {
     let mut app = App::new(PLAIN);
-    app.screen = Screen::Status(Some(status()));
+    app.screen = Screen::Status(Some(Box::new(status())));
     let mut terminal = Terminal::new(TestBackend::new(60, 50)).unwrap();
     terminal.draw(|frame| app.draw(frame)).unwrap();
     let text: String = terminal.backend().buffer().content().iter().map(|c| c.symbol()).collect();
-    for card in ["● CPU", "● Memory", "● Disk", "● Power", "● Processes", "● Network"] {
+    for card in ["◆ CPU", "▦ Memory", "▤ Disk", "▮ Power", "≡ Processes", "⇅ Network"] {
         assert!(text.contains(card), "{card}");
     }
 }

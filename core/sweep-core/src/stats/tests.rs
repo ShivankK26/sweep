@@ -10,7 +10,8 @@ fn core(user: u32, system: u32, nice: u32, idle: u32) -> CoreTicks {
 }
 
 fn cpu(old: &[CoreTicks], new: &[CoreTicks]) -> Option<CpuUse> {
-    let counters = |cpu: &[CoreTicks]| Counters { cpu: Some(cpu.to_vec()), network: None };
+    let counters =
+        |cpu: &[CoreTicks]| Counters { cpu: Some(cpu.to_vec()), network: None, disk: None };
     Rates::between(&counters(old), &counters(new), Duration::from_secs(1)).cpu
 }
 
@@ -19,7 +20,8 @@ fn adapter(name: &str, received: u64, sent: u64) -> Adapter {
 }
 
 fn network(old: &[Adapter], new: &[Adapter], interval: Duration) -> Option<(u64, u64)> {
-    let counters = |network: &[Adapter]| Counters { cpu: None, network: Some(network.to_vec()) };
+    let counters =
+        |network: &[Adapter]| Counters { cpu: None, network: Some(network.to_vec()), disk: None };
     Rates::between(&counters(old), &counters(new), interval)
         .network
         .map(|n| (n.received_per_second, n.sent_per_second))
@@ -95,7 +97,7 @@ fn network_counters_may_start_again() {
 
 #[test]
 fn a_part_that_cannot_be_read_does_not_take_the_others_along() {
-    let old = Counters { cpu: None, network: Some(vec![adapter("en0", 0, 0)]) };
+    let old = Counters { cpu: None, network: Some(vec![adapter("en0", 0, 0)]), disk: None };
     let new = Counters { cpu: Some(vec![core(1, 1, 1, 1)]), ..old.clone() };
     let rates = Rates::between(&old, &new, Duration::from_secs(1));
     assert_eq!(rates.cpu, None);
@@ -129,4 +131,18 @@ fn this_machine_can_be_sampled() {
     // And right after that, the same again.
     let again = sampler.sample();
     assert_eq!((again.interval_ms, again.network), (later.interval_ms, later.network));
+}
+
+#[test]
+fn disk_use_is_bytes_per_second_and_never_goes_back() {
+    let rates = |old, new, ms| {
+        let counters = |disk| Counters { cpu: None, network: None, disk: Some(disk) };
+        Rates::between(&counters(old), &counters(new), Duration::from_millis(ms)).disk
+    };
+    assert_eq!(
+        rates((1_000, 5_000), (3_000, 5_500), 500),
+        Some(DiskIo { read_per_second: 4_000, written_per_second: 1_000 })
+    );
+    assert_eq!(rates((1_000, 5_000), (900, 6_000), 1_000), None);
+    assert_eq!(rates((0, 0), (10, 10), 0), None);
 }

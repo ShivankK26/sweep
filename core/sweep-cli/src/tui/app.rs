@@ -117,7 +117,7 @@ pub enum Screen {
     Confirm(PickList),
     Done(Done),
     Text(TextView),
-    Status(Option<Status>),
+    Status(Option<Box<Status>>),
     Failed(String),
 }
 
@@ -404,7 +404,7 @@ impl App {
                 if let Some(looker) = &mut self.looker
                     && self.last_look.is_none_or(|at| at.elapsed() >= status::REFRESH)
                 {
-                    *status = Some(looker.look());
+                    *status = Some(Box::new(looker.look()));
                     self.last_look = Some(Instant::now());
                 }
             }
@@ -436,7 +436,7 @@ impl App {
             Screen::Confirm(pick) => draw_confirm(frame, body, pick, look),
             Screen::Done(done) => draw_done(frame, body, done, look),
             Screen::Text(view) => draw_text(frame, body, view, look),
-            Screen::Status(status) => status::draw(frame, body, status.as_ref(), look),
+            Screen::Status(status) => status::draw(frame, body, status.as_deref(), look),
             Screen::Failed(why) => {
                 let block =
                     Block::bordered().title(Span::styled(" Something went wrong ", look.warn()));

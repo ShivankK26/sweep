@@ -60,8 +60,11 @@ pub struct MemorySnapshot {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct SystemMemory {
     pub total_bytes: u64,
-    /// `app + wired + compressed`.
+    /// `app + wired + compressed`: "Memory Used" in Activity Monitor.
     pub used_bytes: u64,
+    /// `total - used`: what programs can still get, because macOS gives up cached
+    /// files as soon as something needs the room. `used + available = total`.
+    pub available_bytes: u64,
     /// What programs asked for and macOS cannot simply drop.
     pub app_bytes: u64,
     /// Must stay in memory, mostly the system's own.

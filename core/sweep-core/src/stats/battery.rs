@@ -9,6 +9,13 @@ pub struct Battery {
     pub state: BatteryState,
     /// Until it is empty or full, as the system estimates it. `None` while it does not know.
     pub minutes_left: Option<u32>,
+    /// What it holds when full, in percent of what it held new: "Maximum Capacity" in
+    /// System Settings. `None` if the system does not tell.
+    pub health_percent: Option<u8>,
+    /// Charge cycles, as System Information counts them.
+    pub cycle_count: Option<u32>,
+    /// What the power adapter can give, while one is plugged in.
+    pub adapter_watts: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -56,7 +63,24 @@ fn parse_sysfs(kind: &str, capacity: &str, status: Option<&str>) -> Option<Batte
         Some("Full" | "Not charging") => BatteryState::Full,
         _ => BatteryState::Unknown,
     };
-    Some(Battery { percent, state, minutes_left: None })
+    Some(Battery {
+        percent,
+        state,
+        minutes_left: None,
+        health_percent: None,
+        cycle_count: None,
+        adapter_watts: None,
+    })
+}
+
+/// As System Settings rounds it. Newer Macs keep the full charge in
+/// `NominalChargeCapacity`; older ones only in `AppleRawMaxCapacity`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn health_percent(nominal: Option<i64>, raw_max: Option<i64>, design: Option<i64>) -> Option<u8> {
+    let design = design.filter(|&d| d > 0)?;
+    let full = nominal.filter(|&n| n > 0).or(raw_max.filter(|&n| n > 0))?;
+    let percent = (full as f64 * 100.0 / design as f64).round().min(100.0);
+    Some(percent as u8)
 }
 
 /// What `IOPSGetPowerSourceDescription` says about one power source.
@@ -96,7 +120,14 @@ fn from_description(d: &Description) -> Option<Battery> {
         _ => None,
     };
     let minutes_left = minutes.filter(|&m| m >= 0).and_then(|m| u32::try_from(m).ok());
-    Some(Battery { percent, state, minutes_left })
+    Some(Battery {
+        percent,
+        state,
+        minutes_left,
+        health_percent: None,
+        cycle_count: None,
+        adapter_watts: None,
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -108,11 +139,13 @@ mod os {
         CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, ConcreteType,
     };
 
-    use super::{Battery, Description, from_description};
+    use super::{Battery, Description, from_description, health_percent};
+    use crate::stats::iokit::Entry;
 
     // From <IOKit/ps/IOPowerSources.h>.
     #[link(name = "IOKit", kind = "framework")]
     unsafe extern "C" {
+        fn IOPSCopyExternalPowerAdapterDetails() -> *const CFDictionary;
         fn IOPSCopyPowerSourcesInfo() -> *const CFType;
         fn IOPSCopyPowerSourcesList(blob: *const CFType) -> *const CFArray;
         fn IOPSGetPowerSourceDescription(
@@ -122,6 +155,33 @@ mod os {
     }
 
     pub fn battery() -> Option<Battery> {
+        let mut battery = power_source()?;
+        // The same numbers `ioreg -rn AppleSmartBattery` prints.
+        if let Some(smart) = Entry::service(c"AppleSmartBattery") {
+            battery.cycle_count = smart.number("CycleCount").and_then(|n| u32::try_from(n).ok());
+            battery.health_percent = health_percent(
+                smart.number("NominalChargeCapacity"),
+                smart.number("AppleRawMaxCapacity"),
+                smart.number("DesignCapacity"),
+            );
+        }
+        battery.adapter_watts = adapter_watts();
+        Some(battery)
+    }
+
+    /// What `pmset -g adapter` shows as "Wattage".
+    fn adapter_watts() -> Option<u32> {
+        // SAFETY: no requirements. A "Copy" function hands over one reference.
+        let details = NonNull::new(unsafe { IOPSCopyExternalPowerAdapterDetails() }.cast_mut())
+            .map(|details| unsafe { CFRetained::from_raw(details) })?;
+        // SAFETY: its keys are strings and its values `CFType`s.
+        let details: CFRetained<CFDictionary<CFString, CFType>> =
+            unsafe { CFRetained::cast_unchecked(details) };
+        let watts = details.get(&CFString::from_str("Watts"))?.downcast::<CFNumber>().ok()?;
+        watts.as_i64().filter(|&w| w > 0).and_then(|w| u32::try_from(w).ok())
+    }
+
+    fn power_source() -> Option<Battery> {
         // SAFETY: no requirements. A "Copy" function hands over one reference.
         let info = NonNull::new(unsafe { IOPSCopyPowerSourcesInfo() }.cast_mut())
             .map(|info| unsafe { CFRetained::from_raw(info) })?;
@@ -176,10 +236,9 @@ mod tests {
     #[test]
     fn linux_batteries_are_read() {
         let battery = parse_sysfs("Battery\n", "87\n", Some("Discharging\n"));
-        assert_eq!(
-            battery,
-            Some(Battery { percent: 87, state: BatteryState::Discharging, minutes_left: None })
-        );
+        let battery = battery.unwrap();
+        assert_eq!((battery.percent, battery.state), (87, BatteryState::Discharging));
+        assert_eq!(battery.minutes_left, None);
         assert_eq!(parse_sysfs("Mains\n", "1\n", None), None);
         assert_eq!(parse_sysfs("Battery", "x", None), None);
         assert_eq!(parse_sysfs("Battery", "120", Some("Full")).unwrap().percent, 100);
@@ -194,10 +253,9 @@ mod tests {
             ..Default::default()
         };
         let on_battery = Description { time_to_empty: Some(95), ..base };
-        assert_eq!(
-            from_description(&on_battery),
-            Some(Battery { percent: 50, state: BatteryState::Discharging, minutes_left: Some(95) })
-        );
+        let on_battery = from_description(&on_battery).unwrap();
+        assert_eq!((on_battery.percent, on_battery.state), (50, BatteryState::Discharging));
+        assert_eq!(on_battery.minutes_left, Some(95));
         let charging = Description {
             on_adapter: true,
             charging: Some(true),
@@ -221,5 +279,15 @@ mod tests {
         assert_eq!(from_description(&full).unwrap().state, BatteryState::Full);
         let ups = Description { is_internal_battery: false, ..Default::default() };
         assert_eq!(from_description(&ups), None);
+    }
+
+    #[test]
+    fn health_is_the_full_charge_against_the_new_one() {
+        assert_eq!(health_percent(Some(4450), Some(4300), Some(5000)), Some(89));
+        assert_eq!(health_percent(None, Some(4300), Some(5000)), Some(86));
+        assert_eq!(health_percent(Some(0), Some(4300), Some(5000)), Some(86));
+        assert_eq!(health_percent(Some(5200), None, Some(5000)), Some(100));
+        assert_eq!(health_percent(Some(4450), None, Some(0)), None);
+        assert_eq!(health_percent(None, None, Some(5000)), None);
     }
 }

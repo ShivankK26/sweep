@@ -28,7 +28,7 @@ pub fn run(args: DevArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>> {
     let is_cleanup =
         clean.yes || clean.dry_run || !clean.tiers.is_empty() || !clean.rules.is_empty();
     if is_cleanup {
-        return crate::run_clean(args.clean, Some(Category::Developer));
+        return crate::run_clean(args.clean, Some(Category::Developer), false);
     }
     let catalog = Catalog::embedded()?;
     let options = crate::scan_options(guard.home());

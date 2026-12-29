@@ -1,0 +1,7 @@
+Preview: nothing was changed.
+
+Would put back 0 of 2 items:
+
+       SIZE  PATH
+  < 0.01 GB  ~/.npm/_logs       put back
+  < 0.01 GB  ~/.npm/_prebuilds  something else is in its old place

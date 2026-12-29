@@ -89,7 +89,8 @@ pub fn run(args: ModelsArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
     let text = if remove.json || args.json {
         crate::json(&CleanOutput::new(&result))?
     } else {
-        table::cleaned(&result) + &table::journal_notes(&journal)
+        table::cleaned(&result, table::Detail::picked(&guard.home().to_string_lossy()))
+            + &table::journal_notes(&journal)
     };
     Ok(Output { text, ok: result.is_ok() })
 }

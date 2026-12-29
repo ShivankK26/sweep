@@ -1,0 +1,5 @@
+! Put back 1 of 2 items
+
+  ✓  < 0.01 GB  ~/.npm/_logs
+  ✗  < 0.01 GB  ~/.npm/_prebuilds  something else is in its old place
+  ~/.npm/_prebuilds is still at ~/.Trash/_prebuilds

@@ -598,3 +598,10 @@ The owner compared `sweep status` with `mo status` on his Mac and asked for the 
 - **Bars round down,** so only 100% fills one, and the empty track shows. Sparklines stop at `▇`, so a line that stays high still reads as a line.
 - **Network down and up were always measured apart** (the bytes in and out of each `en` and `pdp_ip` adapter). The equal "958 bytes/s" was a quiet moment. No address is shown.
 - **CI compares every number with macOS's own tools** (`scripts/compare-status.py`): `hw.memsize`, `vm_stat`, `vm.swapusage` and `memory_pressure` for memory, `df` and `diskutil` for the disk, `hw.logicalcpu`, `vm.loadavg` and `top` for the processor and processes, `netstat -ib` for the network, `iostat` for disk I/O, and `pmset` and `ioreg` for the battery. It fails on what has to match (totals, used + available, cores, disk) and prints the rest side by side.
+
+### Readable output for scan, clean, undo and purge (from the alpha.8 test on the owner's Mac)
+- **GB only** in the human output of `scan`, `clean`, `undo` and `purge`: decimal like Finder, two decimals (`0.80 GB`), `< 0.01 GB` for crumbs. `--json` keeps bytes. Other commands keep `table::size` for now.
+- **`sweep scan`** leads with a summary block (disk free, tier 1, tier 2, tiers 3 and 4, unknown folders, each with a bar), then one section per tier with a coloured marker and one row per rule under a readable name ("T3 Code cache"), not per path. Paths only with `--items`. The footer is 3 lines.
+- **Columns fit the window and never wrap**: `style::Table` cuts the one flexible column in the middle with "…". Width from `COLUMNS`, then the terminal, else 80. Colours only in a terminal, never with `NO_COLOR`, `TERM=dumb` or in a pipe.
+- **`sweep clean --rule`** says nothing about the rules that were not chosen; a plain `sweep clean` sums them up in one line. Item ids, run ids and where things went in the Trash only with `--items` or `--json`; the result says `sweep undo last`.
+- Shared helpers live in `core/sweep-cli/src/style.rs`; snapshots of the output at 80 and 120 columns in `core/sweep-cli/src/snapshots/`.

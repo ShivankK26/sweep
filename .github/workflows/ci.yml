@@ -593,6 +593,7 @@ jobs:
           echo "The simulator was shut down"
       # Goes online, so it may fail. A copy that says it is an old test build replaces itself
       # with the newest one, as 'sweep update' does on a Mac. The tests use recorded answers.
+      # The newest release may be older than this code, so only its version is asked after that.
       - name: Update an old copy from the releases
         if: runner.os == 'macOS'
         continue-on-error: true
@@ -611,7 +612,6 @@ jobs:
           "$old" update --pre
           test "$("$old" --version)" = "sweep ${newest#v}"
           test "$(ls -A "$RUNNER_TEMP/old")" = sweep
-          "$old" update --pre | grep "is up to date"
           "$old" scan > /dev/null
         env:
           GH_TOKEN: ${{ github.token }}

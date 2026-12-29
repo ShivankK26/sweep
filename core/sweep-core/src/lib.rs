@@ -41,8 +41,10 @@
 //!   user lets Sweep read browser profiles.
 //! * [`privacy`]: what apps may do, and traces such as the download history. The user can
 //!   move single ones to the Trash.
-//! * [`updates`]: which apps have a newer version. Only this can go online, only if asked
-//!   to, and it installs nothing.
+//! * [`updates`]: which apps have a newer version. It can go online only if asked to, and it
+//!   installs nothing.
+//! * [`self_update`]: `sweep update`. Downloads the newest release of Sweep, checks it, and
+//!   puts it in the place of the program that runs. Only when the user asks.
 //! * [`Checkup`]: a scheduled check. Read-only as well, and enforced: it cannot change
 //!   anything even if it tried. [`Planner`] knows when the next one is due.
 //! * [`Sampler`]: reads memory use. It has no way to change anything.
@@ -92,6 +94,7 @@ pub mod report;
 pub mod rule;
 pub mod scan;
 pub mod schedule;
+pub mod self_update;
 pub mod smart_scan;
 pub mod stats;
 mod tier;

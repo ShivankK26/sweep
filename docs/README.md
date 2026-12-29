@@ -3,6 +3,7 @@
 | Document | What it is |
 |---|---|
 | [DECISIONS.md](DECISIONS.md) | Decisions made after the plan. **Where it disagrees with the plan, this wins.** |
+| [RELEASING.md](RELEASING.md) | What to do when a version ships: tag, check the release, update the Homebrew formula, try it on a Mac |
 | [PLAN.md](PLAN.md) | The original plan: safety model, features, architecture, roadmap, reuse map |
 | [RULES-CATALOG.md](RULES-CATALOG.md) | Research draft of cleanup targets. The rules that exist are in [`rules/`](../rules) |
 | [COVERAGE.md](COVERAGE.md) | What Sweep should find, row by row, and which rule or command does. The to-do list for new rules |

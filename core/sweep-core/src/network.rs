@@ -1,6 +1,7 @@
 //! The only module that uses the network. Everything else in Sweep works offline.
 //!
-//! Only the check for app updates needs it, and only if the user turned that on. It can
+//! Only the check for app updates needs it, and only if the user turned that on, and
+//! `sweep update`, which the user starts. It can
 //! do one thing: read a public `https` address. Nothing about the user, the Mac or
 //! Sweep's own version is in the request, and answers are only ever parsed, never run or
 //! saved as they came.
@@ -40,15 +41,20 @@ const USER_AGENT: &str = "Sweep";
 pub struct Online(ureq::Agent);
 
 impl Online {
-    #[allow(clippy::disallowed_methods)]
     pub fn with_consent() -> Self {
+        Self::with_consent_for(TIMEOUT)
+    }
+
+    /// The same, with more time for each answer, such as a release of Sweep.
+    #[allow(clippy::disallowed_methods)]
+    pub fn with_consent_for(timeout: Duration) -> Self {
         let config = ureq::Agent::config_builder()
             .https_only(true)
             // Followed here, so that each address is checked.
             .max_redirects(0)
             .max_redirects_will_error(false)
             .http_status_as_error(false)
-            .timeout_global(Some(TIMEOUT))
+            .timeout_global(Some(timeout))
             .user_agent(USER_AGENT)
             .build();
         Self(ureq::Agent::new_with_config(config))

@@ -97,6 +97,9 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/install.sh | sh
           \`\`\`
 
+          Or with Homebrew, once the formula points at this version: \`brew install shivankk26/sweep/sweep\`.
+          An older copy updates itself with \`sweep update\` (\`--pre\` for test builds).
+
           Then look around. None of this changes anything:
 
           \`\`\`sh

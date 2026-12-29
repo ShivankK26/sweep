@@ -23,33 +23,37 @@ No rule has been measured on a real Mac yet, so nothing is in tier 1 today. [You
 
 ## Try it
 
-On a Mac with macOS 14 or later, Apple silicon or Intel:
+On a Mac with macOS 14 or later, Apple silicon or Intel. With [Homebrew](https://brew.sh):
+
+```sh
+brew install shivankk26/sweep/sweep
+```
+
+Or without it. This puts one file, `sweep`, into `~/.local/bin`, after checking its SHA-256, and needs no password. [Read the script](scripts/install.sh) first if you like:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ShivankK26/sweep/main/scripts/install.sh | sh
 ```
 
-This downloads the newest [release](https://github.com/ShivankK26/sweep/releases), checks its SHA-256 and puts one file, `sweep`, into `~/.local/bin`. It needs no password. If your shell does not look there, it says how to change that. [Read the script](scripts/install.sh) first if you like.
-
-Then look around. **None of these changes, moves or deletes anything:**
+A first safe run. **Only the menu moves anything, and only after you press `y`:**
 
 ```sh
 sweep doctor           # may Sweep look everywhere? If not, how to allow it
 sweep scan             # what exists on this Mac: one line per tier and its largest items
-sweep report           # the whole Mac at a glance: also browsers, Docker, snapshots, updates and more
-sweep clean            # preview of the default selection, which is tier 1 only
-sweep clean --tier 2   # preview with the "check first" items as well
-sweep purge            # what build tools left in your projects
-sweep installers       # .dmg, .pkg and the like in your download folders
-sweep coverage         # what Sweep can find, and what it cannot find yet
+sweep                  # the menu: Clean, Purge, Uninstall, Status and more
+sweep status           # live: processor, memory, disk, network and battery
+sweep report           # the whole Mac at a glance, ranked by tier
+sweep clean --tier 2   # preview of a cleanup with the "check first" items; --yes moves them
+sweep undo last        # puts back what the last cleanup moved to the Trash
 ```
 
-- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`. `installers` needs `--clean`, and then asks.
-- **Tiers 3 and 4 are never cleaned,** whatever you add.
+- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`. `installers` needs `--clean`, and then asks. Tiers 3 and 4 are never cleaned, whatever you add.
 - **Files go to the Trash,** and `sweep undo last` puts them back. Only the [commands of other tools](#commands-of-other-tools) delete immediately, and they need `--allow-commands` as well.
-- **These builds are not signed by an Apple Developer account,** because the project has none. macOS blocks such programs if a browser downloaded them. The installer does not use a browser, and it removes that quarantine mark from `sweep`, from no other file. If you download the archive yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine sweep`.
-- **Another version or folder:** put `SWEEP_VERSION=v0.1.0-alpha.1` or `SWEEP_INSTALL_DIR=/usr/local/bin` in front of `sh`, not of `curl`. Run the same line again to update.
-- **To remove Sweep,** delete `~/.local/bin/sweep`. Its history of cleanups is in `~/Library/Application Support/Sweep`.
+- **Full Disk Access.** Without it Sweep skips what macOS keeps private and says so. `sweep doctor` tells you where to turn it on for your terminal app (System Settings → Privacy & Security → Full Disk Access). It only lets Sweep look. What it may clean stays the same.
+- **Not signed by an Apple Developer account,** because the project has none. The builds are signed ad hoc. macOS blocks such a program only if a browser downloaded it. Homebrew and the installer do not use one, and the installer removes that quarantine mark from `sweep`, from no other file. If you download the archive from the [releases](https://github.com/ShivankK26/sweep/releases) yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine sweep`.
+- **Updates:** `sweep update` installs the newest release after checking its SHA-256, and `sweep update --check` only looks. Test builds count only with `--pre`. If Homebrew installed Sweep, it tells you to run `brew upgrade sweep` instead. It goes online only when you run it, and sends nothing about you or your Mac.
+- **Another version or folder:** put `SWEEP_VERSION=v0.1.0-alpha.1` or `SWEEP_INSTALL_DIR=/usr/local/bin` in front of `sh`, not of `curl`.
+- **To remove Sweep,** run `brew uninstall sweep`, or delete `~/.local/bin/sweep`. Its history of cleanups is in `~/Library/Application Support/Sweep`.
 
 ## In the terminal
 
@@ -148,6 +152,7 @@ cargo run --release -- schedule set weekly --on monday --at 10:00
 cargo run --release -- schedule run-now          # the same look right now
 cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
 cargo run --release -- coverage        # how much of what it should find Sweep does find; --gaps lists the rest
+cargo run --release -- update          # install the newest release; --check only looks, --pre takes test builds
 ```
 
 `clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
@@ -172,7 +177,7 @@ cargo run --release -- coverage        # how much of what it should find Sweep d
 
 `malware scan` runs [YARA](https://virustotal.github.io/yara-x/) rules over startup items and what they start, the programs in your applications folders, browser extensions and downloads. It uses [Sweep's own rules](rules/yara) and, on a Mac, Apple's XProtect list. Together with the signature that makes a level: *Known threat*, *Suspicious*, *Review* or *Info*, always with the reasons. It is a second opinion and no protection: it runs when you ask, matches can be wrong, and new malware can be missed. `malware remove` takes only what the scan offers. A launch agent is turned off by moving its settings file to the Trash, and what runs already stops at the next logout. What Apple made, what belongs to all users, and your documents always stay.
 
-`updates` is the only command that can go online, and only with `--online`. It asks the App Store about the apps from there, reads the update feeds that apps name, and downloads Homebrew's list of all apps. [What each of them learns.](docs/DECISIONS.md#app-updates-browser-extensions-and-privacy-p2-04) Sweep shows where to get a new version, and downloads and installs nothing.
+`updates` and `update` are the only commands that go online: `updates` only with `--online`, and `update` only for Sweep's own releases on GitHub. `updates` asks the App Store about the apps from there, reads the update feeds that apps name, and downloads Homebrew's list of all apps. [What each of them learns.](docs/DECISIONS.md#app-updates-browser-extensions-and-privacy-p2-04) Sweep shows where to get a new version of an app, and downloads and installs no app. What `update` sends is [described here](docs/DECISIONS.md#shipping-v010-p3-10).
 
 `extensions` lists the extensions of Safari, Firefox, Chrome and the browsers built on it, with their permissions, size and origin. They are in your browser profiles, so Sweep looks only if you add `--read-profiles`. `audit` takes the same option. `privacy` shows which apps may use the camera, the microphone or the screen, which needs Full Disk Access. It also lists the download history, shell histories and other traces. Removing those is tidying, not protection. No cleanup ever takes them: you name each one, and it goes to the Trash.
 

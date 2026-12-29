@@ -589,6 +589,20 @@ impl Tools {
         self.run(Path::new(&argv[0]), &argv, self.cleanup_timeout, false)
     }
 
+    /// Starts a new copy of Sweep once, before it takes the place of the one that runs, and
+    /// asks for its version. Only the copy that `self_update.rs` wrote, by its name. It is a
+    /// program that was just downloaded, so this counts as a change, not as a question.
+    pub(crate) fn ask_new_sweep(&self, program: &Path) -> Result<Finished, String> {
+        let name = program.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+        let shown = program.to_str().filter(|_| program.is_absolute());
+        let (Some(shown), true) = (shown, name.starts_with(crate::self_update::NEW_COPY_PREFIX))
+        else {
+            return Err(format!("{} is not a new copy of Sweep", program.display()));
+        };
+        let argv = [shown.to_string(), "--version".into()];
+        self.run(program, &argv, self.question_timeout, true)
+    }
+
     /// Only for `processes.rs`. `Err` means that it did not start.
     pub(crate) fn shut_down_simulator(
         &self,

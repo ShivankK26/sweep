@@ -72,7 +72,7 @@ const fn chromium(
     Browser { name, bundle_id, processes, kind: Engine::Chromium { folder, scheme } }
 }
 
-const BROWSERS: [Browser; 14] = [
+const BROWSERS: [Browser; 17] = [
     Browser {
         name: "Safari",
         bundle_id: "com.apple.Safari",
@@ -133,6 +133,15 @@ const BROWSERS: [Browser; 14] = [
     ),
     chromium("Arc", "company.thebrowser.Browser", &["Arc"], "Arc/User Data", "chrome"),
     chromium("Vivaldi", "com.vivaldi.Vivaldi", &["Vivaldi"], "Vivaldi", "vivaldi"),
+    chromium("Helium", "net.imput.helium", &["Helium"], "net.imput.helium", "chrome"),
+    chromium(
+        "Yandex Browser",
+        "ru.yandex.desktop.yandex-browser",
+        &["Yandex"],
+        "Yandex/YandexBrowser",
+        "browser",
+    ),
+    chromium("QQ Browser", "com.tencent.QQBrowser3", &["QQBrowser"], "QQBrowser3", "chrome"),
     Browser {
         name: "Firefox",
         bundle_id: "org.mozilla.firefox",

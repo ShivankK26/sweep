@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/zen/Cache.db, size: 20000}
+  - {path: Library/Caches/zen/fsCachedData/0A1B}
+  - {path: Library/Caches/zen-other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/zen

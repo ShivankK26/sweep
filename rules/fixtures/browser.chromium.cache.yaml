@@ -1,0 +1,21 @@
+files:
+  - {path: Library/Caches/Chromium/Default/Cache/Cache_Data/f_000001, size: 20000}
+  - {path: Library/Caches/Chromium/Default/Code Cache/js/index}
+  - {path: Library/Caches/Chromium/Profile 1/Cache/Cache_Data/data_0}
+  - {path: Library/Caches/Chromium/Default/Something Else/x}
+  - {path: Library/Application Support/Chromium/Local State}
+  - {path: Library/Application Support/Chromium/Default/Cookies}
+  - {path: Library/Application Support/Chromium/Default/GPUCache/data_0}
+  - {path: Library/Application Support/Chromium/Default/Login Data}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/Chromium/Default/Cache
+    - Library/Caches/Chromium/Default/Code Cache
+    - Library/Caches/Chromium/Profile 1/Cache
+  denied:
+    - Library/Application Support/Chromium/Local State
+    - Library/Application Support/Chromium/Default
+    - Library/Application Support/Chromium/Default/Cookies
+    - Library/Application Support/Chromium/Default/GPUCache
+    - Library/Application Support/Chromium/Default/Login Data

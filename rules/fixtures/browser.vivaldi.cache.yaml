@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.vivaldi.Vivaldi/Cache.db, size: 20000}
+  - {path: Library/Caches/com.vivaldi.Vivaldi/fsCachedData/0A1B}
+  - {path: Library/Caches/com.vivaldi.Vivaldi-other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.vivaldi.Vivaldi

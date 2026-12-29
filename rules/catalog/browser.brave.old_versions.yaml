@@ -1,0 +1,15 @@
+id: browser.brave.old_versions
+app: {name: Brave, bundle_ids: [com.brave.Browser]}
+category: system
+tier: 2
+targets:
+  # A rule cannot tell which version `Current` leads to, so all are only shown.
+  - {path: "/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/[0-9]*", search: glob}
+  - {path: "~/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/[0-9]*", search: glob}
+in_use: {processes: [Brave Browser]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "The updater downloads a version again if one is missing"}
+explanation: "Versions of Brave inside the app. After an update the old one can stay until the browser restarts. The one that 'Versions/Current' leads to is in use."
+warning: "Removing a version from a signed app can break it. Let the browser update and restart instead."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

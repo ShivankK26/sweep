@@ -54,7 +54,7 @@
 | JetBrains | `~/Library/Caches/JetBrains/<Product><ver>/{index,vcs-log}`, `~/Library/Logs/JetBrains`; settings and Local History of versions unused for 180 days | Trash indexes and logs; old versions review. Never `LocalHistory` or `caches` | 1/3 | Re-index | IDE processes |
 | VS Code / Cursor caches | `…/{Code,Cursor}/{Cache,CachedData,CachedExtensionVSIXs,Code Cache,GPUCache,logs}` | Trash | 1 | Low | `Code Helper`, `Cursor` |
 | VS Code workspaceStorage, extensions | same root | Keep / review | 3 | — | — |
-| Browser caches | In `~/Library/Caches`: Chromium `Cache`, `Code Cache` per profile (Chrome, Brave, Edge, Arc); Firefox `cache2`, `startupCache` | Trash with browser closed | 1 | Low | Process, `SingletonLock` (Firefox leaves `.parentlock` behind) |
+| Browser caches | In `~/Library/Caches`: Chromium `Cache`, `Code Cache` per profile (Chrome, Chromium, Brave, Edge, Arc, Yandex); Firefox `cache2`, `startupCache`; the whole folder of Dia, Helium, Opera, Vivaldi, Comet, Orion, Zen, QQ Browser and Edge's and Arc's bundle id | Trash with browser closed | 1 | Low | Process, `SingletonLock` (Firefox leaves `.parentlock` behind) |
 | Safari cache | `~/Library/Caches/com.apple.Safari` | Open Safari → Develop → Empty Caches | 3 | Low | `Safari` |
 | Browser profile data | `History`, `Cookies`, `Login Data`, `IndexedDB`, `Local Storage` | Keep, blocked by the path guard since P1-04 | 4 | Irreplaceable | — |
 | Electron chat apps (Slack, Discord, Teams, Zoom) | `{Cache,Code Cache,GPUCache,Service Worker/CacheStorage}` | Trash | 1 | Low | App process |

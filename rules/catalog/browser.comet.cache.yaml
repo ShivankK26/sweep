@@ -1,0 +1,15 @@
+id: browser.comet.cache
+app: {name: Comet, bundle_ids: [ai.perplexity.comet]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Comet", search: file}
+# The profiles are in ~/Library/Application Support/Comet, which the path guard refuses.
+never_touch:
+  - "**/{Bookmarks,Cookies,Extensions,History,IndexedDB,Local Storage,Login Data,Session Storage,Web Data}*"
+in_use: {processes: [Comet]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Comet keeps in the folder for caches of macOS. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

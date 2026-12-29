@@ -1,0 +1,15 @@
+id: browser.zen.cache
+app: {name: Zen, bundle_ids: [app.zen-browser.zen]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/zen", search: file}
+# The profiles are in ~/Library/Application Support/zen, which the path guard refuses.
+never_touch:
+  - "**/{Bookmarks,Cookies,Extensions,History,IndexedDB,Local Storage,Login Data,Session Storage,Web Data}*"
+in_use: {processes: [zen]}
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Zen keeps in the folder for caches of macOS. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

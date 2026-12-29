@@ -1,0 +1,8 @@
+files:
+  - {path: Library/Caches/com.kagi.kagimacOS/Cache.db, size: 20000}
+  - {path: Library/Caches/com.kagi.kagimacOS/fsCachedData/0A1B}
+  - {path: Library/Caches/com.kagi.kagimacOS-other/x}
+expect:
+  tier: 2
+  items:
+    - Library/Caches/com.kagi.kagimacOS

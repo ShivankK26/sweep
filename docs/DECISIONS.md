@@ -489,6 +489,17 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **Homebrew's locks are covered by `brew cleanup`,** which removes those that no `brew` holds. No rule lists them.
 - **knowledgeC.db is kept by a tier 4 rule,** `macos.activity_database`, with its `-wal` and `-shm` files. Mole deletes the log of the live database.
 
+### The gaps of the browsers
+
+Built from `clean_browsers` and the functions for old versions in `user.sh` of [Mole V1.42.0](https://github.com/tw93/mole/tree/V1.42.0) (MIT, tw93, see [NOTICE](../NOTICE)).
+
+- **Caches in a profile stay with `sweep report`.** Mole deletes the code, graphics, shader, crash and extension download caches inside the profiles of Chrome, Arc, Brave and Vivaldi. The path guard refuses those profiles, and that stays: they sit next to passwords and cookies, and on macOS 27 most of them can only be read with Full Disk Access anyway. `sweep report --read-profiles` measures them by profile as "check first", and the offline data of service workers by website as tier 3. What it was missing is added there: `GrShaderCache` and `GraphiteDawnCache` in each profile, `Crashpad/completed`, the caches next to Arc's `User Data`, and `cache2` in Firefox profiles. There is no second scanner.
+- **The guard protects the profiles of more browsers:** Helium, Yandex Browser, QQ Browser, Dia, Comet, Orion and Zen. Mole cleans caches inside the first three; Sweep shows them in `sweep report`, as for Chrome. This makes the guard stricter, never weaker. Helium, Yandex Browser and QQ Browser are in the report's list of browsers, so their extensions, history and website data are measured by profile too.
+- **What is in `~/Library/Caches` is tier 1:** a rule for each browser that keeps a folder there (Chromium, Dia, Helium, Yandex Browser, Opera, Vivaldi, Comet, Orion, Zen, QQ Browser), and Edge's and Arc's folders named after their bundle ids join `browser.edge.cache` and `browser.arc.cache`. Chromium and Yandex Browser take only `Cache` and `Code Cache` of each profile, like Chrome.
+- **Old versions inside Chrome, Edge and Brave, and the versions of EdgeUpdater, are tier 2 and only shown.** Mole keeps the one that `Current` leads to, or the newest. A rule cannot say that yet, so all are listed and the explanation says which one is in use. They are under `system`, because `sweep report` counts browser rules as caches of pages.
+- **Downloads of GoogleUpdater are tier 2**, as the skill says for updates that were downloaded.
+- **Known gaps:** the profiles of Opera, Dia, Comet, Orion and Zen are protected, but not yet measured by `sweep report`, because their layout is not known well enough. The bundle ids and process names of Helium, Yandex Browser, QQ Browser, Comet and Zen are not checked on a Mac yet.
+
 ### The terminal screens: `sweep` and `sweep status` (P3-09)
 
 - **ratatui with crossterm.** Both are MIT and need nothing from the system, and crossterm reads keys the same way in a local terminal and over SSH. ratatui is used without its default extras, so it brings a few dozen small crates, all MIT or Apache-2.0. Like the other crates, they need no entry in NOTICE.

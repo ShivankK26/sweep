@@ -1,0 +1,13 @@
+id: browser.edge.updater_versions
+app: {name: Microsoft Edge Update, bundle_ids: [com.microsoft.EdgeUpdater]}
+category: system
+tier: 2
+targets:
+  # A rule cannot keep the newest one yet, so all are only shown.
+  - {path: "~/Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/[0-9]*", search: glob}
+in_use: {processes: [Microsoft Edge, EdgeUpdater]}
+action: {type: review_only}
+rebuild: {cost: medium, notes: "Downloaded again with the next update"}
+explanation: "Versions of Microsoft Edge that its updater downloaded. Only the newest is needed."
+references:
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

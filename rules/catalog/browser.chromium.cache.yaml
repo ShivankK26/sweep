@@ -1,0 +1,19 @@
+id: browser.chromium.cache
+app: {name: Chromium, bundle_ids: [org.chromium.Chromium]}
+category: browsers
+tier: 1
+targets:
+  - {path: "~/Library/Caches/Chromium/{Default,Profile *,Guest Profile}/{Cache,Code Cache}", search: glob}
+# Profiles are in Application Support. The small caches in there are left alone.
+never_touch:
+  - "~/Library/Application Support/Chromium"
+  - "**/{Bookmarks,Cookies,Extensions,History,Login Data,Web Data}*"
+in_use:
+  processes: [Chromium]
+  lock_files: ["~/Library/Application Support/Chromium/SingletonLock"]
+action: {type: trash}
+rebuild: {cost: low, notes: "Pages load a little slower until the cache fills again"}
+explanation: "Copies of web pages, images and scripts that Chromium keeps to load sites faster. History, passwords, cookies, bookmarks and extensions are not affected."
+references:
+  - https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md
+  - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

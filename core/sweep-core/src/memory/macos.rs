@@ -77,14 +77,42 @@ fn vm_pages() -> io::Result<VmPages> {
 }
 
 /// Types for which any bytes are a valid value.
-trait Plain: Copy {}
+pub(crate) trait Plain: Copy {}
 impl Plain for c_int {}
 impl Plain for u64 {}
 impl Plain for libc::xsw_usage {}
 impl Plain for libc::proc_bsdinfo {}
 impl Plain for libc::proc_bsdshortinfo {}
 
-fn sysctl<T: Plain>(name: &CStr) -> io::Result<T> {
+/// A text value, such as `hw.model`.
+pub(crate) fn sysctl_text(name: &CStr) -> io::Result<String> {
+    let mut size = 0;
+    // SAFETY: a null buffer only asks for the size, and nothing is set.
+    let result = unsafe {
+        libc::sysctlbyname(name.as_ptr(), std::ptr::null_mut(), &mut size, std::ptr::null_mut(), 0)
+    };
+    if result != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut buffer = vec![0u8; size];
+    // SAFETY: `buffer` is valid for writes of `size` bytes, and nothing is set.
+    let result = unsafe {
+        libc::sysctlbyname(
+            name.as_ptr(),
+            buffer.as_mut_ptr().cast::<c_void>(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if result != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    buffer.truncate(size);
+    Ok(text(buffer.split(|&b| b == 0).next().unwrap_or_default()))
+}
+
+pub(crate) fn sysctl<T: Plain>(name: &CStr) -> io::Result<T> {
     let mut value = std::mem::MaybeUninit::<T>::zeroed();
     let mut size = size_of::<T>();
     let buffer = value.as_mut_ptr().cast::<c_void>();

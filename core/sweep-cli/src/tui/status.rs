@@ -1,6 +1,9 @@
 //! `sweep status`: processor, memory, disk, network, battery and the busiest processes, live.
 //! The cards follow the layout of `mo status` in Mole V1.42.0 (MIT): bars of the same width,
 //! sparklines for what changes, and the busiest processes in a card of their own.
+//!
+//! Every size is in GB. Disks count as Finder does (1 GB = 1000³ bytes), memory as
+//! Activity Monitor does (1 GB = 1024³ bytes, so that a Mac with 18 GB shows 18.0 GB).
 
 use std::{collections::VecDeque, error::Error, thread, time::Instant};
 
@@ -16,7 +19,7 @@ use serde::Serialize;
 use sweep_core::{
     Sampler, StatsSnapshot, SystemSampler,
     memory::{Pressure, ProcessMemory, format_memory},
-    stats::{Battery, BatteryState, battery},
+    stats::{Battery, BatteryState, Machine, battery, machine},
 };
 
 use super::{Look, can_draw, pick::cut};
@@ -49,6 +52,9 @@ const BAR: usize = 16;
 pub struct Status {
     #[serde(flatten)]
     pub stats: StatsSnapshot,
+    pub machine: Machine,
+    /// 0 to 100, and what costs the most points. See [`health`].
+    pub health: Health,
     /// `None` without a battery.
     pub battery: Option<Battery>,
     /// By processor use, then by memory.
@@ -56,6 +62,13 @@ pub struct Status {
     /// The looks before, for the sparklines. Oldest first.
     #[serde(skip)]
     pub history: History,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Health {
+    pub score: u8,
+    /// What costs the most points, or "all good".
+    pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -87,6 +100,7 @@ impl History {
 pub struct Looker {
     system: SystemSampler,
     memory: Sampler,
+    machine: Machine,
     top: usize,
     history: History,
 }
@@ -97,6 +111,7 @@ impl Looker {
         let mut looker = Self {
             system: SystemSampler::new(),
             memory: Sampler::new(),
+            machine: machine(),
             top,
             history: History::default(),
         };
@@ -114,7 +129,16 @@ impl Looker {
         });
         top_processes.truncate(self.top.max(CARD_PROCESSES));
         self.history.add(&stats);
-        Status { stats, battery: battery(), top_processes, history: self.history.clone() }
+        let battery = battery();
+        let health = health(&stats, battery.as_ref(), &top_processes);
+        Status {
+            stats,
+            machine: self.machine.clone(),
+            health,
+            battery,
+            top_processes,
+            history: self.history.clone(),
+        }
     }
 }
 
@@ -163,13 +187,14 @@ pub const REFRESH: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// A card: a title and its lines, each a list of pieces with a style.
 pub struct Card {
+    icon: &'static str,
     title: &'static str,
     lines: Vec<Vec<(String, Style)>>,
 }
 
 impl Card {
-    fn new(title: &'static str) -> Self {
-        Self { title, lines: Vec::new() }
+    fn new(icon: &'static str, title: &'static str) -> Self {
+        Self { icon, title, lines: Vec::new() }
     }
 
     fn line(&mut self, pieces: Vec<(String, Style)>) {
@@ -181,13 +206,88 @@ impl Card {
     }
 }
 
+/// A simple score, so that one number says if the Mac is fine. It starts at 100 and
+/// loses points for:
+///
+/// - processor use above 50%: up to 30 points at 100%;
+/// - memory pressure: 20 points when macOS says "warning", 40 when "critical";
+/// - swap: up to 10 points, all of them once swap reaches a quarter of the memory;
+/// - disk: up to 20 points as free space falls from 20% to 0%;
+/// - battery health below 80%: up to 10 points at 50%.
+///
+/// The reason is what costs the most, if that is at least one point.
+pub fn health(
+    stats: &StatsSnapshot,
+    battery: Option<&Battery>,
+    busiest: &[ProcessMemory],
+) -> Health {
+    let mut costs: Vec<(f64, String)> = Vec::new();
+    if let Some(cpu) = &stats.cpu {
+        let busy = by_name(busiest)
+            .into_iter()
+            .next()
+            .filter(|p| p.cpu >= 50.0)
+            .map(|p| format!("{} high CPU", crate::table::printable(&p.name)));
+        costs.push((
+            30.0 * ((cpu.percent - 50.0) / 50.0).clamp(0.0, 1.0),
+            busy.unwrap_or_else(|| "high CPU".into()),
+        ));
+    }
+    if let Some(memory) = &stats.memory {
+        match memory.pressure {
+            Some(Pressure::Warning) => costs.push((20.0, "memory pressure".into())),
+            Some(Pressure::Critical) => costs.push((40.0, "memory pressure critical".into())),
+            _ => {}
+        }
+        if let Some(swap) = memory.swap.filter(|_| memory.total_bytes > 0) {
+            let share = swap.used_bytes as f64 / (memory.total_bytes as f64 / 4.0);
+            costs.push((10.0 * share.clamp(0.0, 1.0), "heavy swap use".into()));
+        }
+    }
+    if let Some(disk) = stats.disk.filter(|d| d.total_bytes > 0) {
+        let free = percent(disk.free_bytes, disk.total_bytes);
+        costs.push((20.0 * ((20.0 - free) / 20.0).clamp(0.0, 1.0), "disk almost full".into()));
+    }
+    if let Some(health) = battery.and_then(|b| b.health_percent) {
+        let worn = (80.0 - f64::from(health)) / 30.0;
+        costs.push((10.0 * worn.clamp(0.0, 1.0), "battery worn".into()));
+    }
+    let lost: f64 = costs.iter().map(|(cost, _)| cost).sum();
+    let worst =
+        costs.into_iter().filter(|(cost, _)| *cost >= 1.0).max_by(|a, b| a.0.total_cmp(&b.0));
+    Health {
+        score: (100.0 - lost).round().clamp(0.0, 100.0) as u8,
+        reason: worst.map_or_else(|| "all good".into(), |(_, reason)| reason),
+    }
+}
+
+/// Memory in GB as Activity Monitor counts it, in tenths, so that parts that add up
+/// also add up on screen.
+fn memory_tenths(bytes: u64) -> u64 {
+    (bytes as f64 / f64::from(1u32 << 30) * 10.0).round() as u64
+}
+
+fn tenths(tenths: u64) -> String {
+    format!("{}.{} GB", tenths / 10, tenths % 10)
+}
+
+fn memory_gb(bytes: u64) -> String {
+    tenths(memory_tenths(bytes))
+}
+
+/// A disk size in GB, as Finder counts it.
+fn disk_gb(bytes: u64) -> String {
+    format!("{:.1} GB", bytes as f64 / 1e9)
+}
+
 fn percent(part: u64, whole: u64) -> f64 {
     if whole == 0 { 0.0 } else { part as f64 * 100.0 / whole as f64 }
 }
 
-/// Full and empty blocks, so that it reads without colours too.
+/// Full and empty blocks, so that it reads without colours too. Rounded down, so that
+/// only 100% fills the whole bar.
 fn bar(percent: f64, width: usize) -> String {
-    let full = ((percent.clamp(0.0, 100.0) / 100.0) * width as f64).round() as usize;
+    let full = ((percent.clamp(0.0, 100.0) / 100.0) * width as f64).floor() as usize;
     let full = full.min(width);
     "█".repeat(full) + &"░".repeat(width - full)
 }
@@ -204,15 +304,50 @@ fn sparkline(
     width: usize,
     floor: f64,
 ) -> String {
-    const LEVELS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    // Without the full block, so that a line that stays high still reads as a line
+    // and not as a bar.
+    const LEVELS: [char; 7] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇'];
     let values: Vec<f64> = values.rev().take(width).collect::<Vec<_>>().into_iter().rev().collect();
     let max = values.iter().copied().fold(floor, f64::max);
     let mut out = " ".repeat(width - values.len());
     for value in values {
-        let level = ((value / max) * 7.0).round().clamp(0.0, 7.0) as usize;
+        let level = ((value / max) * 6.0).round().clamp(0.0, 6.0) as usize;
         out.push(LEVELS[level]);
     }
     out
+}
+
+/// The words of System Settings: below 80% it recommends a service.
+fn condition(health: f64) -> &'static str {
+    if health >= 80.0 { "Normal" } else { "Service recommended" }
+}
+
+/// Processes of the same name, such as the helpers of one app, as one row.
+pub struct Group {
+    pub name: String,
+    pub count: usize,
+    pub cpu: f64,
+    pub bytes: u64,
+}
+
+/// Busiest first, as the processes are.
+pub fn by_name(processes: &[ProcessMemory]) -> Vec<Group> {
+    let mut groups: Vec<Group> = Vec::new();
+    for p in processes {
+        let cpu = p.cpu_percent.unwrap_or(0.0);
+        match groups.iter_mut().find(|g| g.name == p.name) {
+            Some(group) => {
+                group.count += 1;
+                group.cpu += cpu;
+                group.bytes += p.footprint_bytes;
+            }
+            None => {
+                groups.push(Group { name: p.name.clone(), count: 1, cpu, bytes: p.footprint_bytes })
+            }
+        }
+    }
+    groups.sort_by(|a, b| b.cpu.total_cmp(&a.cpu).then(b.bytes.cmp(&a.bytes)));
+    groups
 }
 
 fn pressure(pressure: Option<Pressure>, look: Look) -> (String, Style) {
@@ -232,15 +367,12 @@ fn rate(bytes: u64) -> String {
 pub fn cards(status: &Status, look: Look) -> Vec<Card> {
     let stats = &status.stats;
     let plain = Style::new();
-    let gauge = |label: &str, value: f64, text: String| {
-        vec![
-            (format!("{label:<7}"), plain),
-            (bar(value, BAR), look.level(value)),
-            (format!("  {text}"), plain),
-        ]
+    let label = |label: &str| (format!("{label:<7}"), plain);
+    let gauge = |name: &str, value: f64, text: String| {
+        vec![label(name), (bar(value, BAR), look.level(value)), (format!("  {text}"), plain)]
     };
 
-    let mut cpu = Card::new("CPU");
+    let mut cpu = Card::new("◆", "CPU");
     match &stats.cpu {
         Some(use_) => {
             cpu.line(gauge("Total", use_.percent, format!("{:5.1}%", use_.percent)));
@@ -249,28 +381,62 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
             for (i, core) in cores.into_iter().take(3) {
                 cpu.line(gauge(&format!("Core{}", i + 1), core, format!("{core:5.1}%")));
             }
-            let cores = use_.cores_percent.len();
+            let mut kinds = format!("{} cores", use_.cores_percent.len());
+            if let (Some(fast), Some(efficient)) =
+                (status.machine.performance_cores, status.machine.efficiency_cores)
+            {
+                kinds = format!("{fast}P+{efficient}E");
+            }
+            match stats.load {
+                Some(load) => cpu.line(vec![
+                    label("Load"),
+                    (format!("{:.2} / {:.2} / {:.2}", load.one, load.five, load.fifteen), plain),
+                    (format!(" · {kinds}"), look.dim()),
+                ]),
+                None => cpu.line(vec![label("Cores"), (kinds, plain)]),
+            }
             cpu.line(vec![
-                (format!("{:<7}", "Trend"), plain),
+                label("Trend"),
                 (sparkline(status.history.cpu.iter().copied(), BAR, 100.0), look.accent()),
-                (format!("  {cores} cores"), look.dim()),
+                ("  last minute".into(), look.dim()),
             ]);
         }
         None => cpu.text("Measuring…", look.dim()),
     }
 
-    let mut memory = Card::new("Memory");
+    let mut memory = Card::new("▦", "Memory");
     match &stats.memory {
         Some(m) => {
-            // As in Activity Monitor: used, cached files and free add up to at most 100%.
-            let used = percent(m.used_bytes, m.total_bytes);
-            memory.line(gauge("Used", used, format!("{used:5.1}%")));
-            let cached = percent(m.cached_bytes, m.total_bytes);
-            // macOS gives it up as soon as something needs it, so it is no warning.
+            // Used, as Activity Monitor counts it, and the rest, which programs can still
+            // get. Rounded once, so that both add up to the total on screen too.
+            let (total, used) = (memory_tenths(m.total_bytes), memory_tenths(m.used_bytes));
+            let available = total.saturating_sub(used);
+            let available_share = percent(available, total);
+            let style = if !look.color {
+                plain
+            } else if available_share < 10.0 {
+                look.level(100.0)
+            } else if available_share < 25.0 {
+                look.warn()
+            } else {
+                look.good()
+            };
             memory.line(vec![
-                (format!("{:<7}", "Cached"), plain),
+                label("Avail"),
+                (bar(available_share, BAR), style),
+                (
+                    format!("  {} of {}", tenths(available).trim_end_matches(" GB"), tenths(total)),
+                    plain,
+                ),
+            ]);
+            let used_share = percent(used, total);
+            memory.line(gauge("Used", used_share, format!("{} · {used_share:.0}%", tenths(used))));
+            // Copies of files, which macOS gives up as soon as something needs the room.
+            let cached = percent(m.cached_bytes, m.total_bytes);
+            memory.line(vec![
+                label("Cached"),
                 (bar(cached, BAR), look.accent()),
-                (format!("  {cached:5.1}%"), plain),
+                (format!("  {} · {cached:.0}%", memory_gb(m.cached_bytes)), plain),
             ]);
             if let Some(swap) = m.swap.filter(|swap| swap.total_bytes > 0 || swap.used_bytes > 0) {
                 let share = percent(swap.used_bytes, swap.total_bytes);
@@ -279,47 +445,56 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
                     share,
                     format!(
                         "{} of {}",
-                        format_memory(swap.used_bytes),
-                        format_memory(swap.total_bytes)
+                        memory_gb(swap.used_bytes).trim_end_matches(" GB"),
+                        memory_gb(swap.total_bytes)
                     ),
                 ));
             }
-            memory.text(
-                format!(
-                    "{:<7}{} of {}",
-                    "Free",
-                    format_memory(m.free_bytes),
-                    format_memory(m.total_bytes)
-                ),
-                plain,
-            );
             let (text, style) = pressure(m.pressure, look);
-            memory.line(vec![(format!("{:<7}", "Status"), plain), (text, style)]);
+            memory.line(vec![label("Status"), ("pressure ".into(), look.dim()), (text, style)]);
         }
         None => memory.text("Unknown", look.dim()),
     }
 
-    let mut disk = Card::new("Disk");
+    let mut disk = Card::new("▤", "Disk");
     match &stats.disk {
         Some(d) => {
             let used = d.total_bytes.saturating_sub(d.free_bytes);
             let share = percent(used, d.total_bytes);
-            disk.line(gauge("Used", share, format!("{share:5.1}%")));
+            disk.line(gauge("Used", share, format!("{share:.0}% · {}", disk_gb(used))));
+            let filesystem =
+                status.machine.filesystem.as_ref().map_or_else(String::new, |f| format!(" · {f}"));
             disk.text(
-                format!("{:<7}{} free of {}", "Free", size(d.free_bytes), size(d.total_bytes)),
+                format!(
+                    "{:<7}{} of {}{filesystem}",
+                    "Free",
+                    disk_gb(d.free_bytes),
+                    disk_gb(d.total_bytes)
+                ),
                 plain,
             );
             if let Some(purgeable) = d.purgeable_bytes.filter(|&bytes| bytes > 0) {
                 disk.text(
-                    format!("{:<7}{} more that macOS can free", "Purge", size(purgeable)),
+                    format!("{:<7}{} more that macOS can free", "Purge", disk_gb(purgeable)),
                     look.dim(),
+                );
+            }
+            if let Some(io) = stats.disk_io {
+                disk.text(
+                    format!(
+                        "{:<7}R {} · W {}",
+                        "I/O",
+                        rate(io.read_per_second),
+                        rate(io.written_per_second)
+                    ),
+                    plain,
                 );
             }
         }
         None => disk.text("Unknown", look.dim()),
     }
 
-    let mut power = Card::new("Power");
+    let mut power = Card::new("▮", "Power");
     match &status.battery {
         Some(b) => {
             let level = f64::from(b.percent);
@@ -333,10 +508,31 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
                 look.good()
             };
             power.line(vec![
-                (format!("{:<7}", "Level"), plain),
+                label("Level"),
                 (bar(level, BAR), style),
                 (format!("  {:5.1}%", level), plain),
             ]);
+            if b.health_percent.is_some() || b.cycle_count.is_some() {
+                let health = b.health_percent.map(f64::from);
+                let cycles = b.cycle_count.map_or_else(String::new, |c| format!("{c} cycles"));
+                let text = match health {
+                    Some(health) => format!("  {health:.0}% · {}", condition(health)),
+                    None => format!("  {cycles}"),
+                };
+                let style = match health {
+                    Some(h) if look.color && h < 80.0 => look.warn(),
+                    Some(_) if look.color => look.good(),
+                    _ => plain,
+                };
+                power.line(vec![
+                    label("Health"),
+                    (bar(health.unwrap_or(0.0), BAR), style),
+                    (text, plain),
+                ]);
+                if let Some(count) = b.cycle_count.filter(|_| health.is_some()) {
+                    power.text(format!("{:<7}{count}", "Cycles"), plain);
+                }
+            }
             let state = match b.state {
                 BatteryState::Charging => "Charging",
                 BatteryState::Discharging => "On battery",
@@ -347,31 +543,35 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
                 let until = if b.state == BatteryState::Charging { "until full" } else { "left" };
                 format!(" · {}:{:02} {until}", m / 60, m % 60)
             });
-            power.text(format!("{:<7}{state}{left}", "Status"), plain);
+            let adapter = b.adapter_watts.map_or_else(String::new, |w| format!(" · {w} W adapter"));
+            power.text(format!("{:<7}{state}{left}{adapter}", "Status"), plain);
         }
         None => power.text("No battery", look.dim()),
     }
 
-    let mut processes = Card::new("Processes");
+    let mut processes = Card::new("≡", "Processes");
     if status.top_processes.is_empty() {
         processes.text("No data", look.dim());
     }
-    for p in status.top_processes.iter().take(CARD_PROCESSES) {
-        let cpu = p.cpu_percent.unwrap_or(0.0);
+    for (i, p) in by_name(&status.top_processes).iter().take(CARD_PROCESSES).enumerate() {
+        let cpu = p.cpu;
+        let name = crate::table::printable(&p.name);
+        let name = if p.count > 1 { format!("{} ×{}", cut(&name, 9), p.count) } else { name };
         processes.line(vec![
-            (format!("{:<14}", cut(&crate::table::printable(&p.name), 13)), plain),
+            (format!("#{:<2}", i + 1), look.dim()),
+            (format!("{:<14}", cut(&name, 13)), plain),
             (mini_bar(cpu), look.level(cpu)),
-            (format!("  {cpu:5.1}%  {:>8}", format_memory(p.footprint_bytes)), plain),
+            (format!(" {cpu:6.1}% {:>8}", format_memory(p.bytes)), plain),
         ]);
     }
 
-    let mut network = Card::new("Network");
+    let mut network = Card::new("⇅", "Network");
     match stats.network {
         Some(n) => {
             let floor = 100_000.0;
             let history = |list: &VecDeque<u64>| list.iter().map(|&v| v as f64).collect::<Vec<_>>();
             network.line(vec![
-                (format!("{:<7}", "Down"), plain),
+                label("Down"),
                 (
                     sparkline(history(&status.history.received).into_iter(), BAR, floor),
                     look.accent(),
@@ -379,7 +579,7 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
                 (format!("  {}", rate(n.received_per_second)), plain),
             ]);
             network.line(vec![
-                (format!("{:<7}", "Up"), plain),
+                label("Up"),
                 (sparkline(history(&status.history.sent).into_iter(), BAR, floor), look.accent()),
                 (format!("  {}", rate(n.sent_per_second)), plain),
             ]);
@@ -392,7 +592,8 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
 
 /// For a file, a pipe or a terminal that cannot draw: the cards one after the other.
 pub fn plain(status: &Status) -> String {
-    let mut out = String::new();
+    let mut out =
+        format!("Health {} · {}\n{}\n", status.health.score, status.health.reason, facts(status));
     for card in cards(status, Look { color: false }) {
         out.push_str(card.title);
         out.push('\n');
@@ -406,12 +607,36 @@ pub fn plain(status: &Status) -> String {
     out
 }
 
+/// The model, cores, memory and disk, for the header.
+fn facts(status: &Status) -> String {
+    let mut facts = Vec::new();
+    if let Some(model) = &status.machine.model {
+        facts.push(crate::table::printable(model));
+    }
+    if let Some(cpu) = &status.stats.cpu {
+        let mut cores = format!("{} cores", cpu.cores_percent.len());
+        if let (Some(fast), Some(efficient)) =
+            (status.machine.performance_cores, status.machine.efficiency_cores)
+        {
+            cores.push_str(&format!(" ({fast}P+{efficient}E)"));
+        }
+        facts.push(cores);
+    }
+    if let Some(memory) = &status.stats.memory {
+        facts.push(format!("RAM {}", memory_gb(memory.total_bytes)));
+    }
+    if let Some(disk) = &status.stats.disk {
+        facts.push(format!("Disk {}", disk_gb(disk.total_bytes)));
+    }
+    facts.join(" · ")
+}
+
 /// One card, with a title line as in Mole.
 fn draw_card(frame: &mut Frame, area: Rect, card: &Card, look: Look) {
     let width = usize::from(area.width);
     let rule = width.saturating_sub(card.title.chars().count() + 4);
     let mut lines = vec![Line::from(vec![
-        Span::styled(format!("● {}", card.title), look.title()),
+        Span::styled(format!("{} {}", card.icon, card.title), look.title()),
         Span::styled(format!("  {}", "╌".repeat(rule)), look.dim()),
     ])];
     for pieces in &card.lines {
@@ -431,7 +656,7 @@ fn draw_card(frame: &mut Frame, area: Rect, card: &Card, look: Look) {
 
 /// The dashboard: a header, then the cards in two columns, or one if the screen is narrow.
 pub fn draw(frame: &mut Frame, area: Rect, status: Option<&Status>, look: Look) {
-    let [header, body] = Layout::vertical([Constraint::Length(2), Constraint::Min(0)]).areas(area);
+    let [header, body] = Layout::vertical([Constraint::Length(3), Constraint::Min(0)]).areas(area);
     let Some(status) = status else {
         frame.render_widget(
             Paragraph::new(vec![
@@ -442,22 +667,26 @@ pub fn draw(frame: &mut Frame, area: Rect, status: Option<&Status>, look: Look) 
         );
         return;
     };
-    let mut facts = Vec::new();
-    if let Some(cpu) = &status.stats.cpu {
-        facts.push(format!("{} cores", cpu.cores_percent.len()));
-    }
-    if let Some(memory) = &status.stats.memory {
-        facts.push(format!("{} memory", format_memory(memory.total_bytes)));
-    }
-    if let Some(disk) = &status.stats.disk {
-        facts.push(format!("{} disk", size(disk.total_bytes)));
-    }
-    facts.push("every second · q quits".into());
+    let score = f64::from(status.health.score);
+    let score_style = if !look.color {
+        Style::new()
+    } else if score >= 80.0 {
+        look.good()
+    } else if score >= 60.0 {
+        look.warn()
+    } else {
+        look.level(100.0)
+    };
     frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled("Status", look.title()),
-            Span::styled(format!("  {}", facts.join(" · ")), look.dim()),
-        ])),
+        Paragraph::new(vec![
+            Line::from(vec![
+                Span::styled("Status", look.title()),
+                Span::styled("  Health ", look.dim()),
+                Span::styled(format!("● {}", status.health.score), score_style),
+                Span::styled(format!(" · {}", status.health.reason), look.dim()),
+            ]),
+            Line::from(Span::styled(format!("{} · q quits", facts(status)), look.dim())),
+        ]),
         header,
     );
 

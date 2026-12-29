@@ -840,8 +840,10 @@ fn stats_json_has_a_stable_shape() {
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
         keys(&report),
-        ["cpu", "disk", "interval_ms", "memory", "network", "report_version"]
+        ["cpu", "disk", "disk_io", "interval_ms", "load", "memory", "network", "report_version"]
     );
+    assert_eq!(keys(&report["load"]), ["fifteen", "five", "one"]);
+    assert_eq!(keys(&report["disk_io"]), ["read_per_second", "written_per_second"]);
     assert_eq!(report["report_version"], 1);
     assert!(report["interval_ms"].as_u64() >= Some(500));
     assert_eq!(keys(&report["cpu"]), ["cores_percent", "percent"]);
@@ -856,6 +858,11 @@ fn stats_json_has_a_stable_shape() {
     assert!(report["memory"]["total_bytes"].as_u64() > Some(0));
     assert!(report["memory"]["pressure"].is_string());
     assert!(report["memory"]["swap"]["used_bytes"].is_u64());
+    let memory = &report["memory"];
+    assert_eq!(
+        memory["used_bytes"].as_u64().unwrap() + memory["available_bytes"].as_u64().unwrap(),
+        memory["total_bytes"].as_u64().unwrap()
+    );
 
     let args = ["stats", "--json", "--watch", "--interval", "1", "--count", "2"];
     let out = sweep(&args, Path::new("/nonexistent"));
@@ -889,13 +896,20 @@ fn status_once() {
             "battery",
             "cpu",
             "disk",
+            "disk_io",
+            "health",
             "interval_ms",
+            "load",
+            "machine",
             "memory",
             "network",
             "report_version",
             "top_processes"
         ]
     );
+    assert!(report["health"]["score"].as_u64() <= Some(100), "{report}");
+    assert!(report["health"]["reason"].is_string(), "{report}");
+    assert!(report["machine"]["filesystem"].is_string(), "{report}");
     assert_eq!(report["report_version"], 1);
     assert!(report["cpu"]["percent"].is_number(), "{report}");
     assert!(report["battery"].is_null() || report["battery"]["percent"].as_u64() <= Some(100));

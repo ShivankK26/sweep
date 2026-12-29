@@ -5,6 +5,8 @@
 //! calls, no list of processes, no other program and no extra permissions.
 
 mod battery;
+#[cfg(target_os = "macos")]
+mod iokit;
 #[cfg(not(target_os = "macos"))]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -42,6 +44,42 @@ pub struct StatsSnapshot {
     /// The volume macOS runs from.
     pub disk: Option<DiskSpace>,
     pub network: Option<NetworkUse>,
+    /// Programs waiting for a core, on average over 1, 5 and 15 minutes, as `uptime`
+    /// and `top` show it.
+    pub load: Option<LoadAverage>,
+    /// Bytes per second read from and written to the disks. `None` in the first sample.
+    pub disk_io: Option<DiskIo>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct LoadAverage {
+    pub one: f64,
+    pub five: f64,
+    pub fifteen: f64,
+}
+
+/// Over all disks, as `iostat` counts it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct DiskIo {
+    pub read_per_second: u64,
+    pub written_per_second: u64,
+}
+
+/// What does not change while the Mac runs. Each part is `None` if it is not known.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Machine {
+    /// As in "About This Mac", such as "MacBook Pro".
+    pub model: Option<String>,
+    /// Apple silicon has fast and efficient cores. Both are `None` elsewhere.
+    pub performance_cores: Option<u32>,
+    pub efficiency_cores: Option<u32>,
+    /// Of the volume macOS runs from, such as "APFS".
+    pub filesystem: Option<String>,
+}
+
+/// Asks a few slower questions, so ask once.
+pub fn machine() -> Machine {
+    os::machine()
 }
 
 /// In percent of what the processor could do, so never above 100.
@@ -98,7 +136,11 @@ impl SystemSampler {
         let now = Instant::now();
         let since = |then: Instant| now.saturating_duration_since(then);
         if self.previous.as_ref().is_none_or(|(at, _)| since(*at) >= SHORTEST) {
-            let counters = Counters { cpu: os::cpu().ok(), network: os::network().ok() };
+            let counters = Counters {
+                cpu: os::cpu().ok(),
+                network: os::network().ok(),
+                disk: os::disk_io().ok(),
+            };
             if let Some((at, previous)) = &self.previous {
                 self.rates = Rates::between(previous, &counters, since(*at));
             }
@@ -118,6 +160,8 @@ impl SystemSampler {
                 purgeable_bytes: self.purgeable.and_then(|(_, bytes)| bytes),
             }),
             network: self.rates.network,
+            load: os::load(),
+            disk_io: self.rates.disk,
         }
     }
 }

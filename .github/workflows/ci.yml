@@ -219,10 +219,21 @@ jobs:
           assert status["memory"]["total_bytes"] > 0
           assert status["disk"]["free_bytes"] <= status["disk"]["total_bytes"]
           assert status["battery"] is None or 0 <= status["battery"]["percent"] <= 100
-          assert 0 < len(status["top_processes"]) <= 8, status["top_processes"]'
+          assert 0 < len(status["top_processes"]) <= 8, status["top_processes"]
+          memory = status["memory"]
+          assert memory["used_bytes"] + memory["available_bytes"] == memory["total_bytes"], memory
+          assert 0 <= status["health"]["score"] <= 100 and status["health"]["reason"], status["health"]
+          assert status["load"] is not None and "machine" in status, status'
           if sweep < /dev/null > menu.txt 2> help.txt; then exit 1; fi
           test ! -s menu.txt
           grep "Usage: sweep \[COMMAND\]" help.txt
+      - name: Compare sweep status with the tools of macOS (read-only)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          cargo run --locked --quiet -p sweep-cli -- status --once
+          cargo run --locked --quiet -p sweep-cli -- status --once --json > status.json
+          python3 ../scripts/compare-status.py status.json
       - name: Find duplicates and large files
         shell: bash # so that a failure before a pipe counts
         run: |

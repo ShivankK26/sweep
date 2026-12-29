@@ -27,7 +27,8 @@ use sweep_core::{
 use crate::{
     Output, ask,
     picked::parse_age,
-    table::{SPACE_NOTE, ago, columns, journal_notes, notes, printable, size},
+    style::{Cell, Column, Style, Table, gb},
+    table::{SPACE_NOTE, ago, journal_notes, notes, printable},
 };
 
 #[derive(Args)]
@@ -160,7 +161,7 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
         if needs_confirmation(args, bytes, is_interactive())
             && !ask::yes(&format!(
                 "This moves {} in {} to the Trash. Go on?",
-                size(bytes),
+                gb(bytes),
                 folders(count)
             ))?
         {
@@ -265,7 +266,7 @@ impl Group<'_> {
     }
 
     fn size(&self) -> String {
-        size(total(self.artifacts.iter().copied()).1)
+        gb(total(self.artifacts.iter().copied()).1)
     }
 
     fn stays(&self) -> Option<&Stays> {
@@ -328,18 +329,32 @@ fn list(
         let _ = writeln!(out, "Sweep looked for projects in {}\n", used.join(", "));
     }
     if !report.projects.is_empty() {
-        let mut rows = vec![["LAST USED", "SIZE", "PROJECT"].map(String::from).to_vec()];
+        let style = Style::from_env();
+        let mut table = Table::new(vec![
+            Column::left("LAST USED"),
+            Column::right("SIZE"),
+            Column::flexible("PROJECT"),
+        ]);
+        table.indent = 1;
         for project in &report.projects {
             let all: u64 = project.artifacts.iter().map(|a| a.reclaimable_bytes).sum();
-            rows.push(vec![last_used(project), size(all), shown(&project.path)]);
+            table.row(vec![
+                Cell::painted(last_used(project), "2"),
+                Cell::painted(gb(all), "1"),
+                Cell::painted(shown(&project.path), "1"),
+            ]);
             for group in groups(project) {
                 let why = group.stays().map_or_else(String::new, |why| {
                     format!("  [stays: {}]", printable(&why.to_string()))
                 });
-                rows.push(vec![String::new(), group.size(), format!("  {}{why}", group.name())]);
+                table.row(vec![
+                    Cell::default(),
+                    group.size().into(),
+                    format!("  {}{why}", group.name()).into(),
+                ]);
             }
         }
-        columns(&mut out, &rows);
+        out.push_str(&table.render(style));
         out.push('\n');
     } else if !roots.used.is_empty() {
         out.push_str("No build artifacts.\n\n");
@@ -351,14 +366,14 @@ fn list(
     if all > 0 {
         let ready = match (n, report.min_age_days) {
             (0, _) => "None can go now.".into(),
-            (_, 0) => format!("{} with {} can go now.", folders(n), size(bytes)),
+            (_, 0) => format!("{} with {} can go now.", folders(n), gb(bytes)),
             (_, days) => format!(
                 "{} with {} can go now, of projects not used for {days} days.",
                 folders(n),
-                size(bytes)
+                gb(bytes)
             ),
         };
-        let _ = writeln!(out, "{} with {}. {ready}", folders(all), size(all_bytes));
+        let _ = writeln!(out, "{} with {}. {ready}", folders(all), gb(all_bytes));
     }
     if !unsaved.is_empty() {
         let unsaved: Vec<_> = unsaved.iter().map(|path| shown(path)).collect();
@@ -431,12 +446,25 @@ fn choose(report: &PurgeReport) -> Result<Choice, Box<dyn Error>> {
         return nothing(&format!("{stays}Nothing can go right now. "));
     }
     let mut out = stays;
-    let mut rows = vec![["", "SIZE", "WHAT", "LAST USED", "PROJECT"].map(String::from).to_vec()];
-    rows.extend(groups.iter().zip(1..).map(|(group, n)| {
+    let mut table = Table::new(vec![
+        Column::right(""),
+        Column::right("SIZE"),
+        Column::left("WHAT"),
+        Column::left("LAST USED"),
+        Column::flexible("PROJECT"),
+    ]);
+    table.indent = 1;
+    for (group, n) in groups.iter().zip(1..) {
         let project = shown(&group.project.path);
-        vec![n.to_string(), group.size(), group.name(), last_used(group.project), project]
-    }));
-    columns(&mut out, &rows);
+        table.row(vec![
+            n.to_string().into(),
+            group.size().into(),
+            group.name().into(),
+            last_used(group.project).into(),
+            project.into(),
+        ]);
+    }
+    out.push_str(&table.render(Style::from_env()));
     out.push('\n');
     out.push_str(REBUILD_NOTE);
 
@@ -444,7 +472,7 @@ fn choose(report: &PurgeReport) -> Result<Choice, Box<dyn Error>> {
     let chosen: Vec<&Artifact> =
         numbers.iter().flat_map(|n| groups[n - 1].artifacts.iter().copied()).collect();
     let (n, bytes) = total(chosen.iter().copied());
-    if ask::yes(&format!("Move {} with {} to the Trash?", folders(n), size(bytes)))? {
+    if ask::yes(&format!("Move {} with {} to the Trash?", folders(n), gb(bytes)))? {
         Ok(Choice::Move(paths(chosen.into_iter())))
     } else {
         nothing("")
@@ -456,15 +484,15 @@ fn moved(result: &PurgeResult) -> String {
     if result.moved.is_empty() {
         out.push_str("Nothing was moved.\n\n");
     } else {
-        let title = format!("Moved {} to the Trash", size(result.moved_bytes));
+        let title = format!("Moved {} to the Trash", gb(result.moved_bytes));
         let lines = result.moved.iter().map(|moved| {
-            format!("{} ({})", printable(&moved.original_path), size(moved.reclaimable_bytes))
+            format!("{} ({})", printable(&moved.original_path), gb(moved.reclaimable_bytes))
         });
         notes(&mut out, &title, lines);
     }
     let stayed = result.stayed.iter().map(|stayed| {
         let why = printable(&stayed.why.to_string());
-        format!("{} ({}): {why}", shown(&stayed.path), size(stayed.reclaimable_bytes))
+        format!("{} ({}): {why}", shown(&stayed.path), gb(stayed.reclaimable_bytes))
     });
     notes(&mut out, "Staying where it is", stayed);
     if let Some(stopped) = &result.stopped {

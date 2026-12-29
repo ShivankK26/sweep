@@ -6,6 +6,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use crate::style::{Cell, Column, Style, Table, gb, hedged_gb};
+
 use sweep_core::{
     Catalog, CleanReport, History, InUse, MemorySnapshot, Plan, PlannedCommand, Preview,
     ProtectedArea, ScanReport, SkipReason, Tier, UndoOutcome, UnmeasuredReason,
@@ -46,11 +48,7 @@ pub fn size(bytes: u64) -> String {
 /// "up to" if the action may free less, "at least" if parts were unreadable.
 fn finding_size(finding: &Finding) -> String {
     let complete = finding.items.iter().all(|item| item.complete);
-    hedged_size(
-        finding.shown_bytes(),
-        complete,
-        finding.upper_bound && finding.tier.is_actionable(),
-    )
+    hedged_gb(finding.shown_bytes(), complete, finding.upper_bound && finding.tier.is_actionable())
 }
 
 pub fn hedged_size(bytes: u64, complete: bool, upper_bound: bool) -> String {
@@ -146,8 +144,8 @@ fn shared(out: &mut String, finding: &Finding) {
             out,
             "  {} on the disk. Hard links or clones elsewhere, such as in projects, share {} of \
              it, which stays.",
-            size(finding.allocated_bytes),
-            size(shared)
+            gb(finding.allocated_bytes),
+            gb(shared)
         );
     }
 }
@@ -168,7 +166,7 @@ fn items(out: &mut String, finding: &Finding, home: &str, limit: usize) {
             };
             vec![
                 String::new(),
-                hedged_size(item.shown_bytes(finding.tier), item.complete, false),
+                hedged_gb(item.shown_bytes(finding.tier), item.complete, false),
                 short(&item.path.to_string(), home),
                 last_used(item.last_used_unix_ms),
                 used,
@@ -179,7 +177,7 @@ fn items(out: &mut String, finding: &Finding, home: &str, limit: usize) {
     if !rest.is_empty() {
         let bytes = rest.iter().map(|item| item.shown_bytes(finding.tier)).sum();
         let more = format!("… and {} more, see --items", rest.len());
-        rows.push(vec![String::new(), size(bytes), more]);
+        rows.push(vec![String::new(), gb(bytes), more]);
     }
     columns(out, &rows);
 }
@@ -196,7 +194,7 @@ fn unknown_folders(out: &mut String, unknown: &UnknownFolders, home: &str) {
         out,
         "Tier 2  Check first, unknown: {}\n  Folders of {min} or more that no rule knows. \
          Only to look at, Sweep does not clean them.",
-        size(total)
+        gb(total)
     );
     let mut rows = vec![["", "SIZE", "FOLDER", "OWNER", "LAST USE", ""].map(String::from).to_vec()];
     rows.extend(unknown.folders.iter().map(|folder| {
@@ -211,7 +209,7 @@ fn unknown_folders(out: &mut String, unknown: &UnknownFolders, home: &str) {
         }
         vec![
             String::new(),
-            hedged_size(folder.allocated_bytes, folder.complete, false),
+            hedged_gb(folder.allocated_bytes, folder.complete, false),
             short(&folder.path, home),
             owner.map_or_else(|| "unknown".into(), |owner| printable(owner)),
             last_used(folder.last_used_unix_ms),
@@ -241,103 +239,13 @@ fn unmatched(out: &mut String, rules: &[Unmatched]) {
     out.push('\n');
 }
 
-/// Items listed per tier by `sweep scan` without options.
-const SUMMARY_ITEMS: usize = 5;
-
-/// `sweep scan` without options: one line per tier and its largest items. Nothing of 0 bytes,
-/// and the long lists only with `--all` or `--items`.
-pub fn summary(report: &ScanReport, preview: Option<&Preview>) -> String {
-    let mut out = String::new();
-    let _ = writeln!(out, "Sweep looked at {} (read-only)\n", printable(&report.root));
-    let width = report.tiers.iter().map(|t| t.label.chars().count()).max().unwrap_or(0);
-    for total in &report.tiers {
-        let name = format!("Tier {}  {:<width$}", total.tier.number(), total.label);
-        let findings: Vec<&Finding> = report
-            .findings
-            .iter()
-            .filter(|f| f.tier == total.tier && f.shown_bytes() > 0)
-            .collect();
-        let mut items: Vec<_> = findings
-            .iter()
-            .flat_map(|f| f.items.iter().map(move |item| (*f, item)))
-            .filter(|(f, item)| item.shown_bytes(f.tier) > 0)
-            .collect();
-        if items.is_empty() {
-            let _ = writeln!(out, "{name}  nothing found");
-            continue;
-        }
-        items.sort_by_key(|(f, item)| std::cmp::Reverse(item.shown_bytes(f.tier)));
-        let rules =
-            if findings.len() == 1 { "1 rule".into() } else { format!("{} rules", findings.len()) };
-        let _ = writeln!(
-            out,
-            "{name}  {:>9}  {} from {rules}",
-            size(total.shown_bytes()),
-            count(items.len())
-        );
-        let mut rows = Vec::new();
-        for (finding, item) in items.iter().take(SUMMARY_ITEMS) {
-            let mut what = finding.rule_id.clone();
-            if finding.action == ActionType::ReviewOnly {
-                what.push_str(", review only");
-            }
-            if let InUse::Yes { .. } = &item.in_use {
-                what.push_str(", in use");
-            }
-            rows.push(vec![
-                "   ".into(),
-                hedged_size(item.shown_bytes(finding.tier), item.complete, false),
-                short(&item.path.to_string(), &report.root),
-                what,
-            ]);
-        }
-        columns(&mut out, &rows);
-        let rest = items.len().saturating_sub(SUMMARY_ITEMS);
-        if rest > 0 {
-            let _ = writeln!(out, "    … and {rest} more, see 'sweep scan --items'");
-        }
-    }
-    out.push('\n');
-    if let Some(unknown) = &report.unknown
-        && !unknown.folders.is_empty()
-    {
-        let total = unknown.folders.iter().map(|folder| folder.allocated_bytes).sum();
-        let _ = writeln!(
-            out,
-            "Also {} in {} large folder(s) that no rule knows. Sweep does not clean them.",
-            size(total),
-            unknown.folders.len()
-        );
-    }
-    if !report.skipped_areas.is_empty() {
-        let _ = writeln!(
-            out,
-            "Partial mode: {} area(s) need Full Disk Access to be looked at, see 'sweep doctor'.",
-            report.skipped_areas.len()
-        );
-    }
-    out.push_str(
-        "Tiers count what the rules found. Build folders in projects are not in them, see \
-         'sweep purge'.\n",
-    );
-    if let Some(preview) = preview {
-        out.push_str(&selection(preview));
-    }
-    out.push_str(
-        "Every item: sweep scan --items. Also the rules that found nothing: sweep scan --all.\n\
-         To choose what goes: sweep\n\
-         Nothing was changed.\n",
-    );
-    out
-}
-
 /// What `sweep clean` selects by itself, and what `--tier 2` would add, so that the two do not
 /// seem to disagree.
 fn selection(preview: &Preview) -> String {
     let mut out = format!(
         "'sweep clean' selects tier 1 only: {}, {}.",
         count(preview.selected.items),
-        size(preview.selected.reclaimable_bytes)
+        gb(preview.selected.reclaimable_bytes)
     );
     let tier_2 = preview.tiers.iter().filter(|t| t.tier == Tier::CheckFirst);
     let rules = tier_2.flat_map(|t| &t.categories).flat_map(|c| &c.rules);
@@ -348,7 +256,7 @@ fn selection(preview: &Preview) -> String {
             out,
             " 'sweep clean --tier 2' selects {}, {} of tier 2.",
             count(items),
-            size(bytes)
+            gb(bytes)
         );
     }
     out.push('\n');
@@ -371,7 +279,7 @@ pub fn report(
             out.push_str(": nothing found\n\n");
             continue;
         }
-        let _ = writeln!(out, ": {}", size(total.shown_bytes()));
+        let _ = writeln!(out, ": {}", gb(total.shown_bytes()));
         let mut rows = vec![
             ["RULE", "SIZE", "ITEMS", "ACTION", "IN USE", "SELECTED"].map(String::from).to_vec(),
         ];
@@ -385,7 +293,7 @@ pub fn report(
                 let same = || findings().filter(|other| other.category == f.category);
                 rows.push(vec![
                     f.category.label().into(),
-                    size(same().map(Finding::shown_bytes).sum()),
+                    gb(same().map(Finding::shown_bytes).sum()),
                     same().map(|f| f.items.len()).sum::<usize>().to_string(),
                 ]);
             }
@@ -499,7 +407,7 @@ pub fn report(
             "Sizes of tiers 1 and 2 are what you would get back. Another {} is shared with other \
              files and may stay. Those of tiers 3 and 4 are the space on the disk, as in 'sweep \
              report'.",
-            size(shared)
+            gb(shared)
         );
     }
     if !report.accounting.apfs_clones_detected {
@@ -548,8 +456,8 @@ pub fn commands(n: usize) -> String {
 pub fn planned_command(out: &mut String, planned: &PlannedCommand) {
     let size = match (planned.reclaimable_bytes, planned.upper_bound) {
         (None, _) => "size unknown".into(),
-        (Some(bytes), false) => size(bytes),
-        (Some(bytes), true) => format!("≤ {}", size(bytes)),
+        (Some(bytes), false) => gb(bytes),
+        (Some(bytes), true) => format!("≤ {}", gb(bytes)),
     };
     let _ = writeln!(
         out,
@@ -595,69 +503,101 @@ fn by_category<T>(
 }
 
 /// The tiers that can be cleaned, and what is selected in them.
-fn choices(out: &mut String, preview: &Preview) {
+fn choices(out: &mut String, preview: &Preview, style: Style) {
     for tier in preview.tiers.iter().filter(|tier| tier.actionable && !tier.categories.is_empty()) {
-        let _ = writeln!(
-            out,
-            "Tier {}  {}: {}",
-            tier.tier.number(),
-            tier.label,
-            size(tier.reclaimable_bytes)
-        );
-        let mut rows = vec![["RULE", "SIZE", "SELECTED", "ACTION"].map(String::from).to_vec()];
+        let marker = style.tier(tier.tier, "●");
+        let title = style.bold(&format!("Tier {}  {}", tier.tier.number(), tier.label));
+        let total = style.tier(tier.tier, &gb(tier.reclaimable_bytes));
+        let _ = writeln!(out, "{marker} {title}  {total}");
+        let mut table = Table::new(vec![
+            Column::left("RULE"),
+            Column::right("SIZE"),
+            Column::left("SELECTED"),
+            Column::flexible("ACTION"),
+        ]);
         for category in &tier.categories {
-            rows.push(vec![category.label.into(), size(category.reclaimable_bytes)]);
+            table.row(vec![
+                Cell::painted(category.label, "1"),
+                Cell::painted(gb(category.reclaimable_bytes), "1"),
+            ]);
             for rule in &category.rules {
                 let action = match &rule.command {
                     Some(command) => format!("runs {}, not undoable", command.join(" ")),
                     None => action(rule.action, tier.tier).into(),
                 };
-                rows.push(vec![
-                    format!("  {}", rule.rule_id),
+                let chosen = selected(rule);
+                let color = if chosen == "no" || chosen == "never" { "2" } else { "32" };
+                table.row(vec![
+                    format!("  {}", rule.rule_id).into(),
                     match rule.reclaimable_bytes {
-                        Some(bytes) => hedged_size(bytes, rule.complete, rule.upper_bound),
+                        Some(bytes) => hedged_gb(bytes, rule.complete, rule.upper_bound),
                         None => "unknown".into(),
-                    },
-                    selected(rule),
-                    action,
+                    }
+                    .into(),
+                    Cell::painted(chosen, color),
+                    action.into(),
                 ]);
             }
         }
-        columns(out, &rows);
+        out.push_str(&table.render(style));
         out.push('\n');
     }
 }
 
 /// The preview of `sweep clean`. Lists every single move and command.
-pub fn plan(plan: &Plan, preview: &Preview) -> String {
+pub fn plan(plan: &Plan, preview: &Preview, detail: Detail) -> String {
+    let style = detail.style;
     let mut out = String::from("Preview: nothing was changed.\n\n");
-    choices(&mut out, preview);
+    choices(&mut out, preview, style);
     let moves = plan.moves();
     let total: u64 = moves.iter().map(|m| m.reclaimable_bytes()).sum();
     if moves.is_empty() {
         out.push_str("Nothing would be moved.\n\n");
     } else {
         let folder = printable(&plan.trash_folder);
-        let _ = writeln!(out, "Would move {} ({}) to the Trash:", count(moves.len()), size(total));
+        let what = format!("Would move {} ({}) to the Trash:", count(moves.len()), gb(total));
+        let _ = writeln!(out, "{}", style.bold(&what));
         let mut category = None;
         let mut rule = "";
+        let mut table: Option<Table> = None;
+        let columns = || {
+            let mut columns = vec![Column::right("SIZE"), Column::flexible("PATH")];
+            if detail.items {
+                columns.push(Column::left("IN THE TRASH"));
+            }
+            let mut table = Table::new(columns);
+            table.indent = 4;
+            table.header = false;
+            table
+        };
         for m in by_category(moves, |m| m.category) {
-            if category.replace(m.category) != Some(m.category) {
+            let new_category = category.replace(m.category) != Some(m.category);
+            if (new_category || m.rule_id != rule)
+                && let Some(done) = table.take()
+            {
+                out.push_str(&done.render(style));
+            }
+            if new_category {
                 let _ = writeln!(out, "\n{}", m.category.label());
             }
             if m.rule_id != rule {
                 rule = &m.rule_id;
-                let _ = writeln!(out, "\n  {rule} (tier {}, {})", m.tier.number(), m.tier);
+                let tier = style.dim(&format!("(tier {}, {})", m.tier.number(), m.tier));
+                let _ = writeln!(out, "\n  {rule} {tier}");
             }
             let path = m.path().as_path();
             let name = path.file_name().unwrap_or_default().to_string_lossy();
-            let _ = writeln!(out, "    {}", printable(&path.to_string_lossy()));
-            let _ = writeln!(
-                out,
-                "      -> {folder}/{}  {}",
-                printable(&name),
-                size(m.reclaimable_bytes())
-            );
+            let mut row: Vec<Cell> = vec![
+                gb(m.reclaimable_bytes()).into(),
+                short(&path.to_string_lossy(), detail.home).into(),
+            ];
+            if detail.items {
+                row.push(Cell::painted(format!("{folder}/{}", printable(&name)), "2"));
+            }
+            table.get_or_insert_with(columns).row(row);
+        }
+        if let Some(done) = table {
+            out.push_str(&done.render(style));
         }
         out.push('\n');
     }
@@ -676,7 +616,7 @@ pub fn plan(plan: &Plan, preview: &Preview) -> String {
     // The table above shows what is not selected.
     let others = plan.skipped.iter().filter(|s| s.reason != SkipReason::NotSelected);
     let chosen_but_kept = others.clone().count() > 0;
-    skipped(&mut out, others);
+    staying(&mut out, others, Some(detail.home));
     if moves.is_empty() && planned.is_empty() {
         out.push_str(if chosen_but_kept {
             "Nothing of what you chose can go right now, for the reasons above.\n"
@@ -698,70 +638,131 @@ pub fn plan(plan: &Plan, preview: &Preview) -> String {
 }
 
 pub fn skipped<'a>(out: &mut String, skipped: impl IntoIterator<Item = &'a Skipped>) {
+    staying(out, skipped, None);
+}
+
+/// What stays, with paths in the home folder as \`~/…\`.
+fn staying<'a>(
+    out: &mut String,
+    skipped: impl IntoIterator<Item = &'a Skipped>,
+    home: Option<&str>,
+) {
     let mut skipped: Vec<_> = skipped.into_iter().collect();
     // Only the first lines are printed. What nobody asked for must not hide why something
     // that was asked for stays.
-    skipped.sort_by_key(|s| {
-        use SkipReason::{NotSelected, ReviewOnly, TierNeverCleaned};
-        matches!(s.reason, NotSelected | ReviewOnly | TierNeverCleaned)
-    });
+    skipped.sort_by_key(|s| not_chosen(&s.reason));
     notes(
         out,
         "Staying where it is",
         skipped.into_iter().map(|s| {
-            let what = s.path.as_deref().map_or_else(|| s.rule_id.clone(), printable);
-            let size = s.reclaimable_bytes.map_or_else(|| "size unknown".into(), size);
+            let what = match (s.path.as_deref(), home) {
+                (Some(path), Some(home)) => short(path, home),
+                (Some(path), None) => printable(path),
+                (None, _) => s.rule_id.clone(),
+            };
+            let size = s.reclaimable_bytes.map_or_else(|| "size unknown".into(), gb);
             format!("{what} ({size}): {}", printable(&s.reason.to_string()))
         }),
     );
 }
 
-pub fn cleaned(report: &CleanReport) -> String {
+/// Stays only because nobody chose it, as opposed to Sweep being careful about it.
+fn not_chosen(reason: &SkipReason) -> bool {
+    use SkipReason::{NotSelected, ReviewOnly, TierNeverCleaned};
+    matches!(reason, NotSelected | ReviewOnly | TierNeverCleaned)
+}
+
+/// How much \`cleaned\` shows.
+#[derive(Clone, Copy, Debug)]
+pub struct Detail<'a> {
+    /// Ids, where items went in the Trash, and every rule that was not chosen.
+    pub items: bool,
+    /// The user named the rules, so the others are not worth a word.
+    pub rules_chosen: bool,
+    pub home: &'a str,
+    pub style: Style,
+}
+
+impl<'a> Detail<'a> {
+    /// For what the user picked one by one, such as a model or a trace.
+    pub fn picked(home: &'a str) -> Self {
+        Self { items: false, rules_chosen: true, home, style: Style::from_env() }
+    }
+}
+
+pub fn cleaned(report: &CleanReport, detail: Detail) -> String {
+    let style = detail.style;
     let mut out = String::new();
     let total = report.moved_bytes();
     if report.moved.is_empty() {
         out.push_str("Nothing was moved.\n\n");
     } else {
-        let _ =
-            writeln!(out, "Moved {} ({}) to the Trash:\n", count(report.moved.len()), size(total));
-        for m in &report.moved {
-            let _ = writeln!(
-                out,
-                "  {}  {}\n            -> {}",
-                m.id,
-                printable(&m.original_path),
-                printable(&m.trashed_path)
-            );
+        let what = format!("Moved {} ({}) to the Trash", count(report.moved.len()), gb(total));
+        let _ = writeln!(out, "{} {}\n", style.good("✓"), style.bold(&what));
+        let mut columns = vec![Column::right("SIZE"), Column::flexible("PATH")];
+        if detail.items {
+            columns.insert(0, Column::left("ID"));
+            columns.push(Column::left("IN THE TRASH"));
         }
+        let mut table = Table::new(columns);
+        for m in &report.moved {
+            let mut row: Vec<Cell> =
+                vec![gb(m.reclaimable_bytes).into(), short(&m.original_path, detail.home).into()];
+            if detail.items {
+                row.insert(0, Cell::painted(printable(&m.id), "2"));
+                row.push(Cell::painted(short(&m.trashed_path, detail.home), "2"));
+            }
+            table.row(row);
+        }
+        out.push_str(&table.render(style));
         out.push('\n');
     }
     if !report.ran.is_empty() {
         let _ = writeln!(out, "Ran {} (not undoable):\n", commands(report.ran.len()));
+        let mut table = Table::new(vec![Column::flexible("COMMAND"), Column::left("RESULT")]);
         for ran in &report.ran {
-            let _ = writeln!(
-                out,
-                "  {}  {}  {}",
-                ran.id,
-                ran.command.join(" "),
-                outcome(ran.freed_bytes, ran.error.as_deref())
-            );
+            let result = outcome(ran.freed_bytes, ran.error.as_deref());
+            let color = if ran.error.is_some() { "31" } else { "32" };
+            let mut command = printable(&ran.command.join(" "));
+            if detail.items {
+                command = format!("{}  {command}", printable(&ran.id));
+            }
+            table.row(vec![command.into(), Cell::painted(result, color)]);
         }
+        out.push_str(&table.render(style));
         out.push('\n');
     }
-    skipped(&mut out, &report.skipped);
+    let (others, careful): (Vec<&Skipped>, Vec<&Skipped>) =
+        report.skipped.iter().partition(|s| not_chosen(&s.reason));
+    if detail.items {
+        staying(&mut out, report.skipped.iter(), Some(detail.home));
+    } else {
+        staying(&mut out, careful, Some(detail.home));
+        let mut rules: Vec<&str> = others.iter().map(|s| s.rule_id.as_str()).collect();
+        rules.sort_unstable();
+        rules.dedup();
+        if !detail.rules_chosen && !rules.is_empty() {
+            let line = match rules.len() {
+                1 => "1 other rule not selected, see --items".to_string(),
+                n => format!("{n} other rules not selected, see --items"),
+            };
+            let _ = writeln!(out, "{}\n", style.dim(&line));
+        }
+    }
     if let Some(why) = &report.stopped {
         let _ = writeln!(out, "Stopped early: {}.\n", printable(why));
     }
     if !report.moved.is_empty() {
         out.push_str(SPACE_NOTE);
-        let _ = writeln!(out, "Put these items back with: sweep undo {}", report.run_id);
+        let undo = if detail.items { report.run_id.as_str() } else { "last" };
+        let _ = writeln!(out, "Put them back with: sweep undo {}", printable(undo));
     }
     out
 }
 
 pub fn outcome(freed_bytes: Option<u64>, error: Option<&str>) -> String {
     let freed = match freed_bytes {
-        Some(bytes) => format!("freed {}", size(bytes)),
+        Some(bytes) => format!("freed {}", gb(bytes)),
         None => "freed space unknown".into(),
     };
     match error {
@@ -785,19 +786,45 @@ pub fn past_commands(past: &[PastCommand]) -> String {
     out
 }
 
-pub fn undone(items: &[Undone]) -> String {
+pub fn undone(items: &[Undone], home: &str, style: Style) -> String {
     let mut out = String::new();
     let back = items.iter().filter(|i| i.outcome.is_back()).count();
-    let _ = writeln!(out, "Put back {back} of {}:\n", count(items.len()));
+    let mark = if back == items.len() { style.good("✓") } else { style.warn("!") };
+    let what = format!("Put back {back} of {}", count(items.len()));
+    let _ = writeln!(out, "{mark} {}\n", style.bold(&what));
+    let mut table = Table::new(vec![
+        Column::left(""),
+        Column::right("SIZE"),
+        Column::flexible("PATH"),
+        Column::left(""),
+    ]);
+    table.header = false;
     for item in items {
-        let _ = writeln!(
-            out,
-            "  {}: {}",
-            printable(&item.original_path),
-            printable(&item.outcome.to_string())
-        );
+        let (mark, note) = match &item.outcome {
+            UndoOutcome::Restored => (Cell::painted("✓", "32"), Cell::default()),
+            outcome if outcome.is_back() => {
+                (Cell::painted("✓", "32"), Cell::painted(printable(&outcome.to_string()), "2"))
+            }
+            outcome => {
+                (Cell::painted("✗", "31"), Cell::painted(printable(&outcome.to_string()), "31"))
+            }
+        };
+        table.row(vec![
+            mark,
+            gb(item.allocated_bytes).into(),
+            short(&item.original_path, home).into(),
+            note,
+        ]);
+    }
+    out.push_str(&table.render(style));
+    for item in items {
         if matches!(item.outcome, UndoOutcome::PlaceTaken | UndoOutcome::FolderMissing) {
-            let _ = writeln!(out, "    still at {}", printable(&item.trashed_path));
+            let _ = writeln!(
+                out,
+                "  {} is still at {}",
+                short(&item.original_path, home),
+                short(&item.trashed_path, home)
+            );
         }
     }
     if cfg!(target_os = "macos")
@@ -808,44 +835,77 @@ pub fn undone(items: &[Undone]) -> String {
     out
 }
 
-/// The preview of `sweep undo`.
-pub fn undo_preview(items: &[Undone]) -> String {
+/// The preview of \`sweep undo\`. Ids only with \`--items\`.
+pub fn undo_preview(items: &[Undone], show_ids: bool, home: &str, style: Style) -> String {
     let mut out = String::from("Preview: nothing was changed.\n\n");
     let ready = items.iter().filter(|i| i.outcome == UndoOutcome::Ready).count();
     let _ = writeln!(out, "Would put back {ready} of {}:\n", count(items.len()));
-    for item in items {
-        let _ = writeln!(
-            out,
-            "  {}  {:>10}  {}\n    {}",
-            printable(&item.id),
-            size(item.allocated_bytes),
-            printable(&item.original_path),
-            printable(&item.outcome.to_string())
-        );
+    let mut columns = vec![Column::right("SIZE"), Column::flexible("PATH"), Column::left("")];
+    if show_ids {
+        columns.insert(0, Column::left("ID"));
     }
+    let mut table = Table::new(columns);
+    for item in items {
+        let color =
+            if item.outcome == UndoOutcome::Ready || item.outcome.is_back() { "2" } else { "31" };
+        let mut row: Vec<Cell> = vec![
+            gb(item.allocated_bytes).into(),
+            short(&item.original_path, home).into(),
+            Cell::painted(printable(&item.outcome.to_string()), color),
+        ];
+        if show_ids {
+            row.insert(0, Cell::painted(printable(&item.id), "2"));
+        }
+        table.row(row);
+    }
+    out.push_str(&table.render(style));
     out
 }
 
-pub fn undoable(items: &[UndoableItem]) -> String {
+/// What \`sweep undo --list\` shows. The ids stay: they are what one types.
+pub fn undoable(items: &[UndoableItem], home: &str, style: Style) -> String {
     if items.is_empty() {
         return "There is nothing to undo.\n".into();
     }
     let mut out = String::new();
     let mut run = "";
+    let mut table: Option<Table> = None;
+    let columns = || {
+        Table::new(vec![
+            Column::left("ID"),
+            Column::right("SIZE"),
+            Column::flexible("PATH"),
+            Column::left(""),
+        ])
+    };
     // Newest first, like 'undo last'.
     for item in items.iter().rev() {
         if item.run_id != run {
+            if let Some(done) = table.take() {
+                out.push_str(&done.render(style));
+                out.push('\n');
+            }
             run = &item.run_id;
-            let _ = writeln!(out, "Cleanup {run}, {}", ago(item.at_unix_ms));
+            let title = format!("Cleanup {}", printable(run));
+            let _ = writeln!(out, "{}  {}", style.bold(&title), style.dim(&ago(item.at_unix_ms)));
+            table = Some(columns());
         }
-        let missing = if item.in_trash { "" } else { "  (no longer in the Trash)" };
-        let _ = writeln!(
-            out,
-            "  {}  {:>10}  {}{missing}",
-            printable(&item.id),
-            size(item.allocated_bytes),
-            printable(&item.original_path)
-        );
+        let missing = if item.in_trash {
+            Cell::default()
+        } else {
+            Cell::painted("no longer in the Trash", "31")
+        };
+        if let Some(table) = table.as_mut() {
+            table.row(vec![
+                printable(&item.id).into(),
+                gb(item.allocated_bytes).into(),
+                short(&item.original_path, home).into(),
+                missing,
+            ]);
+        }
+    }
+    if let Some(done) = table {
+        out.push_str(&done.render(style));
     }
     out.push_str("\nPut something back with: sweep undo <id>\n");
     out
@@ -1033,6 +1093,101 @@ pub fn rules(catalog: &Catalog) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::style::{snapshot, visible_width};
+
+    const HOME: &str = "/Users/example";
+
+    /// Like a real \`sweep clean --rule npm.logs --yes\`, with made up paths.
+    fn npm_logs() -> CleanReport {
+        let moved = |id: &str, name: &str, bytes| sweep_core::clean::Moved {
+            id: id.into(),
+            rule_id: "npm.logs".into(),
+            tier: Tier::Safest,
+            original_path: format!("{HOME}/.npm/{name}"),
+            trashed_path: format!("{HOME}/.Trash/{name}"),
+            reclaimable_bytes: bytes,
+        };
+        let stays = |rule: &str, bytes, reason| Skipped {
+            rule_id: rule.into(),
+            tier: Tier::CheckFirst,
+            path: None,
+            reclaimable_bytes: Some(bytes),
+            reason,
+        };
+        CleanReport {
+            run_id: "rexample1".into(),
+            moved: vec![
+                moved("iexample1", "_prebuilds", 600_000),
+                moved("iexample2", "_logs", 400_000),
+            ],
+            ran: Vec::new(),
+            skipped: vec![
+                stays("npm.npx", 1_300_000_000, SkipReason::NotSelected),
+                stays("bun.cache", 745_800_000, SkipReason::NotSelected),
+                stays("example.versions", 477_000_000, SkipReason::ReviewOnly),
+                Skipped {
+                    path: Some(format!("{HOME}/.npm/_cacache")),
+                    ..stays("npm.cache", 52_000_000, SkipReason::InUse("npm is running".into()))
+                },
+            ],
+            stopped: None,
+        }
+    }
+
+    fn detail(items: bool, rules_chosen: bool) -> Detail<'static> {
+        Detail { items, rules_chosen, home: HOME, style: Style::plain(80) }
+    }
+
+    #[test]
+    fn a_clean_of_one_rule_says_nothing_about_the_others() {
+        let report = npm_logs();
+        let text = cleaned(&report, detail(false, true));
+        for hidden in ["iexample", "rexample1", "npm.npx", "not selected", ".Trash"] {
+            assert!(!text.contains(hidden), "'{hidden}' in:\n{text}");
+        }
+        assert!(text.contains("~/.npm/_cacache") && text.contains("npm is running"), "{text}");
+        assert!(text.contains("sweep undo last"), "{text}");
+        snapshot("clean-rule", &text);
+
+        let plain = cleaned(&report, detail(false, false));
+        assert!(plain.contains("3 other rules not selected, see --items"), "{plain}");
+        assert!(!plain.contains("npm.npx"), "{plain}");
+        snapshot("clean", &plain);
+
+        let items = cleaned(&report, detail(true, true));
+        for shown in ["iexample1", "~/.Trash/_logs", "npm.npx", "sweep undo rexample1"] {
+            assert!(items.contains(shown), "'{shown}' not in:\n{items}");
+        }
+        snapshot("clean-items", &items);
+        for text in [text, plain, items] {
+            assert!(text.lines().all(|line| visible_width(line) <= 80), "{text}");
+        }
+    }
+
+    #[test]
+    fn undo_shows_what_came_back() {
+        let item = |id: &str, name: &str, outcome| Undone {
+            id: id.into(),
+            original_path: format!("{HOME}/.npm/{name}"),
+            trashed_path: format!("{HOME}/.Trash/{name}"),
+            allocated_bytes: 400_000,
+            outcome,
+        };
+        let items = [
+            item("iexample1", "_logs", UndoOutcome::Restored),
+            item("iexample2", "_prebuilds", UndoOutcome::PlaceTaken),
+        ];
+        let text = undone(&items, HOME, Style::plain(80));
+        assert!(
+            text.starts_with("! Put back 1 of 2 items") && !text.contains("iexample"),
+            "{text}"
+        );
+        snapshot("undo", &text);
+        let preview = undo_preview(&items, false, HOME, Style::plain(80));
+        assert!(!preview.contains("iexample"), "{preview}");
+        assert!(undo_preview(&items, true, HOME, Style::plain(80)).contains("iexample1"));
+        snapshot("undo-preview", &preview);
+    }
 
     #[test]
     fn sizes_use_decimal_units() {

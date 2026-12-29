@@ -79,7 +79,8 @@ pub fn run(args: &PrivacyArgs, guard: &PathGuard) -> Result<Output, Box<dyn Erro
         let text = if remove.json {
             crate::json(&CleanOutput::new(&result))?
         } else {
-            table::cleaned(&result) + &table::journal_notes(&journal)
+            table::cleaned(&result, table::Detail::picked(&guard.home().to_string_lossy()))
+                + &table::journal_notes(&journal)
         };
         return Ok(Output { text, ok: result.is_ok() && !result.moved.is_empty() });
     }

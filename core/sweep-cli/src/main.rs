@@ -14,12 +14,14 @@ mod lens;
 mod malware;
 mod models;
 mod optimize;
+mod overview;
 mod picked;
 mod privacy;
 mod purge;
 mod report;
 mod schedule;
 mod stats;
+mod style;
 mod table;
 mod tui;
 mod uninstall;
@@ -75,7 +77,7 @@ enum Command {
     /// caches, snapshots, browsers, Docker, simulators, updates, leftovers and more. Read-only
     Report(report::ReportArgs),
     /// Move caches and junk to the Trash. Only shows a preview unless you add --yes
-    Clean(CleanArgs),
+    Clean(CleanCommand),
     /// List caches of developer tools and the commands that clean them. Read-only
     /// unless you add --yes
     Dev(dev::DevArgs),
@@ -196,6 +198,15 @@ struct CleanArgs {
 }
 
 #[derive(Args)]
+struct CleanCommand {
+    #[command(flatten)]
+    clean: CleanArgs,
+    /// List the id of every item, where it goes in the Trash, and every rule that stays
+    #[arg(long, conflicts_with = "json")]
+    items: bool,
+}
+
+#[derive(Args)]
 struct UndoArgs {
     /// Id of a cleanup or of a single item, or 'last' for the latest cleanup
     #[arg(required_unless_present = "list")]
@@ -212,6 +223,9 @@ struct UndoArgs {
     /// Print the result as JSON
     #[arg(long)]
     json: bool,
+    /// Also show the id of every item in a preview
+    #[arg(long = "items", conflicts_with = "json")]
+    show_ids: bool,
 }
 
 #[derive(Args)]
@@ -290,7 +304,7 @@ fn main() -> ExitCode {
     let output = match command {
         Command::Scan(args) => run_scan(args).map(Output::from),
         Command::Report(args) => report::run(args, home()).map(Output::from),
-        Command::Clean(args) => run_clean(args, None),
+        Command::Clean(args) => run_clean(args.clean, None, args.items),
         Command::Dev(args) => home_guard().and_then(|guard| dev::run(args, &guard)),
         Command::Models(args) => home_guard().and_then(|guard| models::run(args, &guard)),
         Command::Undo(args) => run_undo(args),
@@ -440,7 +454,11 @@ fn json(value: &impl Serialize) -> Result<String, Box<dyn Error>> {
 }
 
 /// Cleans everything, or only one category.
-fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<dyn Error>> {
+fn run_clean(
+    args: CleanArgs,
+    category: Option<Category>,
+    items: bool,
+) -> Result<Output, Box<dyn Error>> {
     let catalog = Catalog::embedded()?;
     check_rule_ids(&catalog, &args.rules)?;
     let is_included = |rule: &Rule| category.is_none_or(|category| rule.category == category);
@@ -466,6 +484,7 @@ fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<
             .into());
         }
     }
+    let rules_chosen = !args.rules.is_empty();
     let selection = Selection {
         tiers: match (args.tiers.is_empty(), args.rules.is_empty()) {
             (false, _) => args.tiers,
@@ -494,6 +513,13 @@ fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<
         tools: &options.tools,
     };
     let mut plan = cleaner.plan(scan.report(), &selection);
+    let home = guard.home().to_string_lossy().into_owned();
+    let detail = table::Detail {
+        items,
+        rules_chosen: rules_chosen || category.is_some(),
+        home: &home,
+        style: style::Style::from_env(),
+    };
     plan.skipped.retain(|skipped| catalog.get(&skipped.rule_id).is_some_and(is_included));
     if !args.yes {
         let mut preview = scan.preview(&cleaner);
@@ -504,7 +530,8 @@ fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<
         return Ok(if args.json {
             json(&PlanOutput { plan: &plan, preview })?
         } else {
-            table::plan(&plan, &preview) + &table::skipped_areas(&scan.report().skipped_areas)
+            table::plan(&plan, &preview, detail)
+                + &table::skipped_areas(&scan.report().skipped_areas)
         }
         .into());
     }
@@ -515,7 +542,7 @@ fn run_clean(args: CleanArgs, category: Option<Category>) -> Result<Output, Box<
     let text = if args.json {
         json(&CleanOutput::new(&result))?
     } else {
-        table::cleaned(&result) + &table::journal_notes(&journal)
+        table::cleaned(&result, detail) + &table::journal_notes(&journal)
     };
     Ok(Output { text, ok: result.is_ok() })
 }
@@ -564,13 +591,15 @@ impl<'a> CleanOutput<'a> {
 
 fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
     let guard = home_guard()?;
+    let home = guard.home().to_string_lossy().into_owned();
+    let style = style::Style::from_env();
     let Some(id) = args.id else {
         let history = History::read(guard.home())?;
         let items = undoable_items(&history);
         return Ok(if args.json {
             json(&items)?
         } else {
-            table::undoable(&items)
+            table::undoable(&items, &home, style)
                 + &table::past_commands(&past_commands(&history))
                 + &table::journal_notes(&history)
         }
@@ -589,7 +618,8 @@ fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
         let text = if args.json {
             json(&planned)?
         } else {
-            table::undo_preview(&planned) + &table::journal_notes(&history)
+            table::undo_preview(&planned, args.show_ids, &home, style)
+                + &table::journal_notes(&history)
         };
         return Ok(Output { text, ok });
     }
@@ -604,7 +634,9 @@ fn run_undo(args: UndoArgs) -> Result<Output, Box<dyn Error>> {
     let text = if args.json {
         json(&done)?
     } else {
-        table::undone(&done) + &table::past_commands(&commands) + &table::journal_notes(&journal)
+        table::undone(&done, &home, style)
+            + &table::past_commands(&commands)
+            + &table::journal_notes(&journal)
     };
     Ok(Output { text, ok })
 }
@@ -643,7 +675,8 @@ fn run_scan(args: ScanArgs) -> Result<String, Box<dyn Error>> {
         if args.items || args.all {
             table::report(report, preview.as_ref(), args.items, args.all)
         } else {
-            table::summary(report, preview.as_ref())
+            let disk = sweep_core::stats::disk_space().ok();
+            overview::Overview::new(report, preview.as_ref(), disk).render(style::Style::from_env())
         }
     })
 }

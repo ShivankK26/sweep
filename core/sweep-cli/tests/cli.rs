@@ -191,16 +191,16 @@ fn scan_shows_only_paths_that_exist_and_all_shows_the_rest() {
     let stdout = text(&out.stdout);
     for expected in [
         // On a Mac, larger things from outside of the home folder may come first.
-        "Tier 1  Safest                  nothing found",
-        " items from ",
-        "~/.ollama/models",
-        "more, see 'sweep scan --items'",
-        "Every item: sweep scan --items.",
+        "Tier 1  Safest  nothing found",
+        " items · ",
+        "Ollama models",
+        "Xcode derived data",
+        "Every item and path: sweep scan --items.",
     ] {
         assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
     }
     for missing in
-        ["npm.cache", "_cacache", "Rules that found nothing", "Firefox", "RULE", "0 bytes  ~"]
+        ["npm.cache", "_cacache", "Rules that found nothing", "Firefox", "RULE", "0 bytes  ~", "~/"]
     {
         assert!(!stdout.contains(missing), "'{missing}' in:\n{stdout}");
     }
@@ -253,7 +253,7 @@ fn scan_lists_unknown_folders_from_the_given_size_on() {
 
     let out = sweep(&["scan", "--unknown-min", "200kB"], home.path());
     let stdout = text(&out.stdout);
-    assert!(stdout.contains("large folder(s) that no rule knows"), "{stdout}");
+    assert!(stdout.contains("1 folder no rule knows"), "{stdout}");
     let out = sweep(&["scan", "--all", "--unknown-min", "200kB"], home.path());
     let stdout = text(&out.stdout);
     for expected in [
@@ -318,7 +318,7 @@ fn scan_and_clean_share_one_preview() {
 
     let out = sweep(&["clean", "--tier", "2"], home.path());
     let table = text(&out.stdout);
-    for expected in ["Tier 2  Check first: ", "SELECTED", "gradle.caches"] {
+    for expected in ["Tier 2  Check first  ", "SELECTED", "gradle.caches"] {
         assert!(table.contains(expected), "missing '{expected}' in:\n{table}");
     }
     let out = sweep(&["scan", "--all"], home.path());

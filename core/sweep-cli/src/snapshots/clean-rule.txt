@@ -1,0 +1,11 @@
+✓ Moved 2 items (< 0.01 GB) to the Trash
+
+       SIZE  PATH
+  < 0.01 GB  ~/.npm/_prebuilds
+  < 0.01 GB  ~/.npm/_logs
+
+Staying where it is (1):
+  ~/.npm/_cacache (0.05 GB): in use: npm is running
+
+The space returns once you empty the Trash, not before.
+Put them back with: sweep undo last

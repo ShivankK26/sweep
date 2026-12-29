@@ -262,12 +262,16 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
     let mut memory = Card::new("Memory");
     match &stats.memory {
         Some(m) => {
+            // As in Activity Monitor: used, cached files and free add up to at most 100%.
             let used = percent(m.used_bytes, m.total_bytes);
             memory.line(gauge("Used", used, format!("{used:5.1}%")));
-            let free = m
-                .available_percent
-                .map_or_else(|| percent(m.free_bytes + m.cached_bytes, m.total_bytes), f64::from);
-            memory.line(gauge("Free", free, format!("{free:5.1}%")));
+            let cached = percent(m.cached_bytes, m.total_bytes);
+            // macOS gives it up as soon as something needs it, so it is no warning.
+            memory.line(vec![
+                (format!("{:<7}", "Cached"), plain),
+                (bar(cached, BAR), look.accent()),
+                (format!("  {cached:5.1}%"), plain),
+            ]);
             if let Some(swap) = m.swap.filter(|swap| swap.total_bytes > 0 || swap.used_bytes > 0) {
                 let share = percent(swap.used_bytes, swap.total_bytes);
                 memory.line(gauge(
@@ -283,8 +287,8 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
             memory.text(
                 format!(
                     "{:<7}{} of {}",
-                    "Total",
-                    format_memory(m.used_bytes),
+                    "Free",
+                    format_memory(m.free_bytes),
                     format_memory(m.total_bytes)
                 ),
                 plain,

@@ -3,11 +3,11 @@ app: {name: Cursor Agent}
 category: developer
 tier: 2
 targets:
-  # A rule cannot tell which version is in use, so all are only shown.
-  - {path: "~/.local/share/cursor-agent/versions/[0-9]*", search: glob}
+  # The newest stays, and so does the one '~/.local/bin/cursor-agent' or '~/.local/bin/agent' leads to.
+  - {path: "~/.local/share/cursor-agent/versions/[0-9]*", search: glob, keep_newest: true, keep_linked_from: ["~/.local/bin/cursor-agent", "~/.local/bin/agent"]}
 in_use: {processes: [cursor-agent]}
 action: {type: review_only}
 rebuild: {cost: medium, notes: "Downloaded again"}
-explanation: "Versions of Cursor's command line agent. One is in use, and the one before is the way back. '~/.local/bin/cursor-agent' leads to the one in use."
+explanation: "Versions of Cursor's command line agent. The newest and the one '~/.local/bin/cursor-agent' leads to are kept, so only older ones are shown."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

@@ -156,6 +156,16 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
             );
             return Ok(text.into());
         }
+        let (count, bytes) = total(report.ready());
+        if needs_confirmation(args, bytes, is_interactive())
+            && !ask::yes(&format!(
+                "This moves {} in {} to the Trash. Go on?",
+                size(bytes),
+                folders(count)
+            ))?
+        {
+            return Ok("Nothing was changed.\n".to_string().into());
+        }
         paths(report.ready())
     } else if args.pick {
         match choose(&report)? {
@@ -202,6 +212,20 @@ pub fn run(args: &PurgeArgs, guard: &PathGuard) -> Result<Output, Box<dyn Error>
         moved(&result) + &journal_notes(&journal)
     };
     Ok(Output { text, ok: result.is_ok() })
+}
+
+/// From this much on, `--yes` asks once more in a terminal.
+const CONFIRM_ABOVE: u64 = 5_000_000_000;
+
+/// A person in a terminal who did not name the folders gets one more question before a lot
+/// goes. Scripts, `--json` and an explicit `--root` do not.
+fn needs_confirmation(args: &PurgeArgs, bytes: u64, interactive: bool) -> bool {
+    interactive && !args.json && args.roots.is_empty() && bytes > CONFIRM_ABOVE
+}
+
+fn is_interactive() -> bool {
+    use std::io::IsTerminal;
+    io::stdin().is_terminal() && io::stdout().is_terminal()
 }
 
 /// Of a folder that may be gone.
@@ -462,5 +486,25 @@ mod tests {
         assert_eq!(parse_min_age("0d"), Ok(Duration::ZERO));
         assert_eq!(parse_min_age("90d"), Ok(Duration::from_secs(90 * 86_400)));
         assert!(parse_min_age("0w").is_err() && parse_min_age("soon").is_err());
+    }
+
+    #[test]
+    fn a_lot_at_once_is_asked_for_only_in_a_terminal() {
+        let args = |roots: Vec<PathBuf>, json: bool| PurgeArgs {
+            roots,
+            remember: false,
+            forget: Vec::new(),
+            older_than: Duration::ZERO,
+            pick: false,
+            yes: true,
+            dry_run: false,
+            json,
+        };
+        let plain = args(Vec::new(), false);
+        assert!(needs_confirmation(&plain, CONFIRM_ABOVE + 1, true));
+        assert!(!needs_confirmation(&plain, CONFIRM_ABOVE, true), "not above the limit");
+        assert!(!needs_confirmation(&plain, u64::MAX, false), "scripts are not asked");
+        assert!(!needs_confirmation(&args(Vec::new(), true), u64::MAX, true), "--json");
+        assert!(!needs_confirmation(&args(vec!["code".into()], false), u64::MAX, true), "--root");
     }
 }

@@ -2,7 +2,6 @@
 //! projects.
 
 use std::{
-    cmp::Ordering,
     fs,
     path::{Path, PathBuf},
 };
@@ -12,85 +11,123 @@ use crate::{
     ScanReport, Tier,
     measure::list,
     purge::Roots,
-    scan::Item,
-    updates::version::{compare, is_version},
+    scan::{Item, WithheldReason},
 };
 
-/// Rules that find every installed version, and links that lead to the one in use.
+/// Rules whose newest version, and the one a link leads to, the scan keeps (`keep_newest`),
+/// with those links.
 const VERSIONS: &[(&str, &[&str])] = &[
     ("claude_code.versions", &[".local/bin/claude"]),
     ("copilot.versions", &[".local/bin/copilot"]),
     ("cursor_agent.versions", &[".local/bin/cursor-agent", ".local/bin/agent"]),
 ];
 
-/// The version in use stays, and so does the newest of the others, which is the way back.
+/// One line for each version, in the same tier as in `sweep scan`: what the scan keeps is
+/// tier 4, the older ones it shows are tier 2.
 pub fn versions(reporter: &Reporter, found: &ScanReport, draft: &mut Draft) {
     let home = reporter.guard.home();
+    let home_text = home.display().to_string();
     for (rule_id, links) in VERSIONS {
-        let Some(finding) = found.findings.iter().find(|f| f.rule_id == *rule_id) else { continue };
+        let finding = found.findings.iter().find(|f| f.rule_id == *rule_id);
+        let kept: Vec<PathBuf> = found
+            .withheld
+            .iter()
+            .filter(|w| w.rule_id == *rule_id && matches!(w.reason, WithheldReason::KeptVersion(_)))
+            .map(|w| PathBuf::from(&w.path))
+            .collect();
+        if finding.is_none() && kept.is_empty() {
+            continue;
+        }
         draft.replace_rule(rule_id);
-        let targets: Vec<PathBuf> =
-            links.iter().filter_map(|link| fs::canonicalize(home.join(link)).ok()).collect();
-        // One tool can keep its versions in two places, such as the Claude app.
-        let mut folders: Vec<&Path> =
-            finding.items.iter().filter_map(|item| item.path.as_path().parent()).collect();
+        let app = finding
+            .map(|f| f.app.clone())
+            .or_else(|| reporter.catalog.get(rule_id).map(|rule| rule.app.name.clone()));
+        let app = app.unwrap_or_default();
+        let targets: Vec<(PathBuf, &str)> = links
+            .iter()
+            .filter_map(|link| Some((fs::canonicalize(home.join(link)).ok()?, *link)))
+            .collect();
+        let older: Vec<&Item> = finding.map(|f| f.items.iter().collect()).unwrap_or_default();
+        let mut folders: Vec<PathBuf> = older
+            .iter()
+            .map(|item| item.path.as_path())
+            .chain(kept.iter().map(PathBuf::as_path))
+            .filter_map(|path| path.parent().map(Path::to_path_buf))
+            .collect();
         folders.sort();
         folders.dedup();
-        for folder in folders {
-            let items = finding.items.iter();
-            let mut items: Vec<&Item> =
-                items.filter(|item| item.path.as_path().parent() == Some(folder)).collect();
-            items.sort_by(|a, b| order(b.path.as_path(), a.path.as_path()));
-            // Without a link, the newest one.
-            let active = items
-                .iter()
-                .position(|item| targets.iter().any(|t| t.starts_with(item.path.as_path())))
-                .unwrap_or(0);
-            let way_back = (0..items.len()).find(|index| *index != active);
-            for (index, item) in items.iter().enumerate() {
-                let path = item.path.as_path();
-                let version = path.file_name().unwrap_or_default().to_string_lossy();
-                let (tier, reason) = if index == active {
-                    (Tier::Keep, "This version is in use.")
-                } else if Some(index) == way_back {
-                    (Tier::Keep, "The way back if there is a problem with the one in use.")
-                } else {
-                    (
-                        Tier::CheckFirst,
-                        "An older version. The one in use and the way back are there too.",
-                    )
-                };
-                let mut new = Finding::new(
-                    Section::Agents,
-                    format!("version:{}", shortened(path, &home.display().to_string())),
-                    format!("{} {version}", finding.app),
-                    tier,
-                )
-                .because(reason)
-                .owned_by(Some(&finding.app), None)
-                .at(vec![path.into()])
-                .sized(
-                    Some(if tier == Tier::Keep {
-                        item.allocated_bytes
-                    } else {
-                        item.reclaimable_bytes
-                    }),
-                    if item.complete { Accuracy::Exact } else { Accuracy::AtLeast },
-                );
-                // That another version runs says nothing about this one.
-                new.in_use = draft.ledger.in_use(&new.paths);
+        // The same version can be in several folders, such as those of the Claude app.
+        let named = |path: &Path| {
+            let version = path.file_name().unwrap_or_default().to_string_lossy();
+            let (owner, place) = place(path, home);
+            let title = if folders.len() > 1 {
+                format!("{app} {version} ({place})")
+            } else {
+                format!("{app} {version}")
+            };
+            (title, owner)
+        };
+        for path in &kept {
+            let (title, owner) = named(path);
+            let linked = targets.iter().find(|(target, _)| target.starts_with(path));
+            let reason = match linked {
+                Some((_, link)) => format!("~/{link} leads to this version, so Sweep keeps it."),
+                None => "The newest version in its folder, so Sweep keeps it.".into(),
+            };
+            let new = Finding::new(
+                Section::Agents,
+                format!("version:{}", shortened(path, &home_text)),
+                title,
+                Tier::Keep,
+            )
+            .because(reason)
+            .owned_by(Some(owner.as_deref().unwrap_or(&app)), None);
+            if let Some(new) = draft.ledger.fill(new, vec![path.clone()]) {
                 draft.ledger.remember(path, &new.id);
                 draft.findings.push(new);
             }
         }
+        for item in older {
+            let path = item.path.as_path();
+            let (title, owner) = named(path);
+            let mut new = Finding::new(
+                Section::Agents,
+                format!("version:{}", shortened(path, &home_text)),
+                title,
+                Tier::CheckFirst,
+            )
+            .because("An older version. The newest, and the one a link leads to, stay.")
+            .owned_by(Some(owner.as_deref().unwrap_or(&app)), None)
+            .at(vec![path.into()])
+            .sized(
+                Some(item.reclaimable_bytes),
+                if item.complete { Accuracy::Exact } else { Accuracy::AtLeast },
+            );
+            new.in_use = draft.ledger.in_use(&new.paths);
+            draft.ledger.remember(path, &new.id);
+            draft.findings.push(new);
+        }
     }
 }
 
-/// By version, if both have one.
-fn order(a: &Path, b: &Path) -> Ordering {
-    let name = |path: &Path| path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let (a, b) = (name(a), name(b));
-    if is_version(&a) && is_version(&b) { compare(&a, &b).then(a.cmp(&b)) } else { a.cmp(&b) }
+/// Who keeps a version there, and a short name of the place: an app keeps them in its
+/// folder in `~/Library/Application Support`.
+fn place(version: &Path, home: &Path) -> (Option<String>, String) {
+    let folder = version.parent().unwrap_or(version);
+    let support = home.join("Library/Application Support");
+    if let Ok(inside) = folder.strip_prefix(&support) {
+        let mut parts = inside.iter().map(|part| part.to_string_lossy().into_owned());
+        if let Some(owner) = parts.next() {
+            let rest: Vec<String> = parts.collect();
+            let place = if rest.is_empty() {
+                format!("{owner} app")
+            } else {
+                format!("{owner} app, {}", rest.join("/"))
+            };
+            return (Some(owner), place);
+        }
+    }
+    (None, "command line".into())
 }
 
 /// Folders between a folder for projects and a project: `~/code/company/app`.

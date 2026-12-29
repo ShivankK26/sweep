@@ -5,7 +5,8 @@ use std::{error::Error, fmt::Write, path::Path};
 use clap::Args;
 use serde::Serialize;
 use sweep_core::{
-    FullDiskAccess, ProtectedArea, full_disk_access, locked_app_data, protected_areas,
+    ContainerAccess, FullDiskAccess, ProtectedArea, container_access, full_disk_access,
+    locked_app_data, protected_areas,
 };
 
 use crate::table::printable;
@@ -22,7 +23,15 @@ struct Checkup {
     full_disk_access: FullDiskAccess,
     /// Whether scans skip `skipped_areas`.
     partial_mode: bool,
+    /// Without `~/Library/Containers` if `containers` says what of it is skipped.
     skipped_areas: Vec<ProtectedArea>,
+    /// Of `~/Library/Containers`, only Apple's own containers and those that macOS marks for
+    /// their app are skipped. `None` unless in partial mode, or if the folder cannot be
+    /// listed: then all of it is skipped, and it is in `skipped_areas`.
+    containers: Option<ContainerAccess>,
+    /// The area that `containers` belongs to.
+    #[serde(skip)]
+    containers_area: Option<String>,
     /// Folders of apps that are not sandboxed, which macOS 27 and later lock without Full
     /// Disk Access. Sweep tries them, so they are not in `skipped_areas`. `None` unless
     /// in partial mode.
@@ -32,9 +41,27 @@ struct Checkup {
 impl Checkup {
     fn new(full_disk_access: FullDiskAccess, home: &Path) -> Self {
         let partial_mode = full_disk_access == FullDiskAccess::NotGranted;
-        let skipped_areas = if partial_mode { protected_areas(home) } else { Vec::new() };
+        let mut skipped_areas = if partial_mode { protected_areas(home) } else { Vec::new() };
+        let containers = partial_mode.then(|| container_access(home)).flatten();
+        let mut containers_area = None;
+        if containers.is_some() {
+            let folder = home.join("Library/Containers").display().to_string();
+            for area in &mut skipped_areas {
+                if area.paths.contains(&folder) {
+                    area.paths.retain(|path| *path != folder);
+                    containers_area = Some(area.name.clone());
+                }
+            }
+        }
         let locked_app_data = partial_mode.then(|| locked_app_data(home));
-        Self { full_disk_access, partial_mode, skipped_areas, locked_app_data }
+        Self {
+            full_disk_access,
+            partial_mode,
+            skipped_areas,
+            containers,
+            containers_area,
+            locked_app_data,
+        }
     }
 }
 
@@ -60,6 +87,17 @@ fn text(checkup: &Checkup, home: &Path) -> String {
             out.push_str("not granted\n\nSweep works in partial mode. It skips these places:\n");
             for area in &checkup.skipped_areas {
                 let _ = writeln!(out, "  {}", area.name);
+                if let Some(containers) = checkup.containers
+                    && checkup.containers_area.as_ref() == Some(&area.name)
+                {
+                    let ContainerAccess { skipped, read } = containers;
+                    let _ = writeln!(
+                        out,
+                        "      ~/Library/Containers: only Apple's own containers and those macOS \
+                         marks for their app\n        ({skipped} of {}). Sweep reads the other {read}.",
+                        skipped + read
+                    );
+                }
                 paths(&mut out, area, home);
             }
             if let Some(locked) = &checkup.locked_app_data {
@@ -120,6 +158,21 @@ mod tests {
         ] {
             assert!(text.contains(expected), "missing {expected:?} in:\n{text}");
         }
+    }
+
+    #[test]
+    #[allow(clippy::disallowed_methods)] // Makes the folders of the test.
+    fn only_some_containers_are_skipped() {
+        let home = tempfile::tempdir().unwrap();
+        for name in ["com.apple.mail", "com.example.app", "com.example.helper"] {
+            std::fs::create_dir_all(home.path().join("Library/Containers").join(name)).unwrap();
+        }
+        let checkup = Checkup::new(FullDiskAccess::NotGranted, home.path());
+        let text = text(&checkup, home.path());
+        assert_eq!(checkup.containers, Some(ContainerAccess { skipped: 1, read: 2 }));
+        assert!(text.contains("(1 of 3). Sweep reads the other 2."), "{text}");
+        assert!(!text.contains("      ~/Library/Containers\n"), "{text}");
+        assert!(text.contains("      ~/Library/Group Containers\n"), "{text}");
     }
 
     #[test]

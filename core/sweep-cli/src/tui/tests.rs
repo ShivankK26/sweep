@@ -249,6 +249,8 @@ fn status() -> Status {
             memory: Some(SystemMemory {
                 total_bytes: 16 << 30,
                 used_bytes: 12 << 30,
+                cached_bytes: 2 << 30,
+                free_bytes: 1 << 30,
                 pressure: Some(Pressure::Normal),
                 ..Default::default()
             }),
@@ -297,8 +299,8 @@ fn status_text() {
          \x20 Trend              ▂▂▇▄  2 cores\n\
          Memory\n\
          \x20 Used   ████████████░░░░   75.0%\n\
-         \x20 Free   ░░░░░░░░░░░░░░░░    0.0%\n\
-         \x20 Total  12.0 GB of 16.0 GB\n\
+         \x20 Cached ██░░░░░░░░░░░░░░   12.5%\n\
+         \x20 Free   1.0 GB of 16.0 GB\n\
          \x20 Status normal\n\
          Disk\n\
          \x20 Used   ██████████████░░   90.0%\n\

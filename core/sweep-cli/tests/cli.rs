@@ -194,7 +194,8 @@ fn scan_shows_only_paths_that_exist_and_all_shows_the_rest() {
         "Tier 1  Safest                  nothing found",
         " items from ",
         "~/.ollama/models",
-        "more, see --all",
+        "more, see 'sweep scan --items'",
+        "Every item: sweep scan --items.",
     ] {
         assert!(stdout.contains(expected), "missing '{expected}' in:\n{stdout}");
     }
@@ -322,9 +323,13 @@ fn scan_and_clean_share_one_preview() {
     }
     let out = sweep(&["scan", "--all"], home.path());
     let table = text(&out.stdout);
-    for expected in ["never\n", "Selected unless you choose otherwise: 0 items"] {
+    // What 'sweep clean' would select by itself, and what '--tier 2' adds, as above.
+    for expected in ["never\n", "'sweep clean' selects tier 1 only: 0 items"] {
         assert!(table.contains(expected), "missing '{expected}' in:\n{table}");
     }
+    let items = if moves == 1 { "1 item".to_string() } else { format!("{moves} items") };
+    let tier_2_line = format!("'sweep clean --tier 2' selects {items}");
+    assert_eq!(table.contains(&tier_2_line), moves > 0, "{tier_2_line}:\n{table}");
 }
 
 #[test]

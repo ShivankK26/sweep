@@ -66,7 +66,7 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: scripts
         run: |
-          shellcheck --severity=warning install.sh test-install.sh bump-formula.sh
+          shellcheck --severity=warning install.sh test-install.sh bump-formula.sh release-check.sh
           ./test-install.sh
       - name: Format
         run: cargo fmt --all --check

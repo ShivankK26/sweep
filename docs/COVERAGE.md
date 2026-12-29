@@ -382,11 +382,11 @@ From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_cac
 | `~/.gradle/workers/*` | `gradle.temporary` | 1 | |
 | `~/Library/Application Support/JetBrains/Toolbox/apps/*/ch-*/<version>` | partly `jetbrains.toolbox_versions` | 2 | Shown only, without the newest of each channel (`keep_newest`). Toolbox keeps the way back itself |
 | `~/Library/Logs/JetBrains/*` | `jetbrains.logs`, `user.old_logs` | 1 | Logs of each IDE version. Others, such as Toolbox, after 30 days |
-| `~/Library/Application Support/Claude/claude-code/<version>` | partly `claude_code.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
-| `~/Library/Application Support/Claude/claude-code-vm/<version>` | partly `claude_code.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
-| `~/.local/share/claude/versions/<version>` | partly `claude_code.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
-| `~/.local/share/cursor-agent/versions/<version>` | partly `cursor_agent.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
-| `~/.copilot/pkg/universal/<version>` | partly `copilot.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
+| `~/Library/Application Support/Claude/claude-code/<version>` | partly `claude_code.versions` | 2 | Only shown. The newest of the folder and the one a link in `~/.local/bin` leads to are kept (`keep_newest`): `sweep report` lists them as tier 4, the older ones as tier 2 |
+| `~/Library/Application Support/Claude/claude-code-vm/<version>` | partly `claude_code.versions` | 2 | Only shown. The newest of the folder and the one a link in `~/.local/bin` leads to are kept (`keep_newest`): `sweep report` lists them as tier 4, the older ones as tier 2 |
+| `~/.local/share/claude/versions/<version>` | partly `claude_code.versions` | 2 | Only shown. The newest of the folder and the one a link in `~/.local/bin` leads to are kept (`keep_newest`): `sweep report` lists them as tier 4, the older ones as tier 2 |
+| `~/.local/share/cursor-agent/versions/<version>` | partly `cursor_agent.versions` | 2 | Only shown. The newest of the folder and the one a link in `~/.local/bin` leads to are kept (`keep_newest`): `sweep report` lists them as tier 4, the older ones as tier 2 |
+| `~/.copilot/pkg/universal/<version>` | partly `copilot.versions` | 2 | Only shown. The newest of the folder and the one a link in `~/.local/bin` leads to are kept (`keep_newest`): `sweep report` lists them as tier 4, the older ones as tier 2 |
 | `~/.composer/cache/*` | `composer.cache` | 1 | |
 | `~/Library/Caches/composer/*` | `composer.cache` | 1 | |
 | `~/.nuget/packages/*` | `nuget.packages` | 2 | Projects build from here, so they need a restore afterwards |
@@ -979,7 +979,7 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | What they made for the user | `sweep report`, `agents.worktrees`, `t3code.worktrees`, `conductor.workspaces`, `conductor.archived_contexts`, `t3code.chats`, `claude_desktop.work`, `claude_code.chats` | 3 | Section `agents` adds the work trees in `.claude/worktrees` of projects. One item for each work tree, with its size |
 | Their sign-ins | `agents.credentials` | 4 | With their settings, which can contain keys |
 | Plugins and packages they run from | `agents.plugins` | 4 | Also the complete ones in `~/.cache/codex-runtimes` |
-| Old versions of their programs | `sweep report`, `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | The one in use and the newest other one, which is the way back, are tier 4 in the report. Only shown |
+| Old versions of their programs | `sweep report`, `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | The newest of each folder and the one a link in `~/.local/bin` leads to are tier 4 in the report, as `sweep scan` keeps them. Only shown |
 | Downloaded AI models | `huggingface.hub`, `lm_studio.models`, `ollama.models`, `sweep models` | 3 | One by one |
 
 ## 14. Output

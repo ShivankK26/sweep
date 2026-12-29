@@ -14,6 +14,7 @@ use sweep_core::{
     Catalog, InUse, PathGuard, Report, Reporter, SystemProbe, SystemSignatures, Tier, Tools,
     UnmeasuredReason, WalkOptions, full_disk_access,
     kept::KeptPlaces,
+    progress::StepProgress,
     report::{
         Accuracy, Finding, Folder, Overview, ReportPlaces, Section, SectionStatus, Suggestion,
     },
@@ -72,8 +73,11 @@ pub fn run(args: ReportArgs, home: Option<PathBuf>) -> Result<String, Box<dyn Er
         profiles: args.browsers.access(),
         walk: WalkOptions::default(),
         now: SystemTime::now(),
+        progress: StepProgress::default(),
     };
-    let report = reporter.run(&args.sections)?;
+    let report = crate::malware::show_progress(&reporter.progress, "Starting", || {
+        reporter.run(&args.sections)
+    })?;
     if args.json {
         return crate::json(&report);
     }
@@ -148,14 +152,23 @@ fn text(report: &Report, style: Style) -> String {
     for total in &report.tiers {
         let heading = format!("Tier {}  {}", total.tier.number(), total.label);
         let of_tier = |unknown: bool| -> Vec<&Finding> {
-            let same = |f: &&Finding| f.tier == total.tier && f.is_unknown_folder() == unknown;
+            let same = |f: &&Finding| {
+                f.tier == total.tier && f.is_unknown_folder() == unknown && !is_repeated(f)
+            };
             report.findings.iter().filter(same).collect()
         };
-        if total.findings == 0 {
+        let known = of_tier(false);
+        if known.is_empty() {
             let _ = writeln!(out, "{}: nothing found\n", style.tier(total.tier, &heading));
         } else {
-            let _ = writeln!(out, "{}: {}", style.tier(total.tier, &heading), size(total.bytes));
-            findings(&mut out, &of_tier(false), &report.home, style);
+            let _ = writeln!(
+                out,
+                "{}: {}{}",
+                style.tier(total.tier, &heading),
+                size(total.bytes),
+                included(&known)
+            );
+            findings(&mut out, &known, report, style);
             out.push('\n');
         }
         // Not a part of the tier's total: nobody knows yet what they are.
@@ -167,7 +180,7 @@ fn text(report: &Report, style: Style) -> String {
                 style.tier(total.tier, &heading),
                 size(total.unknown_bytes)
             );
-            findings(&mut out, &of_tier(true), &report.home, style);
+            findings(&mut out, &of_tier(true), report, style);
             out.push('\n');
         }
     }
@@ -206,10 +219,39 @@ fn text(report: &Report, style: Style) -> String {
     notes(&mut out, "Not measured, so missing above", gaps.into_iter());
 
     out.push_str(
-        "Sizes: \"≥\" means at least, \"≤\" at most and \"~\" about. \"(in …)\" marks what another \
-         line already counts.\nA suggested command only shows something. Nothing changed.\n",
+        "Sizes: \"≥\" means at least, \"≤\" at most and \"~\" about. A line \"already counted in\" \
+         another is in no total.\nA suggested command only shows something. Nothing changed.\n",
     );
     out
+}
+
+/// A line of "In use" about something that another tier lists already, which says so itself.
+fn is_repeated(finding: &Finding) -> bool {
+    finding.section == Section::Activity && finding.part_of.is_some()
+}
+
+/// What a total consists of, if it is more than one kind of thing.
+fn included(findings: &[&Finding]) -> String {
+    let counted = findings.iter().filter(|f| f.part_of.is_none());
+    let bytes = |wanted: &dyn Fn(&Finding) -> bool| -> u64 {
+        counted.clone().filter(|f| wanted(f)).filter_map(|f| f.bytes).sum()
+    };
+    let purge = bytes(&|f| matches!(&f.suggestion, Suggestion::Run(c) if c == "sweep purge"));
+    let review = bytes(&|f| f.tier.is_actionable() && !matches!(f.suggestion, Suggestion::Run(_)));
+    let elsewhere = findings.iter().filter(|f| f.part_of.is_some()).count();
+    let mut parts = Vec::new();
+    if purge > 0 {
+        parts
+            .push(format!("incl. {} of build folders in projects, see 'sweep purge'", size(purge)));
+    }
+    if review > 0 {
+        parts.push(format!("incl. {} that is only to review", size(review)));
+    }
+    if elsewhere > 0 {
+        let lines = if elsewhere == 1 { "1 line".into() } else { format!("{elsewhere} lines") };
+        parts.push(format!("without {lines} already counted in another"));
+    }
+    if parts.is_empty() { String::new() } else { format!(" ({})", parts.join("; ")) }
 }
 
 fn folders(out: &mut String, overview: &Overview, home: &str, style: Style) {
@@ -253,7 +295,7 @@ fn finding_size(finding: &Finding) -> String {
     )
 }
 
-fn findings(out: &mut String, findings: &[&Finding], home: &str, style: Style) {
+fn findings(out: &mut String, findings: &[&Finding], report: &Report, style: Style) {
     let shown = if style.all { findings.len() } else { TOP.min(findings.len()) };
     let mut rows = vec![["WHAT", "SIZE", "IN USE", "NEXT STEP"].map(String::from).to_vec()];
     rows.extend(findings[..shown].iter().map(|finding| {
@@ -276,7 +318,7 @@ fn findings(out: &mut String, findings: &[&Finding], home: &str, style: Style) {
     let _ = writeln!(out, "{}", lines.next().unwrap_or_default());
     for (line, finding) in lines.zip(findings) {
         let _ = writeln!(out, "{line}");
-        details(out, finding, home, style);
+        details(out, finding, report, style);
     }
     let rest = &findings[shown..];
     if !rest.is_empty() {
@@ -286,20 +328,27 @@ fn findings(out: &mut String, findings: &[&Finding], home: &str, style: Style) {
     }
 }
 
-fn details(out: &mut String, finding: &Finding, home: &str, style: Style) {
+fn details(out: &mut String, finding: &Finding, report: &Report, style: Style) {
+    let home = report.home.as_str();
     let mut reason = printable(&finding.reason);
     if let Some(whole) = &finding.part_of {
-        let _ = write!(reason, " (in {})", printable(&short(whole, home)));
+        // By its title: the id is for programs.
+        let title = report.findings.iter().find(|f| f.id == *whole).map(|f| f.title.as_str());
+        let _ = write!(
+            reason,
+            " Already counted in \"{}\".",
+            printable(title.unwrap_or("another line"))
+        );
     }
     let _ = writeln!(out, "      {reason}");
     if let Some(path) = &finding.path {
         let _ = writeln!(out, "      {}", short(path, home));
     }
-    if !style.all {
-        return;
-    }
     if let InUse::Yes { evidence } = &finding.in_use {
         let _ = writeln!(out, "      In use: {}", printable(&evidence.replace(home, "~")));
+    }
+    if !style.all {
+        return;
     }
     for part in &finding.parts {
         let name = short(&part.name, home);

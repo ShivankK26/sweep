@@ -192,6 +192,7 @@ impl Mac {
             profiles: self.profiles,
             walk: WalkOptions::default(),
             now: SystemTime::now(),
+            progress: Default::default(),
         };
         reporter.run(sections).unwrap()
     }
@@ -813,19 +814,42 @@ fn media_has_names_and_clouds_have_a_warning() {
 }
 
 #[test]
-fn agents_keep_the_version_in_use_and_the_way_back() {
+fn agents_keep_the_versions_that_the_scan_keeps() {
     let report = full_mac().report(&[Section::Agents]);
     let version = |version: &str| {
         let finding =
             report.get(&format!("agents:version:~/.local/share/claude/versions/{version}"));
         (finding.tier.number(), finding.reason.split('.').next().unwrap())
     };
-    assert_eq!(version("2.0.10"), (4, "This version is in use"));
-    assert_eq!(version("2.1.0").0, 4, "the newest other one");
+    assert_eq!(version("2.0.10"), (4, "~/"));
+    assert!(
+        report
+            .get("agents:version:~/.local/share/claude/versions/2.0.10")
+            .reason
+            .contains(".local/bin/claude leads to this version")
+    );
+    assert_eq!(version("2.1.0"), (4, "The newest version in its folder, so Sweep keeps it"));
     assert_eq!((version("2.0.9").0, version("2.0.1").0), (2, 2));
     assert!(!report.has("claude_code.versions"));
     let tree = report.get("agents:worktree:~/code/app/.claude/worktrees/fix");
     assert_eq!((tree.tier, tree.title.as_str()), (Tier::Personal, "Work tree \"fix\" in app"));
+}
+
+#[test]
+fn the_same_version_in_two_places_says_whose_it_is() {
+    let mac = full_mac();
+    mac.fill("Library/Application Support/Claude/claude-code-vm/2.1.0/claude", 5);
+    let report = mac.report(&[Section::Agents]);
+    let app =
+        report.get("agents:version:~/Library/Application Support/Claude/claude-code-vm/2.1.0");
+    assert_eq!(
+        (app.tier, app.title.as_str()),
+        (Tier::Keep, "Claude Code 2.1.0 (Claude app, claude-code-vm)")
+    );
+    assert_eq!(app.owner.as_ref().unwrap().name.as_deref(), Some("Claude"));
+    let cli = report.get("agents:version:~/.local/share/claude/versions/2.1.0");
+    assert_eq!(cli.title, "Claude Code 2.1.0 (command line)");
+    assert!(!report.findings.iter().any(|f| f.reason.contains("in use")), "the column says that");
 }
 
 #[test]

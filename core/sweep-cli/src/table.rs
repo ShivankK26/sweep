@@ -431,6 +431,7 @@ pub fn report(
                     format!("contains protected {}", printable(path))
                 }
                 WithheldReason::CoveredByRule(rule) => format!("handled by {rule}"),
+                WithheldReason::KeptVersion(why) => why.clone(),
             };
             format!("{}: {why}", printable(&w.path))
         }),

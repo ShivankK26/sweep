@@ -3,13 +3,14 @@ app: {name: Brave, bundle_ids: [com.brave.Browser]}
 category: system
 tier: 2
 targets:
-  # A rule cannot tell which version `Current` leads to, so all are only shown.
-  - {path: "/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/[0-9]*", search: glob}
-  - {path: "~/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/[0-9]*", search: glob}
+  # The newest and the one `Current` leads to stay. Only shown: the app is signed,
+  # and macOS guards changes inside apps.
+  - {path: "/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/[0-9]*", search: glob, keep_newest: true}
+  - {path: "~/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/[0-9]*", search: glob, keep_newest: true}
 in_use: {processes: [Brave Browser]}
 action: {type: review_only}
 rebuild: {cost: medium, notes: "The updater downloads a version again if one is missing"}
-explanation: "Versions of Brave inside the app. After an update the old one can stay until the browser restarts. The one that 'Versions/Current' leads to is in use."
+explanation: "Versions of Brave inside the app. After an update the old one can stay until the browser restarts. The newest, and the one that 'Versions/Current' leads to, are in use and not listed."
 warning: "Removing a version from a signed app can break it. Let the browser update and restart instead."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

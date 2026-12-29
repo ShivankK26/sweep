@@ -64,6 +64,8 @@ In a fixture, `system/` stands for the whole disk: `system/Library/x` is `/Libra
 | `min_depth`, `max_depth` | For `walk`. 1 is a direct child |
 | `include`, `exclude` | Regexes on the path relative to `path`, or on the name for `file` and `glob` |
 | `min_age_days` | Only items with no newer content |
+| `keep_newest` | For `glob` and `children`. Of the items in one folder, the newest version is never offered, and neither is one that a link in the same folder (such as `Versions/Current`) leads to. If one name there is no version, nothing in that folder is offered |
+| `keep_linked_from` | With `keep_newest`: links such as `~/.local/bin/tool` that lead to the version in use, which is then kept too |
 
 [How paths expand](../docs/RULES-CATALOG.md#how-paths-expand) has patterns for containers, versions and browser profiles, and explains how to find out why a rule matches nothing.
 

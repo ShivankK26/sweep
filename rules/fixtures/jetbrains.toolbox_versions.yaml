@@ -8,4 +8,5 @@ expect:
   tier: 2
   items:
     - Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/243.21565.193
+  kept:
     - Library/Application Support/JetBrains/Toolbox/apps/intellij-idea/ch-0/251.23774.435

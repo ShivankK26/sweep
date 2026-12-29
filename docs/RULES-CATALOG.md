@@ -82,7 +82,7 @@ Built in P3-04 from the places in `dev.sh` and `maven.sh` of [Mole V1.42.0](http
 | Stores and caches that fill again by themselves | 1 | Trash, or the tool's own command if it keeps what is in use | `bun.cache`, `uv.cache`, `xcode.cache` |
 | Stores that projects or programs run from | 2 | The same | `nuget.packages`, `npm.npx`, `go.module_cache` |
 | What can be downloaded again, but takes long or needs a certain version | 2 | Trash by age (`xcode.device_support`), or only shown | `android.sdk`, `simulator.runtimes` |
-| Old versions of a program next to the one in use | 2 | Only shown, until the engine can keep the right ones | `claude_code.versions`, `jetbrains.toolbox_versions` |
+| Old versions of a program next to the one in use | 2 | `keep_newest` keeps the newest and the one a link leads to. Trash where only the program itself uses them, otherwise only shown | `browser.edge.updater_versions`, `jetbrains.toolbox_versions` |
 | Versions of languages, and environments | 3 | Review only | `rustup.toolchains`, `node.versions`, `conda.environments` |
 | What may be the only copy | 3 | Review only | `maven.repository`, `android.emulators`, `agents.worktrees` |
 

@@ -10,6 +10,7 @@
 pub(crate) mod expand;
 pub mod owner;
 pub mod unknown;
+mod version;
 
 use std::{
     cmp::Reverse,
@@ -269,6 +270,8 @@ pub enum WithheldReason {
     NeverTouch(String),
     /// Another rule covers the same place more carefully.
     CoveredByRule(String),
+    /// The rule keeps the newest version, or the one in use. Says which.
+    KeptVersion(String),
 }
 
 /// A rule that found nothing, and why. To find out whether a path in it is wrong.
@@ -401,6 +404,7 @@ pub fn scan(
     let mut unmeasured = Vec::new();
     let mut candidates = Vec::new();
     let mut unmatched = Vec::new();
+    let mut kept_versions = Vec::new();
     options.progress.begin(Phase::Searching, rules.len());
     let searched = pool::map(rules, options.walk.threads, |rule| {
         options.progress.next(&rule.app.name);
@@ -413,8 +417,13 @@ pub fn scan(
         return Err(ScanError::Cancelled);
     }
     for (index, (rule, (matches, installed))) in rules.iter().zip(searched).enumerate() {
-        let Matches { found, gaps } =
+        let Matches { found, gaps, kept } =
             matches.map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
+        kept_versions.extend(kept.into_iter().map(|(path, why)| Withheld {
+            rule_id: rule.id.clone(),
+            path: path.display().to_string(),
+            reason: WithheldReason::KeptVersion(why.describe()),
+        }));
         let only_the_tool_knows = rule.size.method == SizeMethod::Command;
         if only_the_tool_knows && installed {
             unmeasured.push(Unmeasured {
@@ -451,10 +460,13 @@ pub fn scan(
 
     // Whatever becomes of it, a rule knows it.
     let known: Vec<PathBuf> = match options.unknown_min_bytes {
-        Some(_) => candidates.iter().map(|candidate| candidate.path.clone()).collect(),
+        Some(_) => {
+            let kept = kept_versions.iter().map(|kept| PathBuf::from(&kept.path));
+            candidates.iter().map(|candidate| candidate.path.clone()).chain(kept).collect()
+        }
         None => Vec::new(),
     };
-    let mut withheld = Vec::new();
+    let mut withheld = kept_versions;
     let candidates = settle_overlaps(candidates, rules, &mut withheld);
     let bad = |rule: &Rule, e: globset::Error| ScanError::BadRule {
         rule: rule.id.clone(),
@@ -832,9 +844,9 @@ pub(crate) fn places_of_tier(
     let expander = Expander::new(guard.home(), off_limits);
     let mut places = Vec::new();
     for rule in catalog.rules().iter().filter(|rule| rule.effective_tier() == tier) {
-        let Matches { found, gaps } = matches(rule, &expander, &CancelToken::default())
+        let Matches { found, gaps, kept } = matches(rule, &expander, &CancelToken::default())
             .map_err(|message| ScanError::BadRule { rule: rule.id.clone(), message })?;
-        let found = found.into_iter().map(|(path, _)| path);
+        let found = found.into_iter().map(|(path, _)| path).chain(kept.into_iter().map(|k| k.0));
         let gaps = gaps.into_iter().map(|(path, _)| path);
         places.extend(found.chain(gaps).map(|path| (path, rule.app.name.clone())));
     }

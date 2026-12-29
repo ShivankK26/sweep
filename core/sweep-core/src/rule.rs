@@ -137,6 +137,14 @@ pub struct Target {
     pub exclude: Vec<String>,
     /// Only items whose newest content is at least this old.
     pub min_age_days: Option<u32>,
+    /// `glob` and `children` only: of the items in one folder, the newest version
+    /// stays, and so does any that a link next to them or in `keep_linked_from` leads
+    /// to. If a name is no version, all of that folder stays.
+    #[serde(default)]
+    pub keep_newest: bool,
+    /// Links, such as `~/.local/bin/claude`, that lead to the version in use.
+    #[serde(default)]
+    pub keep_linked_from: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]

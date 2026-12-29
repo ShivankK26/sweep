@@ -6,6 +6,7 @@ files:
 expect:
   tier: 2
   items:
-    - Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/131.0.3.4
     - system/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/130.0.1.2
+  kept:
+    - Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/131.0.3.4
     - system/Applications/Brave Browser.app/Contents/Frameworks/Brave Browser Framework.framework/Versions/131.0.3.4

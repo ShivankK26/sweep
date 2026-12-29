@@ -6,6 +6,7 @@ files:
 expect:
   tier: 2
   items:
-    - Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4
     - system/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/130.0.1.2
+  kept:
+    - Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4
     - system/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/131.0.3.4

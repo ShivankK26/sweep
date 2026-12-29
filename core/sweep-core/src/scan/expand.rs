@@ -448,14 +448,20 @@ mod tests {
 
     #[test]
     fn places_without_access_are_not_even_looked_at() {
-        let (_tmp, home) = home(&["Library/Containers/com.a/x", "Library/Caches/com.a/x"]);
+        let (_tmp, home) = home(&[
+            "Library/Containers/com.apple.a/x",
+            "Library/Containers/com.b/x",
+            "Library/Caches/com.a/x",
+        ]);
         let off_limits = OffLimits::new(FullDiskAccess::NotGranted, &home);
         let expander = Expander::new(&home, &off_limits);
         let expanded = expander.expand(&home.join("Library/Containers/*/x")).unwrap();
-        assert!(expanded.found.is_empty());
+        // Apple's containers are tied to their app. One without the mark is not.
+        assert_eq!(found(&home, &expanded), ["Library/Containers/com.b/x"]);
         let reason = UnmeasuredReason::NeedsFullDiskAccess;
-        assert_eq!(expanded.gaps, [(home.join("Library/Containers"), reason)]);
-        assert_eq!(expander.looks.load(Ordering::Relaxed), 1, "only ~/Library");
+        assert_eq!(expanded.gaps, [(home.join("Library/Containers/com.apple.a"), reason)]);
+        let looks = expander.looks.load(Ordering::Relaxed);
+        assert_eq!(looks, 4, "~/Library, its containers, com.b and com.b/x, never com.apple.a");
     }
 
     /// What is missing costs a look per part of the path that other rules did not need.

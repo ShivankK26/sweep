@@ -117,7 +117,7 @@ The 9 screens from the design mock: Smart Scan, Space Lens (sunburst), Developer
 - **The check opens the permission database (`TCC.db`) read-only,** reads nothing from it and closes it. macOS has no function for this. The check never causes a prompt.
 - **"Operation not permitted" means the privacy permission is missing, "permission denied" means file permissions.** Only the first is reported as "needs Full Disk Access", because only there it helps.
 - **Without access, known protected places are not even tried.** Looking into other apps' data makes macOS ask once per app. The list is in [`access.rs`](../core/sweep-core/src/access.rs), and what macOS refuses elsewhere is added to the report.
-- **A skipped place is reported as a whole,** for example `~/Library/Containers`, because even whether something exists in there is unknown. That can include apps the user does not have.
+- **A skipped place is reported as a whole,** for example `~/Library/Group Containers` (containers are checked one by one, see "Containers without Full Disk Access"), because even whether something exists in there is unknown. That can include apps the user does not have.
 - **Desktop, Documents and Downloads are not on the list.** macOS asks for each of them by name, and a user may allow only one.
 - **An item that contains a skipped place is incomplete,** so it is never cleaned. Partial mode can hide things but never makes more cleanable. The path guard does not know about Full Disk Access at all.
 - **If the answer is unclear, Sweep tries everything** and says that it does not know. It never claims access.
@@ -536,3 +536,15 @@ After the first run on a real Mac, the owner asked for `sweep status` to look li
 - **The age of a project shows first.** A project that was used in the last 7 days now says so, instead of the less useful "cannot tell whether the project is in use". The default of 7 days was applied before too; newer projects are listed and stay.
 - **The preview of `sweep clean` no longer asks to choose a tier** when a tier was chosen and everything in it stays. It points to the reasons instead.
 - **No rule moved to tier 1 yet.** The run measured many rules on a real Mac, but nobody moved their items to the Trash and used the app again, which a `verified` block needs. The owner decides how to promote them.
+
+### Containers without Full Disk Access
+
+On the owner's Mac, without Full Disk Access, `~/Library/Containers/com.docker.docker/Data` (8 GB) could be read, but Sweep skipped all of `~/Library/Containers`. Not every folder in there belongs to a sandboxed app: an app that is not sandboxed, such as Docker Desktop, can make one for itself. This changes two points of P1-05; its rule stays that Sweep never touches a folder that could make macOS ask.
+
+- **Without access, `~/Library/Containers` is checked one container at a time.** Sweep lists the folder, which needs no permission and shows no prompt, and reads the extended attributes of each container, never what is inside.
+- **A container that carries `com.apple.macl` is skipped.** macOS puts that mark on a folder to tie it to the code of an app: then only that app, or a program with Full Disk Access, may look inside, and trying is what makes macOS ask "would like to access data from other apps". So the mark is the sign of a possible prompt, and the folder is not opened, not even to see whether something exists in it.
+- **The containers of Apple's own apps (`com.apple.*`) are always skipped,** with or without the mark. They hold Notes, Mail, Messages, Photos and the like, macOS protects them by its own rules, and a prompt there would point at personal data.
+- **If the mark cannot be read, the container counts as marked** and is skipped. If `~/Library/Containers` cannot be listed, all of it is skipped, as before. Being unsure never opens a folder.
+- **The rest is read like any other folder.** If macOS still refuses one, it shows as *could not look here* with "needs Full Disk Access", and nothing of it is in a total or can be selected (P3-11).
+- **A skipped container is reported by itself,** not as all of `~/Library/Containers`. `~/Library/Group Containers` and `~/Library/Daemon Containers` stay skipped as a whole. The path guard, the deny list and the tiers do not change, and with Full Disk Access nothing changes at all.
+- **CI cannot show a prompt** (P1-05: the runners read everything). Whether reading an unmarked container shows a prompt is checked on the owner's Mac.

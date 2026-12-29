@@ -198,7 +198,11 @@ fn an_empty_home_and_partial_mode_are_no_errors() {
     assert!(preview.tools.iter().all(|tool| tool.program.is_none() && !tool.worth_asking));
     assert!(preview.skipped_areas.is_empty());
 
-    fs::create_dir_all(home.path("Library/Containers/com.docker.docker/Data/log")).unwrap();
+    // Containers of Apple's apps are always skipped without access.
+    fs::create_dir_all(
+        home.path("Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/x"),
+    )
+    .unwrap();
     home.access = FullDiskAccess::NotGranted;
     let (_, preview) = home.scan();
     assert!(!preview.skipped_areas.is_empty());

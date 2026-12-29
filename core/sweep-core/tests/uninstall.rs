@@ -699,7 +699,8 @@ fn without_full_disk_access_private_places_are_skipped_and_reported() {
     let home = Home::with_example();
     let machine = Machine { access: FullDiskAccess::NotGranted, ..Machine::default() };
     home.write("Library/Cookies/com.example.app.binarycookies");
-    let private = ["Library/Containers", "Library/Group Containers", "Library/Cookies"];
+    // The example's container has no mark that ties it to the app, so it can be read.
+    let private = ["Library/Group Containers", "Library/Cookies"];
     let is_private = |path: &Path| private.iter().any(|p| path.starts_with(home.path(p)));
 
     let plan = home.plan(&machine, "Example", &[]).unwrap();
@@ -710,8 +711,8 @@ fn without_full_disk_access_private_places_are_skipped_and_reported() {
     assert!(!plan.kept.iter().any(|item| is_private(&item.path)));
 
     let report = home.uninstall(&machine, "Example", &[]).unwrap();
-    assert!(report.is_ok() && report.moved.len() == EXACT.len());
-    assert!(home.path("Library/Containers/com.example.app/Data/x").exists());
+    assert!(report.is_ok() && report.moved.len() == 1 + EXACT.len());
+    assert!(!home.path("Library/Containers/com.example.app/Data/x").exists());
 }
 
 #[test]

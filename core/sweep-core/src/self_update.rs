@@ -149,6 +149,11 @@ pub struct Release {
 pub enum UpdateError {
     #[error("could not ask GitHub for its releases: {0}")]
     Offline(FetchError),
+    #[error(
+        "GitHub answers only 60 questions an hour from one internet address without a login, and \
+         this one is used up. Try again in an hour"
+    )]
+    TooManyQuestions,
     #[error("GitHub's list of releases is not what Sweep expects: {0}")]
     List(String),
     #[error("could not download {0}: {1}")]
@@ -189,7 +194,10 @@ struct ListedAsset {
 
 /// The newest release that has an archive and its checksum. Test builds only if \`pre\`.
 pub fn newest(fetch: &dyn Fetch, pre: bool) -> Result<Option<Release>, UpdateError> {
-    let list = fetch.get(RELEASES, MAX_LIST).map_err(UpdateError::Offline)?;
+    let list = fetch.get(RELEASES, MAX_LIST).map_err(|e| match e {
+        FetchError::Status(403 | 429) => UpdateError::TooManyQuestions,
+        e => UpdateError::Offline(e),
+    })?;
     let listed: Vec<Listed> =
         serde_json::from_slice(&list).map_err(|e| UpdateError::List(e.to_string()))?;
     let checksum = format!("{ASSET}.sha256");

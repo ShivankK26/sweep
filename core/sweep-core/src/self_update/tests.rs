@@ -104,6 +104,9 @@ fn the_newest_release_with_an_archive_wins_and_test_builds_only_if_asked() {
     assert_eq!(newest(&github, false).unwrap(), None);
 
     assert!(matches!(newest(&Recorded::default(), true), Err(UpdateError::Offline(_))));
+    let mut limited = Recorded::default();
+    limited.0.insert(RELEASES.into(), Err(FetchError::Status(403)));
+    assert!(matches!(newest(&limited, true), Err(UpdateError::TooManyQuestions)));
     let github = Recorded::default().with(RELEASES, "{\"message\": \"rate limited\"}");
     assert!(matches!(newest(&github, true), Err(UpdateError::List(_))));
 }

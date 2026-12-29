@@ -194,8 +194,8 @@ jobs:
           sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
           rules=(--rule pip.cache --rule homebrew.cache)
           sweep clean "${rules[@]}" --yes --allow-commands | tee result.txt
-          grep "pip3 cache purge  freed" result.txt
-          grep "brew cleanup --prune=all  freed" result.txt
+          grep -E "pip3 cache purge +freed" result.txt
+          grep -E "brew cleanup --prune=all +freed" result.txt
           sweep undo --list | tee list.txt
           grep "Commands that ran, not undoable (2)" list.txt
           sweep history | tee history.txt
@@ -761,7 +761,7 @@ jobs:
           sweep models remove demo/embed:v1
           sweep models remove demo/embed:v1 --yes --allow-commands
           sweep models remove all-minilm:latest --yes --allow-commands | tee removed.txt
-          grep "ollama rm all-minilm:latest  freed" removed.txt
+          grep -E "ollama rm all-minilm:latest +freed" removed.txt
           test "$(ollama list | wc -l)" -eq 1
           # For the screenshot.
           ollama pull all-minilm:latest > /dev/null 2>&1

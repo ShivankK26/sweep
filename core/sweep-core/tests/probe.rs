@@ -404,7 +404,7 @@ fn unknown_folders_are_never_cleaned() {
 #[test]
 fn without_full_disk_access_containers_are_a_gap_and_not_unknown() {
     let home = Home::new(&[
-        ("Library/Containers/com.example/x", 900 * KB),
+        ("Library/Containers/com.apple.example/x", 900 * KB),
         ("Library/Caches/com.example/x", 900 * KB),
     ]);
     let mut options = home.options();

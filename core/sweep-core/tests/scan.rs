@@ -402,8 +402,8 @@ fn an_item_around_a_protected_place_is_incomplete_and_never_cleaned() {
 
 #[test]
 fn a_lock_file_in_a_skipped_place_means_unknown() {
-    let home = Home::new(&["cache/a", "Library/Containers/x/lock"]);
-    let lock = "in_use: {lock_files: [~/Library/Containers/x/lock]}\n";
+    let home = Home::new(&["cache/a", "Library/Containers/com.apple.x/lock"]);
+    let lock = "in_use: {lock_files: [~/Library/Containers/com.apple.x/lock]}\n";
     let mut options = ScanOptions::new(home.path(""));
     options.full_disk_access = FullDiskAccess::NotGranted;
     let catalog = catalog(&[rule("t.a", 1, "[{path: ~/cache}]", lock)]);

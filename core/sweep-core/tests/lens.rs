@@ -431,7 +431,7 @@ fn unreadable_folders_are_reported_and_stay() {
 #[test]
 fn partial_mode_skips_private_places_and_says_so() {
     let home = Home::new(&[
-        ("Library/Containers/com.example/x", 90_000),
+        ("Library/Containers/com.apple.example/x", 90_000),
         ("Library/Safari/History.db", 5_000),
         ("Library/Other/x", 7),
     ]);
@@ -440,11 +440,13 @@ fn partial_mode_skips_private_places_and_says_so() {
     let tree = SizeTree::scan(home.guard.home(), &walk).unwrap();
     let library = home.node(&tree, "Library");
     assert_eq!((library.logical_bytes, library.complete), (7, false));
-    for name in ["Containers", "Safari"] {
+    // Containers are skipped one by one, and those of Apple's apps always are.
+    for name in ["Containers/com.apple.example", "Safari"] {
         let node = home.node(&tree, &format!("Library/{name}"));
         assert_eq!(node.unmeasured, Some(UnmeasuredReason::NeedsFullDiskAccess), "{name}");
         assert!(node.children.is_empty() && !node.complete);
-        assert!(matches!(node.kept_because, Some(Kept::Guard(_))));
+        let kept = matches!(node.kept_because, Some(Kept::Guard(_) | Kept::Incomplete));
+        assert!(kept, "{name}: {:?}", node.kept_because);
     }
     let areas = tree.skipped_areas(home.guard.home());
     let names: Vec<_> = areas.iter().map(|area| area.name.as_str()).collect();
@@ -452,7 +454,7 @@ fn partial_mode_skips_private_places_and_says_so() {
     assert_eq!(home.scan().skipped_areas(home.guard.home()), []);
 
     // Looking right into such a place is no way around it.
-    let tree = SizeTree::scan(&home.path("Library/Containers/com.example"), &walk).unwrap();
+    let tree = SizeTree::scan(&home.path("Library/Containers/com.apple.example"), &walk).unwrap();
     let root = home.view(&tree, 0, &ALL);
     assert_eq!((root.files, root.unmeasured.is_some()), (0, true));
 }

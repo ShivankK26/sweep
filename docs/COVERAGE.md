@@ -380,13 +380,13 @@ From `dev.sh`, `brew.sh`, `maven.sh`, and the Xcode and editor parts of `app_cac
 | `~/.gradle/notifications/*` | `gradle.temporary` | 1 | |
 | `~/.gradle/daemon/*` | `gradle.daemon_logs` | 1 | |
 | `~/.gradle/workers/*` | `gradle.temporary` | 1 | |
-| `~/Library/Application Support/JetBrains/Toolbox/apps/*/ch-*/<version>` | partly `jetbrains.toolbox_versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/Library/Application Support/JetBrains/Toolbox/apps/*/ch-*/<version>` | partly `jetbrains.toolbox_versions` | 2 | Shown only, without the newest of each channel (`keep_newest`). Toolbox keeps the way back itself |
 | `~/Library/Logs/JetBrains/*` | `jetbrains.logs`, `user.old_logs` | 1 | Logs of each IDE version. Others, such as Toolbox, after 30 days |
-| `~/Library/Application Support/Claude/claude-code/<version>` | partly `claude_code.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
-| `~/Library/Application Support/Claude/claude-code-vm/<version>` | partly `claude_code.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
-| `~/.local/share/claude/versions/<version>` | partly `claude_code.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
-| `~/.local/share/cursor-agent/versions/<version>` | partly `cursor_agent.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
-| `~/.copilot/pkg/universal/<version>` | partly `copilot.versions` | 2 | Shown only. Needs the engine: keep the one in use and the newest other one, which is the way back |
+| `~/Library/Application Support/Claude/claude-code/<version>` | partly `claude_code.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
+| `~/Library/Application Support/Claude/claude-code-vm/<version>` | partly `claude_code.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
+| `~/.local/share/claude/versions/<version>` | partly `claude_code.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
+| `~/.local/share/cursor-agent/versions/<version>` | partly `cursor_agent.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
+| `~/.copilot/pkg/universal/<version>` | partly `copilot.versions` | 2 | Shown only by `sweep scan`. `sweep report` marks the one in use and the way back, which `keep_newest` alone cannot |
 | `~/.composer/cache/*` | `composer.cache` | 1 | |
 | `~/Library/Caches/composer/*` | `composer.cache` | 1 | |
 | `~/.nuget/packages/*` | `nuget.packages` | 2 | Projects build from here, so they need a restore afterwards |
@@ -649,13 +649,13 @@ From `user.sh`. The folders in `Application Support` are browser profiles, with 
 
 | Mole target | Sweep | Tier | Note |
 |---|---|---|---|
-| `/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | `browser.chrome.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
-| `~/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | `browser.chrome.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
-| `/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | `browser.edge.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
-| `~/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | `browser.edge.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
-| `~/Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/<version>` | `browser.edge.updater_versions` | 2 | Shown only, all versions: a rule cannot keep the newest yet |
-| `/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | `browser.brave.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
-| `~/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | `browser.brave.old_versions` | 2 | Shown only, all versions: a rule cannot keep the one `Current` leads to yet. Changing a signed app needs care |
+| `/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | `browser.chrome.old_versions` | 2 | Shown only, without the newest and the one `Current` leads to (`keep_newest`). Changing a signed app needs care |
+| `~/Applications/Google Chrome.app/Contents/Frameworks/*/Versions/*` | `browser.chrome.old_versions` | 2 | Shown only, without the newest and the one `Current` leads to (`keep_newest`). Changing a signed app needs care |
+| `/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | `browser.edge.old_versions` | 2 | Shown only, without the newest and the one `Current` leads to (`keep_newest`). Changing a signed app needs care |
+| `~/Applications/Microsoft Edge.app/Contents/Frameworks/*/Versions/*` | `browser.edge.old_versions` | 2 | Shown only, without the newest and the one `Current` leads to (`keep_newest`). Changing a signed app needs care |
+| `~/Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/<version>` | `browser.edge.updater_versions` | 2 | Without the newest (`keep_newest`) |
+| `/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | `browser.brave.old_versions` | 2 | Shown only, without the newest and the one `Current` leads to (`keep_newest`). Changing a signed app needs care |
+| `~/Applications/Brave Browser.app/Contents/Frameworks/*/Versions/*` | `browser.brave.old_versions` | 2 | Shown only, without the newest and the one `Current` leads to (`keep_newest`). Changing a signed app needs care |
 | `~/Library/Caches/com.apple.Safari/*` | `browser.safari.cache` | 3 | Shown with its size. The user empties it in Safari |
 | `~/Library/Caches/Google/Chrome/*` | partly `browser.chrome.cache` | 1 | Missing: anything but `Cache` and `Code Cache` of each profile |
 | `~/Library/Application Support/Google/Chrome/*/Application Cache/*` | `sweep report` | 2 | Blocked: the path guard refuses the profiles. `sweep report --read-profiles` measures it by profile, and only the browser empties it |

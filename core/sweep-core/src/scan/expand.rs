@@ -20,7 +20,10 @@ use std::{
 
 use regex::Regex;
 
-use super::UnmeasuredReason;
+use super::{
+    UnmeasuredReason,
+    version::{self, Kept},
+};
 use crate::{
     Rule, Tier,
     access::{OffLimits, skipped},
@@ -170,6 +173,8 @@ pub(super) struct Matches {
     /// With the age limit of the target.
     pub found: Vec<(PathBuf, Option<Duration>)>,
     pub gaps: Vec<Gap>,
+    /// Versions that `keep_newest` keeps, and why. Never in `found`.
+    pub kept: Vec<(PathBuf, Kept)>,
 }
 
 /// Finds what `rule` matches. Stops early if cancelled, and then the result means nothing.
@@ -207,6 +212,7 @@ impl Matcher<'_> {
             target.min_age_days.map(|days| Duration::from_secs(u64::from(days) * 24 * 60 * 60));
 
         let paths = pattern::expand_braces(&target.path).ok_or("unbalanced braces")?;
+        let first = self.out.found.len();
         for path in paths {
             let full = pattern::expand_home(&path, self.expander.home);
             let expanded = self.expander.expand(&full).map_err(|e| e.to_string())?;
@@ -227,7 +233,28 @@ impl Matcher<'_> {
                 }
             }
         }
+        if target.keep_newest {
+            self.keep_newest(first, target);
+        }
         Ok(())
+    }
+
+    /// Moves the versions that stay from what this target found to `kept`.
+    fn keep_newest(&mut self, first: usize, target: &Target) {
+        let found = self.out.found.split_off(first);
+        let paths: Vec<PathBuf> = found.iter().map(|(path, _)| path.clone()).collect();
+        let links: Vec<PathBuf> = target
+            .keep_linked_from
+            .iter()
+            .map(|link| pattern::expand_home(link, self.expander.home))
+            .collect();
+        let mut stays = version::keep(&paths, &links).into_iter().peekable();
+        for (i, item) in found.into_iter().enumerate() {
+            match stays.next_if(|(kept, _)| *kept == i) {
+                Some((_, why)) => self.out.kept.push((item.0, why)),
+                None => self.out.found.push(item),
+            }
+        }
     }
 
     /// Adds what is directly in `base`.

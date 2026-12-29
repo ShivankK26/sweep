@@ -7,6 +7,7 @@ expect:
   tier: 2
   items:
     - Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/130.0.1.2
+  kept:
     - Library/Application Support/Microsoft/EdgeUpdater/apps/msedge-stable/131.0.3.4
   denied:
     - Library/Application Support/Microsoft Edge/Default/Cookies

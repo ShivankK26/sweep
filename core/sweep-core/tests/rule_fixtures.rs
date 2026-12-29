@@ -14,6 +14,7 @@ use sweep_core::{
     Catalog, InUseProbe, PathGuard, ScanOptions, ScanReport, Tier,
     rule::{ActionType, Category, SizeMethod},
     scan,
+    scan::WithheldReason,
 };
 
 #[derive(Deserialize)]
@@ -47,6 +48,9 @@ struct Expect {
     /// Neighbours that the path guard itself has to refuse, whatever a rule says.
     #[serde(default)]
     denied: BTreeSet<String>,
+    /// Versions that `keep_newest` keeps. Nothing else may be withheld.
+    #[serde(default)]
+    kept: BTreeSet<String>,
 }
 
 struct NothingRuns;
@@ -152,7 +156,16 @@ fn every_rule_matches_exactly_what_its_fixture_expects() {
             assert_eq!(finding.tier, fixture.expect.tier, "{}", rule.id);
             assert!(finding.allocated_bytes > 0, "{}", rule.id);
         }
-        assert_eq!(report.withheld, [], "{}", rule.id);
+        let kept: BTreeSet<String> = report
+            .withheld
+            .iter()
+            .map(|w| {
+                assert!(matches!(w.reason, WithheldReason::KeptVersion(_)), "{}: {w:?}", rule.id);
+                let path = Path::new(&w.path).strip_prefix(&report.root).unwrap();
+                path.display().to_string()
+            })
+            .collect();
+        assert_eq!(kept, fixture.expect.kept, "{}", rule.id);
         if !only_the_tool_knows {
             assert_eq!(report.unmeasured, [], "{}", rule.id);
         }

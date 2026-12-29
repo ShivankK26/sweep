@@ -266,6 +266,19 @@ fn check_target(rule: &Rule, target: &Target) -> Result<(), String> {
     {
         return Err("min_depth is larger than max_depth".into());
     }
+    if target.keep_newest && !matches!(target.search, Search::Glob | Search::Children) {
+        return Err("keep_newest only applies to search: glob and children".into());
+    }
+    if !target.keep_linked_from.is_empty() && !target.keep_newest {
+        return Err("keep_linked_from needs keep_newest".into());
+    }
+    for link in &target.keep_linked_from {
+        check_path_syntax(link)?;
+        let plain = !pattern::is_glob(link) && !link.contains('{');
+        if !(link.starts_with("~/") || link.starts_with('/')) || !plain {
+            return Err(format!("keep_linked_from '{link}' must be one path from '~/' or '/'"));
+        }
+    }
 
     let paths = pattern::expand_braces(&target.path).ok_or("unbalanced or nested braces")?;
     for path in &paths {

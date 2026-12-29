@@ -540,3 +540,97 @@ fn a_bad_root_is_an_error_not_an_empty_report() {
         assert!(result.is_err(), "{}", root.display());
     }
 }
+
+#[test]
+fn the_newest_version_and_the_one_in_use_are_never_offered() {
+    let home = Home::new(&[
+        "app/Versions/9.0.1/x",
+        "app/Versions/10.0.0/x",
+        "app/Versions/10.0.0-beta/x",
+        "app/Versions/8.5/x",
+        "cli/versions/1.2.0",
+        "cli/versions/1.10.0",
+        "cli/versions/1.9.9",
+        "odd/1.0/x",
+        "odd/2.0/x",
+        "odd/2.0-nightly_build/x",
+    ]);
+    symlink("8.5", home.path("app/Versions/Current")).unwrap();
+    fs::create_dir_all(home.path("bin")).unwrap();
+    symlink(home.path("cli/versions/1.2.0"), home.path("bin/cli")).unwrap();
+    let targets = "[{path: '~/app/Versions/[0-9]*', search: glob, keep_newest: true},
+        {path: '~/cli/versions/*', search: glob, keep_newest: true, keep_linked_from: [~/bin/cli]},
+        {path: '~/odd/*', search: glob, keep_newest: true}]";
+    let rules = [rule("t.versions", 2, targets, "")];
+    let report = home.scan(&rules, &Running(&[]));
+    assert_eq!(
+        home.items(&report),
+        ["app/Versions/10.0.0-beta", "app/Versions/9.0.1", "cli/versions/1.9.9"]
+    );
+    let mut kept: Vec<(String, String)> = report
+        .withheld
+        .iter()
+        .map(|w| match &w.reason {
+            WithheldReason::KeptVersion(why) => {
+                let path = Path::new(&w.path).strip_prefix(home.path("")).unwrap();
+                (path.display().to_string(), why.clone())
+            }
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    kept.sort();
+    let odd = "'2.0-nightly_build' is no version, so the newest is unknown and all are kept";
+    let current = format!("in use: {} leads to it", home.path("app/Versions/Current").display());
+    let linked = format!("in use: {} leads to it", home.path("bin/cli").display());
+    let expected = [
+        ("app/Versions/10.0.0", "the newest version, kept"),
+        ("app/Versions/8.5", current.as_str()),
+        ("cli/versions/1.10.0", "the newest version, kept"),
+        ("cli/versions/1.2.0", linked.as_str()),
+        ("odd/1.0", odd),
+        ("odd/2.0", odd),
+        ("odd/2.0-nightly_build", odd),
+    ];
+    let expected: Vec<(String, String)> =
+        expected.iter().map(|(path, why)| (path.to_string(), why.to_string())).collect();
+    assert_eq!(kept, expected);
+
+    // Naming a kept version does not get it moved.
+    let catalog = catalog(&rules);
+    let options = ScanOptions::new(home.path(""));
+    let guard = PathGuard::for_home(&home.path("")).unwrap();
+    let cleaner = Cleaner {
+        catalog: &catalog,
+        guard: &guard,
+        probe: &Running(&[]),
+        trash: &*system_trash(guard.home()),
+        tools: &options.tools,
+    };
+    let plan = cleaner.plan(&report, &Selection { tiers: Tier::ALL.to_vec(), rules: None });
+    let moves = plan.moves().iter().map(|m| m.path().to_string());
+    let planned: Vec<String> =
+        moves.chain(plan.skipped.iter().filter_map(|s| s.path.clone())).collect();
+    assert_eq!(planned.len(), 3, "{planned:?}");
+    let kept = ["10.0.0", "8.5", "1.10.0", "1.2.0"];
+    assert!(planned.iter().all(|path| !kept.iter().any(|k| path.ends_with(&format!("/{k}")))));
+}
+
+#[test]
+fn keep_newest_is_only_for_lists_of_versions() {
+    for (targets, error) in [
+        ("[{path: ~/a, keep_newest: true}]", "keep_newest only applies"),
+        ("[{path: '~/a/*', search: glob, keep_linked_from: [~/b]}]", "needs keep_newest"),
+        (
+            "[{path: '~/a/*', search: glob, keep_newest: true, keep_linked_from: ['~/b/*']}]",
+            "one path",
+        ),
+        ("[{path: '~/a/*', search: glob, keep_newest: true, keep_linked_from: [b]}]", "one path"),
+    ] {
+        let (file, yaml) = rule("t.v", 2, targets, "");
+        let error_text = match Catalog::from_sources([(file.as_str(), yaml.as_str())]) {
+            Ok(_) => panic!("{targets} was accepted"),
+            Err(e) => e.to_string(),
+        };
+        assert!(error_text.contains(error), "{targets}: {error_text}");
+    }
+}

@@ -23,6 +23,7 @@ mod stats;
 mod table;
 mod tui;
 mod uninstall;
+mod update;
 mod updates;
 
 use std::{
@@ -139,6 +140,9 @@ enum Command {
     Rules(RulesCommand),
     /// Show how much of what Sweep should find it does find, and what is missing. Read-only
     Coverage(coverage::CoverageArgs),
+    /// Install the newest release of Sweep from GitHub, after checking its SHA-256. Asks
+    /// Homebrew to do it if Homebrew installed Sweep. --check only looks
+    Update(update::UpdateArgs),
 }
 
 #[derive(Args)]
@@ -308,6 +312,11 @@ fn main() -> ExitCode {
         Command::Updates(args) => {
             home_guard().and_then(|guard| updates::run(&args, &guard)).map(Output::from)
         }
+        Command::Update(args) => home_guard()
+            .and_then(|guard| {
+                update::run(&args, &guard, VERSION, option_env!("SWEEP_BUILD_VERSION").is_none())
+            })
+            .map(Output::from),
         Command::Extensions(args) => {
             home_guard().and_then(|guard| extensions::run(&args, &guard)).map(Output::from)
         }

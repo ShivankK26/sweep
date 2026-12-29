@@ -66,7 +66,7 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: scripts
         run: |
-          shellcheck --severity=warning install.sh test-install.sh
+          shellcheck --severity=warning install.sh test-install.sh bump-formula.sh
           ./test-install.sh
       - name: Format
         run: cargo fmt --all --check
@@ -591,6 +591,30 @@ jobs:
           sweep mem free --only "simulator-$id" --yes --allow-commands
           if xcrun simctl list devices | grep "$id.*Booted"; then exit 1; fi
           echo "The simulator was shut down"
+      # Goes online, so it may fail. A copy that says it is an old test build replaces itself
+      # with the newest one, as 'sweep update' does on a Mac. The tests use recorded answers.
+      # The newest release may be older than this code, so only its version is asked after that.
+      - name: Update an old copy from the releases
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          SWEEP_BUILD_VERSION=0.1.0-alpha.1 cargo build --locked --quiet -p sweep-cli
+          mkdir -p "$RUNNER_TEMP/old"
+          cp target/debug/sweep "$RUNNER_TEMP/old/sweep"
+          old="$RUNNER_TEMP/old/sweep"
+          test "$("$old" --version)" = "sweep 0.1.0-alpha.1"
+          "$old" update --check --pre | tee check.txt
+          grep "is out" check.txt
+          test "$("$old" --version)" = "sweep 0.1.0-alpha.1"
+          newest=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')
+          "$old" update --pre
+          test "$("$old" --version)" = "sweep ${newest#v}"
+          test "$(ls -A "$RUNNER_TEMP/old")" = sweep
+          "$old" scan > /dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
       # Shared runners are too noisy for a pass mark. See docs/BENCHMARKS.md.
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts

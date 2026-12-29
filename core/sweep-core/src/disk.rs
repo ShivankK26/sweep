@@ -2,7 +2,8 @@
 //! to the macOS Trash (`trash.rs`). Keep it small: this is the code to audit.
 //!
 //! There is no way to delete user data here. Items are renamed, never copied and
-//! removed, and a rename never replaces anything except for Sweep's own notes.
+//! removed, and a rename never replaces anything except for Sweep's own notes and, in
+//! `sweep update`, Sweep's own program.
 //!
 //! During a scheduled check everything here refuses, see `read_only.rs`.
 #![allow(clippy::disallowed_methods)]
@@ -184,6 +185,67 @@ pub fn save_note(dir: &Path, name: &str, contents: &[u8]) -> io::Result<()> {
     Ok(rustix::fs::renameat(&folder, &*new, &folder, name)?)
 }
 
+/// A new copy of Sweep's own program, next to the one that runs, for `sweep update`. It is
+/// removed again unless [`NewProgram::replace`] puts it in the place of the old one.
+pub struct NewProgram {
+    folder: OwnedFd,
+    name: Option<String>,
+}
+
+impl NewProgram {
+    /// Writes the copy as `dir/name`, which must not exist yet. `name` starts with
+    /// [`crate::self_update::NEW_COPY_PREFIX`], so nothing else can be made this way. The
+    /// mark of macOS for downloads is removed, as `scripts/install.sh` does.
+    pub fn write(dir: &Path, name: &str, contents: &[u8]) -> io::Result<Self> {
+        may_change()?;
+        if !name.starts_with(crate::self_update::NEW_COPY_PREFIX) || name.contains('/') {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        let folder = open_real_dir(dir, false)?;
+        let flags =
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        let mut file = File::from(rustix::fs::openat(&folder, name, flags, PRIVATE_FILE)?);
+        let new = Self { folder, name: Some(name.into()) };
+        file.write_all(contents)?;
+        rustix::fs::fchmod(&file, Mode::from_raw_mode(0o755))?;
+        #[cfg(target_os = "macos")]
+        let _ = rustix::fs::fremovexattr(&file, "com.apple.quarantine");
+        file.sync_all()?;
+        Ok(new)
+    }
+
+    /// Puts the copy in the place of `program`, in the same folder, in one step. Only an
+    /// ordinary file is replaced.
+    pub fn replace(mut self, program: &str) -> io::Result<()> {
+        may_change()?;
+        let stat = rustix::fs::statat(&self.folder, program, AtFlags::SYMLINK_NOFOLLOW)?;
+        if rustix::fs::FileType::from_raw_mode(stat.st_mode as _)
+            != rustix::fs::FileType::RegularFile
+        {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "it is not an ordinary file"));
+        }
+        let Some(name) = self.name.take() else { return Err(io::ErrorKind::NotFound.into()) };
+        if let Err(e) = rustix::fs::renameat(&self.folder, &*name, &self.folder, program) {
+            self.name = Some(name);
+            return Err(e.into());
+        }
+        // Make the new name durable too.
+        let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+        if let Ok(dir) = rustix::fs::openat(&self.folder, ".", flags, Mode::empty()) {
+            let _ = rustix::fs::fsync(dir);
+        }
+        Ok(())
+    }
+}
+
+impl Drop for NewProgram {
+    fn drop(&mut self) {
+        if let Some(name) = self.name.take() {
+            let _ = rustix::fs::unlinkat(&self.folder, &*name, AtFlags::empty());
+        }
+    }
+}
+
 /// Opens Sweep's journal for adding lines, creating it if needed.
 /// `WouldBlock` means another process holds it.
 pub fn open_journal(dir: &Path, name: &str) -> io::Result<File> {
@@ -289,6 +351,40 @@ mod tests {
         });
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
         move_into(&dir.join("a"), &to, "a").unwrap();
+    }
+
+    #[test]
+    fn a_new_program_replaces_only_an_ordinary_file_and_is_gone_otherwise() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_tmp, dir) = temp();
+        fs::write(dir.join("sweep"), "old").unwrap();
+        let name = ".sweep-update-1";
+        assert!(NewProgram::write(&dir, "sweep", b"new").is_err(), "only its own name");
+        assert!(NewProgram::write(&dir, ".sweep-update-/x", b"new").is_err());
+
+        drop(NewProgram::write(&dir, name, b"new").unwrap());
+        assert!(!dir.join(name).exists(), "removed unless it replaced something");
+
+        fs::create_dir(dir.join("folder")).unwrap();
+        symlink(dir.join("sweep"), dir.join("link")).unwrap();
+        for target in ["folder", "link", "missing"] {
+            assert!(NewProgram::write(&dir, name, b"new").unwrap().replace(target).is_err());
+            assert!(!dir.join(name).exists());
+        }
+        assert_eq!(fs::read_to_string(dir.join("sweep")).unwrap(), "old");
+
+        NewProgram::write(&dir, name, b"new").unwrap().replace("sweep").unwrap();
+        assert_eq!(fs::read_to_string(dir.join("sweep")).unwrap(), "new");
+        let mode = fs::metadata(dir.join("sweep")).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
+        assert!(!dir.join(name).exists());
+
+        symlink(&dir, dir.join("linked")).unwrap();
+        assert!(NewProgram::write(&dir.join("linked"), name, b"new").is_err());
+        crate::read_only::read_only(|| {
+            let refused = NewProgram::write(&dir, name, b"new").map(drop).unwrap_err();
+            assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+        });
     }
 
     #[test]

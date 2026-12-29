@@ -4,16 +4,28 @@ Only the owner says when a version ships. Test builds (`-alpha.N`, `-beta.N`, `-
 
 ## When the owner says go
 
-1. **Main is green.** The last run of CI on `main` passed, on Linux and macOS, and nothing is merging:
+1. **Tag the newest commit of `main`, and only once its CI is green.** The tag commit must be `origin/main`'s HEAD, the last CI run on `main` must be for exactly that commit and have passed, and every pull request that should be in the release must be merged into it. `v0.1.0-alpha.6` was tagged before two pull requests it was meant to have had landed; this step is there so that does not happen again. Check out `origin/main` and run:
 
    ```sh
-   gh run list --repo ShivankK26/sweep --branch main --workflow CI --limit 1
+   git fetch origin && git switch --detach origin/main
+   scripts/release-check.sh 37 38 39      # the numbers of the pull requests that must be in it
    ```
 
-2. **Tag it.** A tag never moves. If a release went wrong, fix it and use the next number.
+   It stops if HEAD is not `origin/main`, if CI on `main` is for another commit, still running or failed, or if one of the pull requests is not merged or not in `origin/main`. It then lists every commit since the last tag, so you can read what the release holds, and prints the tag command for that exact commit. By hand, the same checks are:
 
    ```sh
-   git fetch origin && git tag v0.1.0 origin/main && git push origin v0.1.0
+   git rev-parse origin/main
+   gh run list --repo ShivankK26/sweep --branch main --workflow CI --limit 1 --json headSha,status,conclusion
+   gh pr view 39 --repo ShivankK26/sweep --json state,mergeCommit
+   git log --oneline "$(git describe --tags --abbrev=0 origin/main)..origin/main"
+   ```
+
+   If anything is still merging, wait for it and its CI on `main`, and run the check again.
+
+2. **Tag it.** A tag never moves. If a release went wrong, fix it and use the next number. Use the commit that `release-check.sh` printed, not the branch name, so that nothing merged in between ends up in the tag:
+
+   ```sh
+   git tag v0.1.0 <commit> && git push origin v0.1.0
    ```
 
 3. **Wait for the release workflow** (about 15 minutes), and check what it published:

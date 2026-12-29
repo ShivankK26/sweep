@@ -2,6 +2,7 @@
 
 use std::{
     fmt::Write,
+    path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -293,7 +294,7 @@ pub fn summary(report: &ScanReport, preview: Option<&Preview>) -> String {
         columns(&mut out, &rows);
         let rest = items.len().saturating_sub(SUMMARY_ITEMS);
         if rest > 0 {
-            let _ = writeln!(out, "    … and {rest} more, see --all");
+            let _ = writeln!(out, "    … and {rest} more, see 'sweep scan --items'");
         }
     }
     out.push('\n');
@@ -315,18 +316,42 @@ pub fn summary(report: &ScanReport, preview: Option<&Preview>) -> String {
             report.skipped_areas.len()
         );
     }
+    out.push_str(
+        "Tiers count what the rules found. Build folders in projects are not in them, see \
+         'sweep purge'.\n",
+    );
     if let Some(preview) = preview {
-        let _ = writeln!(
-            out,
-            "Selected unless you choose otherwise: {}, {}.",
-            count(preview.selected.items),
-            size(preview.selected.reclaimable_bytes)
-        );
+        out.push_str(&selection(preview));
     }
     out.push_str(
-        "Every rule and item: sweep scan --all, or --items. To choose what goes: sweep\n\
+        "Every item: sweep scan --items. Also the rules that found nothing: sweep scan --all.\n\
+         To choose what goes: sweep\n\
          Nothing was changed.\n",
     );
+    out
+}
+
+/// What `sweep clean` selects by itself, and what `--tier 2` would add, so that the two do not
+/// seem to disagree.
+fn selection(preview: &Preview) -> String {
+    let mut out = format!(
+        "'sweep clean' selects tier 1 only: {}, {}.",
+        count(preview.selected.items),
+        size(preview.selected.reclaimable_bytes)
+    );
+    let tier_2 = preview.tiers.iter().filter(|t| t.tier == Tier::CheckFirst);
+    let rules = tier_2.flat_map(|t| &t.categories).flat_map(|c| &c.rules);
+    let offered = rules.flat_map(|r| &r.items).filter(|i| i.selectable);
+    let (items, bytes) = offered.fold((0, 0), |(n, b), i| (n + 1, b + i.reclaimable_bytes));
+    if items > 0 {
+        let _ = write!(
+            out,
+            " 'sweep clean --tier 2' selects {}, {} of tier 2.",
+            count(items),
+            size(bytes)
+        );
+    }
+    out.push('\n');
     out
 }
 
@@ -421,10 +446,21 @@ pub fn report(
         out.push_str(&skipped);
         out.push('\n');
     }
-    notes(
-        &mut out,
-        "Found but not offered",
-        report.withheld.iter().map(|w| {
+    // "Handled by" a rule that could not look there, such as into a folder that macOS locks,
+    // would claim too much: nobody handled it. The JSON report keeps the line.
+    let looked = |rule_id: &str, path: &str| {
+        let path = Path::new(path);
+        report.findings.iter().filter(|f| f.rule_id == rule_id).flat_map(|f| &f.items).any(|item| {
+            let place = item.path.as_path();
+            path.starts_with(place) || place.starts_with(path)
+        })
+    };
+    let offered = report.withheld.iter().filter(|w| match &w.reason {
+        WithheldReason::CoveredByRule(rule) => looked(rule, &w.path),
+        _ => true,
+    });
+    let lines: Vec<String> = offered
+        .map(|w| {
             let why = match &w.reason {
                 WithheldReason::Guard(why) => why.clone(),
                 WithheldReason::NeverTouch(path) => {
@@ -434,16 +470,12 @@ pub fn report(
                 WithheldReason::KeptVersion(why) => why.clone(),
             };
             format!("{}: {why}", printable(&w.path))
-        }),
-    );
+        })
+        .collect();
+    notes(&mut out, "Found but not offered", lines.into_iter());
 
     if let Some(preview) = preview {
-        let _ = writeln!(
-            out,
-            "Selected unless you choose otherwise: {}, {}. See 'sweep clean'.",
-            count(preview.selected.items),
-            size(preview.selected.reclaimable_bytes)
-        );
+        out.push_str(&selection(preview));
     }
     if report.findings.iter().any(|f| f.tier != f.declared_tier) {
         out.push_str(

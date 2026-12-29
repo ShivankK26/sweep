@@ -6,4 +6,5 @@ expect:
   tier: 2
   items:
     - .copilot/pkg/universal/1.0.0
+  kept:
     - .copilot/pkg/universal/1.0.1

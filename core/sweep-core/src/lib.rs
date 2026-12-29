@@ -107,7 +107,8 @@ pub mod validate;
 pub mod walk;
 
 pub use access::{
-    FullDiskAccess, ProtectedArea, full_disk_access, locked_app_data, protected_areas,
+    ContainerAccess, FullDiskAccess, ProtectedArea, container_access, full_disk_access,
+    locked_app_data, protected_areas,
 };
 pub use action::{ActionKind, PlannedAction};
 pub use audit::{AuditError, AuditPlaces, AuditReport, SystemSignatures, audit};

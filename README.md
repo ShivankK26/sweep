@@ -47,7 +47,7 @@ sweep clean --tier 2   # preview of a cleanup with the "check first" items; --ye
 sweep undo last        # puts back what the last cleanup moved to the Trash
 ```
 
-- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`. `installers` needs `--clean`, and then asks. Tiers 3 and 4 are never cleaned, whatever you add.
+- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`. In a terminal, `purge --yes` asks once more before it moves more than 5 GB, unless you named the folders with `--root`. `installers` needs `--clean`, and then asks. Tiers 3 and 4 are never cleaned, whatever you add.
 - **Files go to the Trash,** and `sweep undo last` puts them back. Only the [commands of other tools](#commands-of-other-tools) delete immediately, and they need `--allow-commands` as well.
 - **Full Disk Access.** Without it Sweep skips what macOS keeps private and says so. `sweep doctor` tells you where to turn it on for your terminal app (System Settings → Privacy & Security → Full Disk Access). It only lets Sweep look. What it may clean stays the same.
 - **Not signed by an Apple Developer account,** because the project has none. The builds are signed ad hoc. macOS blocks such a program only if a browser downloaded it. Homebrew and the installer do not use one, and the installer removes that quarantine mark from `sweep`, from no other file. If you download the archive from the [releases](https://github.com/ShivankK26/sweep/releases) yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine sweep`.

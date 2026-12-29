@@ -186,6 +186,27 @@ fn is_bound_to_an_app(folder: &Path) -> bool {
             Err(e) if NO_MARK.contains(&e))
 }
 
+/// What a scan without Full Disk Access does with `~/Library/Containers`, see [`OffLimits`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct ContainerAccess {
+    /// Containers of Apple's own apps, and those macOS marks for their app.
+    pub skipped: usize,
+    pub read: usize,
+}
+
+/// `None` if the folder cannot be listed: then all of it is skipped. Reads no container.
+pub fn container_access(home: &Path) -> Option<ContainerAccess> {
+    let mut access = ContainerAccess { skipped: 0, read: 0 };
+    for entry in fs::read_dir(home.join(CONTAINERS)).ok()? {
+        if is_bound_to_an_app(&entry.ok()?.path()) {
+            access.skipped += 1;
+        } else {
+            access.read += 1;
+        }
+    }
+    Some(access)
+}
+
 /// Something Sweep cannot look at without Full Disk Access.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ProtectedArea {

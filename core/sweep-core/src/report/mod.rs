@@ -55,6 +55,7 @@ use crate::{
     browsers::ProfileAccess,
     in_use::OpenFiles,
     kept::KeptPlaces,
+    progress::{Phase, StepProgress},
     read_only::only_ask,
     scan::{scan, unknown},
     stats::DiskSpace,
@@ -402,6 +403,8 @@ pub struct Reporter<'a> {
     pub profiles: ProfileAccess,
     pub walk: WalkOptions,
     pub now: SystemTime,
+    /// How far it is: first the scan, then the sections, by their title.
+    pub progress: StepProgress,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -476,6 +479,7 @@ impl Reporter<'_> {
         options.full_disk_access = self.full_disk_access;
         options.walk = self.walk.clone();
         options.tools = self.tools.clone();
+        options.progress = self.progress.clone();
         options.applications = self.places.applications.clone();
         if wanted.contains(&Section::Measure) {
             options.unknown_min_bytes = Some(unknown::DEFAULT_MIN_BYTES);
@@ -490,50 +494,66 @@ impl Reporter<'_> {
             replaced: BTreeSet::new(),
         };
         let programs = Programs::installed(&self.places.applications);
+        // Stores has nothing of its own: the rules are enough.
+        let sections = Section::ALL.into_iter().filter(|s| *s != Section::Stores && wants(*s));
+        self.progress.begin(Phase::Measuring, sections.count());
+        let step = |section: Section| self.progress.next(section.title());
 
         // Before the others, because these know better than a rule what something is.
         if wants(Section::Simulators) {
+            step(Section::Simulators);
             simulators::look(self, &mut draft);
         }
         if wants(Section::Agents) {
+            step(Section::Agents);
             agents::versions(self, &found, &mut draft);
         }
         if wants(Section::Builds) || wants(Section::Agents) {
+            step(Section::Builds);
             rules::projects(self, &mut draft)?;
         }
         if wants(Section::Agents) {
             agents::worktrees(self, &mut draft);
         }
         if wants(Section::Docker) {
+            step(Section::Docker);
             docker::look(self, &found, &mut draft);
         }
         if wants(Section::Browsers) {
+            step(Section::Browsers);
             browsers::look(self, &found, &mut draft);
         }
         if wants(Section::Updaters) {
+            step(Section::Updaters);
             updaters::look(self, &programs, &mut draft);
         }
         if wants(Section::Media) {
+            step(Section::Media);
             media::look(self, &mut draft);
         }
         if [Section::Media, Section::Measure, Section::Updaters].into_iter().any(wants) {
             kept::look(self, &mut draft);
         }
         if wants(Section::Snapshots) {
+            step(Section::Snapshots);
             snapshots::look(self, &mut draft);
         }
         if wants(Section::Startup) {
+            step(Section::Startup);
             startup::look(self, &programs, &mut draft);
         }
         if wants(Section::Leftovers) {
+            step(Section::Leftovers);
             leftovers::look(self, &mut draft)?;
         }
         rules::look(self, &found, &mut draft);
         let overview = wanted.contains(&Section::Measure).then(|| {
+            step(Section::Measure);
             rules::unknown(&found, &mut draft);
             overview::look(self, &mut draft)
         });
         if wanted.contains(&Section::Activity) {
+            step(Section::Activity);
             activity::look(self, &mut draft);
         }
 
@@ -636,12 +656,31 @@ fn main_finding(disk: Option<DiskSpace>, findings: &[Finding]) -> String {
     }
     let size = |bytes: Option<u64>| gigabytes(bytes.unwrap_or(0));
     match largest(&|f| f.is_cleanable()) {
-        Some(top) => out.push(format!(
-            "Sweep could clean up to {} if you want all of it. The largest part is {} ({}).",
-            gigabytes(cleanable(findings)),
-            top.title,
-            size(top.bytes)
-        )),
+        Some(top) => {
+            let is_purge = |f: &&Finding| f.suggestion == Suggestion::Run("sweep purge".into());
+            let purge: u64 = findings
+                .iter()
+                .filter(|f| f.is_cleanable())
+                .filter(is_purge)
+                .filter_map(|f| f.bytes)
+                .sum();
+            let rules = cleanable(findings) - purge;
+            let parts: String = match (rules, purge) {
+                (_, 0) => String::new(),
+                (0, _) => ", all of it build folders in projects ('sweep purge')".into(),
+                (rules, purge) => format!(
+                    ": {} with 'sweep clean' and {} of build folders in projects with 'sweep purge'",
+                    gigabytes(rules),
+                    gigabytes(purge)
+                ),
+            };
+            out.push(format!(
+                "Sweep could clean up to {} if you want all of it{parts}. The largest part is {} ({}).",
+                gigabytes(cleanable(findings)),
+                top.title,
+                size(top.bytes)
+            ));
+        }
         None => out.push("There is nothing here that Sweep could clean.".into()),
     }
     if let Some(top) = largest(&|f| f.tier == Tier::Personal)

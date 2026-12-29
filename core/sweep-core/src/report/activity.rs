@@ -45,8 +45,14 @@ pub fn look(reporter: &Reporter, draft: &mut Draft) {
     let new: Vec<Finding> = uses
         .into_iter()
         .map(|(index, programs)| {
-            let target = &draft.findings[index];
             let names = names(&programs);
+            // The line itself says so too, so that a list by tier needs no second line.
+            let target = &mut draft.findings[index];
+            if !matches!(target.in_use, InUse::Yes { .. }) {
+                let evidence = format!("by {}. {}", names.join(", "), describe(&programs, &home));
+                target.in_use = InUse::Yes { evidence };
+            }
+            let target = &draft.findings[index];
             let mut finding = Finding::new(
                 Section::Activity,
                 target.id.clone(),

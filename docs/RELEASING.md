@@ -50,7 +50,8 @@ Only the owner says when a version ships. Test builds (`-alpha.N`, `-beta.N`, `-
 5. **Try it on a Mac**, one that had no Sweep yet if you can:
 
    ```sh
-   brew install shivankk26/sweep/sweep     # or: brew update && brew upgrade sweep
+   brew tap shivankk26/sweep                # once
+   brew install sweep                       # or: brew update && brew upgrade sweep
    brew test sweep
    brew audit --strict --online shivankk26/sweep/sweep
    sweep --version                          # sweep 0.1.0

@@ -26,10 +26,13 @@ No rule has been measured on a real Mac yet, so nothing is in tier 1 today. [You
 On a Mac with macOS 14 or later, Apple silicon or Intel. With [Homebrew](https://brew.sh):
 
 ```sh
-brew install shivankk26/sweep/sweep
+brew tap shivankk26/sweep
+brew install sweep
 ```
 
-Or without it. This puts one file, `sweep`, into `~/.local/bin`, after checking its SHA-256, and needs no password. [Read the script](scripts/install.sh) first if you like:
+The tap is needed once. Later versions come with `brew upgrade sweep`. In one line, without the tap: `brew install shivankk26/sweep/sweep`.
+
+Or without Homebrew. This puts one file, `sweep`, into `~/.local/bin`, after checking its SHA-256, and needs no password. [Read the script](scripts/install.sh) first if you like:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ShivankK26/sweep/main/scripts/install.sh | sh

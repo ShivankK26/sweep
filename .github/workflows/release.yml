@@ -89,15 +89,26 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           options=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
+          build="build"
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); build="test build"; fi
           cat > notes.md <<EOF
           The \`sweep\` command for macOS 14 and later, for Apple silicon and Intel.
+
+          With Homebrew, once the formula points at this version:
+
+          \`\`\`sh
+          brew tap shivankk26/sweep
+          brew install sweep
+          \`\`\`
+
+          The tap is needed once, and \`brew upgrade sweep\` gets later versions. In one line: \`brew install shivankk26/sweep/sweep\`.
+
+          Or without Homebrew:
 
           \`\`\`sh
           curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/install.sh | sh
           \`\`\`
 
-          Or with Homebrew, once the formula points at this version: \`brew install shivankk26/sweep/sweep\`.
           An older copy updates itself with \`sweep update\` (\`--pre\` for test builds).
 
           Then look around. None of this changes anything:
@@ -110,7 +121,7 @@ jobs:
           sweep coverage   # what Sweep finds, and what it does not find yet
           \`\`\`
 
-          This is a test build without a signature from an Apple Developer account. The installer
+          This is a $build without a signature from an Apple Developer account. The installer
           checks its SHA-256. [More about it.](https://github.com/$GITHUB_REPOSITORY#try-it)
           EOF
           # Bash 3.2 of macOS takes an empty list for an unset variable.

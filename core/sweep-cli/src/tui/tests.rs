@@ -311,6 +311,32 @@ fn status_screen() {
     snapshot("status-first", &app);
 }
 
+/// Charging on a power adapter, as on a Mac whose battery health cannot be read.
+fn charging() -> Status {
+    let mut status = status();
+    status.battery = Some(Battery {
+        percent: 48,
+        state: BatteryState::Charging,
+        minutes_left: Some(112),
+        health_percent: None,
+        cycle_count: Some(412),
+        adapter_watts: Some(140),
+    });
+    status
+}
+
+#[test]
+fn status_charging_fits_at_100_columns() {
+    let mut app = App::new(PLAIN);
+    app.screen = Screen::Status(Some(Box::new(charging())));
+    snapshot_at("status-100x30-charging", &app, 100, 30);
+    for width in [80, 100, 105, 120] {
+        let screen = render_at(&app, width, 30);
+        assert!(screen.contains("Status Charging · 1:52 to full · 140 W"), "{width}:\n{screen}");
+        assert!(screen.contains("Health unknown · 412 cycles"), "{width}:\n{screen}");
+    }
+}
+
 #[test]
 fn status_text() {
     let text = status::plain(&status());

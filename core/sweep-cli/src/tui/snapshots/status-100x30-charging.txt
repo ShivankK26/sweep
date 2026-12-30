@@ -1,0 +1,30 @@
+Status  Health ● 93 · all good
+MacBook Pro · 2 cores (1P+1E) · RAM 16.0 GB · Disk 500.0 GB · q quits
+
+◆ CPU  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌  ▦ Memory  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+Total  ██████░░░░░░░░░░   37.5%                    Avail  ████░░░░░░░░░░░░  4.0 of 16.0 GB
+Core1  ████████░░░░░░░░   50.0%                    Used   ████████████░░░░  12.0 GB · 75%
+Core2  ████░░░░░░░░░░░░   25.0%                    Cached ██░░░░░░░░░░░░░░  2.0 GB · 12%
+Load   2.50 / 1.75 / 1.00 · 1P+1E                  Swap   ████░░░░░░░░░░░░  0.5 of 2.0 GB
+Trend              ▂▂▆▃  last minute               Status pressure normal
+
+▤ Disk  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌  ▮ Power  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+Used   ██████████████░░  90% · 450.0 GB            Level  ███████░░░░░░░░░   48.0%
+Free   50.0 GB of 500.0 GB · APFS                  Health unknown · 412 cycles
+I/O    R 18.0 MB/s · W 400.0 kB/s                  Status Charging · 1:52 to full · 140 W
+
+≡ Processes  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌  ⇅ Network  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+#1 Safari ×2     ▮▯▯▯▯   26.5%  1000 MB            Down                ▁▄▇  1.2 MB/s
+#2 WindowServer  ▯▯▯▯▯    9.0%   300 MB            Up                  ▃▃▃  34.0 kB/s
+
+
+
+
+
+
+
+
+
+
+
+Esc back · q quit

@@ -73,12 +73,28 @@ fn parse_sysfs(kind: &str, capacity: &str, status: Option<&str>) -> Option<Batte
     })
 }
 
-/// As System Settings rounds it. Newer Macs keep the full charge in
-/// `NominalChargeCapacity`; older ones only in `AppleRawMaxCapacity`.
+/// "Maximum Capacity" as System Settings rounds it, from the numbers of `AppleSmartBattery`.
+///
+/// `top` reads a key at the top level of the entry, `data` one in its `BatteryData`
+/// dictionary. Up to macOS 26 the capacities sit at the top level; macOS 27 moved them into
+/// `BatteryData` and left only `MaxCapacity` and `CurrentCapacity` there, which on Apple
+/// silicon are percentages (100 and the charge level), not mAh. So every key is looked up in
+/// both places, and a capacity of 100 or less is never taken for mAh.
+///
+/// The full charge is `NominalChargeCapacity` (what System Settings and Mole show), else
+/// `AppleRawMaxCapacity` (older Macs), else `FullChargeCapacity`, else `MaxCapacity`
+/// (Intel, where it is in mAh).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn health_percent(nominal: Option<i64>, raw_max: Option<i64>, design: Option<i64>) -> Option<u8> {
-    let design = design.filter(|&d| d > 0)?;
-    let full = nominal.filter(|&n| n > 0).or(raw_max.filter(|&n| n > 0))?;
+fn health_percent(
+    top: impl Fn(&str) -> Option<i64>,
+    data: impl Fn(&str) -> Option<i64>,
+) -> Option<u8> {
+    let mah = |key: &str| top(key).filter(|&n| n > 100).or_else(|| data(key).filter(|&n| n > 100));
+    let design = mah("DesignCapacity")?;
+    let full =
+        ["NominalChargeCapacity", "AppleRawMaxCapacity", "FullChargeCapacity", "MaxCapacity"]
+            .into_iter()
+            .find_map(mah)?;
     let percent = (full as f64 * 100.0 / design as f64).round().min(100.0);
     Some(percent as u8)
 }
@@ -140,7 +156,7 @@ mod os {
     };
 
     use super::{Battery, Description, from_description, health_percent};
-    use crate::stats::iokit::Entry;
+    use crate::stats::iokit::{Entry, number_in};
 
     // From <IOKit/ps/IOPowerSources.h>.
     #[link(name = "IOKit", kind = "framework")]
@@ -159,10 +175,10 @@ mod os {
         // The same numbers `ioreg -rn AppleSmartBattery` prints.
         if let Some(smart) = Entry::service(c"AppleSmartBattery") {
             battery.cycle_count = smart.number("CycleCount").and_then(|n| u32::try_from(n).ok());
+            let data = smart.numbers("BatteryData");
             battery.health_percent = health_percent(
-                smart.number("NominalChargeCapacity"),
-                smart.number("AppleRawMaxCapacity"),
-                smart.number("DesignCapacity"),
+                |key| smart.number(key),
+                |key| data.as_deref().and_then(|data| number_in(data, key)),
             );
         }
         battery.adapter_watts = adapter_watts();
@@ -231,6 +247,8 @@ mod os {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
 
     #[test]
@@ -281,13 +299,79 @@ mod tests {
         assert_eq!(from_description(&ups), None);
     }
 
+    /// The numbers of `ioreg -rn AppleSmartBattery`: those at the top level, and those in
+    /// `BatteryData`. The same two places the IOKit reader looks.
+    fn ioreg(text: &str) -> (HashMap<String, i64>, HashMap<String, i64>) {
+        let pair = |text: &str, separator: &str| {
+            let (key, value) = text.split_once(separator)?;
+            let key = key.trim().strip_prefix('"')?.strip_suffix('"')?;
+            Some((key.to_string(), value.trim().parse::<i64>().ok()?))
+        };
+        let (mut top, mut data) = (HashMap::new(), HashMap::new());
+        for line in text.lines().map(str::trim) {
+            if let Some(inner) = line.strip_prefix("\"BatteryData\" = {") {
+                data.extend(inner.trim_end_matches('}').split(',').filter_map(|p| pair(p, "=")));
+            } else if let Some((key, value)) = pair(line, " = ") {
+                top.insert(key, value);
+            }
+        }
+        (top, data)
+    }
+
+    fn health_of(text: &str) -> Option<u8> {
+        let (top, data) = ioreg(text);
+        health_percent(|key| top.get(key).copied(), |key| data.get(key).copied())
+    }
+
     #[test]
-    fn health_is_the_full_charge_against_the_new_one() {
-        assert_eq!(health_percent(Some(4450), Some(4300), Some(5000)), Some(89));
-        assert_eq!(health_percent(None, Some(4300), Some(5000)), Some(86));
-        assert_eq!(health_percent(Some(0), Some(4300), Some(5000)), Some(86));
-        assert_eq!(health_percent(Some(5200), None, Some(5000)), Some(100));
-        assert_eq!(health_percent(Some(4450), None, Some(0)), None);
-        assert_eq!(health_percent(None, None, Some(5000)), None);
+    fn health_on_apple_silicon_up_to_macos_26() {
+        // Top level: NominalChargeCapacity 4380 of DesignCapacity 4563, MaxCapacity 100 (%).
+        let text = include_str!("fixtures/ioreg-apple-silicon-macos26.txt");
+        assert_eq!(health_of(text), Some(96));
+    }
+
+    #[test]
+    fn health_on_apple_silicon_with_macos_27() {
+        // Only MaxCapacity 100 and CurrentCapacity 48 (both %) left at the top level; the
+        // capacities in BatteryData: NominalChargeCapacity 5523 of DesignCapacity 6075.
+        let text = include_str!("fixtures/ioreg-apple-silicon-macos27.txt");
+        let (top, _) = ioreg(text);
+        assert_eq!(top.get("MaxCapacity"), Some(&100));
+        assert_eq!(top.get("DesignCapacity"), None);
+        assert_eq!(health_of(text), Some(91));
+        // Without NominalChargeCapacity, AppleRawMaxCapacity 5321.
+        let older = text.replace("\"NominalChargeCapacity\"=5523,", "");
+        assert_eq!(health_of(&older), Some(88));
+        // The percentages are never read as mAh.
+        let percent_only = text
+            .replace("\"NominalChargeCapacity\"=5523,", "")
+            .replace("\"AppleRawMaxCapacity\"=5321,", "")
+            .replace("\"FullChargeCapacity\"=5321,", "");
+        assert_eq!(health_of(&percent_only), None);
+    }
+
+    #[test]
+    fn health_on_intel() {
+        // No NominalChargeCapacity: AppleRawMaxCapacity 7034 of DesignCapacity 8790.
+        let text = include_str!("fixtures/ioreg-intel.txt");
+        assert_eq!(health_of(text), Some(80));
+        // Older Intel Macs: MaxCapacity, which is in mAh there, 6900.
+        let older = text.replace("\"AppleRawMaxCapacity\" = 7034\n", "");
+        assert_ne!(older, text);
+        assert_eq!(health_of(&older), Some(78));
+    }
+
+    #[test]
+    fn health_is_unknown_without_capacities() {
+        assert_eq!(health_of(include_str!("fixtures/ioreg-no-capacity.txt")), None);
+        assert_eq!(health_of(""), None);
+        let none = |_: &str| None;
+        let design = |key: &str| (key == "DesignCapacity").then_some(5000);
+        assert_eq!(health_percent(none, none), None);
+        assert_eq!(
+            health_percent(design, |k| (k == "NominalChargeCapacity").then_some(5200)),
+            Some(100)
+        );
+        assert_eq!(health_percent(none, |k| (k == "NominalChargeCapacity").then_some(4450)), None);
     }
 }

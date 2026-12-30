@@ -1,0 +1,14 @@
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x100000a03, registered, matched, active, busy 0 (0 ms), retain 6>
+    {
+      "ExternalConnected" = No
+      "TimeRemaining" = 222
+      "InstantTimeToEmpty" = 240
+      "AppleRawMaxCapacity" = 7034
+      "AppleRawCurrentCapacity" = 5110
+      "MaxCapacity" = 6900
+      "CurrentCapacity" = 5020
+      "DesignCapacity" = 8790
+      "CycleCount" = 733
+      "IsCharging" = No
+      "BatteryData" = {"Voltage"=12210,"Serial"="SYNTHETIC-FIXTURE","CycleCount"=733,"DesignCapacity"=8790}
+    }

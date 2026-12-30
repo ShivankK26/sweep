@@ -1,0 +1,12 @@
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x100000a02, registered, matched, active, busy 0 (0 ms), retain 7>
+    {
+      "PostChargeWaitSeconds" = 120
+      "built-in" = Yes
+      "ExternalConnected" = Yes
+      "MaxCapacity" = 100
+      "CurrentCapacity" = 48
+      "CycleCount" = 412
+      "IsCharging" = Yes
+      "TimeRemaining" = 112
+      "BatteryData" = {"FullChargeCapacity"=5321,"NominalChargeCapacity"=5523,"FullyCharged"=0,"AvgTimeToEmpty"=65535,"RemainingCapacity"=2650,"AbsoluteCapacity"=0,"MaxCapacity"=100,"DesignCapacity"=6075,"CurrentCapacity"=48,"BatteryPower"=0,"AppleRawMaxCapacity"=5321,"CellVoltage"=(4021,4022,4020)}
+    }

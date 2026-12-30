@@ -512,25 +512,28 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
                 (bar(level, BAR), style),
                 (format!("  {:5.1}%", level), plain),
             ]);
-            if b.health_percent.is_some() || b.cycle_count.is_some() {
-                let health = b.health_percent.map(f64::from);
-                let cycles = b.cycle_count.map_or_else(String::new, |c| format!("{c} cycles"));
-                let text = match health {
-                    Some(health) => format!("  {health:.0}% · {}", condition(health)),
-                    None => format!("  {cycles}"),
-                };
-                let style = match health {
-                    Some(h) if look.color && h < 80.0 => look.warn(),
-                    Some(_) if look.color => look.good(),
-                    _ => plain,
-                };
-                power.line(vec![
-                    label("Health"),
-                    (bar(health.unwrap_or(0.0), BAR), style),
-                    (text, plain),
-                ]);
-                if let Some(count) = b.cycle_count.filter(|_| health.is_some()) {
-                    power.text(format!("{:<7}{count}", "Cycles"), plain);
+            match b.health_percent.map(f64::from) {
+                Some(health) => {
+                    let style = if !look.color {
+                        plain
+                    } else if health < 80.0 {
+                        look.warn()
+                    } else {
+                        look.good()
+                    };
+                    power.line(vec![
+                        label("Health"),
+                        (bar(health, BAR), style),
+                        (format!("  {health:.0}% · {}", condition(health)), plain),
+                    ]);
+                    if let Some(count) = b.cycle_count {
+                        power.text(format!("{:<7}{count}", "Cycles"), plain);
+                    }
+                }
+                None => {
+                    let cycles =
+                        b.cycle_count.map_or_else(String::new, |c| format!(" · {c} cycles"));
+                    power.text(format!("{:<7}unknown{cycles}", "Health"), look.dim());
                 }
             }
             let state = match b.state {
@@ -540,10 +543,11 @@ pub fn cards(status: &Status, look: Look) -> Vec<Card> {
                 BatteryState::Unknown => "Unknown",
             };
             let left = b.minutes_left.map_or_else(String::new, |m| {
-                let until = if b.state == BatteryState::Charging { "until full" } else { "left" };
+                let until = if b.state == BatteryState::Charging { "to full" } else { "left" };
                 format!(" · {}:{:02} {until}", m / 60, m % 60)
             });
-            let adapter = b.adapter_watts.map_or_else(String::new, |w| format!(" · {w} W adapter"));
+            // Short enough for one card at 80 columns: "Charging · 12:34 to full · 140 W".
+            let adapter = b.adapter_watts.map_or_else(String::new, |w| format!(" · {w} W"));
             power.text(format!("{:<7}{state}{left}{adapter}", "Status"), plain);
         }
         None => power.text("No battery", look.dim()),

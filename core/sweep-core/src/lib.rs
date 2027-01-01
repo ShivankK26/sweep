@@ -120,7 +120,7 @@ pub use command::{PlannedCommand, Ran};
 pub use developer::DeveloperPreview;
 pub use disk::ItemId;
 pub use free::{Choice, FreeError, FreePlan, FreeReport, MemoryCleaner, SystemFacts};
-pub use guard::{DenyReason, GuardedPath, PathGuard};
+pub use guard::{DenyReason, GuardedPath, PathGuard, rules_off};
 pub use history::{ItemStatus, Session, session, sessions};
 pub use in_use::{InUse, InUseProbe, OpenPath, Program, SystemProbe};
 pub use journal::{History, Journal, JournalError};

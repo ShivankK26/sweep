@@ -18,6 +18,7 @@
 
 mod agents;
 mod picked;
+pub mod rules_off;
 
 pub(crate) use picked::is_managed_name;
 
@@ -236,6 +237,11 @@ pub enum DenyReason {
     RestrictedFlag,
     #[error("its real location could not be checked: {0}")]
     Unverifiable(io::ErrorKind),
+    /// See `guard/rules_off.rs`.
+    #[error("the rule {0} is turned off on this Mac; 'sweep rules enable {0}' turns it on")]
+    RuleOff(String),
+    #[error("the list of rules turned off on this Mac cannot be read, so no rule runs: {0}")]
+    RulesOffUnreadable(String),
 }
 
 /// A path that [`PathGuard`] accepted. There is no other way to make one.
@@ -272,14 +278,16 @@ impl Serialize for GuardedPath {
 pub struct PathGuard {
     home: PathBuf,
     home_key: Vec<String>,
+    rules_off: rules_off::RulesOff,
 }
 
 impl PathGuard {
     /// Creates a guard for a home folder, following symlinks in `home` itself.
     pub fn for_home(home: &Path) -> io::Result<Self> {
         let home = fs::canonicalize(home)?;
-        Self::lexical(&home)
-            .map_err(|why| io::Error::new(io::ErrorKind::InvalidInput, why.to_string()))
+        let guard = Self::lexical(&home)
+            .map_err(|why| io::Error::new(io::ErrorKind::InvalidInput, why.to_string()))?;
+        Ok(Self { rules_off: rules_off::RulesOff::read(&home), ..guard })
     }
 
     /// Creates a guard without touching the disk, e.g. to validate rules
@@ -287,7 +295,20 @@ impl PathGuard {
     pub fn lexical(home: &Path) -> Result<Self, DenyReason> {
         let home_key = path_key(home)?;
         system_denial(&home_key, None)?;
-        Ok(Self { home: home.to_path_buf(), home_key })
+        Ok(Self { home: home.to_path_buf(), home_key, rules_off: Default::default() })
+    }
+
+    /// Whether a rule may move or run anything, see `guard/rules_off.rs`.
+    pub fn check_rule(&self, rule_id: &str) -> Result<(), DenyReason> {
+        match &self.rules_off {
+            rules_off::RulesOff::List(ids) if ids.contains(rule_id) => {
+                Err(DenyReason::RuleOff(rule_id.into()))
+            }
+            rules_off::RulesOff::Unreadable(why) => {
+                Err(DenyReason::RulesOffUnreadable(why.clone()))
+            }
+            _ => Ok(()),
+        }
     }
 
     pub fn home(&self) -> &Path {

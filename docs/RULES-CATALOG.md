@@ -164,6 +164,7 @@ explanation: string
 warning?: string
 references: [url]
 verified: {macos: ">=14", app_version, measured_bytes, date}
+disabled?: string  # why the rule is turned off in this release; it then only shows
 ```
 
 ### Example 1: Xcode DerivedData (tier 1)

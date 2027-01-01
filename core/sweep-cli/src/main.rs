@@ -287,6 +287,17 @@ enum RulesCommand {
         /// Folder with .yaml rules [default: the built-in rules]
         dir: Option<PathBuf>,
     },
+    /// Turn a rule off on this Mac, so that it never moves or runs anything again, for
+    /// example while a fix for it is on the way. Works without a network
+    Disable {
+        /// The id of the rule, see 'sweep rules list'
+        id: String,
+    },
+    /// Turn a rule on again that 'sweep rules disable' turned off
+    Enable {
+        /// The id of the rule
+        id: String,
+    },
 }
 
 /// What a command prints, and whether everything it tried worked.
@@ -359,7 +370,11 @@ fn main() -> ExitCode {
         Command::Status(args) => tui::status(&args).map(Output::from),
         Command::Schedule(command) => home_guard().and_then(|guard| schedule::run(command, &guard)),
         Command::Rules(RulesCommand::Validate { dir }) => load(dir).map(|catalog| {
-            let waiting = catalog.rules().iter().filter(|r| r.effective_tier() != r.tier).count();
+            let waiting = catalog
+                .rules()
+                .iter()
+                .filter(|r| r.disabled.is_none() && r.effective_tier() != r.tier)
+                .count();
             format!(
                 "{} rules are valid. {waiting} tier 1 rule(s) act as tier 2 until measured on a Mac.\n",
                 catalog.rules().len()
@@ -367,7 +382,15 @@ fn main() -> ExitCode {
             .into()
         }),
         Command::Coverage(args) => coverage::run(&args).map(Output::from),
-        Command::Rules(RulesCommand::List { dir }) => load(dir).map(|c| table::rules(&c).into()),
+        Command::Rules(RulesCommand::List { dir }) => load(dir).and_then(|catalog| {
+            let off = match home() {
+                Some(home) => sweep_core::rules_off::read(&home)?,
+                None => Default::default(),
+            };
+            Ok(table::rules(&catalog, &off).into())
+        }),
+        Command::Rules(RulesCommand::Disable { id }) => turn_rule(&id, true).map(Output::from),
+        Command::Rules(RulesCommand::Enable { id }) => turn_rule(&id, false).map(Output::from),
     };
     let result = output.and_then(|output| {
         print(&output.text)?;
@@ -414,6 +437,25 @@ fn load(dir: Option<PathBuf>) -> Result<Catalog, Box<dyn Error>> {
     Ok(match dir {
         Some(dir) => Catalog::from_dir(&dir)?,
         None => Catalog::embedded()?,
+    })
+}
+
+/// For `sweep rules disable` and `enable`.
+fn turn_rule(id: &str, off: bool) -> Result<String, Box<dyn Error>> {
+    let catalog = Catalog::embedded()?;
+    let guard = home_guard()?;
+    if off {
+        check_rule_ids(&catalog, &[id.to_string()])?;
+    }
+    let changed = sweep_core::rules_off::set(guard.home(), id, off)?;
+    Ok(match (off, changed) {
+        (true, true) => format!(
+            "Turned off {id} on this Mac. It no longer moves or runs anything; its finds show as \
+             withheld. Turn it on again with: sweep rules enable {id}\n"
+        ),
+        (true, false) => format!("{id} was already turned off on this Mac.\n"),
+        (false, true) => format!("Turned {id} on again.\n"),
+        (false, false) => format!("{id} was not turned off on this Mac.\n"),
     })
 }
 

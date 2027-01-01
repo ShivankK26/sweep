@@ -71,7 +71,8 @@ fn agent_data_can_only_be_shown() {
         "~/.claude/skills",
         "~/.agents/skills",
         "~/.codex/sessions",
-        "~/.cursor/worktrees/*",
+        "~/.cursor/chats",
+        "~/.codex/worktrees",
         "~/.claude",
     ] {
         let line = format!(r#"targets: [{{path: "{path}", search: children}}]"#);

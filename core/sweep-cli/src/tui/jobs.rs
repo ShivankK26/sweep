@@ -362,12 +362,13 @@ fn leftovers(all: AppList, index: usize) -> Result<Msg, Box<dyn Error>> {
             )
             .detail(printable(&detail))
             .bytes(Some(item.size.reclaimable_bytes))
-            .checked(item.preselected),
+            .checked(false),
         );
     }
     let title = format!("Uninstall {}", printable(&app.name));
-    let pick = PickList::new(title, Mode::Many, rows)
-        .note("Leftovers that only this app uses are checked. Check the others yourself.");
+    let pick = PickList::new(title, Mode::Many, rows).note(
+        "Nothing is checked for you. 'Exact' leftovers that only this app uses are safe to check.",
+    );
     Ok(Msg::Listed(pick, Held::Leftovers(all, index)))
 }
 
@@ -455,7 +456,7 @@ fn apply(held: Held, keys: &[String], watch: &Watch) -> Result<Done, Box<dyn Err
             let places = Places::new(guard.home());
             // The app is always part of the plan. Everything else only if it was checked.
             let others: Vec<PathBuf> = paths.into_iter().filter(|path| *path != app.path).collect();
-            let selection = Selection { preselected: false, paths: others };
+            let selection = Selection { paths: others };
             let mut journal = Journal::open(guard.home())?;
             let report = with_uninstaller(&catalog, &guard, &*trash, &places, |u| {
                 let plan = u.plan(&all, app, &selection)?;

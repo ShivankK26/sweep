@@ -39,8 +39,9 @@ pub struct UninstallArgs {
     /// Also remove this leftover from the list (can be repeated)
     #[arg(long, value_name = "PATH")]
     include: Vec<PathBuf>,
-    /// Keep all leftovers, except those named with --include
-    #[arg(long)]
+    /// Keep all leftovers, except those named with --include. That is what happens anyway:
+    /// leftovers move only when named
+    #[arg(long, hide = true)]
     app_only: bool,
     /// Print the list, the preview or the result as JSON
     #[arg(long)]
@@ -79,7 +80,7 @@ pub fn run(args: &UninstallArgs, guard: &PathGuard) -> Result<Output, Box<dyn Er
     let paths = args.include.iter().map(std::path::absolute).collect::<Result<Vec<_>, _>>()?;
     let plan = match &args.app {
         Some(app) => {
-            let selection = Selection { preselected: !args.app_only, paths };
+            let selection = Selection { paths };
             uninstaller.plan(&all, all.find(app)?, &selection)?
         }
         None if paths.is_empty() && !args.yes => {
@@ -167,7 +168,7 @@ fn preview(plan: &UninstallPlan, all: &AppList) -> String {
 
     // For orphans, everything else on the Mac would be in this list.
     if plan.app.is_some() && !plan.kept.is_empty() {
-        let _ = writeln!(out, "\nStays, unless you name it with --include:");
+        let _ = writeln!(out, "\nStays, unless you name it with --include (Exact: recommended):");
         leftovers(&mut out, plan.kept.iter().filter(|item| item.blocked.is_none()));
         if plan.kept.iter().any(|item| item.blocked.is_some()) {
             let _ = writeln!(out, "\nAlways stays:");

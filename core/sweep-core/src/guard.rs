@@ -466,7 +466,7 @@ fn deny_restricted(path: &Path) -> Result<(), DenyReason> {
 }
 
 #[cfg(target_os = "macos")]
-fn is_restricted(meta: &fs::Metadata) -> bool {
+pub(crate) fn is_restricted(meta: &fs::Metadata) -> bool {
     use std::os::macos::fs::MetadataExt;
     // From <sys/stat.h>.
     const UF_IMMUTABLE: u32 = 0x0000_0002;
@@ -479,7 +479,7 @@ fn is_restricted(meta: &fs::Metadata) -> bool {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn is_restricted(_: &fs::Metadata) -> bool {
+pub(crate) fn is_restricted(_: &fs::Metadata) -> bool {
     false
 }
 

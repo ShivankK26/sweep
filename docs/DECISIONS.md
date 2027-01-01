@@ -633,3 +633,14 @@ Other cleaners have deleted what users could not get back. The cases Sweep check
 
 - **Nothing is preselected any more,** not even exact matches of the app being uninstalled. `sweep uninstall <app> --yes` moves the app and only the leftovers named with `--include`; `sweep uninstall --orphans --yes` needs `--include` as before; the terminal menu shows every leftover unchecked. Every match is a conclusion that Sweep drew from a name, and other uninstallers have deleted the wrong folder that way (Mole #993, Pearcleaner #616).
 - **"Exact" still says something.** A leftover whose name is the app's bundle id and that no other app uses is marked `recommended` (in the JSON, and "Exact: recommended" in the preview), so picking it is easy. `Selection` has no "preselected" switch any more, so no caller can bring it back by accident. `--app-only` is now what always happens and is hidden. The unshipped app still ticks recommended leftovers in its own list (the FFI's `preselected` is `recommended`) and sends the ticked paths itself; whether it should is for when the app comes back.
+
+### The last look before a move
+
+- **`preflight.rs` runs right before every move** (cleanups, purge, uninstall, picked files), before the move is even announced in the journal, and for every folder an owner command works in. It only reads. An item stays, with the reason, if
+  - it or anything in it belongs to another user (root included);
+  - macOS marks it or anything in it as immutable, restricted (SIP), not to be unlinked, or a data vault;
+  - it, or a folder in it, carries `com.apple.rootless` (System Integrity Protection) or `com.apple.macl` (macOS lets only certain apps change it);
+  - it is the container of one of Apple's own programs (`~/Library/Containers/com.apple.*`, `~/Library/Group Containers/group.com.apple.*`). What is inside such a container may still go when a rule names it;
+  - anything in it cannot be looked at. macOS answers a look into what it protects with "Operation not permitted".
+- **Everything inside, not only the item.** A folder that moves but holds one thing that can never be deleted blocks emptying the Trash for good (Pearcleaner #616). Looking at every file again costs one more `lstat` per file, after the measurement has already read them all.
+- The path guard already refused the system volume, the sealed system and the places of other users by path. This adds what only the disk can tell.

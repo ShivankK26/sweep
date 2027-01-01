@@ -15,6 +15,7 @@ use crate::{
     disk::{self, ItemId},
     journal::{Event, Journal, JournalError},
     picked::Pick,
+    preflight,
     trash::Trash,
 };
 
@@ -67,6 +68,8 @@ pub(crate) struct Done {
 
 impl Mover<'_> {
     pub fn run(&mut self, order: &Order) -> Result<Done, Stop> {
+        // Before anything is written: what may not move is not announced either.
+        preflight::check(order.path, self.guard.home()).map_err(SkipReason::Protected)?;
         let original_path = order.path.display().to_string();
         let mut record = |event| self.journal.append(self.run_id, order.rule_id, order.tier, event);
         let intent_id = record(Event::TrashIntent {

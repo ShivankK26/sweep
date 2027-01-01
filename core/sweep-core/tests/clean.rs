@@ -750,8 +750,8 @@ fn a_locked_file_deep_inside_keeps_its_folder_where_it_is() {
     let home = Home::new(&["cache/a/deep/locked", "cache/b"]);
     let locked = home.path("cache/a/deep/locked");
     let chflags = |flag: &str| {
-        let status = std::process::Command::new("chflags").args([flag, locked.to_str().unwrap()]);
-        assert!({ status }.status().unwrap().success());
+        let mut chflags = std::process::Command::new("chflags");
+        assert!(chflags.args([flag, locked.to_str().unwrap()]).status().unwrap().success());
     };
     chflags("uchg");
     let report = home.clean(&cache_rule());

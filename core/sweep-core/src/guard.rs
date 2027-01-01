@@ -16,6 +16,7 @@
 //! Single files that the user picked go through `guard/picked.rs` instead. Nothing here
 //! depends on it.
 
+mod agents;
 mod picked;
 
 pub(crate) use picked::is_managed_name;
@@ -219,6 +220,9 @@ pub enum DenyReason {
     Protected(String),
     #[error("it contains {0}, which is protected")]
     ContainsProtected(String),
+    /// See `guard/agents.rs`.
+    #[error("it is in {0}, where only named caches and logs of AI agents may change")]
+    AgentData(String),
     #[error("it belongs to another user")]
     OtherUser,
     /// Only for files that the user picked, like the next one.
@@ -302,6 +306,26 @@ impl PathGuard {
             }
         }
         Ok(())
+    }
+
+    /// [`PathGuard::check`] for a path that is about to move or be deleted. Adds the
+    /// allowlist for folders of AI agents, which may still be shown.
+    pub fn check_change(&self, path: &Path) -> Result<(), DenyReason> {
+        self.check(path)?;
+        self.check_agents(path)
+    }
+
+    /// Only the allowlist for folders of AI agents. Also applies to files the user picked,
+    /// which have a guard of their own instead of [`PathGuard::check`].
+    pub fn check_agents(&self, path: &Path) -> Result<(), DenyReason> {
+        let key = path_key(path)?;
+        agents::agent_denial(&key, key.strip_prefix(self.home_key.as_slice()))
+    }
+
+    /// [`PathGuard::admit`] for a path that is about to move or be deleted.
+    pub fn admit_change(&self, path: &Path) -> Result<GuardedPath, DenyReason> {
+        self.check_change(path)?;
+        self.admit(path)
     }
 
     /// The places in the home folder that are off limits with everything in them.

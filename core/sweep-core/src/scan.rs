@@ -485,7 +485,13 @@ pub fn scan(
         if never_touch[candidate.rule].covers(path) {
             return Err(WithheldReason::NeverTouch(path.display().to_string()));
         }
-        guard.admit(path).map_err(|why| WithheldReason::Guard(why.to_string()))
+        // What only shows may be anywhere the guard allows; what moves has to pass the
+        // allowlist for folders of AI agents too.
+        let admitted = match rules[candidate.rule].action.kind {
+            ActionType::Trash | ActionType::NativeCommand => guard.admit_change(path),
+            _ => guard.admit(path),
+        };
+        admitted.map_err(|why| WithheldReason::Guard(why.to_string()))
     });
     let mut meter = Meter::new(walk.clone());
     let mut measured: Vec<Measurement> = Vec::new();

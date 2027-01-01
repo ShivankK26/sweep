@@ -361,7 +361,7 @@ impl Cleaner<'_> {
         let mut folder = PathBuf::from(folder);
         folder.extend(&location.subfolder);
 
-        self.guard.check(&folder).map_err(|why| SkipReason::Guard(why.to_string()))?;
+        self.guard.check_change(&folder).map_err(|why| SkipReason::Guard(why.to_string()))?;
         let real = match fs::canonicalize(&folder) {
             Ok(real) => real,
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
@@ -369,7 +369,7 @@ impl Cleaner<'_> {
             }
             Err(e) => return Err(SkipReason::ToolCheck(format!("{}: {e}", folder.display()))),
         };
-        self.guard.admit(&folder).map_err(|why| SkipReason::Guard(why.to_string()))?;
+        self.guard.admit_change(&folder).map_err(|why| SkipReason::Guard(why.to_string()))?;
         let key = path_key(&folder);
         let is_inside = |item: &GuardedPath| match (&key, path_key(item.as_path())) {
             (Ok(key), Ok(item)) => key.starts_with(&item),
@@ -429,7 +429,7 @@ impl Cleaner<'_> {
             _ => None,
         };
         for path in [Some(path), real.as_deref()].into_iter().flatten() {
-            if self.guard.check(path).is_err() || never_touch.covers(path) {
+            if self.guard.check_change(path).is_err() || never_touch.covers(path) {
                 return Err(SkipReason::ToolReach(path.display().to_string()));
             }
         }
@@ -456,7 +456,7 @@ impl Cleaner<'_> {
                 Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
                 _ => {}
             }
-            self.guard.admit(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
+            self.guard.admit_change(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
             let now =
                 meter.measure(path, &never_touch).map_err(|Cancelled| SkipReason::Incomplete)?;
             if let Some(inner) = now.forbidden {

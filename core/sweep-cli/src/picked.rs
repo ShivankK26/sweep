@@ -473,7 +473,8 @@ fn result(report: &PickReport) -> String {
     if !report.moved.is_empty() {
         let _ = writeln!(
             out,
-            "{} come back once you empty the Trash, not before.",
+            "{} wait 7 days in Sweep's quarantine, then go on to the Trash.\n\
+             The space returns once you empty the Trash. Sooner: sweep quarantine --release",
             size(report.moved_bytes)
         );
         let _ = writeln!(out, "Put everything back with: sweep undo {}", printable(&report.run_id));

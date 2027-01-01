@@ -18,6 +18,7 @@ mod overview;
 mod picked;
 mod privacy;
 mod purge;
+mod quarantine;
 mod report;
 mod schedule;
 mod stats;
@@ -85,6 +86,9 @@ enum Command {
     Models(models::ModelsArgs),
     /// Put things back that 'clean' moved to the Trash
     Undo(UndoArgs),
+    /// List what waits in Sweep's quarantine before it goes on to the Trash, or send it on
+    /// now with --release
+    Quarantine(quarantine::QuarantineArgs),
     /// List past cleanups and what can still be put back. Read-only
     History(history::HistoryArgs),
     /// Show what takes up space in a folder, as a tree. Read-only
@@ -308,6 +312,9 @@ fn main() -> ExitCode {
         Command::Dev(args) => home_guard().and_then(|guard| dev::run(args, &guard)),
         Command::Models(args) => home_guard().and_then(|guard| models::run(args, &guard)),
         Command::Undo(args) => run_undo(args),
+        Command::Quarantine(args) => {
+            home_guard().and_then(|guard| quarantine::run(&args, &guard)).map(Output::from)
+        }
         Command::History(args) => {
             home_guard().and_then(|guard| history::run(&args, &guard)).map(Output::from)
         }

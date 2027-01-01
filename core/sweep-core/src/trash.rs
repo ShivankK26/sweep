@@ -9,6 +9,8 @@ use std::{
 use crate::{
     GuardedPath,
     disk::{self, ItemId},
+    journal::{Journal, JournalError},
+    quarantine::Quarantine,
 };
 
 /// A place that keeps items until the user empties it.
@@ -36,11 +38,22 @@ pub trait Trash {
 
     /// Called after an item was put back, to drop notes about it.
     fn forget(&self, _trashed: &Path) {}
+
+    /// Called before every cleanup and undo, after interrupted moves are settled: a place
+    /// that keeps items only for a while hands them on here, see [`Quarantine`].
+    fn tidy(&self, _journal: &mut Journal) -> Result<(), JournalError> {
+        Ok(())
+    }
 }
 
-/// The Trash of this system: the real one on macOS, elsewhere a
-/// [`FolderTrash`] in `home`.
+/// Where Sweep moves things: its [`Quarantine`], which hands items on to the Trash of this
+/// system, the real one on macOS and elsewhere a [`FolderTrash`] in `home`.
 pub fn system_trash(home: &Path) -> Box<dyn Trash> {
+    Box::new(Quarantine::new(home, platform_trash(home)))
+}
+
+/// Only the Trash of this system, without the quarantine.
+pub fn platform_trash(home: &Path) -> Box<dyn Trash> {
     #[cfg(target_os = "macos")]
     return Box::new(macos::MacTrash::new(home));
     #[cfg(not(target_os = "macos"))]

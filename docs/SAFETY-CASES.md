@@ -4,6 +4,8 @@ Other Mac cleaners have deleted what their users could not get back. Before Swee
 
 Sweep's starting point: it never deletes a file itself. Everything it cleans is moved in one step (a rename) and written to the undo journal first. Only owner commands such as `brew cleanup` delete, and they are labelled as not undoable.
 
+Since the pre-launch work, everything Sweep moves waits 7 days in a quarantine folder that only Sweep uses, before it goes on to the Trash of macOS. An undo therefore still works when the user or another cleaner empties the Trash right after a cleanup (Mole's `mo clean` empties it by default).
+
 ## Mole #823: `mo clean` deleted Claude Code's memory
 
 **What happened.** A routine clean removed the `memory/` folders inside `~/.claude/projects/*/` in eight projects (the notes Claude Code keeps about each project) and the whole `~/.claude/plugins/cache`. The files were unlinked, not moved to the Trash, so nothing could be restored. With the plugin cache gone but `installed_plugins.json` still naming it, Claude Code's hooks crashed.

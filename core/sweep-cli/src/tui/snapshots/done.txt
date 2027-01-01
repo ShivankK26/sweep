@@ -1,11 +1,11 @@
 ┌ Clean: done ─────────────────────────────────────────────────────────────────┐
 │Moved 2 item(s), 123.0 MB, to the Trash.                                      │
-│The space comes back when you empty the Trash, not before.                    │
+│It waits 7 days in Sweep's quarantine, then goes on to the Trash.             │
+│The space comes back once you empty the Trash, not before.                    │
 │To put them back: sweep undo last                                             │
 │                                                                              │
 │1 stayed:                                                                     │
 │  ~/Library/Caches/com.example.busy: in use: Example                          │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │

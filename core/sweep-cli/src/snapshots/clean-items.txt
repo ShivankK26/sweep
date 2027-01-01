@@ -10,5 +10,6 @@ Staying where it is (4):
   bun.cache (0.75 GB): not selected
   example.versions (0.48 GB): for review only
 
-The space returns once you empty the Trash, not before.
+It waits 7 days in Sweep's quarantine, then goes on to the Trash.
+The space returns once you empty the Trash. Sooner: sweep quarantine --release
 Put them back with: sweep undo rexample1

@@ -97,6 +97,19 @@ impl Home {
         assert!(status.unwrap().success(), "git {args:?}");
     }
 
+    /// Commits everything in the repository at `folder` and pushes it to a repository of
+    /// its own, so that all work in it is also somewhere else.
+    fn save(&self, folder: &str) {
+        let remote = self.path(&format!(".remotes/{}.git", folder.replace('/', "-")));
+        fs::create_dir_all(&remote).unwrap();
+        let remote = remote.to_str().unwrap();
+        self.git(folder, &["add", "-A"]);
+        self.git(folder, &["commit", "-q", "--allow-empty", "-m", "saved"]);
+        self.git(folder, &["init", "-q", "--bare", remote]);
+        self.git(folder, &["remote", "add", "origin", remote]);
+        self.git(folder, &["push", "-q", "origin", "HEAD:refs/heads/main"]);
+    }
+
     fn purger(&self) -> Purger<'_> {
         Purger {
             catalog: &self.catalog,
@@ -312,7 +325,17 @@ fn what_git_tracks_or_does_not_know_stays() {
     assert_eq!(home.why("code/app/[id] é/dist"), Some(Stays::GitTracks));
     // This may be new work. `node_modules` is not, whatever git says.
     assert_eq!(home.why("code/app/build"), Some(Stays::GitDoesNotIgnore));
-    assert_eq!(home.ready(), ["code/app/[id] é/out", "code/app/coverage", "code/app/node_modules"]);
+    // Nothing else goes while the project has work that is only on this Mac.
+    assert!(matches!(home.why("code/app/coverage"), Some(Stays::NotSaved(_))));
+    assert!(matches!(home.why("code/app/node_modules"), Some(Stays::NotSaved(_))));
+    assert!(home.ready().is_empty());
+
+    fs::write(home.path("code/app/.gitignore"), "coverage\nout\nbuild\nnode_modules\n").unwrap();
+    home.save("code/app");
+    assert_eq!(
+        home.ready(),
+        ["code/app/[id] é/out", "code/app/build", "code/app/coverage", "code/app/node_modules"]
+    );
 
     // It is asked again right before the move.
     let report = home.find();
@@ -327,6 +350,7 @@ fn asking_git_starts_nothing_and_writes_nothing() {
     home.git("code/app", &["init", "-q"]);
     home.git("code/app", &["add", "package.json"]);
     fs::write(home.path("code/app/.git/info/exclude"), "dist\n").unwrap();
+    home.save("code/app");
     let ran = home.path("ran");
     let hook = home.path("hook");
     fs::write(&hook, format!("#!/bin/sh\necho x >> '{}'\n", ran.display())).unwrap();
@@ -358,6 +382,9 @@ fn without_an_answer_from_git_everything_in_a_repository_stays() {
 
     fs::remove_dir_all(home.path("code/broken/.git")).unwrap();
     home.git("code/broken", &["init", "-q"]);
+    assert!(matches!(home.why("code/broken/node_modules"), Some(Stays::NotSaved(_))));
+    fs::write(home.path("code/broken/.gitignore"), "node_modules\n").unwrap();
+    home.save("code/broken");
     assert_eq!(home.why("code/broken/node_modules"), None);
     home.tools = Tools::in_dirs(home.guard.home(), []);
     assert!(is_unknown(home.why("code/broken/node_modules")));
@@ -664,4 +691,24 @@ fn projects_are_told_apart() {
     projects.sort();
     let expected = [("code", 1), ("code/a", 1), ("code/clients/c", 1), ("code/scripts", 1)];
     assert_eq!(projects, expected.map(|(path, n)| (path.to_string(), n)));
+}
+
+#[test]
+fn builds_stay_while_a_commit_is_only_on_this_mac() {
+    let home = Home::new(&["code/app/package.json", "code/app/node_modules/x"]);
+    fs::write(home.path("code/app/.gitignore"), "node_modules\n").unwrap();
+    home.git("code/app", &["init", "-q"]);
+    home.save("code/app");
+    assert_eq!(home.ready(), ["code/app/node_modules"]);
+
+    home.add(&["code/app/src/new.js"]);
+    home.git("code/app", &["add", "src"]);
+    home.git("code/app", &["commit", "-q", "-m", "not pushed"]);
+    let why = home.why("code/app/node_modules");
+    assert!(
+        matches!(&why, Some(Stays::NotSaved(s)) if s.contains("no branch of another repository")),
+        "{why:?}"
+    );
+    home.git("code/app", &["push", "-q", "origin", "HEAD:refs/heads/main"]);
+    assert_eq!(home.ready(), ["code/app/node_modules"]);
 }

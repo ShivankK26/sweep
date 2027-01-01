@@ -147,6 +147,10 @@ pub enum Stays {
     GitTracks,
     #[error("git neither tracks nor ignores it, so it may be your work")]
     GitDoesNotIgnore,
+    #[error("the project has work that is only on this Mac: {0}")]
+    NotSaved(String),
+    #[error("cannot tell whether all work in the project is saved elsewhere: {0}")]
+    SavedUnknown(String),
     #[error("cannot tell whether git tracks it: {0}")]
     GitUnknown(String),
     #[error("it contains a git repository of its own, {0}")]

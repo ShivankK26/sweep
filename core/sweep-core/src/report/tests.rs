@@ -1155,7 +1155,7 @@ fn scan_and_report_show_the_same_size() {
     let mac = Mac::new();
     mac.fill("Library/pnpm/store/v3/files/00/a", 300);
     mac.fill("Library/pnpm/store/v10/files/00/b", 200);
-    mac.fill(".t3/worktrees/app/fix/big.bin", 400);
+    mac.fill("conductor/workspaces/app/fix/big.bin", 400);
     // Projects link to most of the store, and a work tree shares a file with the project.
     fs::create_dir_all(mac.path("code/app/node_modules")).unwrap();
     fs::hard_link(
@@ -1163,18 +1163,19 @@ fn scan_and_report_show_the_same_size() {
         mac.path("code/app/node_modules/a"),
     )
     .unwrap();
-    fs::hard_link(mac.path(".t3/worktrees/app/fix/big.bin"), mac.path("code/app/big.bin")).unwrap();
+    fs::hard_link(mac.path("conductor/workspaces/app/fix/big.bin"), mac.path("code/app/big.bin"))
+        .unwrap();
 
     let report = mac.report(&[Section::Stores, Section::Agents]);
     let guard = PathGuard::for_home(&mac.home()).unwrap();
     let catalog = Catalog::embedded().unwrap();
     let found = scan(&catalog, &ScanOptions::new(guard.home()), &mac).unwrap();
-    for id in ["pnpm.store", "t3code.worktrees"] {
+    for id in ["pnpm.store", "conductor.workspaces"] {
         let scanned = found.findings.iter().find(|f| f.rule_id == id).unwrap();
         assert_eq!(report.get(id).bytes, Some(scanned.shown_bytes()), "{id}");
     }
     let store = report.get("pnpm.store");
     assert!(store.bytes.unwrap() < 250_000, "the linked file stays: {store:?}");
-    let tree = report.get("t3code.worktrees");
+    let tree = report.get("conductor.workspaces");
     assert!(tree.bytes.unwrap() >= 400_000, "tier 3 is the space on the disk: {tree:?}");
 }

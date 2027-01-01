@@ -1,11 +1,14 @@
 id: agents.worktrees
 app: {name: AI agents}
 category: developer
-tier: 3
+tier: 2
 targets:
-  # Not those in projects: a tier 3 rule would keep 'sweep purge' from cleaning the builds in them.
-  - {path: "~/.codex/worktrees/*", search: glob}
-  - {path: "~/.cursor/worktrees/*", search: glob}
-action: {type: review_only}
-rebuild: {cost: irreplaceable, notes: "Changes that are not committed and pushed are gone for good"}
-explanation: "Copies of your projects in which AI agents work side by side. One may hold changes that are nowhere else. In the project it belongs to, 'git worktree list' shows them and 'git worktree remove <path>' removes one, unless it has changes."
+  # One for each task: a folder per repository or task, and the work tree in it.
+  # Not those in projects: 'sweep purge' cleans the builds in them.
+  - {path: "~/.codex/worktrees/*/*", search: glob}
+  - {path: "~/.cursor/worktrees/*/*", search: glob}
+in_use: {processes: [codex, Codex, Cursor, cursor-agent]}
+action: {type: trash}
+rebuild: {cost: medium, notes: "The agent makes a new one for the next task. 'sweep undo' brings this one back"}
+explanation: "Copies of your projects in which AI agents work side by side. Sweep moves one only if git says that everything in it is committed and on a branch of another repository, and it has no new files that git does not ignore. Otherwise it stays, with the reason."
+warning: "Files that git ignores, such as a local .env, go with the work tree."

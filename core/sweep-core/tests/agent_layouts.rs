@@ -29,19 +29,28 @@ impl InUseProbe for NothingRuns {
 struct Layout {
     cleanable: Vec<String>,
     kept: Vec<String>,
+    /// In work trees, which git has to clear.
+    in_work_trees: Vec<String>,
 }
 
 fn layout() -> Layout {
     let text = include_str!("fixtures/agent_layouts.txt");
-    let mut layout = Layout { cleanable: Vec::new(), kept: Vec::new() };
+    let mut layout = Layout { cleanable: Vec::new(), kept: Vec::new(), in_work_trees: Vec::new() };
     for line in text.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
         match line.split_at(2) {
             ("+ ", path) => layout.cleanable.push(path.into()),
             ("- ", path) => layout.kept.push(path.into()),
+            ("? ", path) => layout.in_work_trees.push(path.into()),
             _ => panic!("cannot read '{line}'"),
         }
     }
     layout
+}
+
+impl Layout {
+    fn all(&self) -> impl Iterator<Item = &String> {
+        self.cleanable.iter().chain(&self.kept).chain(&self.in_work_trees)
+    }
 }
 
 fn catalog() -> Catalog {
@@ -60,13 +69,13 @@ fn catalog() -> Catalog {
 
 fn build(home: &Path, layout: &Layout) {
     let old = SystemTime::now() - Duration::from_secs(30 * 86_400);
-    for file in layout.cleanable.iter().chain(&layout.kept) {
+    for file in layout.all() {
         let path = home.join(file);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, file).unwrap();
         fs::File::options().write(true).open(&path).unwrap().set_modified(old).unwrap();
     }
-    for file in layout.cleanable.iter().chain(&layout.kept) {
+    for file in layout.all() {
         for folder in Path::new(file).ancestors().skip(1).filter(|f| !f.as_os_str().is_empty()) {
             fs::File::open(home.join(folder)).unwrap().set_modified(old).unwrap();
         }
@@ -148,7 +157,8 @@ fn no_rule_offers_agent_data_and_a_full_clean_keeps_it() {
     let cleaned = cleaner.run(&plan, &mut journal, Commands::Allowed).unwrap();
     assert!(!cleaned.moved.is_empty());
 
-    for kept in &layout.kept {
+    // Without git nobody can tell whether the work trees are saved, so they stay too.
+    for kept in layout.kept.iter().chain(&layout.in_work_trees) {
         assert_eq!(fs::read_to_string(guard.home().join(kept)).unwrap(), *kept, "{kept} changed");
     }
     for cleanable in &layout.cleanable {

@@ -640,3 +640,104 @@ fn nothing_moves_while_the_journal_is_unusable() {
         .unwrap();
     assert!(announced.get());
 }
+
+/// Runs git in `folder` of the fake home, as the user would.
+fn git(home: &Home, folder: &str, args: &[&str]) {
+    let status = std::process::Command::new("git")
+        .args([
+            "-c",
+            "user.name=a",
+            "-c",
+            "user.email=a@example.com",
+            "-c",
+            "init.defaultBranch=main",
+        ])
+        .args(args)
+        .current_dir(home.path(folder))
+        .env("HOME", home.guard.home())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+    assert!(status.unwrap().success(), "git {args:?} in {folder}");
+}
+
+/// A repository in `folder` whose one commit is pushed to `remote.git`.
+fn saved_repository(home: &Home, folder: &str) {
+    home.write(&format!("{folder}/file"));
+    git(home, folder, &["init", "-q"]);
+    git(home, folder, &["add", "file"]);
+    git(home, folder, &["commit", "-q", "-m", "first"]);
+    let remote = home.path(&format!("remotes/{}.git", folder.replace('/', "-")));
+    fs::create_dir_all(&remote).unwrap();
+    git(home, folder, &["init", "-q", "--bare", remote.to_str().unwrap()]);
+    git(home, folder, &["remote", "add", "origin", remote.to_str().unwrap()]);
+    git(home, folder, &["push", "-q", "origin", "main"]);
+}
+
+#[test]
+fn a_repository_goes_only_if_all_work_in_it_is_saved_elsewhere() {
+    let mut home = Home::new(&["worktrees/no-repository/x", "builds/no-repository/x"]);
+    home.tools = Tools::in_dirs(home.guard.home(), ["/usr/bin", "/bin"].map(PathBuf::from));
+    for tree in
+        ["saved", "changed", "new-file", "ignored-file", "unpushed", "no-remote", "detached"]
+    {
+        saved_repository(&home, &format!("worktrees/{tree}"));
+    }
+    home.write("worktrees/changed/file.more");
+    fs::write(home.path("worktrees/changed/file"), "changed").unwrap();
+    home.write("worktrees/new-file/notes.md");
+    fs::write(home.path("worktrees/ignored-file/.git/info/exclude"), ".env\n").unwrap();
+    home.write("worktrees/ignored-file/.env");
+    home.write("worktrees/unpushed/second");
+    git(&home, "worktrees/unpushed", &["add", "second"]);
+    git(&home, "worktrees/unpushed", &["commit", "-q", "-m", "second"]);
+    git(&home, "worktrees/no-remote", &["remote", "remove", "origin"]);
+    git(&home, "worktrees/detached", &["checkout", "-q", "--detach"]);
+
+    let rules = [
+        rule("t.trees", 2, "[{path: ~/worktrees/*, search: glob}]", ""),
+        rule("t.builds", 2, "[{path: ~/builds/*, search: glob}]", ""),
+    ];
+    let report = home.clean(&rules);
+    let mut moved: Vec<_> = report.moved.iter().map(|m| m.original_path.clone()).collect();
+    moved.sort();
+    let path = |p: &str| home.path(p).display().to_string();
+    assert_eq!(
+        moved,
+        [
+            path("builds/no-repository"),
+            path("worktrees/detached"),
+            path("worktrees/ignored-file"),
+            path("worktrees/saved"),
+        ]
+    );
+    let why = |tree: &str| {
+        let skipped = report.skipped.iter().find(|s| s.path.as_deref() == Some(&path(tree)));
+        skipped.unwrap_or_else(|| panic!("{tree} was not skipped")).reason.clone()
+    };
+    for (tree, says) in [
+        ("worktrees/changed", "not committed"),
+        ("worktrees/new-file", "new files"),
+        ("worktrees/unpushed", "no branch of another repository"),
+        ("worktrees/no-remote", "no branch of another repository"),
+        ("worktrees/no-repository", "no git work tree"),
+    ] {
+        let reason = why(tree);
+        assert!(matches!(reason, SkipReason::NotSaved(_)), "{tree}: {reason:?}");
+        assert!(reason.to_string().contains(says), "{tree}: {reason}");
+    }
+    assert!(home.path("worktrees/unpushed/second").exists());
+
+    // Without git, nobody can tell.
+    saved_repository(&home, "worktrees/again");
+    let again = home.path("worktrees/again").display().to_string();
+    home.tools = Tools::in_dirs(home.guard.home(), []);
+    let report = home.clean(&rules);
+    assert!(report.moved.is_empty());
+    assert!(matches!(why_in(&report, &again), SkipReason::SavedUnknown(_)));
+}
+
+fn why_in(report: &CleanReport, path: &str) -> SkipReason {
+    report.skipped.iter().find(|s| s.path.as_deref() == Some(path)).unwrap().reason.clone()
+}

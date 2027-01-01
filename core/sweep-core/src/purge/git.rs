@@ -16,6 +16,8 @@ pub(super) struct Git<'a> {
     /// The repository that each folder is in.
     folders: HashMap<PathBuf, Option<PathBuf>>,
     answers: HashMap<PathBuf, Rc<Result<Listed, String>>>,
+    /// Whether all work in a folder is somewhere else, see [`Tools::ask_git_saved`].
+    saved: HashMap<PathBuf, Result<Option<String>, String>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,7 +39,7 @@ struct Listed {
 
 impl<'a> Git<'a> {
     pub fn new(tools: &'a Tools) -> Self {
-        Self { tools, folders: HashMap::new(), answers: HashMap::new() }
+        Self { tools, folders: HashMap::new(), answers: HashMap::new(), saved: HashMap::new() }
     }
 
     /// Whether git speaks against moving `artifact`, which is in `project`. `Ok` also if
@@ -62,10 +64,29 @@ impl<'a> Git<'a> {
         let listed = listed.as_ref().as_ref().map_err(|why| unknown(why))?;
         let inside = artifact.strip_prefix(scope).ok().and_then(Path::to_str);
         match listed.find(inside.ok_or_else(|| unknown("its path is not valid text"))?) {
-            Some(Known::Tracked) => Err(Stays::GitTracks),
-            Some(Known::New) if is_generic => Err(Stays::GitDoesNotIgnore),
-            _ => Ok(()),
+            Some(Known::Tracked) => return Err(Stays::GitTracks),
+            Some(Known::New) if is_generic => return Err(Stays::GitDoesNotIgnore),
+            _ => {}
         }
+        // Nothing of a project goes while work in it exists only on this Mac.
+        match self.saved(scope) {
+            Ok(None) => Ok(()),
+            Ok(Some(why)) => Err(Stays::NotSaved(why)),
+            Err(why) => Err(Stays::SavedUnknown(why)),
+        }
+    }
+
+    fn saved(&mut self, scope: &Path) -> Result<Option<String>, String> {
+        if let Some(known) = self.saved.get(scope) {
+            return known.clone();
+        }
+        let program = self.tools.find("git").into_iter().next();
+        let saved = match program {
+            Some(program) => self.tools.ask_git_saved(&program, scope),
+            None => Err("git is not installed".into()),
+        };
+        self.saved.insert(scope.into(), saved.clone());
+        saved
     }
 
     fn repository(&mut self, folder: &Path) -> Option<PathBuf> {

@@ -28,7 +28,8 @@ const ROOTS: &[&str] = &[
 
 /// What may change below [`ROOTS`]: the path itself or anything inside it. `*` stands for
 /// any one name, so `.claude/cache/*` allows what is in the folder but not the folder.
-/// Only caches and logs belong here, each one named by a rule of the catalog.
+/// Only caches, logs and the work trees of agents belong here, each one named by a rule of
+/// the catalog.
 const CHANGEABLE: &[&str] = &[
     ".claude/cache/*",
     ".claude/debug/*",
@@ -36,6 +37,10 @@ const CHANGEABLE: &[&str] = &[
     ".claude/statsig/*",
     ".claude/telemetry/*",
     ".codex/log",
+    // Work trees: only as a whole, and `clean.rs` asks git first.
+    ".codex/worktrees/*/*",
+    ".cursor/worktrees/*/*",
+    ".t3/worktrees/*/*",
     ".copilot/logs/*",
     ".gemini/antigravity-browser-profile/Default/Cache",
     ".gemini/antigravity-browser-profile/Default/Code Cache",
@@ -133,6 +138,9 @@ mod tests {
             ".local/share/opencode/log",
             ".t3/caches",
             ".t3/userdata/logs",
+            ".codex/worktrees/abcd/app",
+            ".cursor/worktrees/app/feature",
+            ".t3/worktrees/app/branch",
             "Library/Application Support/Claude/Cache",
             "Library/Application Support/Claude/GPUCache/data_0",
             ".gemini/antigravity-browser-profile/Default/Code Cache",
@@ -183,8 +191,9 @@ mod tests {
             ".codex/auth.json",
             ".codex/config.toml",
             ".codex/state_5.sqlite",
-            ".codex/worktrees/abcd/app",
-            ".cursor/worktrees/app/feature",
+            ".codex/worktrees/abcd",
+            ".cursor/worktrees/app",
+            ".codex/worktrees/abcd/projects",
             ".cursor/projects/x",
             ".cursor/chats/x",
             ".cursor/rules/x.mdc",
@@ -194,7 +203,7 @@ mod tests {
             ".local/share/opencode/storage/session/x",
             ".local/share/opencode/auth.json",
             ".config/opencode/opencode.json",
-            ".t3/worktrees/app/branch",
+            ".t3/worktrees/app",
             ".t3/userdata/state.sqlite",
             "conductor/workspaces/app/tokyo",
             "Library/Application Support/Claude",

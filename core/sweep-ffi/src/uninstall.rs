@@ -132,7 +132,8 @@ pub struct AppLeftover {
     pub shared_with: Vec<String>,
     /// Why it has to stay. Must not be selectable then.
     pub blocked: Option<String>,
-    /// Always `false`: a leftover moves only if the user picks it.
+    /// Whether the app ticks it before the user does: the core's `recommended`. The app is
+    /// not shipped; it still sends every ticked path itself, so nothing moves unconfirmed.
     pub preselected: bool,
     pub size: AppSize,
 }
@@ -146,7 +147,7 @@ impl From<Leftover> for AppLeftover {
             reason: item.reason,
             shared_with: item.shared_with,
             blocked: item.blocked,
-            preselected: false,
+            preselected: item.recommended,
             size: item.size.into(),
         }
     }
@@ -486,7 +487,7 @@ mod tests {
             shown,
             [
                 ("Application Support", MatchConfidence::NameOnly, false),
-                ("Caches", MatchConfidence::Exact, false),
+                ("Caches", MatchConfidence::Exact, true),
             ]
         );
 

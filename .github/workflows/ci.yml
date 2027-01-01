@@ -188,7 +188,7 @@ jobs:
           grep "tail is using it" cleaned.txt
           test ! -e ~/Downloads/sweep-old.crdownload
           test -e ~/Downloads/sweep-open.crdownload -a -e ~/Downloads/sweep-new.crdownload
-          sweep scan --rule user.trash --items | grep "sweep-old.crdownload"
+          sweep quarantine | grep "sweep-old.crdownload"
           if sweep clean --rule user.trash --yes; then exit 1; fi
           sweep undo last
           test -e ~/Downloads/sweep-old.crdownload

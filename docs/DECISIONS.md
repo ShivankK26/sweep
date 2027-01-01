@@ -628,3 +628,8 @@ Other cleaners have deleted what users could not get back. The cases Sweep check
 - **Without an answer, nothing moves.** If git is missing, fails or takes too long, the item stays with "cannot tell whether all work … is saved elsewhere".
 - **Git runs as before:** with a fresh environment, `--no-optional-locks` so that it writes nothing, and `core.fsmonitor=false` so that a repository's settings start no program to find changes. Settings of a repository are never copied by a clone, so only filters the user set up (such as Git LFS) can run.
 - **Cost:** a project with an untracked, unignored `node_modules` or uncommitted changes keeps its builds until that is sorted out. That is intended: it is the same question a person would ask before deleting anything in a project.
+
+### Leftovers and orphans are only listed
+
+- **Nothing is preselected any more,** not even exact matches of the app being uninstalled. `sweep uninstall <app> --yes` moves the app and only the leftovers named with `--include`; `sweep uninstall --orphans --yes` needs `--include` as before; the terminal menu shows every leftover unchecked. Every match is a conclusion that Sweep drew from a name, and other uninstallers have deleted the wrong folder that way (Mole #993, Pearcleaner #616).
+- **"Exact" still says something.** A leftover whose name is the app's bundle id and that no other app uses is marked `recommended` (in the JSON, and "Exact: recommended" in the preview), so picking it is easy. `Selection` has no "preselected" switch any more, so no caller can bring it back by accident. `--app-only` is now what always happens and is hidden. The app's `preselected` field stays, always `false`.

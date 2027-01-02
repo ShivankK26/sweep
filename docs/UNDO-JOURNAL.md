@@ -29,6 +29,7 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 | `process_intent` | **always `false`** | **Before** Free Up Memory asks a process to end, with its name and number. |
 | `process_ended` | **always `false`** | After it ended, or did not. Nothing was deleted, but the process is gone. `kind` is `restart_app`, `stop_server`, `quit_helper` or `shut_down_simulator`, and `error` says why it still runs. |
 | `restored` | `false` | After a `trashed` item was put back, or found to be back already. |
+| `released` | `false` | After a `trashed` item went on from Sweep's quarantine to the Trash, with `trashed_id` and its new `trashed_path`. Undo then looks for it there. |
 
 ```json
 {"v":1,"id":"e2","run_id":"r1","at_unix_ms":1800000000000,"rule_id":"xcode.derived_data","tier":1,"undoable":true,"event":{"type":"trashed","intent_id":"e1","original_path":"/Users/alex/a","trashed_path":"/Users/alex/.Trash/a","allocated_bytes":4096,"item":{"inode":4711,"created_unix_ms":1700000000000}}}
@@ -55,3 +56,4 @@ The journal is an append-only [JSON Lines](https://jsonlines.org) file, one even
 7. **One Sweep at a time.** The file is locked during a cleanup or undo.
 8. Freed space only returns once the Trash is emptied. The UI and CLI must say so.
 9. The journal holds file paths, which are private. It stays on the Mac and only the user can read it.
+10. **The quarantine.** `trashed_path` is first a place in `~/Library/Application Support/Sweep/Quarantine`, a folder only Sweep uses and the path guard keeps every rule out of, so that undo still works after the Trash was emptied. Items on another disk go straight to the Trash. At the start of every cleanup and undo, items older than 7 days go on to the Trash, and the oldest go earlier while the quarantine holds more than 20 GB; `sweep quarantine --release --yes` sends everything on at once. Each move is a `released` entry. Nothing in the quarantine is ever deleted. If Sweep stops between the move and the entry, the next cleanup finds the item in the Trash by its `item` and writes the entry then. An older Sweep counts `released` lines as damaged and skips them.

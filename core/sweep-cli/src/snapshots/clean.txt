@@ -9,5 +9,6 @@ Staying where it is (1):
 
 3 other rules not selected, see --items
 
-The space returns once you empty the Trash, not before.
+It waits 7 days in Sweep's quarantine, then goes on to the Trash.
+The space returns once you empty the Trash. Sooner: sweep quarantine --release
 Put them back with: sweep undo last

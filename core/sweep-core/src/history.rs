@@ -123,10 +123,11 @@ pub fn sessions(guard: &PathGuard, trash: &dyn Trash, history: &History) -> Vec<
         });
         let session = &mut sessions[at];
         match &entry.event {
-            Event::Trashed { original_path, trashed_path, allocated_bytes, item, .. } => {
+            Event::Trashed { original_path, allocated_bytes, item, .. } => {
                 let status = if restored.contains(entry.id.as_str()) {
                     ItemStatus::Restored
                 } else {
+                    let trashed_path = history.current_path(entry).unwrap_or_default();
                     let (original, trashed) = (Path::new(original_path), Path::new(trashed_path));
                     undo::check(guard, trash, &entry.rule_id, original, trashed, item).into()
                 };

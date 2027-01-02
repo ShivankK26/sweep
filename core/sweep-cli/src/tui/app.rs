@@ -587,7 +587,8 @@ fn draw_done(frame: &mut Frame, area: Rect, done: &Done, look: Look) {
             format!("Moved {} item(s), {}, to the Trash.", done.moved, size(done.moved_bytes)),
             look.good(),
         )));
-        lines.push(Line::from("The space comes back when you empty the Trash, not before."));
+        lines.push(Line::from("It waits 7 days in Sweep's quarantine, then goes on to the Trash."));
+        lines.push(Line::from("The space comes back once you empty the Trash, not before."));
         if done.moved > 0 {
             lines.push(Line::from("To put them back: sweep undo last"));
         }

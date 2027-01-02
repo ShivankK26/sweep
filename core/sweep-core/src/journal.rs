@@ -100,6 +100,12 @@ pub enum Event {
     Restored {
         trashed_id: String,
     },
+    /// An item that a `trashed` entry moved to Sweep's quarantine went on to the Trash of
+    /// macOS, after its days there or because the user asked. Written after the move.
+    Released {
+        trashed_id: String,
+        trashed_path: String,
+    },
 }
 
 impl Event {
@@ -267,6 +273,19 @@ impl History {
     /// Adds an entry in memory only, for looking ahead. Nothing is written.
     pub(crate) fn assume(&mut self, entry: Entry) {
         self.entries.push(entry);
+    }
+
+    /// Where the item of a `trashed` entry is now: where the last `released` entry put it,
+    /// or else where the move put it. `None` for other entries.
+    pub fn current_path<'a>(&'a self, entry: &'a Entry) -> Option<&'a str> {
+        let Event::Trashed { trashed_path, .. } = &entry.event else { return None };
+        let released = self.entries.iter().rev().find_map(|e| match &e.event {
+            Event::Released { trashed_id, trashed_path } if *trashed_id == entry.id => {
+                Some(trashed_path.as_str())
+            }
+            _ => None,
+        });
+        Some(released.unwrap_or(trashed_path))
     }
 
     /// Items that were moved to the Trash and not put back by Sweep, oldest first.

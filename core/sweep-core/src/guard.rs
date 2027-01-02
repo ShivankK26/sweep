@@ -246,6 +246,13 @@ impl GuardedPath {
     pub fn as_path(&self) -> &Path {
         &self.0
     }
+
+    /// The one exception, for `quarantine.rs`: an item that Sweep moved into its quarantine
+    /// earlier may go on to the Trash, though the guard protects the folder it is in.
+    pub(crate) fn in_quarantine(path: &Path, folder: &Path) -> Option<Self> {
+        let inside = path.parent() == Some(folder) && path.file_name().is_some();
+        inside.then(|| Self(path.to_path_buf()))
+    }
 }
 
 impl fmt::Display for GuardedPath {

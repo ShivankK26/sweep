@@ -20,7 +20,8 @@ use sweep_core::{
     undo::{PastCommand, UndoableItem, Undone},
 };
 
-pub const SPACE_NOTE: &str = "The space returns once you empty the Trash, not before.\n";
+pub const SPACE_NOTE: &str = "It waits 7 days in Sweep's quarantine, then goes on to the Trash.\n\
+    The space returns once you empty the Trash. Sooner: sweep quarantine --release\n";
 
 /// For when macOS did not let Sweep look or move something.
 pub const TRASH_ACCESS_NOTE: &str = "\nmacOS may be keeping Sweep out of the Trash. Allow Full \
@@ -392,7 +393,8 @@ pub fn report(
     }
     if report.findings.iter().any(|f| f.undoable == Some(true)) {
         out.push_str(
-            "Space from items moved to the Trash returns only once you empty the Trash.\n",
+            "Moved items wait 7 days in Sweep's quarantine, then go on to the Trash.\n\
+             Their space returns only once you empty the Trash.\n",
         );
     }
     let shared: u64 = report

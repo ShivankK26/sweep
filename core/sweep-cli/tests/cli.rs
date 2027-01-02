@@ -592,7 +592,7 @@ fn clean_old_log(home: &Path) -> String {
     assert_eq!(report["moved_bytes"], report["moved"][0]["reclaimable_bytes"]);
     assert_eq!(report["space_returns"], "when_trash_is_emptied");
     let trashed = report["moved"][0]["trashed_path"].as_str().unwrap();
-    assert!(trashed.contains(".Trash"), "{trashed}");
+    assert!(trashed.contains("Application Support/Sweep/Quarantine/"), "{trashed}");
     report["run_id"].as_str().unwrap().to_string()
 }
 

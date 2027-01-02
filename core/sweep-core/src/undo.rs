@@ -90,11 +90,14 @@ pub fn undo(
     target: &UndoTarget,
 ) -> Result<Vec<Undone>, UndoError> {
     recover(trash, journal)?;
-    let entries: Vec<Entry> = select(journal, target)?.into_iter().cloned().collect();
+    let entries: Vec<(Entry, String)> = select(journal, target)?
+        .into_iter()
+        .filter_map(|e| Some((e.clone(), journal.current_path(e)?.to_string())))
+        .collect();
     let mut done = Vec::new();
     // Backwards, like every undo.
-    for entry in entries.iter().rev() {
-        let Some(undone) = attempt(entry, |original, trashed, item| {
+    for (entry, now) in entries.iter().rev() {
+        let Some(undone) = attempt(entry, now, |original, trashed, item| {
             put_back(guard, trash, &entry.rule_id, original, trashed, item)
         }) else {
             continue;
@@ -118,25 +121,26 @@ pub fn preview_undo(
 ) -> Result<Vec<Undone>, UndoError> {
     let history = settled(trash, history);
     let look = |entry: &Entry| {
-        attempt(entry, |original, trashed, item| {
+        attempt(entry, history.current_path(entry)?, |original, trashed, item| {
             check(guard, trash, &entry.rule_id, original, trashed, item)
         })
     };
     Ok(select(&history, target)?.into_iter().rev().filter_map(look).collect())
 }
 
+/// `trashed_path` is where the item is now, see [`History::current_path`].
 fn attempt(
     entry: &Entry,
+    trashed_path: &str,
     act: impl FnOnce(&Path, &Path, &ItemId) -> UndoOutcome,
 ) -> Option<Undone> {
-    let Event::Trashed { original_path, trashed_path, allocated_bytes, item, .. } = &entry.event
-    else {
+    let Event::Trashed { original_path, allocated_bytes, item, .. } = &entry.event else {
         return None;
     };
     Some(Undone {
         id: entry.id.clone(),
         original_path: original_path.clone(),
-        trashed_path: trashed_path.clone(),
+        trashed_path: trashed_path.to_string(),
         allocated_bytes: *allocated_bytes,
         outcome: act(Path::new(original_path), Path::new(trashed_path), item),
     })
@@ -314,6 +318,7 @@ pub fn recover(trash: &dyn Trash, journal: &mut Journal) -> Result<usize, Journa
             None => unsettled += 1,
         }
     }
+    trash.tidy(journal)?;
     Ok(unsettled)
 }
 
@@ -462,11 +467,10 @@ pub fn undoable_items(history: &History) -> Vec<UndoableItem> {
         .undoable()
         .into_iter()
         .filter_map(|entry| {
-            let Event::Trashed { original_path, trashed_path, allocated_bytes, item, .. } =
-                &entry.event
-            else {
+            let Event::Trashed { original_path, allocated_bytes, item, .. } = &entry.event else {
                 return None;
             };
+            let trashed_path = history.current_path(entry)?;
             Some(UndoableItem {
                 id: entry.id.clone(),
                 run_id: entry.run_id.clone(),

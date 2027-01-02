@@ -741,3 +741,25 @@ fn a_repository_goes_only_if_all_work_in_it_is_saved_elsewhere() {
 fn why_in(report: &CleanReport, path: &str) -> SkipReason {
     report.skipped.iter().find(|s| s.path.as_deref() == Some(path)).unwrap().reason.clone()
 }
+
+/// Something deep inside that macOS locks would make the whole folder impossible to delete
+/// later, so the folder stays, before anything is written to the journal.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_locked_file_deep_inside_keeps_its_folder_where_it_is() {
+    let home = Home::new(&["cache/a/deep/locked", "cache/b"]);
+    let locked = home.path("cache/a/deep/locked");
+    let chflags = |flag: &str| {
+        let mut chflags = std::process::Command::new("chflags");
+        assert!(chflags.args([flag, locked.to_str().unwrap()]).status().unwrap().success());
+    };
+    chflags("uchg");
+    let report = home.clean(&cache_rule());
+    chflags("nouchg");
+    assert_eq!(report.moved.len(), 1, "{report:?}");
+    let why = why_in(&report, &home.path("cache/a").display().to_string());
+    assert!(matches!(&why, SkipReason::Protected(s) if s.contains("deep/locked")), "{why:?}");
+    home.assert_intact(&["cache/a/deep/locked"]);
+    let history = History::read(home.guard.home()).unwrap();
+    assert_eq!(history.entries().len(), 2, "only b was announced and moved");
+}

@@ -171,6 +171,9 @@ pub enum SkipReason {
     NotSaved(String),
     #[error("cannot tell whether all work in this git repository is saved elsewhere: {0}")]
     SavedUnknown(String),
+    /// From the last look before the move, see `preflight.rs`.
+    #[error("{0}")]
+    Protected(String),
     #[error("it changed since the scan")]
     Changed,
     /// Only for duplicates.

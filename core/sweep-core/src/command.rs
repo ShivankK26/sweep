@@ -457,6 +457,7 @@ impl Cleaner<'_> {
                 _ => {}
             }
             self.guard.admit_change(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
+            crate::preflight::check(path, self.guard.home()).map_err(SkipReason::Protected)?;
             let now =
                 meter.measure(path, &never_touch).map_err(|Cancelled| SkipReason::Incomplete)?;
             if let Some(inner) = now.forbidden {

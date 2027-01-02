@@ -34,4 +34,4 @@ Sweep's starting point: it never deletes a file itself. Everything it cleans is 
 
 **Could Sweep do it?** Less likely: Sweep does not look for leftovers of Apple's apps, matches by bundle id, and skips an item it cannot read completely. But nothing explicitly checked for protected containers, foreign owners or protection attributes before a move.
 
-**Now.** To be covered by the pre-flight check in this hardening.
+**Now.** A last look before every move (`preflight.rs`) keeps an item where it is if it, or anything in it, belongs to another user, carries an immutable, restricted or data-vault flag, or has `com.apple.rootless` or `com.apple.macl`; if anything in it cannot be looked at (which is how macOS answers for what it protects); or if it is the container of one of Apple's own programs. Uninstall leftovers are also never preselected any more, so a wrong match has to be picked by hand before it can move.

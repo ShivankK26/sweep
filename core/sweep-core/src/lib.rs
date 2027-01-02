@@ -85,6 +85,7 @@ pub mod optimize;
 mod pattern;
 pub mod picked;
 mod pool;
+mod preflight;
 pub mod privacy;
 pub mod processes;
 pub mod progress;

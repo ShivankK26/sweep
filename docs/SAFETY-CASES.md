@@ -37,3 +37,7 @@ Since the pre-launch work, everything Sweep moves waits 7 days in a quarantine f
 **Could Sweep do it?** Less likely: Sweep does not look for leftovers of Apple's apps, matches by bundle id, and skips an item it cannot read completely. But nothing explicitly checked for protected containers, foreign owners or protection attributes before a move.
 
 **Now.** A last look before every move (`preflight.rs`) keeps an item where it is if it, or anything in it, belongs to another user, carries an immutable, restricted or data-vault flag, or has `com.apple.rootless` or `com.apple.macl`; if anything in it cannot be looked at (which is how macOS answers for what it protects); or if it is the container of one of Apple's own programs. Uninstall leftovers are also never preselected any more, so a wrong match has to be picked by hand before it can move.
+
+## When a rule turns out to be wrong
+
+None of the cases above could be stopped quickly: every user had to update first. Sweep has two switches for a rule that matches the wrong thing, and neither needs a network. `sweep rules disable <id>` stops it on one Mac at once, and `disabled: <why>` in the rule stops it for everyone with the next release while the rule keeps showing what it finds. Either way the rule cannot move or run anything any more. See [DECISIONS.md](DECISIONS.md#a-kill-switch-for-rules-without-a-network).

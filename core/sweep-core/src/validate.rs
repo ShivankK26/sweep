@@ -98,6 +98,9 @@ fn identity(file: &str, rule: &Rule, out: &mut Vec<String>) {
     if rule.explanation.trim().is_empty() {
         out.push("explanation is empty".into());
     }
+    if rule.disabled.as_ref().is_some_and(|why| why.trim().is_empty()) {
+        out.push("disabled must say why the rule is turned off".into());
+    }
     for url in &rule.references {
         if !url.starts_with("https://") {
             out.push(format!("reference '{url}' must be an https:// link"));

@@ -1834,3 +1834,33 @@ fn kept_shows_sizes_of_what_no_command_cleans() {
     assert!(text(&out.stdout).contains(".Trash/old.mov"), "{}", text(&out.stdout));
     assert!(photo.exists() && trashed.exists());
 }
+
+#[test]
+fn a_rule_turned_off_moves_nothing_until_it_is_turned_on() {
+    let home = fake_home();
+    let log = add_old_log(home.path());
+    let out = sweep(&["rules", "disable", "no.such_rule"], home.path());
+    assert!(!out.status.success() && text(&out.stderr).contains("no rule named"));
+
+    let out = sweep(&["rules", "disable", "user.old_logs"], home.path());
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains("sweep rules enable user.old_logs"));
+    let list = sweep(&["rules", "list"], home.path());
+    let line =
+        text(&list.stdout).lines().find(|l| l.trim_start().starts_with("user.old_logs ")).unwrap();
+    assert!(line.contains("turned off on this Mac"), "{line}");
+
+    let out = sweep(&["clean", "--yes", "--json", "--rule", "user.old_logs"], home.path());
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["moved_items"], 0, "{report}");
+    assert!(log.exists());
+    let out = sweep(&["scan", "--json", "--rule", "user.old_logs"], home.path());
+    assert!(text(&out.stdout).contains("user.old_logs is turned off"), "{}", text(&out.stdout));
+
+    let out = sweep(&["rules", "enable", "user.old_logs"], home.path());
+    assert!(text(&out.stdout).contains("Turned user.old_logs on again"));
+    let list = sweep(&["rules", "list"], home.path());
+    assert!(!text(&list.stdout).contains("turned off on this Mac"));
+    let out = sweep(&["scan", "--json", "--rule", "user.old_logs"], home.path());
+    assert!(!text(&out.stdout).contains("turned off"), "{}", text(&out.stdout));
+}

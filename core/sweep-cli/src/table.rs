@@ -1071,11 +1071,13 @@ pub fn memory(snapshot: &MemorySnapshot, watching: bool) -> String {
     out
 }
 
-pub fn rules(catalog: &Catalog) -> String {
+pub fn rules(catalog: &Catalog, off: &std::collections::BTreeSet<String>) -> String {
     let mut out = String::new();
     let mut rows = vec![["RULE", "TIER", "CATEGORY", "STATUS", "APP"].map(String::from).to_vec()];
     for rule in catalog.rules() {
         let status = match (&rule.verified, rule.effective_tier() == rule.tier) {
+            _ if off.contains(&rule.id) => "turned off on this Mac".to_string(),
+            _ if rule.disabled.is_some() => "disabled in this release".to_string(),
             (Some(_), _) => "verified".to_string(),
             (None, true) => "unverified".to_string(),
             (None, false) => format!("unverified, acts as tier {}", rule.effective_tier().number()),

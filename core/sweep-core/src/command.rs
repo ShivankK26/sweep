@@ -206,6 +206,7 @@ impl Cleaner<'_> {
         activity: &mut Activity,
     ) -> Result<Ran, Stop> {
         let rule = self.rule(&planned.rule_id, ActionType::NativeCommand)?;
+        self.guard.check_rule(&rule.id).map_err(|why| SkipReason::Guard(why.to_string()))?;
         if rule.action.command.as_ref() != Some(&planned.command) {
             return Err(SkipReason::Changed.into());
         }

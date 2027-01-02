@@ -487,8 +487,11 @@ pub fn scan(
         }
         // What only shows may be anywhere the guard allows; what moves has to pass the
         // allowlist for folders of AI agents too.
-        let admitted = match rules[candidate.rule].action.kind {
-            ActionType::Trash | ActionType::NativeCommand => guard.admit_change(path),
+        let rule = &rules[candidate.rule];
+        let admitted = match rule.action.kind {
+            ActionType::Trash | ActionType::NativeCommand => {
+                guard.check_rule(&rule.id).and_then(|()| guard.admit_change(path))
+            }
             _ => guard.admit(path),
         };
         admitted.map_err(|why| WithheldReason::Guard(why.to_string()))

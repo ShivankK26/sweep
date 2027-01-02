@@ -119,6 +119,7 @@ fn put(
     };
     let guarded = guarded
         .and_then(|guarded| guard.check_agents(path).map(|()| guarded))
+        .and_then(|guarded| guard.check_rule(order.rule_id).map(|()| guarded))
         .map_err(|why| SkipReason::Guard(why.to_string()))?;
     if !ItemId::at(path).is_ok_and(|now| now.matches(id)) {
         return Err(SkipReason::Changed);

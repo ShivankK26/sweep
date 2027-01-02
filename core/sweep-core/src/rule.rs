@@ -32,13 +32,20 @@ pub struct Rule {
     #[serde(default)]
     pub references: Vec<String>,
     pub verified: Option<Verified>,
+    /// Why the rule is turned off in this release, the kill switch for a rule that turned
+    /// out to be wrong. It then only shows what it finds, like a tier 3 rule. On one Mac
+    /// alone, `sweep rules disable` does the same, see `guard/rules_off.rs`.
+    pub disabled: Option<String>,
 }
 
 impl Rule {
     /// The tier Sweep acts on. A rule only counts as "Safest" once someone has
-    /// measured it on a real Mac; until then it is "Check first".
+    /// measured it on a real Mac; until then it is "Check first". A disabled rule acts
+    /// as "Personal" at most, so it never moves or runs anything.
     pub fn effective_tier(&self) -> Tier {
-        if self.tier == Tier::Safest && self.verified.is_none() {
+        if self.disabled.is_some() {
+            self.tier.max(Tier::Personal)
+        } else if self.tier == Tier::Safest && self.verified.is_none() {
             Tier::CheckFirst
         } else {
             self.tier

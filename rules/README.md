@@ -54,6 +54,7 @@ In a fixture, `system/` stands for the whole disk: `system/Library/x` is `/Libra
 | `warning` | What could annoy the user (optional) |
 | `references` | `https://` links |
 | `verified` | `macos`, `app_version`, `measured_bytes`, `date`. Proof that someone tried it on a real Mac |
+| `disabled` | Why the rule is turned off (optional). The kill switch for a rule that turned out to be wrong: it then only shows what it finds, like tier 3, and never moves or runs anything. Add a fixture that shows the wrong match with it. On one Mac, `sweep rules disable <id>` does the same at once |
 
 ### Targets
 

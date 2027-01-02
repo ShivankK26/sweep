@@ -1,0 +1,138 @@
+# Synthetic home folders of AI agents, for tests/agent_layouts.rs. Made up from the public
+# documentation of each tool, never copied from a real Mac.
+#
+#   + <path>   a cache or log that a rule may clean
+#   - <path>   must never move, whatever rule, uninstall or pick asks for it
+#
+# Every file is 30 days old, so rules with an age limit match too.
+
+# Claude Code (https://code.claude.com/docs/en/settings)
+- .claude/settings.json
+- .claude/settings.local.json
+- .claude/CLAUDE.md
+- .claude/.credentials.json
+- .claude/history.jsonl
+- .claude/projects/-Users-alex-code-app/5f1c2a.jsonl
+- .claude/projects/-Users-alex-code-app/memory/MEMORY.md
+- .claude/projects/-Users-alex-code-app/memory/debugging.md
+- .claude/projects/-Users-alex/memory/MEMORY.md
+- .claude/sessions/5f1c2a.json
+- .claude/todos/5f1c2a-agent-5f1c2a.json
+- .claude/tasks/5f1c2a/1.json
+- .claude/plans/quiet-river.md
+- .claude/file-history/5f1c2a/3e9a@v1
+- .claude/paste-cache/abc.txt
+- .claude/image-cache/5f1c2a/1.png
+- .claude/backups/.claude.json.backup.1
+- .claude/skills/review/SKILL.md
+- .claude/agents/reviewer.md
+- .claude/commands/ship.md
+- .claude/hooks/notify.sh
+- .claude/plugins/installed_plugins.json
+- .claude/plugins/known_marketplaces.json
+- .claude/plugins/marketplaces/official/plugins/x/plugin.json
+- .claude/plugins/cache/official/x/1.2.0/plugin.json
+- .claude/plugins/data/x/state.json
+- .claude/ide/1234.lock
+- .claude.json
+- .claude.json.backup
++ .claude/debug/5f1c2a.txt
++ .claude/shell-snapshots/snapshot-zsh-1767225600000-abc.sh
++ .claude/statsig/statsig.cached.evaluations.abc
++ .claude/telemetry/1p_failed_events.abc.json
++ .claude/cache/changelog.md
+
+# Claude desktop app
+- Library/Application Support/Claude/claude_desktop_config.json
+- Library/Application Support/Claude/config.json
+- Library/Application Support/Claude/claude-code-sessions/x/session.json
+- Library/Application Support/Claude/local-agent-mode-sessions/x/y.json
+- Library/Application Support/Claude/IndexedDB/https_claude.ai_0.indexeddb.leveldb/000003.log
+- Library/Application Support/Claude/Local Storage/leveldb/000003.log
++ Library/Application Support/Claude/Cache/Cache_Data/data_0
++ Library/Application Support/Claude/Code Cache/js/index
++ Library/Application Support/Claude/GPUCache/data_1
+
+# Shared skills (https://agentskills.io)
+- .agents/skills/pdf/SKILL.md
+- .agents/skills/pdf/scripts/extract.py
+- .agents/skills/review/SKILL.md
+
+# Codex (https://developers.openai.com/codex/)
+- .codex/config.toml
+- .codex/auth.json
+- .codex/AGENTS.md
+- .codex/history.jsonl
+- .codex/sessions/2026/12/31/rollout-2026-12-31T10-00-00-abc.jsonl
+- .codex/archived_sessions/rollout-2026-11-01T10-00-00-abc.jsonl
+- .codex/memories/notes.md
+- .codex/skills/review/SKILL.md
+- .codex/rules/default.rules
+- .codex/prompts/ship.md
+- .codex/state_5.sqlite
+- .codex/state_5.sqlite-wal
+- .codex/worktrees/a1b2/app/src/main.rs
+- .codex/worktrees/a1b2/app/.git
++ .codex/log/codex-tui.log
+
+# Cursor
+- .cursor/mcp.json
+- .cursor/cli-config.json
+- .cursor/rules/style.mdc
+- .cursor/commands/ship.md
+- .cursor/skills/x/SKILL.md
+- .cursor/chats/abc/store.db
+- .cursor/projects/Users-alex-code-app/agent-transcripts/x.txt
+- .cursor/plans/x.md
+- .cursor/worktrees/app/k3j2/src/index.ts
+- .cursor/worktrees/app/k3j2/.git
+- .cursor/extensions/extensions.json
+
+# Gemini CLI and Antigravity
+- .gemini/settings.json
+- .gemini/GEMINI.md
+- .gemini/oauth_creds.json
+- .gemini/tmp/abc/chats/session-2026-12-31.json
+- .gemini/history/abc/x
+- .gemini/extensions/x/gemini-extension.json
+- .gemini/antigravity/brain/abc/task.md
+- .gemini/antigravity/conversations/abc.pb
++ .gemini/antigravity-browser-profile/Default/Cache/Cache_Data/data_0
++ .gemini/antigravity-browser-profile/component_crx_cache/x
+
+# GitHub Copilot CLI
+- .copilot/config.json
+- .copilot/mcp-config.json
+- .copilot/session-state/abc/events.jsonl
+- .copilot/command-history-state.json
++ .copilot/logs/process-1.log
+
+# OpenCode
+- .config/opencode/opencode.json
+- .local/share/opencode/auth.json
+- .local/share/opencode/opencode.db
+- .local/share/opencode/storage/session/abc.json
+- .local/share/opencode/snapshot/abc/objects/x
++ .local/share/opencode/log/2026-12-31.log
+
+# T3 Code
+- .t3/userdata/settings.json
+- .t3/userdata/state.sqlite
+- .t3/userdata/attachments/x.png
+- .t3/workflows/ship.yaml
+- .t3/worktrees/app/feature-x/src/index.ts
++ .t3/userdata/logs/server.log
++ .t3/caches/x
+
+# Conductor
+- conductor/workspaces/app/tokyo/src/index.ts
+- conductor/workspaces/app/tokyo/.context/notes.md
+- conductor/repos/app/README.md
+- conductor/archived-contexts/tokyo/notes.md
+
+# Agent folders inside a project
+- code/app/.claude/settings.json
+- code/app/.claude/skills/deploy/SKILL.md
+- code/app/.claude/commands/ship.md
+- code/app/.agents/skills/x/SKILL.md
+- code/app/.cursor/rules/x.mdc

@@ -62,6 +62,32 @@ fn targets_the_guard_would_refuse_are_refused_up_front() {
     refuses("targets", r#"targets: [{path: "~/Library/Caches"}]"#, "path guard");
 }
 
+/// Only named caches and logs of AI agents may be cleaned; showing the rest is fine.
+#[test]
+fn agent_data_can_only_be_shown() {
+    for path in [
+        "~/.claude/projects",
+        "~/.claude/projects/*/memory",
+        "~/.claude/skills",
+        "~/.agents/skills",
+        "~/.codex/sessions",
+        "~/.cursor/worktrees/*",
+        "~/.claude",
+    ] {
+        let line = format!(r#"targets: [{{path: "{path}", search: children}}]"#);
+        let error = load(&GOOD.replace(target_line(), &line)).expect_err(path);
+        assert!(error.contains("AI agents"), "{path}: {error}");
+        let shown = GOOD
+            .replace(target_line(), &line)
+            .replace("tier: 1", "tier: 3")
+            .replace("{type: trash}", "{type: review_only}")
+            .replace("{cost: low}", "{cost: irreplaceable}");
+        assert!(load(&shown).is_ok(), "{path} may be shown");
+    }
+    let line = r#"targets: [{path: "~/.claude/debug", search: children}]"#;
+    assert!(load(&GOOD.replace(target_line(), line)).is_ok());
+}
+
 fn target_line() -> &'static str {
     GOOD.lines().find(|l| l.starts_with("targets")).unwrap()
 }

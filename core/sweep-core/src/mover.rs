@@ -114,7 +114,9 @@ fn put(
         None => guard.admit(path),
         Some(pick) => pick.admit(guard, path),
     };
-    let guarded = guarded.map_err(|why| SkipReason::Guard(why.to_string()))?;
+    let guarded = guarded
+        .and_then(|guarded| guard.check_agents(path).map(|()| guarded))
+        .map_err(|why| SkipReason::Guard(why.to_string()))?;
     if !ItemId::at(path).is_ok_and(|now| now.matches(id)) {
         return Err(SkipReason::Changed);
     }

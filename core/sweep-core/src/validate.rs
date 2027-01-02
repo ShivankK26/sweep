@@ -337,8 +337,11 @@ fn check_expanded(rule: &Rule, target: &Target, path: &str) -> Result<(), String
     // A probe child tells "protected folder whose contents may go" apart from
     // "protected tree".
     let probe = if is_item { fixed } else { fixed.join("sweep-probe") };
-    match guard.check(&probe) {
+    let changes = matches!(rule.action.kind, ActionType::Trash | ActionType::NativeCommand);
+    let checked = if changes { guard.check_change(&probe) } else { guard.check(&probe) };
+    match checked {
         Ok(()) => Ok(()),
+        Err(why @ DenyReason::AgentData(_)) => Err(format!("the path guard refuses it: {why}")),
         Err(why @ (DenyReason::Protected(_) | DenyReason::ContainsProtected(_))) => {
             Err(format!("the path guard refuses it: {why}"))
         }

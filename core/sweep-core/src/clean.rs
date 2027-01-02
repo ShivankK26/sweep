@@ -434,7 +434,7 @@ impl Cleaner<'_> {
         activity: &mut Activity,
     ) -> Result<Moved, Stop> {
         let path = item.path.as_path();
-        self.guard.admit(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
+        self.guard.admit_change(path).map_err(|why| SkipReason::Guard(why.to_string()))?;
         // Taken before looking inside, so a swap during the look is noticed.
         let id = ItemId::at(path).map_err(|_| SkipReason::Changed)?;
         self.check_unchanged(rule, item)?;

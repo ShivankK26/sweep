@@ -606,3 +606,15 @@ The owner compared `sweep status` with `mo status` on his Mac and asked for the 
 - **Columns fit the window and never wrap**: `style::Table` cuts the one flexible column in the middle with "…". Width from `COLUMNS`, then the terminal, else 80. Colours only in a terminal, never with `NO_COLOR`, `TERM=dumb` or in a pipe.
 - **`sweep clean --rule`** says nothing about the rules that were not chosen; a plain `sweep clean` sums them up in one line. Item ids, run ids and where things went in the Trash only with `--items` or `--json`; the result says `sweep undo last`.
 - Shared helpers live in `core/sweep-cli/src/style.rs`; snapshots of the output at 80 and 120 columns in `core/sweep-cli/src/snapshots/`.
+
+## Pre-launch safety hardening
+
+Other cleaners have deleted what users could not get back. The cases Sweep checked itself against, and how each is covered, are in [SAFETY-CASES.md](SAFETY-CASES.md).
+
+### Folders of AI agents: an allowlist in the path guard
+
+- **Below the folders of AI agents, only named caches and logs may change.** `guard/agents.rs` lists the agents' folders (`~/.claude`, `~/.claude.json*`, `~/.agents`, `~/.codex`, `~/.cursor`, `~/.gemini`, `~/.copilot`, `~/.t3`, `~/conductor`, OpenCode's and the Claude app's) and, below them, the only paths that may move or be deleted: the cache, debug, log and telemetry folders that a rule of the catalog cleans. Memory, chats, sessions, projects, skills, plugins, settings, sign-ins and databases are not on the list, so nothing can take them, whatever a rule, an uninstall or a pick says. A folder named `memory`, `memories`, `projects`, `sessions`, `skills` or `plugins` is refused even inside an allowed cache.
+- **An allowlist, not another deny list.** Rules already kept agent data out (tier 3 and 4 rules, `never_touch`), but a rule can be wrong, and a deny list misses the next folder an agent adds. A new cache of an agent has to be added to the allowlist together with its rule.
+- **Agent folders inside projects** (`.claude`, `.agents`, `.codex`, `.cursor`, `.gemini`) never change either. Only what is inside one of their work trees may, so `sweep purge` can still take the `node_modules` of a work tree, but never the work tree itself.
+- **Shown, not changed.** The scan still shows tier 3 and 4 items in these folders with their size. The allowlist is checked for what moves: by the scan for `trash` and `native_command` rules, before every move (`mover.rs`, also for picked files) and for every folder an owner command works in (`command.rs`). The catalog check refuses a `trash` or `native_command` rule whose path is not on the list, so CI fails before such a rule ships.
+- **Tests with realistic folders.** `tests/fixtures/agent_layouts.txt` describes made-up home folders of Claude Code, the Claude app, Codex, Cursor, Gemini CLI and Antigravity, GitHub Copilot CLI, OpenCode, T3 Code, Conductor, `~/.agents/skills` and agent folders in a project. `tests/agent_layouts.rs` scans it with every rule of the catalog, cleans everything any tier allows, and checks that every file marked as kept is unchanged and every cache marked as cleanable is gone.

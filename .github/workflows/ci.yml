@@ -127,6 +127,21 @@ jobs:
           cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
           cargo run --locked --quiet -p sweep-cli -- undo --list
           cargo run --locked --quiet -p sweep-cli -- history
+      # Sweep alone, on a fake home that holds the files of the rule fixtures: its numbers
+      # have to add up to the sizes of those files, to the byte.
+      - name: Benchmark a home with known sizes
+        shell: bash # so that a failure before a pipe counts
+        run: |
+          python3 ../scripts/test_benchmark.py
+          python3 ../scripts/benchmark.py --fixture --sweep-bin target/debug/sweep \
+            --out "$RUNNER_TEMP/benchmark-fixture"
+          cat "$RUNNER_TEMP/benchmark-fixture/results.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Benchmark this machine (read-only)
+        if: runner.os == 'macOS'
+        run: |
+          python3 ../scripts/benchmark.py --runs 1 --sweep-bin target/debug/sweep \
+            --out "$RUNNER_TEMP/benchmark"
+          cat "$RUNNER_TEMP/benchmark/results.md" >> "$GITHUB_STEP_SUMMARY"
       # Most of these places do not exist on a runner, and that must not be an error.
       - name: Look at files of the user and the system, and at what Sweep never cleans (read-only)
         shell: bash # so that a failure before a pipe counts

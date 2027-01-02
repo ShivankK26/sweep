@@ -1,4 +1,4 @@
-rule sweep_mines_cryptocurrency
+rule undust_mines_cryptocurrency
 {
     meta:
         description = "It mines cryptocurrency, which keeps the processor busy. That is fine only if you installed it yourself."

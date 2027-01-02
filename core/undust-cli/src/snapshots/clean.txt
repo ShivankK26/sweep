@@ -1,0 +1,14 @@
+✓ Moved 2 items (< 0.01 GB) to the Trash
+
+       SIZE  PATH
+  < 0.01 GB  ~/.npm/_prebuilds
+  < 0.01 GB  ~/.npm/_logs
+
+Staying where it is (1):
+  ~/.npm/_cacache (0.05 GB): in use: npm is running
+
+3 other rules not selected, see --items
+
+It waits 7 days in Undust's quarantine, then goes on to the Trash.
+The space returns once you empty the Trash. Sooner: undust quarantine --release
+Put them back with: undust undo last

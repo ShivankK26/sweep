@@ -10,4 +10,4 @@ targets:
   - {path: "~/Library/Application Support/Adobe/Adobe Photoshop */AutoRecover", search: glob}
 action: {type: review_only}
 rebuild: {cost: irreplaceable, notes: "Work that was not saved is lost"}
-explanation: "Copies that Word, Excel, PowerPoint, WPS Office, Photoshop and InDesign save while you work. After a crash they may be the only copy, so Sweep never touches them."
+explanation: "Copies that Word, Excel, PowerPoint, WPS Office, Photoshop and InDesign save while you work. After a crash they may be the only copy, so Undust never touches them."

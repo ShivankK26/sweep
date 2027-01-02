@@ -1,4 +1,4 @@
-rule sweep_launch_item_runs_a_download
+rule undust_launch_item_runs_a_download
 {
     meta:
         description = "It starts by itself, loads something from the internet and runs it right away. What runs can change at any time."
@@ -14,7 +14,7 @@ rule sweep_launch_item_runs_a_download
         is_launch_item and any of them
 }
 
-rule sweep_launch_item_hides_its_command
+rule undust_launch_item_hides_its_command
 {
     meta:
         description = "It starts by itself, and what it runs is encoded so that nobody can read it."
@@ -30,7 +30,7 @@ rule sweep_launch_item_hides_its_command
         is_launch_item and any of them
 }
 
-rule sweep_launch_item_in_a_hidden_folder
+rule undust_launch_item_in_a_hidden_folder
 {
     meta:
         description = "It starts by itself, and uses something in a hidden folder where honest software has none."
@@ -44,7 +44,7 @@ rule sweep_launch_item_in_a_hidden_folder
         is_launch_item and any of them
 }
 
-rule sweep_launch_item_of_known_adware
+rule undust_launch_item_of_known_adware
 {
     meta:
         description = "Its name is one that adware such as Genieo, VSearch or Conduit used."

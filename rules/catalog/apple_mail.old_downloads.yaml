@@ -4,7 +4,7 @@ category: system
 tier: 2
 targets:
   # Newer versions of macOS keep them in Mail's container, which the path guard refuses.
-  # `sweep kept` has their size.
+  # `undust kept` has their size.
   - {path: "~/Library/Mail Downloads", search: walk, min_age_days: 30}
 in_use: {processes: [Mail]}
 action: {type: trash}

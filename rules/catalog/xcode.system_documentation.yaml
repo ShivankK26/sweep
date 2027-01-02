@@ -7,6 +7,6 @@ targets:
 in_use: {processes: [Xcode, xcodebuild, SWBBuildService]}
 action: {type: review_only}
 rebuild: {cost: medium, notes: "Xcode downloads the index again"}
-explanation: "Indexes of Apple's documentation for all users of this Mac. Each version of Xcode adds one, and only the newest is used. They belong to the system, so Sweep only shows them."
+explanation: "Indexes of Apple's documentation for all users of this Mac. Each version of Xcode adds one, and only the newest is used. They belong to the system, so Undust only shows them."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

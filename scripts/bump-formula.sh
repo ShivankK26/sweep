@@ -1,20 +1,20 @@
 #!/bin/sh
-# Points the Homebrew formula of Sweep at a release, by hand, with your own 'gh' login:
+# Points the Homebrew formula of Undust at a release, by hand, with your own 'gh' login:
 #
 #   scripts/bump-formula.sh v0.1.0            # change it, commit it and push it to the tap
 #   scripts/bump-formula.sh v0.1.0 --dry-run  # only show the new formula
 #
 # It downloads the archive of that release, checks it against the .sha256 of the release,
-# and writes url, version and sha256 into Formula/sweep.rb of ShivankK26/homebrew-sweep.
+# and writes url, version and sha256 into Formula/undust.rb of ShivankK26/homebrew-undust.
 # Homebrew reads "0.1.0" from the address of every tag, so a plain version gets no
 # 'version' line ('brew audit --strict' calls it redundant), and a test build gets one.
 #
 # Nothing runs this by itself: a workflow would need a token for the other repository.
 set -eu
 
-repo=ShivankK26/sweep
-tap=ShivankK26/homebrew-sweep
-asset=sweep-macos-universal.tar.gz
+repo=ShivankK26/undust
+tap=ShivankK26/homebrew-undust
+asset=undust-macos-universal.tar.gz
 work=
 
 fail() {
@@ -35,7 +35,7 @@ sha256() {
 # formula <url> <version or empty> <sha256>
 formula() {
   cat <<EOF
-class Sweep < Formula
+class Undust < Formula
   desc "Terminal cleaner for macOS that finds caches and junk by safety tier"
   homepage "https://github.com/$repo"
   url "$1"
@@ -48,11 +48,11 @@ EOF
   depends_on macos: :sonoma
 
   def install
-    bin.install "sweep"
+    bin.install "undust"
   end
 
   test do
-    assert_equal "sweep #{version}", shell_output("#{bin}/sweep --version").strip
+    assert_equal "undust #{version}", shell_output("#{bin}/undust --version").strip
   end
 end
 EOF
@@ -89,23 +89,23 @@ main() {
     *-*) shown=$version ;;
     *) shown= ;;
   esac
-  formula "https://github.com/$repo/releases/download/$tag/$asset" "$shown" "$sum" > "$work/sweep.rb"
+  formula "https://github.com/$repo/releases/download/$tag/$asset" "$shown" "$sum" > "$work/undust.rb"
   if [ -n "$dry_run" ]; then
-    cat "$work/sweep.rb"
+    cat "$work/undust.rb"
     return
   fi
 
   gh repo clone "$tap" "$work/tap" -- --quiet
-  cp "$work/sweep.rb" "$work/tap/Formula/sweep.rb"
+  cp "$work/undust.rb" "$work/tap/Formula/undust.rb"
   if git -C "$work/tap" diff --quiet; then
     echo "The formula already points at $tag. Nothing to do."
     return
   fi
   git -C "$work/tap" diff
-  git -C "$work/tap" commit --quiet -am "sweep $version"
+  git -C "$work/tap" commit --quiet -am "undust $version"
   git -C "$work/tap" push --quiet origin HEAD
-  echo "The formula of $tap now installs Sweep $version."
-  echo "On a Mac: brew update && brew upgrade sweep, or brew install shivankk26/sweep/sweep"
+  echo "The formula of $tap now installs Undust $version."
+  echo "On a Mac: brew update && brew upgrade undust, or brew install shivankk26/undust/undust"
 }
 
 main "$@"

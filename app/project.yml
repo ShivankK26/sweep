@@ -57,7 +57,7 @@ targets:
     platform: macOS
     sources: [Generated/Sources]
     dependencies:
-      - framework: Generated/SweepFFI.xcframework
+      - framework: Generated/UndustFFI.xcframework
         embed: false
         # Off by default for static libraries, and then Xcode never unpacks it.
         link: true

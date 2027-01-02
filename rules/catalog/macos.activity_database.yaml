@@ -6,7 +6,7 @@ targets:
   - {path: "~/Library/Application Support/Knowledge/knowledgeC.db*", search: glob}
 action: {type: review_only}
 rebuild: {cost: irreplaceable, notes: "Screen Time and suggestions lose what they learned"}
-explanation: "The database in which macOS notes which apps you use and when, for Screen Time and suggestions. A live database: a file that ends with 'wal' or 'shm' holds its newest changes, and deleting one can damage it. Mole deletes those; Sweep keeps all of it."
+explanation: "The database in which macOS notes which apps you use and when, for Screen Time and suggestions. A live database: a file that ends with 'wal' or 'shm' holds its newest changes, and deleting one can damage it. Mole deletes those; Undust keeps all of it."
 references:
   - https://www.sqlite.org/wal.html
   - https://github.com/tw93/mole/blob/V1.42.0/lib/optimize/tasks.sh

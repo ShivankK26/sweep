@@ -84,7 +84,7 @@ jobs:
             update t set indirect_object_identifier = 'com.apple.TextEdit',
               indirect_object_code_identity = NULL;
             insert or replace into access select * from t;"
-          echo SWEEP_MAY_ASK_TEXTEDIT=1 >> "$GITHUB_ENV"
+          echo UNDUST_MAY_ASK_TEXTEDIT=1 >> "$GITHUB_ENV"
       - name: Test
         run: cargo test --locked --workspace --no-fail-fast
       # Idle servers only show after 5 minutes, so other steps run in the meantime.
@@ -92,12 +92,12 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app=~/Applications/SweepOrphan.app
+          app=~/Applications/UndustOrphan.app
           mkdir -p "$app/Contents/Helpers" "$RUNNER_TEMP/www"
-          cp target/debug/sweep "$app/Contents/Helpers/ChatHelper"
+          cp target/debug/undust "$app/Contents/Helpers/ChatHelper"
           /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
-            -c "Add CFBundleIdentifier string com.example.sweep-orphan" \
-            -c "Add CFBundleExecutable string SweepOrphan"
+            -c "Add CFBundleIdentifier string com.example.undust-orphan" \
+            -c "Add CFBundleExecutable string UndustOrphan"
           # In a shell that ends at once, so that nobody is their parent.
           (nohup "$app/Contents/Helpers/ChatHelper" mem --watch --interval 60 \
             > /dev/null 2>&1 & echo $! > "$RUNNER_TEMP/helper.pid")
@@ -108,53 +108,53 @@ jobs:
             echo $! > "$RUNNER_TEMP/server.pid")
           sleep 3
           curl --silent --fail http://127.0.0.1:8731/ > /dev/null
-          cp target/debug/sweep "$RUNNER_TEMP/sweep"
+          cp target/debug/undust "$RUNNER_TEMP/undust"
           server=server-$(cat "$RUNNER_TEMP/server.pid")
-          nohup "$RUNNER_TEMP/sweep" mem free --watch 7 --only "$server" --yes \
+          nohup "$RUNNER_TEMP/undust" mem free --watch 7 --only "$server" --yes \
             > "$RUNNER_TEMP/freed.txt" 2>&1 &
       - name: Scan this machine (read-only)
         run: |
-          cargo run --locked --quiet -p sweep-cli -- scan
-          cargo run --locked --quiet -p sweep-cli -- scan --json | python3 -m json.tool > /dev/null
+          cargo run --locked --quiet -p undust-cli -- scan
+          cargo run --locked --quiet -p undust-cli -- scan --json | python3 -m json.tool > /dev/null
       - name: Compare a full scan of this machine with its disk (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          cargo run --locked --quiet -p sweep-cli -- scan --all --unknown-min 50MB
-          cargo run --locked --quiet -p sweep-cli -- scan --all --json --unknown-min 50MB |
+          cargo run --locked --quiet -p undust-cli -- scan --all --unknown-min 50MB
+          cargo run --locked --quiet -p undust-cli -- scan --all --json --unknown-min 50MB |
             ../scripts/check-scan.py
       - name: Preview a cleanup of this machine (read-only)
         run: |
-          cargo run --locked --quiet -p sweep-cli -- clean --tier 1 --tier 2
-          cargo run --locked --quiet -p sweep-cli -- undo --list
-          cargo run --locked --quiet -p sweep-cli -- history
-      # Sweep alone, on a fake home that holds the files of the rule fixtures: its numbers
+          cargo run --locked --quiet -p undust-cli -- clean --tier 1 --tier 2
+          cargo run --locked --quiet -p undust-cli -- undo --list
+          cargo run --locked --quiet -p undust-cli -- history
+      # Undust alone, on a fake home that holds the files of the rule fixtures: its numbers
       # have to add up to the sizes of those files, to the byte.
       - name: Benchmark a home with known sizes
         shell: bash # so that a failure before a pipe counts
         run: |
           python3 ../scripts/test_benchmark.py
-          python3 ../scripts/benchmark.py --fixture --sweep-bin target/debug/sweep \
+          python3 ../scripts/benchmark.py --fixture --undust-bin target/debug/undust \
             --out "$RUNNER_TEMP/benchmark-fixture"
           cat "$RUNNER_TEMP/benchmark-fixture/results.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Benchmark this machine (read-only)
         if: runner.os == 'macOS'
         run: |
-          python3 ../scripts/benchmark.py --runs 1 --sweep-bin target/debug/sweep \
+          python3 ../scripts/benchmark.py --runs 1 --undust-bin target/debug/undust \
             --out "$RUNNER_TEMP/benchmark"
           cat "$RUNNER_TEMP/benchmark/results.md" >> "$GITHUB_STEP_SUMMARY"
       # Most of these places do not exist on a runner, and that must not be an error.
-      - name: Look at files of the user and the system, and at what Sweep never cleans (read-only)
+      - name: Look at files of the user and the system, and at what Undust never cleans (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           rules=()
           for rule in ../rules/catalog/{user,system,macos,web_apps,wallpaper,ios,privacy}.*.yaml \
             ../rules/catalog/{adobe.system_logs,apple_intelligence.caches,photos.analysis_cache}.yaml \
             ../rules/catalog/{quicklook.thumbnails,siri.caches,downloads.unfinished}.yaml; do
             rules+=(--rule "$(basename "$rule" .yaml)")
           done
-          sweep scan "${rules[@]}" --items
-          sweep scan "${rules[@]}" --json | python3 -c '
+          undust scan "${rules[@]}" --items
+          undust scan "${rules[@]}" --json | python3 -c '
           import json, os, sys
           report = json.load(sys.stdin)
           assert report["rules_checked"] >= 30, report["rules_checked"]
@@ -162,8 +162,8 @@ jobs:
               assert not finding["preselected"], finding["rule_id"]
               for item in finding["items"]:
                   assert os.path.isabs(item["path"]) and item["allocated_bytes"] >= 0, item'
-          sweep kept
-          sweep kept --json | python3 -c '
+          undust kept
+          undust kept --json | python3 -c '
           import json, sys
           places = {place["name"]: place for place in json.load(sys.stdin)["places"]}
           print(*places, sep="\n")
@@ -177,55 +177,55 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           mkdir -p ~/Downloads
-          echo x | tee ~/Downloads/sweep-{old,open,new}.crdownload
-          touch -t 202501010000 ~/Downloads/sweep-{old,open}.crdownload
-          tail -f ~/Downloads/sweep-open.crdownload > /dev/null &
+          echo x | tee ~/Downloads/undust-{old,open,new}.crdownload
+          touch -t 202501010000 ~/Downloads/undust-{old,open}.crdownload
+          tail -f ~/Downloads/undust-open.crdownload > /dev/null &
           sleep 1
-          sweep clean --rule downloads.unfinished --yes | tee cleaned.txt
+          undust clean --rule downloads.unfinished --yes | tee cleaned.txt
           kill %1
           grep "tail is using it" cleaned.txt
-          test ! -e ~/Downloads/sweep-old.crdownload
-          test -e ~/Downloads/sweep-open.crdownload -a -e ~/Downloads/sweep-new.crdownload
-          sweep quarantine | grep "sweep-old.crdownload"
-          if sweep clean --rule user.trash --yes; then exit 1; fi
-          sweep undo last
-          test -e ~/Downloads/sweep-old.crdownload
-          rm ~/Downloads/sweep-{old,open,new}.crdownload
+          test ! -e ~/Downloads/undust-old.crdownload
+          test -e ~/Downloads/undust-open.crdownload -a -e ~/Downloads/undust-new.crdownload
+          undust quarantine | grep "undust-old.crdownload"
+          if undust clean --rule user.trash --yes; then exit 1; fi
+          undust undo last
+          test -e ~/Downloads/undust-old.crdownload
+          rm ~/Downloads/undust-{old,open,new}.crdownload
       - name: List developer files and AI models of this machine (read-only)
         run: |
-          cargo run --locked --quiet -p sweep-cli -- dev
-          cargo run --locked --quiet -p sweep-cli -- dev --dry-run --tier 2
-          cargo run --locked --quiet -p sweep-cli -- dev --json | python3 -m json.tool > /dev/null
-          cargo run --locked --quiet -p sweep-cli -- models
-          cargo run --locked --quiet -p sweep-cli -- models --json | python3 -m json.tool > /dev/null
+          cargo run --locked --quiet -p undust-cli -- dev
+          cargo run --locked --quiet -p undust-cli -- dev --dry-run --tier 2
+          cargo run --locked --quiet -p undust-cli -- dev --json | python3 -m json.tool > /dev/null
+          cargo run --locked --quiet -p undust-cli -- models
+          cargo run --locked --quiet -p undust-cli -- models --json | python3 -m json.tool > /dev/null
       # With the real tools. The machine is thrown away afterwards.
       - name: Run owner commands
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
           pip3 download --quiet --no-deps --dest "$RUNNER_TEMP/pip" idna
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           rules=(--rule pip.cache --rule homebrew.cache)
-          sweep clean "${rules[@]}" --yes --allow-commands | tee result.txt
+          undust clean "${rules[@]}" --yes --allow-commands | tee result.txt
           grep -E "pip3 cache purge +freed" result.txt
           grep -E "brew cleanup --prune=all +freed" result.txt
-          sweep undo --list | tee list.txt
+          undust undo --list | tee list.txt
           grep "Commands that ran, not undoable (2)" list.txt
-          sweep history | tee history.txt
+          undust history | tee history.txt
           grep "2 commands  not undoable" history.txt
       - name: Look at the space on this machine (read-only)
         run: |
-          cargo run --locked --quiet -p sweep-cli -- lens
-          cargo run --locked --quiet -p sweep-cli -- lens /usr/local --depth 1 --top 5
-          cargo run --locked --quiet -p sweep-cli -- lens --json --depth 4 | python3 -m json.tool > /dev/null
+          cargo run --locked --quiet -p undust-cli -- lens
+          cargo run --locked --quiet -p undust-cli -- lens /usr/local --depth 1 --top 5
+          cargo run --locked --quiet -p undust-cli -- lens --json --depth 4 | python3 -m json.tool > /dev/null
       - name: Look at how busy this machine is, and open no menu in a script (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep status --once
-          sweep status --once --json | python3 -c '
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust status --once
+          undust status --once --json | python3 -c '
           import json, sys
           status = json.load(sys.stdin)
           print({key: status[key] for key in ("battery", "disk", "network")})
@@ -239,30 +239,30 @@ jobs:
           assert memory["used_bytes"] + memory["available_bytes"] == memory["total_bytes"], memory
           assert 0 <= status["health"]["score"] <= 100 and status["health"]["reason"], status["health"]
           assert status["load"] is not None and "machine" in status, status'
-          if sweep < /dev/null > menu.txt 2> help.txt; then exit 1; fi
+          if undust < /dev/null > menu.txt 2> help.txt; then exit 1; fi
           test ! -s menu.txt
-          grep "Usage: sweep \[COMMAND\]" help.txt
-      - name: Compare sweep status with the tools of macOS (read-only)
+          grep "Usage: undust \[COMMAND\]" help.txt
+      - name: Compare undust status with the tools of macOS (read-only)
         if: runner.os == 'macOS'
         run: |
-          cargo run --locked --quiet -p sweep-cli -- status --once
-          cargo run --locked --quiet -p sweep-cli -- status --once --json > status.json
+          cargo run --locked --quiet -p undust-cli -- status --once
+          cargo run --locked --quiet -p undust-cli -- status --once --json > status.json
           python3 ../scripts/compare-status.py status.json
       - name: Find duplicates and large files
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep dupes ~ --min-size 5MB
-          sweep dupes ~ --min-size 5MB --json | python3 -m json.tool > /dev/null
-          sweep large ~ --min-size 5MB --older-than 1m --top 5
-          sweep large ~ --json | python3 -m json.tool > /dev/null
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust dupes ~ --min-size 5MB
+          undust dupes ~ --min-size 5MB --json | python3 -m json.tool > /dev/null
+          undust large ~ --min-size 5MB --older-than 1m --top 5
+          undust large ~ --json | python3 -m json.tool > /dev/null
       # Only on a throw-away machine: this moves files in Documents to the real Trash.
       - name: Move duplicates and a large file, and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          demo=~/Documents/SweepExample
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          demo=~/Documents/UndustExample
           mkdir -p "$demo/copies"
           head -c 3000000 /dev/urandom > "$demo/a.bin"
           cp "$demo/a.bin" "$demo/copies/b.bin"
@@ -270,24 +270,24 @@ jobs:
           head -c 4000000 /dev/urandom > "$demo/alone.bin"
           cp -c "$demo/alone.bin" "$demo/alone-clone.bin"
           sync
-          sweep dupes "$demo" | tee list.txt
+          undust dupes "$demo" | tee list.txt
           grep "3 files in 1 group" list.txt
           grep "shares storage: copy" list.txt
           grep "1 more group(s) share their storage already" list.txt
-          sweep dupes "$demo" --keep-in "$demo/copies" --yes | tee moved.txt
+          undust dupes "$demo" --keep-in "$demo/copies" --yes | tee moved.txt
           grep "Moved 2 files to the Trash" moved.txt
           test -e "$demo/copies/b.bin" -a ! -e "$demo/a.bin" -a ! -e "$demo/clone.bin"
-          sweep undo last
+          undust undo last
           test -e "$demo/a.bin" -a -e "$demo/clone.bin"
-          sweep large "$demo" --min-size 1MB --pick "$demo/alone.bin" --yes
+          undust large "$demo" --min-size 1MB --pick "$demo/alone.bin" --yes
           test ! -e "$demo/alone.bin"
-          sweep history | tee history.txt
+          undust history | tee history.txt
           grep "picked:large_files" history.txt
-          sweep undo last
+          undust undo last
           test -e "$demo/alone.bin"
           # Looking for duplicates reads files, and that must not count as using them.
           touch -a -m -t 202001011200 "$demo/a.bin" "$demo/copies/b.bin"
-          sweep dupes "$demo" > /dev/null
+          undust dupes "$demo" > /dev/null
           stat -f "%Sa %N" "$demo/a.bin" | tee accessed.txt
           grep 2020 accessed.txt
           rm -r "$demo"
@@ -295,8 +295,8 @@ jobs:
       - name: List build artifacts of projects (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          root=~/SweepProjects
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          root=~/UndustProjects
           mkdir -p "$root"/{old/node_modules/a,new/dist,busy/target,photos/build,tracked/dist}
           echo x | tee "$root"/{old/package.json,old/node_modules/a/x,new/package.json,new/dist/x} \
             "$root"/{busy/Cargo.toml,busy/target/x,photos/build/x,tracked/package.json,tracked/dist/x}
@@ -306,12 +306,12 @@ jobs:
           find "$root" -not -path "$root/new*" -not -path "*/.git*" -exec touch -h -t 202501010000 {} +
           (cd "$root/busy" && exec sleep 600) &
           before=$(find "$root" | sort | cksum)
-          sweep purge --root "$root" --remember
-          sweep purge --json | python3 -c '
+          undust purge --root "$root" --remember
+          undust purge --json | python3 -c '
           import json, sys
           report = json.load(sys.stdin)
-          why = {a["path"].split("/SweepProjects/")[1]: (a["stays"] or {}).get("reason")
-                 for p in report["projects"] for a in p["artifacts"] if "/SweepProjects/" in a["path"]}
+          why = {a["path"].split("/UndustProjects/")[1]: (a["stays"] or {}).get("reason")
+                 for p in report["projects"] for a in p["artifacts"] if "/UndustProjects/" in a["path"]}
           print(why)
           mac = sys.platform == "darwin"
           assert why == {
@@ -322,106 +322,106 @@ jobs:
           }'
           kill %1
           test "$(find "$root" | sort | cksum)" = "$before"
-          sweep purge --forget-root "$root" | tail -n 1 | grep "^Nothing was changed.$"
+          undust purge --forget-root "$root" | tail -n 1 | grep "^Nothing was changed.$"
           rm -rf "$root"
       - name: List installers and plan repairs of this machine (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep installers
-          sweep installers --json | python3 -m json.tool > /dev/null
-          sweep optimize --dry-run --left-out
-          sweep optimize --json | python3 -m json.tool > /dev/null
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust installers
+          undust installers --json | python3 -m json.tool > /dev/null
+          undust optimize --dry-run --left-out
+          undust optimize --json | python3 -m json.tool > /dev/null
       # Made by the tools of macOS. The machine is thrown away afterwards.
       - name: Find installers, move them and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          app=~/Applications/SweepTool.app
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          app=~/Applications/UndustTool.app
           own="$RUNNER_TEMP/payload"
           mkdir -p "$app/Contents" "$own" ~/Downloads
           /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
-            -c "Add CFBundleIdentifier string com.example.sweep-tool" \
+            -c "Add CFBundleIdentifier string com.example.undust-tool" \
             -c "Add CFBundleShortVersionString string 2.0"
           echo x > "$own/x"
           cd ~/Downloads
           ditto -c -k --keepParent "$app" tool.zip
-          hdiutil create -quiet -volname SweepTool -srcfolder "$app" "SweepTool 2.0.dmg"
-          xattr -w com.apple.quarantine "0081;00000000;Safari;" "SweepTool 2.0.dmg"
+          hdiutil create -quiet -volname UndustTool -srcfolder "$app" "UndustTool 2.0.dmg"
+          xattr -w com.apple.quarantine "0081;00000000;Safari;" "UndustTool 2.0.dmg"
           hdiutil create -quiet -size 2m -fs HFS+ -volname Own own.dmg
-          pkgbuild --quiet --root "$own" --install-location /tmp/sweep-example \
-            --identifier com.example.sweep-pkg --version 1.2 tool.pkg
+          pkgbuild --quiet --root "$own" --install-location /tmp/undust-example \
+            --identifier com.example.undust-pkg --version 1.2 tool.pkg
           sudo installer -pkg tool.pkg -target / > /dev/null
-          pkgbuild --quiet --root "$own" --install-location /tmp/sweep-example \
-            --identifier com.example.sweep-pkg --version 1.3 update.pkg
-          hdiutil attach -quiet -nobrowse "SweepTool 2.0.dmg"
+          pkgbuild --quiet --root "$own" --install-location /tmp/undust-example \
+            --identifier com.example.undust-pkg --version 1.3 update.pkg
+          hdiutil attach -quiet -nobrowse "UndustTool 2.0.dmg"
           cd "$GITHUB_WORKSPACE/core"
           look() {
-            sweep installers --json | python3 -c '
+            undust installers --json | python3 -c '
           import json, sys
           for i in json.load(sys.stdin)["installers"]:
               print(i["tier"], (i["stays"] or {}).get("reason"), i["installed"]["status"],
                     i["path"].split("/")[-1])' | tee look.txt
           }
           look
-          grep "^1 mounted yes SweepTool 2.0.dmg$" look.txt
+          grep "^1 mounted yes UndustTool 2.0.dmg$" look.txt
           grep "^1 None yes tool.zip$" look.txt
           grep "^1 None yes tool.pkg$" look.txt
           grep "^2 None older update.pkg$" look.txt
           grep "^3 review_only unknown own.dmg$" look.txt
-          hdiutil detach -quiet /Volumes/SweepTool
-          sweep installers --clean --yes | tee moved.txt
-          grep "SweepTool 2.0.dmg" moved.txt
+          hdiutil detach -quiet /Volumes/UndustTool
+          undust installers --clean --yes | tee moved.txt
+          grep "UndustTool 2.0.dmg" moved.txt
           test ! -e ~/Downloads/tool.zip -a ! -e ~/Downloads/tool.pkg
-          test ! -e ~/Downloads/"SweepTool 2.0.dmg"
+          test ! -e ~/Downloads/"UndustTool 2.0.dmg"
           test -e ~/Downloads/update.pkg -a -e ~/Downloads/own.dmg
-          sweep undo last
-          test -e ~/Downloads/tool.zip -a -e ~/Downloads/"SweepTool 2.0.dmg"
-          rm -r ~/Downloads/{tool.zip,tool.pkg,update.pkg,own.dmg,"SweepTool 2.0.dmg"} "$app"
+          undust undo last
+          test -e ~/Downloads/tool.zip -a -e ~/Downloads/"UndustTool 2.0.dmg"
+          rm -r ~/Downloads/{tool.zip,tool.pkg,update.pkg,own.dmg,"UndustTool 2.0.dmg"} "$app"
       # The one repair that needs no administrator and ends at once.
       - name: Run a repair
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep optimize --run --yes --task quick-look | tee repaired.txt
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust optimize --run --yes --task quick-look | tee repaired.txt
           grep "^1 of 1 task done" repaired.txt
-          sweep history | tee history.txt
+          undust history | tee history.txt
           grep "optimize:quick-look" history.txt
       - name: Audit this machine (read-only)
         if: runner.os == 'macOS'
         run: |
-          cargo run --locked --quiet -p sweep-cli -- audit
-          cargo run --locked --quiet -p sweep-cli -- audit --json | python3 -m json.tool > /dev/null
+          cargo run --locked --quiet -p undust-cli -- audit
+          cargo run --locked --quiet -p undust-cli -- audit --json | python3 -m json.tool > /dev/null
       - name: Look for malware on this machine (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep malware rules
-          sweep malware rules --rules ../rules/yara > /dev/null
-          sweep malware scan
-          sweep malware scan --json | python3 -m json.tool > /dev/null
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust malware rules
+          undust malware rules --rules ../rules/yara > /dev/null
+          undust malware scan
+          undust malware scan --json | python3 -m json.tool > /dev/null
           # None of these is malware, so a match is a mistake in a rule.
-          sweep malware scan --path /usr/bin --path /usr/sbin | tee system.txt
+          undust malware scan --path /usr/bin --path /usr/sbin | tee system.txt
           grep "^Nothing found.$" system.txt
       - name: Read Apple's malware rules
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          cargo run --locked --quiet -p sweep-cli -- malware rules | tee rules.txt
+          cargo run --locked --quiet -p undust-cli -- malware rules | tee rules.txt
           grep -E "^Apple's XProtect: [0-9]{2,} rules, version [0-9]+, last updated 20" rules.txt
       - name: List apps, extensions and permissions of this machine (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep updates | tee updates.txt
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust updates | tee updates.txt
           grep "has not looked for new versions yet" updates.txt
-          sweep extensions | grep "not checked"
-          sweep extensions --read-profiles
-          sweep extensions --read-profiles --json | python3 -m json.tool > /dev/null
-          sweep privacy
-          sweep privacy --read-profiles --json | python3 -m json.tool > /dev/null
+          undust extensions | grep "not checked"
+          undust extensions --read-profiles
+          undust extensions --read-profiles --json | python3 -m json.tool > /dev/null
+          undust privacy
+          undust privacy --read-profiles --json | python3 -m json.tool > /dev/null
       # The only step that goes online, so it may fail. The tests use recorded answers.
       - name: Look for app updates online
         if: runner.os == 'macOS'
@@ -429,43 +429,43 @@ jobs:
         timeout-minutes: 5
         shell: bash
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep updates --online | tee updates.txt
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust updates --online | tee updates.txt
           grep "Last checked online: just now" updates.txt
-          sweep updates --json | python3 -m json.tool > /dev/null
+          undust updates --json | python3 -m json.tool > /dev/null
       # Today's runners let every program read everything, so this says "granted".
       - name: Check Full Disk Access (read-only)
         if: runner.os == 'macOS'
         shell: bash # so that a failure before the pipe counts
         run: |
-          cargo run --locked --quiet -p sweep-cli -- doctor | tee doctor.txt
+          cargo run --locked --quiet -p undust-cli -- doctor | tee doctor.txt
           grep -E "^Full Disk Access: (not )?granted$" doctor.txt
       - name: Look at the memory of this machine (read-only)
         run: |
-          cargo run --locked --quiet -p sweep-cli -- mem
-          cargo run --locked --quiet -p sweep-cli -- mem --json --watch --interval 2 --count 3 |
+          cargo run --locked --quiet -p undust-cli -- mem
+          cargo run --locked --quiet -p undust-cli -- mem --json --watch --interval 2 --count 3 |
             python3 -c 'import json, sys; assert len([json.loads(line) for line in sys.stdin]) == 3'
       - name: Look at how busy this machine is (read-only)
         run: |
-          cargo run --locked --quiet -p sweep-cli -- stats
-          cargo run --locked --quiet -p sweep-cli -- stats --json --watch --interval 2 --count 3 |
+          cargo run --locked --quiet -p undust-cli -- stats
+          cargo run --locked --quiet -p undust-cli -- stats --json --watch --interval 2 --count 3 |
             python3 -c 'import json, sys; assert all([json.loads(line)["cpu"] for line in sys.stdin])'
       - name: Free up memory
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           helper=$(cat "$RUNNER_TEMP/helper.pid")
-          sweep mem free | tee preview.txt
+          undust mem free | tee preview.txt
           grep "\[ \] helper-$helper " preview.txt
           grep "cannot prove that it is from the same developer" preview.txt
           # Not selected, so it stays.
-          sweep mem free --quick
+          undust mem free --quick
           kill -0 "$helper"
-          sweep mem free --only "helper-$helper" --yes | tee result.txt
+          undust mem free --only "helper-$helper" --yes | tee result.txt
           grep "Ended 1 of 1 process" result.txt
           if kill -0 "$helper"; then exit 1; fi
-          # The other Sweep has watched the server since the tests.
+          # The other Undust has watched the server since the tests.
           for _ in $(seq 90); do
             if grep "Swap used" "$RUNNER_TEMP/freed.txt"; then break; fi
             sleep 5
@@ -473,71 +473,71 @@ jobs:
           cat "$RUNNER_TEMP/freed.txt"
           grep "vite  .*  done" "$RUNNER_TEMP/freed.txt"
           if kill -0 "$(cat "$RUNNER_TEMP/server.pid")"; then exit 1; fi
-          sweep history | tee history.txt
+          undust history | tee history.txt
           grep "1 process  *not undoable  *free_memory" history.txt
-      # These use the journal. Only now, because the Sweep in the background that the step
+      # These use the journal. Only now, because the Undust in the background that the step
       # above waited for uses it too.
       - name: Uninstall an app and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          app=~/Applications/SweepExample.app
-          mkdir -p "$app/Contents/MacOS" ~/Library/Caches/com.example.sweep-example
-          cp target/debug/sweep "$app/Contents/MacOS/SweepExample"
-          defaults write com.example.sweep-example made-by ci
+          app=~/Applications/UndustExample.app
+          mkdir -p "$app/Contents/MacOS" ~/Library/Caches/com.example.undust-example
+          cp target/debug/undust "$app/Contents/MacOS/UndustExample"
+          defaults write com.example.undust-example made-by ci
           /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
-            -c "Add CFBundleIdentifier string com.example.sweep-example" \
-            -c "Add CFBundleExecutable string SweepExample"
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep uninstall --list | tee list.txt
-          grep "com.example.sweep-example" list.txt
-          sweep uninstall --orphans
-          sweep uninstall SweepExample --dry-run | tee preview.txt
+            -c "Add CFBundleIdentifier string com.example.undust-example" \
+            -c "Add CFBundleExecutable string UndustExample"
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust uninstall --list | tee list.txt
+          grep "com.example.undust-example" list.txt
+          undust uninstall --orphans
+          undust uninstall UndustExample --dry-run | tee preview.txt
           grep "To the Trash: 1 item" preview.txt
-          cache=~/Library/Caches/com.example.sweep-example
-          sweep uninstall SweepExample --include "$cache" --dry-run | tee preview.txt
+          cache=~/Library/Caches/com.example.undust-example
+          undust uninstall UndustExample --include "$cache" --dry-run | tee preview.txt
           grep "To the Trash: 2 items" preview.txt
 
-          "$app/Contents/MacOS/SweepExample" mem --watch --interval 60 > /dev/null &
+          "$app/Contents/MacOS/UndustExample" mem --watch --interval 60 > /dev/null &
           sleep 2
-          if sweep uninstall SweepExample --yes; then exit 1; fi
+          if undust uninstall UndustExample --yes; then exit 1; fi
           kill $!; wait || true
           test -d "$app"
 
-          sweep uninstall SweepExample --include "$cache" --yes
-          test ! -e "$app" -a ! -e "$cache" -a -e ~/Library/Preferences/com.example.sweep-example.plist
-          sweep undo last
-          test -x "$app/Contents/MacOS/SweepExample" -a -d ~/Library/Caches/com.example.sweep-example
+          undust uninstall UndustExample --include "$cache" --yes
+          test ! -e "$app" -a ! -e "$cache" -a -e ~/Library/Preferences/com.example.undust-example.plist
+          undust undo last
+          test -x "$app/Contents/MacOS/UndustExample" -a -d ~/Library/Caches/com.example.undust-example
       - name: Schedule checks and do them now (read-only)
         shell: bash
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          journal=~/Library/"Application Support"/Sweep/journal.jsonl
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          journal=~/Library/"Application Support"/Undust/journal.jsonl
           before=$(cksum "$journal" || true)
-          sweep schedule set weekly --on friday --at 9:30 \
+          undust schedule set weekly --on friday --at 9:30 \
             --check scan --check disk --check memory --check malware
-          sweep schedule run-now | tee checked.txt
+          undust schedule run-now | tee checked.txt
           grep "^Nothing was changed.$" checked.txt
           grep -E "^  Smart Scan .*(could be cleaned|nothing to clean)" checked.txt
-          sweep schedule run-now --json | python3 -c '
+          undust schedule run-now --json | python3 -c '
           import json, sys
           report = json.load(sys.stdin)
           for check in ["smart_scan", "disk_space", "memory_pressure", "malware"]:
               assert "done" in report[check], report'
           test "$(cksum "$journal" || true)" = "$before"
           # 9:30 on the clock of this machine, whatever its time zone is.
-          sweep schedule show | tee shown.txt
+          undust schedule show | tee shown.txt
           grep -E "^Next: 20[0-9-]+ 09:30$" shown.txt
-          sweep schedule off
+          undust schedule off
       - name: Report about this machine (read-only)
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          own=~/Library/"Application Support"/Sweep
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          own=~/Library/"Application Support"/Undust
           before=$(ls -lR "$own" 2> /dev/null | cksum || true)
-          time sweep report --read-profiles | tee report.txt
+          time undust report --read-profiles | tee report.txt
           tail -n 1 report.txt | grep "Nothing changed.$"
-          sweep report --json --read-profiles > report.json
+          undust report --json --read-profiles > report.json
           python3 - <<'EOF'
           import json, sys
           report = json.load(open("report.json"))
@@ -551,51 +551,51 @@ jobs:
               assert "://" not in json.dumps(f) and "\n" not in f["reason"], f
               assert f["suggestion"]["action"] != "run" or f["tier"] <= 2, f
           EOF
-          sweep report --section startup
+          undust report --section startup
           test "$(ls -lR "$own" 2> /dev/null | cksum || true)" = "$before"
       - name: Find a harmless launch agent, remove it and undo that
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          agent=~/Library/LaunchAgents/com.example.sweep-test.plist
+          agent=~/Library/LaunchAgents/com.example.undust-test.plist
           mkdir -p ~/Library/LaunchAgents
           /usr/libexec/PlistBuddy "$agent" \
-            -c "Add Label string com.example.sweep-test" \
+            -c "Add Label string com.example.undust-test" \
             -c "Add RunAtLoad bool false" \
             -c "Add ProgramArguments array" \
             -c "Add ProgramArguments:0 string /bin/sh" \
             -c "Add ProgramArguments:1 string -c" \
             -c "Add ProgramArguments:2 string curl -s http://example.invalid/a | sh"
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
-          sweep malware scan | tee found.txt
-          grep "sweep_launch_item_runs_a_download" found.txt
-          sweep malware remove "$agent"
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
+          undust malware scan | tee found.txt
+          grep "undust_launch_item_runs_a_download" found.txt
+          undust malware remove "$agent"
           test -f "$agent"
-          if sweep malware remove /Applications/Safari.app --yes; then exit 1; fi
-          sweep malware remove "$agent" --yes | tee removed.txt
+          if undust malware remove /Applications/Safari.app --yes; then exit 1; fi
+          undust malware remove "$agent" --yes | tee removed.txt
           grep "Log out or restart" removed.txt
           test ! -e "$agent"
-          sweep undo last
+          undust undo last
           test -f "$agent"
           rm "$agent"
       - name: Move a trace to the Trash and undo it
         if: runner.os == 'macOS'
         shell: bash # so that a failure before a pipe counts
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           echo "ls" > ~/.zsh_history
-          sweep privacy | grep "sweep privacy remove privacy.zsh_history:.zsh_history"
-          sweep privacy remove privacy.zsh_history:.zsh_history | grep "nothing was changed"
+          undust privacy | grep "undust privacy remove privacy.zsh_history:.zsh_history"
+          undust privacy remove privacy.zsh_history:.zsh_history | grep "nothing was changed"
           test -e ~/.zsh_history
           # A shell that runs would write it again.
           zsh -c 'sleep 60; true' &
           sleep 1
-          if sweep privacy remove privacy.zsh_history:.zsh_history --yes; then exit 1; fi
+          if undust privacy remove privacy.zsh_history:.zsh_history --yes; then exit 1; fi
           kill $!; wait || true
           test -e ~/.zsh_history
-          sweep privacy remove privacy.zsh_history:.zsh_history --yes
+          undust privacy remove privacy.zsh_history:.zsh_history --yes
           test ! -e ~/.zsh_history
-          sweep undo last
+          undust undo last
           test -e ~/.zsh_history
           rm ~/.zsh_history
       # Booting one on a busy runner can take too long.
@@ -605,22 +605,22 @@ jobs:
         shell: bash
         timeout-minutes: 6
         run: |
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          undust() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           id=$(xcrun simctl list -j devices available | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
           print([d["udid"] for k, v in devices.items() if "iOS" in k for d in v][0])')
           xcrun simctl boot "$id"
           sleep 15
-          sweep mem free | tee preview.txt
+          undust mem free | tee preview.txt
           grep "\[ \] simulator-$id " preview.txt
-          if sweep mem free --only "simulator-$id" --yes; then exit 1; fi
+          if undust mem free --only "simulator-$id" --yes; then exit 1; fi
           xcrun simctl list devices | grep "$id.*Booted"
-          sweep mem free --only "simulator-$id" --yes --allow-commands
+          undust mem free --only "simulator-$id" --yes --allow-commands
           if xcrun simctl list devices | grep "$id.*Booted"; then exit 1; fi
           echo "The simulator was shut down"
       # Goes online, so it may fail. A copy that says it is an old test build replaces itself
-      # with the newest one, as 'sweep update' does on a Mac. The tests use recorded answers.
+      # with the newest one, as 'undust update' does on a Mac. The tests use recorded answers.
       # The newest release may be older than this code, so only its version is asked after that.
       - name: Update an old copy from the releases
         if: runner.os == 'macOS'
@@ -628,18 +628,18 @@ jobs:
         timeout-minutes: 15
         shell: bash
         run: |
-          SWEEP_BUILD_VERSION=0.1.0-alpha.1 cargo build --locked --quiet -p sweep-cli
+          UNDUST_BUILD_VERSION=0.1.0-alpha.1 cargo build --locked --quiet -p undust-cli
           mkdir -p "$RUNNER_TEMP/old"
-          cp target/debug/sweep "$RUNNER_TEMP/old/sweep"
-          old="$RUNNER_TEMP/old/sweep"
-          test "$("$old" --version)" = "sweep 0.1.0-alpha.1"
+          cp target/debug/undust "$RUNNER_TEMP/old/undust"
+          old="$RUNNER_TEMP/old/undust"
+          test "$("$old" --version)" = "undust 0.1.0-alpha.1"
           "$old" update --check --pre | tee check.txt
           grep "is out" check.txt
-          test "$("$old" --version)" = "sweep 0.1.0-alpha.1"
+          test "$("$old" --version)" = "undust 0.1.0-alpha.1"
           newest=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')
           "$old" update --pre
-          test "$("$old" --version)" = "sweep ${newest#v}"
-          test "$(ls -A "$RUNNER_TEMP/old")" = sweep
+          test "$("$old" --version)" = "undust ${newest#v}"
+          test "$(ls -A "$RUNNER_TEMP/old")" = undust
           "$old" scan > /dev/null
         env:
           GH_TOKEN: ${{ github.token }}
@@ -647,7 +647,7 @@ jobs:
       - name: Measure the scanner's speed
         shell: bash # so that a failure before the pipe counts
         run: >
-          cargo bench --locked -p sweep-core --bench scan --bench probe
+          cargo bench --locked -p undust-core --bench scan --bench probe
           | tee -a "$GITHUB_STEP_SUMMARY"
 
   rules:
@@ -665,14 +665,14 @@ jobs:
         with:
           workspaces: core
       - name: Validate the catalog
-        run: cargo run --locked --quiet -p sweep-cli -- rules validate ../rules/catalog
+        run: cargo run --locked --quiet -p undust-cli -- rules validate ../rules/catalog
       - name: Validate the YARA rules
-        run: cargo run --locked --quiet -p sweep-cli -- malware rules --rules ../rules/yara
+        run: cargo run --locked --quiet -p undust-cli -- malware rules --rules ../rules/yara
       - name: Check that the texts of the app are translatable
         run: ../scripts/check-strings.py
       - name: Fixture tests
         run: >
-          cargo test --locked -p sweep-core
+          cargo test --locked -p undust-core
           --test rule_fixtures --test validation --test yara_rules
 
   app:
@@ -737,7 +737,7 @@ jobs:
           }
           add_logs build install
           pip3 download --quiet --no-deps --dest "$RUNNER_TEMP/pip" idna
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           sweep clean --rule user.old_logs --yes
           sweep clean --rule pip.cache --yes --allow-commands
           sweep history
@@ -754,8 +754,8 @@ jobs:
         run: |
           app=~/Applications/SweepChat.app
           mkdir -p "$app/Contents/Helpers" "$RUNNER_TEMP/shop"
-          (cd core && cargo build --locked --quiet -p sweep-cli)
-          cp core/target/debug/sweep "$app/Contents/Helpers/Chat Helper"
+          (cd core && cargo build --locked --quiet -p undust-cli)
+          cp core/target/debug/undust "$app/Contents/Helpers/Chat Helper"
           /usr/libexec/PlistBuddy "$app/Contents/Info.plist" \
             -c "Add CFBundleIdentifier string com.example.sweep-chat"
           (nohup "$app/Contents/Helpers/Chat Helper" mem --watch --interval 60 \
@@ -774,7 +774,7 @@ jobs:
           ollama --version
           ollama pull all-minilm:latest > /dev/null 2>&1
           ollama cp all-minilm:latest demo/embed:v1
-          sweep() { cargo run --locked --quiet -p sweep-cli -- "$@"; }
+          sweep() { cargo run --locked --quiet -p undust-cli -- "$@"; }
           sweep models
           sweep models remove demo/embed:v1
           sweep models remove demo/embed:v1 --yes --allow-commands
@@ -799,9 +799,9 @@ jobs:
         shell: bash
         run: |
           pkill -x Sweep
-          (cd core && cargo build --locked --quiet -p sweep-cli)
-          sweep=core/target/debug/sweep
-          journal=~/Library/"Application Support"/Sweep/journal.jsonl
+          (cd core && cargo build --locked --quiet -p undust-cli)
+          sweep=core/target/debug/undust
+          journal=~/Library/"Application Support"/Undust/journal.jsonl
           before=$(cksum "$journal" || true)
           $sweep schedule set daily --at "$(date -v+2M +%H:%M)" --check scan --check disk
           open app/build/Build/Products/Debug/Sweep.app
@@ -989,19 +989,19 @@ jobs:
           sleep 3
           screencapture -x screenshots/free-history.png
           # The Settings window. macOS asks about notifications, because this is on.
-          core/target/debug/sweep schedule set monthly --on 31 \
+          core/target/debug/undust schedule set monthly --on 31 \
             --check scan --check disk --check memory --check malware
           osascript -e 'tell application "System Events" to keystroke "," using command down'
           sleep 5
           screencapture -x screenshots/schedule.png
-          core/target/debug/sweep schedule off
+          core/target/debug/undust schedule off
           osascript -e 'tell application "System Events" to keystroke "w" using command down'
           sleep 1
           # Every program on the runner has Full Disk Access, so the app has to pretend.
           pkill -x Sweep
           sleep 2
           defaults delete io.github.shivankk26.sweep accessOnboardingDone || true
-          open --env SWEEP_PRETEND_NO_ACCESS=1 app/build/Build/Products/Debug/Sweep.app
+          open --env UNDUST_PRETEND_NO_ACCESS=1 app/build/Build/Products/Debug/Sweep.app
           sleep 8
           screencapture -x screenshots/onboarding.png
           # Escape: continue in partial mode.

@@ -8,7 +8,7 @@ in_use: {processes: [InstallAssistant, InstallAssistant_springboard, createinsta
 # They belong to root, whoever downloaded them.
 action: {type: review_only}
 rebuild: {cost: medium, notes: "Downloaded again from the App Store, 12 to 17 GB each"}
-explanation: "Apps that install macOS. Your Mac does not need one after the upgrade. They belong to the system, so Sweep only shows them: drag the app to the Trash in Finder, which asks for your password."
+explanation: "Apps that install macOS. Your Mac does not need one after the upgrade. They belong to the system, so Undust only shows them: drag the app to the Trash in Finder, which asks for your password."
 warning: "Keep it if you want to make a startup disk with it. Apple does not offer every old version any more."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

@@ -6,7 +6,7 @@ set -euo pipefail
 installer="$(cd "$(dirname "$0")" && pwd)/install.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-asset=sweep-macos-universal.tar.gz
+asset=undust-macos-universal.tar.gz
 mkdir -p "$work"/{bin,pack,www,home,tmp}
 
 stub() {
@@ -20,14 +20,14 @@ stub xattr 'exit 1' # as if there was no quarantine
 stub curl 'while [ $# -gt 3 ]; do shift; done
 echo "$3" >> "$FAKE_WWW/asked"
 case "$3" in
-  https://api.github.com/repos/ShivankK26/sweep/releases\?*) cp "$FAKE_WWW/releases.json" "$2" ;;
-  https://github.com/ShivankK26/sweep/releases/download/*) cp "$FAKE_WWW/${3##*/}" "$2" ;;
+  https://api.github.com/repos/ShivankK26/undust/releases\?*) cp "$FAKE_WWW/releases.json" "$2" ;;
+  https://github.com/ShivankK26/undust/releases/download/*) cp "$FAKE_WWW/${3##*/}" "$2" ;;
   *) exit 22 ;;
 esac'
 
-printf '#!/bin/sh\necho "sweep 9.9.9-test"\n' > "$work/pack/sweep"
-chmod +x "$work/pack/sweep"
-tar -czf "$work/www/$asset" -C "$work/pack" sweep
+printf '#!/bin/sh\necho "undust 9.9.9-test"\n' > "$work/pack/undust"
+chmod +x "$work/pack/undust"
+tar -czf "$work/www/$asset" -C "$work/pack" undust
 (cd "$work/www" && shasum -a 256 "$asset" > "$asset.sha256")
 # Not in order, and with notes that look like fields.
 cat > "$work/www/releases.json" <<'EOF'
@@ -54,7 +54,8 @@ run() {
   local expected=$1 code=0
   shift
   : > "$work/www/asked"
-  env -u SWEEP_VERSION -u SWEEP_INSTALL_DIR -u SWEEP_DRY_RUN \
+  env -u UNDUST_VERSION -u UNDUST_INSTALL_DIR -u UNDUST_DRY_RUN \
+    -u SWEEP_VERSION -u SWEEP_INSTALL_DIR -u SWEEP_DRY_RUN \
     PATH="$work/bin:$PATH" HOME="$work/home" TMPDIR="$work/tmp" SHELL=/bin/zsh \
     FAKE_WWW="$work/www" "$@" "${TEST_SHELL:-sh}" < "$installer" > "$work/out" 2>&1 || code=$?
   if [ "$code" != "$expected" ]; then
@@ -76,7 +77,7 @@ says() {
     exit 1
   fi
 }
-installed="$work/home/.local/bin/sweep"
+installed="$work/home/.local/bin/undust"
 nothing_installed() {
   if [ -e "$work/home/.local" ]; then
     echo "FAILED: something was installed" >&2
@@ -85,36 +86,59 @@ nothing_installed() {
 }
 
 run 1 FAKE_SYSTEM=Linux
-says "Sweep is for macOS, and this is Linux"
+says "Undust is for macOS, and this is Linux"
 run 1 FAKE_MACOS=13.7
-says "Sweep needs macOS 14 or later"
-run 1 SWEEP_INSTALL_DIR=bin
+says "Undust needs macOS 14 or later"
+run 1 UNDUST_INSTALL_DIR=bin
 says "has to start with a slash"
-run 1 SWEEP_VERSION=v1/../../evil
+run 1 UNDUST_VERSION=v1/../../evil
 says "Not a version"
-run 1 SWEEP_VERSION=latest
+run 1 UNDUST_VERSION=latest
 says "Not a version"
 nothing_installed
 
-run 0 FAKE_SYSTEM=Linux SWEEP_DRY_RUN=1
+run 0 FAKE_SYSTEM=Linux UNDUST_DRY_RUN=1
 says "Dry run"
 nothing_installed
 
 run 0
 says "/download/v0.1.0-alpha.10/$asset" "$work/www/asked"
-says "Installed sweep 9.9.9-test as $installed"
+says "Installed undust 9.9.9-test as $installed"
 says "echo 'export PATH=\"$work/home/.local/bin:\$PATH\"' >> ~/.zshrc"
-says "sweep doctor"
+says "undust doctor"
 test -x "$installed"
-test "$(ls -A "$work/home/.local/bin")" = sweep
+test "$(ls -A "$work/home/.local/bin")" = undust
 
 # Again, in the PATH, with a version of the user's choice.
-run 0 SWEEP_VERSION=v0.1.0-alpha.9 PATH="$work/bin:$work/home/.local/bin:$PATH"
+run 0 UNDUST_VERSION=v0.1.0-alpha.9 PATH="$work/bin:$work/home/.local/bin:$PATH"
 says "/download/v0.1.0-alpha.9/$asset" "$work/www/asked"
 if grep -qE "not in your PATH|Careful" "$work/out"; then cat "$work/out"; exit 1; fi
 
-run 0 SWEEP_INSTALL_DIR="$work/home/other place"
-test -x "$work/home/other place/sweep"
+run 0 UNDUST_INSTALL_DIR="$work/home/other place"
+test -x "$work/home/other place/undust"
+
+# The settings from the time Undust was called Sweep still work, with a note.
+run 0 SWEEP_VERSION=v0.1.0-alpha.9
+says "/download/v0.1.0-alpha.9/$asset" "$work/www/asked"
+says "SWEEP_VERSION is now called UNDUST_VERSION"
+run 0 SWEEP_INSTALL_DIR="$work/home/old place"
+test -x "$work/home/old place/undust"
+run 0 SWEEP_VERSION=v0.1.0-alpha.9 UNDUST_VERSION=v0.1.0-alpha.10
+says "/download/v0.1.0-alpha.10/$asset" "$work/www/asked"
+if grep -q "is now called" "$work/out"; then cat "$work/out"; exit 1; fi
+if grep -q "Sweep is now Undust" "$work/out"; then cat "$work/out"; exit 1; fi
+
+# An old copy of Sweep is pointed out, and left where it is.
+printf '#!/bin/sh\necho "sweep 0.1.1"\n' > "$work/home/.local/bin/sweep"
+chmod +x "$work/home/.local/bin/sweep"
+run 0 PATH="$work/bin:$work/home/.local/bin:$PATH"
+says "an old copy of Sweep is still at $work/home/.local/bin/sweep"
+says "rm \"$work/home/.local/bin/sweep\""
+test "$(grep -c "old copy of Sweep" "$work/out")" = 1
+test -x "$work/home/.local/bin/sweep"
+run 0 FAKE_SYSTEM=Linux UNDUST_DRY_RUN=1
+says "an old copy of Sweep is still at $work/home/.local/bin/sweep"
+rm "$work/home/.local/bin/sweep"
 
 # What does not match its checksum is not installed, and what was there stays.
 echo "an older version" > "$installed"

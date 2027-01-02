@@ -3,7 +3,7 @@ app: {name: JetBrains IDEs}
 category: developer
 tier: 3
 targets:
-  # Sweep cannot tell which versions are installed. JetBrains itself also calls
+  # Undust cannot tell which versions are installed. JetBrains itself also calls
   # a version left over when nothing changed for 180 days.
   - {path: "~/Library/Application Support/JetBrains/*20[0-9][0-9].[0-9]", search: glob, min_age_days: 180}
   - {path: "~/Library/Caches/JetBrains/*20[0-9][0-9].[0-9]/{LocalHistory,caches}", search: glob, min_age_days: 180}

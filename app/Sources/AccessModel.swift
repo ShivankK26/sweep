@@ -42,7 +42,7 @@ final class AccessModel {
         #if DEBUG
             // For screenshots of the onboarding on a Mac that has access. Only this
             // model believes it, not the engine.
-            if ProcessInfo.processInfo.environment["SWEEP_PRETEND_NO_ACCESS"] != nil {  // not localized: a variable
+            if ProcessInfo.processInfo.environment["UNDUST_PRETEND_NO_ACCESS"] != nil {  // not localized: a variable
                 return .notGranted
             }
         #endif

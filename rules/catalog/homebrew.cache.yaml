@@ -15,7 +15,7 @@ tool:
     - {command: [brew, --cache]}
 action:
   type: native_command
-  # Would also uninstall unused dependencies, but Sweep sets
+  # Would also uninstall unused dependencies, but Undust sets
   # HOMEBREW_NO_AUTOREMOVE for every tool.
   command: [brew, cleanup, --prune=all]
   dry_run_command: [brew, cleanup, --prune=all, --dry-run]

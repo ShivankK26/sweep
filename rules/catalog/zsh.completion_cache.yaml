@@ -4,7 +4,7 @@ category: developer
 tier: 1
 targets:
   - {path: "~/.zcompdump*", search: glob}
-# No check for zsh: Sweep itself is started from one, and a running shell has already
+# No check for zsh: Undust itself is started from one, and a running shell has already
 # read the file.
 action: {type: trash}
 rebuild: {cost: low, notes: "The next shell builds it again, which takes about a second"}

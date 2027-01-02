@@ -117,13 +117,13 @@ Built in P3-05 from the places in `user.sh` and `system.sh` of [Mole V1.42.0](ht
 | Caches of macOS services, Siri, Maps, Photos | 2 | macOS uses them all the time, and some take long to build again | `macos.service_caches`, `siri.caches`, `apple_maps.cache`, `photos.analysis_cache`, `apple_intelligence.caches` and others |
 | Unfinished downloads, copies of attachments, windows of apps, temporary items | 2 | In rare cases somebody still wants them | `downloads.unfinished`, `apple_mail.old_downloads`, `user.saved_app_state`, `user.temporary_items` |
 | Firmware for iPhones, videos of the wallpaper | 2 | Another download is large | `ios.firmware`, `wallpaper.videos` |
-| Logs, caches, videos and installers of the system | 2 | They need an administrator, so Sweep only shows them | `system.*`, `adobe.system_logs`, `macos.installer_apps`, `macos.install_leftovers` |
+| Logs, caches, videos and installers of the system | 2 | They need an administrator, so Undust only shows them | `system.*`, `adobe.system_logs`, `macos.installer_apps`, `macos.install_leftovers` |
 | The Trash, backups of iPhones, recent items | 3 | Only the user can decide | `user.trash`, `ios.device_backups`, `privacy.recent_items` |
 | Sign-in caches, `/private/tmp` | 3 | Nobody can tell what still needs them | `macos.account_caches`, `system.old_temp_files` |
 | Font caches | 3 | macOS may forget which fonts were turned off | `macos.font_caches` |
 | Downloaded updates | 4 | One may be waiting for a restart | `macos.downloaded_updates` |
 
-Messages, Mail, and what macOS keeps in `/private/var` have no rules, because the path guard refuses them. `sweep kept` shows their sizes.
+Messages, Mail, and what macOS keeps in `/private/var` have no rules, because the path guard refuses them. `undust kept` shows their sizes.
 
 Traps next to them. Each has a line in a fixture that must not match:
 
@@ -152,7 +152,7 @@ tool: {name, version_command, versions: ">=4, <8", locations: [], checks: []}  #
 in_use: {processes: [], lock_files: [], command?: "..."}
 action:
   type: trash|native_command|review_only|open_ui
-  command?: [argv]          # only commands listed in core/sweep-core/src/tool.rs
+  command?: [argv]          # only commands listed in core/undust-core/src/tool.rs
   dry_run_command?: [argv]
   dry_run_paths?: regex
   undoable: false           # native_command only
@@ -232,7 +232,7 @@ references:
 
 ## How paths expand
 
-Built in P3-01, in [`scan/expand.rs`](../core/sweep-core/src/scan/expand.rs). `sweep scan`, `sweep clean` and `sweep dev` use the same code. [`rules/README.md`](../rules/README.md) lists the fields of a rule.
+Built in P3-01, in [`scan/expand.rs`](../core/undust-core/src/scan/expand.rs). `undust scan`, `undust clean` and `undust dev` use the same code. [`rules/README.md`](../rules/README.md) lists the fields of a rule.
 
 | You write | It matches |
 |---|---|
@@ -256,7 +256,7 @@ What you can rely on:
 - **Only what exists is reported.** A path is followed one folder at a time, and the first missing part ends it. A rule for an app that is not installed costs one or two `lstat` calls, and nothing is listed or walked for it. So do not hold back with paths.
 - **Rules share the work.** The beginning of a path is looked at once per scan, and a folder is listed once, however many rules name it. Rules are expanded and items measured on several threads.
 - **Links are not followed.** A link in the middle of a path, or as the item itself, becomes "unmeasured: symbolic link". Only tier 4 rules keep a link itself. A folder on another disk, or one that is only in iCloud, is not entered either.
-- **Without Full Disk Access** `~/Library/Containers`, `~/Library/Group Containers` and the other places in [`access.rs`](../core/sweep-core/src/access.rs) are skipped as a whole, and the report says so.
+- **Without Full Disk Access** `~/Library/Containers`, `~/Library/Group Containers` and the other places in [`access.rs`](../core/undust-core/src/access.rs) are skipped as a whole, and the report says so.
 - **The path guard comes after the expansion** and checks every single match. A wildcard that reaches a protected folder shows up under "Found but not offered".
 - **Overlaps:** the higher tier wins. Between rules of the same tier the outer path wins, and then the first id.
 
@@ -269,16 +269,16 @@ Each item has: `path`, `owner` (app and bundle id), the three sizes, `files`, `c
 ### To find out why a rule matches nothing
 
 ```sh
-sweep scan --all                         # also lists rules that found nothing, with the reason and their paths
-sweep scan --rule <id> --all --json      # everything about one rule
-sweep scan --all --json | ../scripts/check-scan.py   # compares the report with the disk
+undust scan --all                         # also lists rules that found nothing, with the reason and their paths
+undust scan --rule <id> --all --json      # everything about one rule
+undust scan --all --json | ../scripts/check-scan.py   # compares the report with the disk
 ```
 
 The reason is *nothing there*, *too recent* (`min_age_days`), *found but not offered* (guard, `never_touch` or another rule), *could not look here* (access, link, or only the owner tool knows; also when not one file of an item could be read) or *tool not installed*.
 
 ### Folders that no rule knows
 
-`sweep scan` also measures every folder directly in `~/Library/{Caches,Application Support,Containers,Group Containers,Logs}`, `~/.cache` and `~/.local/share`, and the hidden folders in `~`. Those of 200 MB or more are listed as "Check first, unknown". `--unknown-min 50MB` changes the limit. **This is the list of rules to write next.**
+`undust scan` also measures every folder directly in `~/Library/{Caches,Application Support,Containers,Group Containers,Logs}`, `~/.cache` and `~/.local/share`, and the hidden folders in `~`. Those of 200 MB or more are listed as "Check first, unknown". `--unknown-min 50MB` changes the limit. **This is the list of rules to write next.**
 
 - What a rule matches is not in the size, whatever its tier and also if it is too recent or withheld. So `~/.cargo` is listed only if something besides the registry is large. What the path guard protects, such as browser profiles, is left out too.
 - To take a folder off the list without offering it, write a tier 3 or 4 rule that explains it.

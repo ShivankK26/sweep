@@ -7,7 +7,7 @@ targets:
 in_use: {processes: [InstallAssistant, InstallAssistant_springboard, osinstallersetupd, softwareupdated]}
 action: {type: review_only}
 rebuild: {cost: medium, notes: "An upgrade starts from the beginning"}
-explanation: "What an upgrade of macOS left at the top of the disk, unchanged for two weeks. It belongs to the system, so Sweep only shows it."
+explanation: "What an upgrade of macOS left at the top of the disk, unchanged for two weeks. It belongs to the system, so Undust only shows it."
 warning: "Look at Software Update first: if an upgrade is waiting for a restart, it needs this folder."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

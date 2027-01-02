@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Checks the output of `sweep scan --all --json` against the disk it is about.
+"""Checks the output of `undust scan --all --json` against the disk it is about.
 
-    sweep scan --all --json | scripts/check-scan.py
+    undust scan --all --json | scripts/check-scan.py
 
 Only reads. Fails if something is missing in the report, or if it says something that
 cannot be: a path that does not exist, a rule in two lists, or a sum that is wrong.

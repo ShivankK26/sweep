@@ -1,4 +1,4 @@
-# Sweep rules
+# Undust rules
 
 Each file in `catalog/` describes one thing that takes up space: where it is, how safe it is to remove, and what that costs. The rules are [CC0](LICENSE), so any tool may use them.
 
@@ -54,7 +54,7 @@ In a fixture, `system/` stands for the whole disk: `system/Library/x` is `/Libra
 | `warning` | What could annoy the user (optional) |
 | `references` | `https://` links |
 | `verified` | `macos`, `app_version`, `measured_bytes`, `date`. Proof that someone tried it on a real Mac |
-| `disabled` | Why the rule is turned off (optional). The kill switch for a rule that turned out to be wrong: it then only shows what it finds, like tier 3, and never moves or runs anything. Add a fixture that shows the wrong match with it. On one Mac, `sweep rules disable <id>` does the same at once |
+| `disabled` | Why the rule is turned off (optional). The kill switch for a rule that turned out to be wrong: it then only shows what it finds, like tier 3, and never moves or runs anything. Add a fixture that shows the wrong match with it. On one Mac, `undust rules disable <id>` does the same at once |
 
 ### Targets
 
@@ -98,7 +98,7 @@ action:
 | `action.dry_run_paths` | A regex for the lines of the dry run, with the path as its only group. The path guard checks each of them |
 | `action.undoable` | Always `false` |
 
-Every command has to be in the list in [`tool.rs`](../core/sweep-core/src/tool.rs), word for word. A new one needs a change there.
+Every command has to be in the list in [`tool.rs`](../core/undust-core/src/tool.rs), word for word. A new one needs a change there.
 
 ## What the validator refuses
 

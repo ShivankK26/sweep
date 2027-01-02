@@ -1,5 +1,5 @@
 name: Unsafe or wrong rule
-description: Sweep offers something it should not, or puts it in the wrong tier
+description: Undust offers something it should not, or puts it in the wrong tier
 labels: [bug]
 body:
   - type: input

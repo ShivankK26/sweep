@@ -644,7 +644,7 @@ final class HistoryModelTests: XCTestCase {
         let real = try XCTUnwrap(realpath(folder.path(percentEncoded: false), nil))
         defer { free(real) }
         home = URL(filePath: String(cString: real), directoryHint: .isDirectory)
-        for name in [".Trash", "cache", "Library/Application Support/Sweep"] {
+        for name in [".Trash", "cache", "Library/Application Support/Undust"] {
             try FileManager.default.createDirectory(
                 at: home.appending(path: name), withIntermediateDirectories: true)
         }
@@ -673,7 +673,7 @@ final class HistoryModelTests: XCTestCase {
         ]
         let line = try JSONSerialization.data(withJSONObject: entry)
         lines.append(String(decoding: line, as: UTF8.self) + "\n")
-        let journal = home.appending(path: "Library/Application Support/Sweep/journal.jsonl")
+        let journal = home.appending(path: "Library/Application Support/Undust/journal.jsonl")
         try lines.joined().write(to: journal, atomically: true, encoding: .utf8)
     }
 

@@ -1,7 +1,7 @@
 id: system.old_temp_files
 app: {name: Temporary files}
 category: system
-# Programs leave sockets, locks and work in progress here, and Sweep cannot tell which of
+# Programs leave sockets, locks and work in progress here, and Undust cannot tell which of
 # them somebody still needs. So it shows them, and macOS cleans up at the next restart.
 tier: 3
 targets:

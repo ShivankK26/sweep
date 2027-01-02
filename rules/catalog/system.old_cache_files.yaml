@@ -10,6 +10,6 @@ targets:
     min_age_days: 7
 action: {type: review_only}
 rebuild: {cost: low, notes: "Programs make what they still need again"}
-explanation: "Temporary files and logs that programs keep for all users of this Mac, unchanged for a week. They belong to the system, so Sweep only shows them."
+explanation: "Temporary files and logs that programs keep for all users of this Mac, unchanged for a week. They belong to the system, so Undust only shows them."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

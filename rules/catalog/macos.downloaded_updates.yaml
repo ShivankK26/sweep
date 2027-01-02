@@ -6,6 +6,6 @@ targets:
   - {path: "~/Library/Updates", search: file}
 action: {type: review_only}
 rebuild: {cost: medium, notes: "An update that is about to be installed can fail"}
-explanation: "Updates that macOS has downloaded. One may be waiting to be installed, so Sweep keeps them. macOS removes them itself afterwards."
+explanation: "Updates that macOS has downloaded. One may be waiting to be installed, so Undust keeps them. macOS removes them itself afterwards."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

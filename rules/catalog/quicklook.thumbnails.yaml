@@ -3,7 +3,7 @@ app: {name: Quick Look, bundle_ids: [com.apple.QuickLook.thumbnailcache]}
 category: system
 tier: 1
 targets:
-  # Older versions of macOS. `sweep privacy` shows where newer ones keep them.
+  # Older versions of macOS. `undust privacy` shows where newer ones keep them.
   - {path: "~/Library/Caches/com.apple.QuickLook.thumbnailcache", search: file}
   - {path: "~/Library/Caches/Quick Look", search: children}
 action: {type: trash}

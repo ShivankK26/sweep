@@ -11,7 +11,7 @@
 # It changes nothing, and prints the command that makes the tag.
 set -eu
 
-repo=ShivankK26/sweep
+repo=ShivankK26/undust
 
 fail() {
   echo "release-check.sh: $*" >&2

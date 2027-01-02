@@ -1,8 +1,8 @@
 # YARA rules
 
-What `sweep malware scan` looks for. The rules are written for Sweep from public descriptions of how adware and malware works on a Mac, and are [CC0](../LICENSE) like the rest of this folder.
+What `undust malware scan` looks for. The rules are written for Undust from public descriptions of how adware and malware works on a Mac, and are [CC0](../LICENSE) like the rest of this folder.
 
-They describe *ways of doing things*, such as a launch agent that pipes a download into a shell. They are not a list of known malware. macOS has such a list, XProtect, and Sweep reads it where it is. It belongs to Apple, so **never copy it into this repository**.
+They describe *ways of doing things*, such as a launch agent that pipes a download into a shell. They are not a list of known malware. macOS has such a list, XProtect, and Undust reads it where it is. It belongs to Apple, so **never copy it into this repository**.
 
 ## Add a rule
 
@@ -13,12 +13,12 @@ They describe *ways of doing things*, such as a launch agent that pipes a downlo
    ```sh
    cd core
    cargo run -- malware rules --rules ../rules/yara
-   cargo test -p sweep-core --test yara_rules
+   cargo test -p undust-core --test yara_rules
    cargo run --release -- malware scan --rules ../rules/yara --path /usr/bin   # should find nothing
    ```
 
 ```yara
-rule sweep_reverse_shell
+rule undust_reverse_shell
 {
     meta:
         description = "It gives someone on another computer control of a command line on this Mac."
@@ -34,7 +34,7 @@ rule sweep_reverse_shell
 
 | Field | Meaning |
 |---|---|
-| name | Begins with `sweep_` |
+| name | Begins with `undust_` |
 | `description` | What it does, in plain words and without fear. The user reads this |
 | `score` | How unusual a match is by itself. From 25: *Review*. From 50: *Suspicious*. Signatures and other signs are added |
 | `known_bad` | `true`, with a score of 100, only if the rule recognises one certain thing. Nothing else can become a *Known threat* |
@@ -42,8 +42,8 @@ rule sweep_reverse_shell
 | `reference` | An `https://` link to a public description |
 
 - Say what kind of file you mean (`is_script`, `is_launch_item`, `is_macho`, `is_extension_manifest`). Security tools and documentation contain the same words as malware.
-- Sweep defines `sweep_is_script`, true if something runs the file as a script, and `sweep_file_size`. Use that instead of `filesize` for limits above 32 MB, because YARA sees only the beginning of a larger file.
-- The modules `hash`, `math` and `string` are there. The others are not, because each is a parser that hostile files could attack. Rules in a folder of your own that need them are skipped, and Sweep says so.
+- Undust defines `undust_is_script`, true if something runs the file as a script, and `undust_file_size`. Use that instead of `filesize` for limits above 32 MB, because YARA sees only the beginning of a larger file.
+- The modules `hash`, `math` and `string` are there. The others are not, because each is a parser that hostile files could attack. Rules in a folder of your own that need them are skipped, and Undust says so.
 
 ## Samples
 

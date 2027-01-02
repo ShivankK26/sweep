@@ -1,4 +1,4 @@
-rule sweep_script_turns_protection_off
+rule undust_script_turns_protection_off
 {
     meta:
         description = "It is a script that turns off Gatekeeper, which checks downloaded software."
@@ -12,7 +12,7 @@ rule sweep_script_turns_protection_off
         is_script and any of them
 }
 
-rule sweep_script_unpacks_and_runs_hidden_code
+rule undust_script_unpacks_and_runs_hidden_code
 {
     meta:
         description = "It is a script that decodes or decrypts a hidden program into a temporary folder and starts it. Fake installers do this."
@@ -31,7 +31,7 @@ rule sweep_script_unpacks_and_runs_hidden_code
         ($decrypt or ($decode and $cut)) and $temporary and $allow and $start
 }
 
-rule sweep_reverse_shell
+rule undust_reverse_shell
 {
     meta:
         description = "It gives someone on another computer control of a command line on this Mac."

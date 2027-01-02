@@ -1,5 +1,5 @@
 name: New rule
-description: Suggest an app or tool whose leftovers Sweep should know
+description: Suggest an app or tool whose leftovers Undust should know
 labels: [enhancement]
 body:
   - type: input

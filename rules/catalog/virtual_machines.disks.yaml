@@ -9,4 +9,4 @@ targets:
   - {path: "~/Library/Containers/com.utmapp.UTM/Data/Documents", search: file}
 action: {type: review_only}
 rebuild: {cost: irreplaceable, notes: "Everything in the virtual machine is lost"}
-explanation: "Virtual machines of Parallels, VMware Fusion, VirtualBox and UTM. Each one is a whole computer with its own files, so Sweep never touches them. Remove the ones you no longer need in their app."
+explanation: "Virtual machines of Parallels, VMware Fusion, VirtualBox and UTM. Each one is a whole computer with its own files, so Undust never touches them. Remove the ones you no longer need in their app."

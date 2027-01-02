@@ -61,7 +61,7 @@ fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
 
-# Sweep
+# Undust
 /core/target/
 /app/Generated/
 /app/*.xcodeproj/

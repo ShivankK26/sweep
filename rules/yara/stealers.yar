@@ -1,4 +1,4 @@
-rule sweep_fake_password_prompt
+rule undust_fake_password_prompt
 {
     meta:
         description = "It asks for the password of this Mac in a window of its own and then checks or uses it. macOS never asks like that."
@@ -12,11 +12,11 @@ rule sweep_fake_password_prompt
         $sudo = /sudo\s{1,4}-S\b/
         $unlock = /security\s{1,4}unlock-keychain\s{1,4}-p\b/
     condition:
-        (is_script or is_macho) and sweep_file_size < 50MB and $dialog and $hidden and
+        (is_script or is_macho) and undust_file_size < 50MB and $dialog and $hidden and
         any of ($check, $sudo, $unlock)
 }
 
-rule sweep_collects_passwords_and_wallets
+rule undust_collects_passwords_and_wallets
 {
     meta:
         description = "It names the places where browsers, wallets and macOS keep passwords, and packs up or sends files. Programs that steal passwords do this."
@@ -36,7 +36,7 @@ rule sweep_collects_passwords_and_wallets
         $pack = /ditto\s{1,4}-c\s{1,4}-k/
         $send = /curl\s[^\n\x00]{0,200}(-F\s|--data-binary|-X\s{0,4}POST)/
     condition:
-        (is_script or is_macho) and sweep_file_size < 50MB and
+        (is_script or is_macho) and undust_file_size < 50MB and
         4 of ($keychain, $chrome, $firefox, $cookies, $notes, $metamask, $exodus, $electrum, $telegram) and
         any of ($pack, $send)
 }

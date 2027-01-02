@@ -16,4 +16,4 @@ cd app && xcodegen && open Sweep.xcodeproj
 
 **Going online, and browser profiles.** Both are off until the user allows them, on the Updates and Privacy screens. To reset them: `defaults delete io.github.shivankk26.sweep looksForUpdatesOnline` and `defaults delete io.github.shivankk26.sweep mayReadBrowserProfiles`. No test goes online.
 
-**How the engine gets in.** `scripts/build-ffi.sh` compiles `core/sweep-ffi` to a static library, generates its Swift code with UniFFI, and puts both in `app/Generated` (not committed). The `SweepEngine` target wraps them. Engine calls block, so call them off the main thread as `ScanModel` does.
+**How the engine gets in.** `scripts/build-ffi.sh` compiles `core/undust-ffi` to a static library, generates its Swift code with UniFFI, and puts both in `app/Generated` (not committed). The `SweepEngine` target wraps them. Engine calls block, so call them off the main thread as `ScanModel` does.

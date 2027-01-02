@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds sweep-core for macOS and generates the Swift code the app uses:
-#   app/Generated/SweepFFI.xcframework   static library + C header
-#   app/Generated/Sources/sweep_ffi.swift
+# Builds undust-core for macOS and generates the Swift code the app uses:
+#   app/Generated/UndustFFI.xcframework   static library + C header
+#   app/Generated/Sources/undust_ffi.swift
 #
 # Usage: scripts/build-ffi.sh            for this Mac's processor
 #        scripts/build-ffi.sh universal  Apple silicon + Intel
@@ -32,22 +32,22 @@ trap 'rm -rf "$work"' EXIT
 libs=()
 for target in "${targets[@]}"; do
   rustup target add "$target"
-  cargo build --locked --release -p sweep-ffi --lib --target "$target"
-  libs+=("$target_dir/$target/release/libsweep_ffi.a")
+  cargo build --locked --release -p undust-ffi --lib --target "$target"
+  libs+=("$target_dir/$target/release/libundust_ffi.a")
 done
-lipo -create "${libs[@]}" -output "$work/libsweep_ffi.a"
+lipo -create "${libs[@]}" -output "$work/libundust_ffi.a"
 
 bindgen() {
-  cargo run --locked --quiet -p sweep-ffi --features bindgen --bin uniffi-bindgen-swift -- "$@"
+  cargo run --locked --quiet -p undust-ffi --features bindgen --bin uniffi-bindgen-swift -- "$@"
 }
 rm -rf "$out"
 mkdir -p "$out/Sources"
 bindgen "${libs[0]}" "$out/Sources" --swift-sources
 bindgen "${libs[0]}" "$work/headers" --headers
 bindgen "${libs[0]}" "$work/headers" --modulemap \
-  --module-name sweep_ffiFFI --modulemap-filename module.modulemap
+  --module-name undust_ffiFFI --modulemap-filename module.modulemap
 
 xcodebuild -create-xcframework \
-  -library "$work/libsweep_ffi.a" -headers "$work/headers" \
-  -output "$out/SweepFFI.xcframework"
+  -library "$work/libundust_ffi.a" -headers "$work/headers" \
+  -output "$out/UndustFFI.xcframework"
 echo "Generated $out"

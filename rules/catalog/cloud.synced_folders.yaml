@@ -8,4 +8,4 @@ targets:
   - {path: "~/{Box,Box Sync,Dropbox (*,Google Drive (*,OneDrive - *}", search: glob}
 action: {type: review_only}
 rebuild: {cost: irreplaceable, notes: "Deleted in the cloud and on your other devices too"}
-explanation: "Folders that a cloud service keeps the same on all of your devices. What is deleted here is deleted everywhere, so Sweep never touches them. To save space, tell the service to keep files online only."
+explanation: "Folders that a cloud service keeps the same on all of your devices. What is deleted here is deleted everywhere, so Undust never touches them. To save space, tell the service to keep files online only."

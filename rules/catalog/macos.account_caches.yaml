@@ -8,6 +8,6 @@ targets:
   - {path: "~/Library/IdentityCaches", search: children}
 action: {type: review_only}
 rebuild: {cost: low, notes: "macOS asks Apple's servers again, and may ask you to sign in"}
-explanation: "What macOS remembers about your Apple Account and the people you are in contact with. Sweep only shows it, because it is about signing in."
+explanation: "What macOS remembers about your Apple Account and the people you are in contact with. Undust only shows it, because it is about signing in."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

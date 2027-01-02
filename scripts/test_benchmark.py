@@ -83,14 +83,14 @@ class Output(unittest.TestCase):
         results = {
             "started_utc": "2027-01-01 00:00", "runs": 1, "machine": {"os": "Darwin"},
             "tools": [
-                {"tool": "sweep", "version": "sweep 0.1.1", "found_bytes": 2_500_000_000,
+                {"tool": "undust", "version": "undust 0.1.1", "found_bytes": 2_500_000_000,
                  "would_free_bytes": 1_000_000_000, "review_only_bytes": 1_500_000_000,
                  "items": 10, "seconds": 20.0, "undo": "moves to the Trash"},
                 {"tool": "mo", "skipped": True},
             ],
         }
         text = benchmark.markdown(results)
-        self.assertIn("| sweep | sweep 0.1.1 | 2.50 | 1.00 | 1.50 | 10 | 20.0 |", text)
+        self.assertIn("| undust | undust 0.1.1 | 2.50 | 1.00 | 1.50 | 10 | 20.0 |", text)
         self.assertIn("| mo | not installed |", text)
         self.assertNotIn("/Users/", text)
 

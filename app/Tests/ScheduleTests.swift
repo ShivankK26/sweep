@@ -235,7 +235,7 @@ final class ScheduleModelTests: XCTestCase {
         let home = FileManager.default.temporaryDirectory
             .appending(path: "sweep-schedule-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: home) }
-        let folder = home.appending(path: "Library/Application Support/Sweep")
+        let folder = home.appending(path: "Library/Application Support/Undust")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data("{".utf8).write(to: folder.appending(path: "schedule.json"))
         let model = ScheduleModel(

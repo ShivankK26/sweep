@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Benchmark: Sweep next to Mole and the CleanMyMac CLI, on the same Mac.
+"""Benchmark: Undust next to Mole and the CleanMyMac CLI, on the same Mac.
 
     scripts/benchmark.py                      # read-only: dry runs of every installed tool
-    scripts/benchmark.py --fixture            # a fake home with known sizes, Sweep alone (CI, Linux)
-    scripts/benchmark.py --clean sweep        # DELETES: only on a throwaway test user, see --help
+    scripts/benchmark.py --fixture            # a fake home with known sizes, Undust alone (CI, Linux)
+    scripts/benchmark.py --clean undust        # DELETES: only on a throwaway test user, see --help
 
 For each tool that is installed it measures what the tool's own preview says it would
 free, how long that preview takes, and how many items it lists. It writes results.json
@@ -15,7 +15,7 @@ Tools only run as binaries. Mole's output is read from what 'mo' prints; this sc
 contains no Mole code. The CleanMyMac CLI scans only in an interactive screen, so its
 numbers come from --cleanmymac-found-gb and --cleanmymac-seconds.
 
-The binary of Sweep is a variable (--sweep-bin, or $SWEEP_BIN), so a renamed build
+The binary of Undust is a variable (--undust-bin, or $UNDUST_BIN), so a renamed build
 works the same way. Only the Python standard library is needed.
 """
 
@@ -110,10 +110,10 @@ def trash_folder(home):
     return Path(home) / (".Trash" if sys.platform == "darwin" else ".local/share/Trash")
 
 
-# ---------------------------------------------------------------- Sweep
+# ---------------------------------------------------------------- Undust
 
 
-def sweep_scan(binary, timeout, root=None, rules=None, env=None):
+def undust_scan(binary, timeout, root=None, rules=None, env=None):
     command = [binary, "scan", "--json"]
     if root:
         command += ["--root", str(root)]
@@ -143,7 +143,7 @@ def sweep_scan(binary, timeout, root=None, rules=None, env=None):
     return result, report
 
 
-def sweep_preview(binary, timeout):
+def undust_preview(binary, timeout):
     """What 'clean --tier 1 --tier 2 --yes' would move: in-use items and commands are left out."""
     seconds, code, out, err = run([binary, "clean", "--tier", "1", "--tier", "2", "--json"], timeout)
     result = {"seconds": round(seconds, 2), "exit": code, "raw": out + err}
@@ -166,13 +166,13 @@ def sweep_preview(binary, timeout):
     return result
 
 
-def measure_sweep(binary, runs, timeout):
+def measure_undust(binary, runs, timeout):
     version = first_line([binary, "--version"])
-    scans = [sweep_scan(binary, timeout)[0] for _ in range(runs)]
+    scans = [undust_scan(binary, timeout)[0] for _ in range(runs)]
     last = scans[-1]
     if "error" in last:
         return {"tool": Path(binary).name, "version": version, "error": last["error"], "raw": last["raw"]}
-    preview = sweep_preview(binary, timeout)
+    preview = undust_preview(binary, timeout)
     return {
         "tool": Path(binary).name,
         "version": version,
@@ -293,7 +293,7 @@ WARNING = """
  !!  It runs '{tool}' for real on the home folder of the user running this:    
  !!      {home}
  !!  Run it only on a throwaway macOS user made for this test, never on your   !!
- !!  own account. Mole and the CleanMyMac CLI can delete for good; what Sweep  !!
+ !!  own account. Mole and the CleanMyMac CLI can delete for good; what Undust  !!
  !!  moves goes to the Trash. This script never empties the Trash.             !!
  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 """
@@ -320,7 +320,7 @@ def clean_with(tool, binaries, home, timeout):
     free_before, trash_before = free_bytes(home), folder_bytes(trash)
     start = time.monotonic()
     reported, raw = None, ""
-    if tool == "sweep":
+    if tool == "undust":
         _, code, out, err = run([binary, "clean", "--tier", "1", "--tier", "2", "--yes", "--json"], timeout)
         raw = out + err
         if out.strip().startswith("{"):
@@ -343,7 +343,7 @@ def clean_with(tool, binaries, home, timeout):
                  "programs also change it, so small numbers are noise"),
         "raw": raw,
     }
-    if tool == "sweep":
+    if tool == "undust":
         _, _, out, _ = run([binary, "undo", "--list", "--json"], timeout)
         try:
             items = json.loads(out)
@@ -511,7 +511,7 @@ MIN_FIXTURES_USED = 0.85
 def run_fixture(binary, scale, workdir, keep):
     fixtures = load_fixtures()
     left_out = {}
-    base = Path(tempfile.mkdtemp(prefix="sweep-benchmark-", dir=workdir))
+    base = Path(tempfile.mkdtemp(prefix="undust-benchmark-", dir=workdir))
     try:
         for attempt in range(6):
             used = {name: f for name, f in fixtures.items() if name not in left_out}
@@ -521,7 +521,7 @@ def run_fixture(binary, scale, workdir, keep):
             (base / "home").mkdir()
             build_fixture_home(base / "home", base / "rules", files)
             env = dict(os.environ, HOME=str(base / "home"))
-            measured, report = sweep_scan(binary, 600, root=base / "home", rules=base / "rules", env=env)
+            measured, report = undust_scan(binary, 600, root=base / "home", rules=base / "rules", env=env)
             if report is None:
                 return {"error": measured.get("error")}, ["the scan failed: %s" % measured.get("error")]
             found, want_total, got_total, problems = check_fixture_scan(report, files, expected)
@@ -643,8 +643,14 @@ def write(results, out_dir, raws):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--sweep-bin", default=os.environ.get("SWEEP_BIN", "sweep"),
-                        help="name or path of the Sweep binary [default: $SWEEP_BIN or 'sweep']")
+    # Undust was called Sweep before 0.2.0: --sweep-bin and $SWEEP_BIN work until 0.3.0.
+    default_bin = os.environ.get("UNDUST_BIN")
+    if not default_bin and os.environ.get("SWEEP_BIN"):
+        print("Note: SWEEP_BIN is now called UNDUST_BIN. The old name works until Undust 0.3.0.",
+              file=sys.stderr)
+        default_bin = os.environ["SWEEP_BIN"]
+    parser.add_argument("--undust-bin", "--sweep-bin", default=default_bin or "undust",
+                        help="name or path of the Undust binary [default: $UNDUST_BIN or 'undust']")
     parser.add_argument("--mole-bin", default="mo", help="Mole's binary [default: mo]")
     parser.add_argument("--cleanmymac-bin", default="cleanmymac", help="[default: cleanmymac]")
     parser.add_argument("--cleanmymac-found-gb", type=float, help="'N GB of items found' from 'cleanmymac clean'")
@@ -653,18 +659,18 @@ def main():
     parser.add_argument("--timeout", type=int, default=1800, help="seconds per command [default: 1800]")
     parser.add_argument("--out", type=Path, help="folder for the results [default: ./benchmark-results/<time>]")
     parser.add_argument("--fixture", action="store_true",
-                        help="build a fake home from rules/fixtures and check Sweep's numbers against it")
+                        help="build a fake home from rules/fixtures and check Undust's numbers against it")
     parser.add_argument("--fixture-scale", type=int, default=10, help="multiply fixture file sizes [default: 10]")
     parser.add_argument("--workdir", help="where the fake home goes [default: the system's temp folder]")
     parser.add_argument("--keep-fixture", action="store_true", help="leave the fake home for a look")
-    parser.add_argument("--clean", choices=["sweep", "mole", "cleanmymac"],
+    parser.add_argument("--clean", choices=["undust", "mole", "cleanmymac"],
                         help="DELETES: clean with this one tool, on a throwaway test user only")
     parser.add_argument("--confirm", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     started = datetime.datetime.now(datetime.timezone.utc)
     out_dir = args.out or Path("benchmark-results") / started.strftime("%Y%m%d-%H%M%S")
-    sweep = find_binary(args.sweep_bin)
+    undust = find_binary(args.undust_bin)
     home = os.path.expanduser("~")
     results = {"benchmark_version": 1, "started_utc": started.strftime("%Y-%m-%d %H:%M"),
                "runs": args.runs, "machine": machine_facts(home), "tools": []}
@@ -672,15 +678,15 @@ def main():
     if args.fixture:
         if args.clean:
             sys.exit("--fixture and --clean do not go together")
-        if not sweep:
-            sys.exit("no '%s' found; build it or pass --sweep-bin" % args.sweep_bin)
+        if not undust:
+            sys.exit("no '%s' found; build it or pass --undust-bin" % args.undust_bin)
         results["runs"] = 1
-        fixture, problems = run_fixture(sweep, args.fixture_scale, args.workdir, args.keep_fixture)
+        fixture, problems = run_fixture(undust, args.fixture_scale, args.workdir, args.keep_fixture)
         results["fixture"] = fixture
         write(results, out_dir, {})
         sys.exit(1 if problems else 0)
 
-    binaries = {"sweep": sweep, "mole": find_binary(args.mole_bin),
+    binaries = {"undust": undust, "mole": find_binary(args.mole_bin),
                 "cleanmymac": find_binary(args.cleanmymac_bin) or find_binary("cmm")}
     if args.clean:
         if not binaries[args.clean]:
@@ -691,15 +697,15 @@ def main():
 
     def measure_all():
         tools = []
-        for name in ("sweep", "mole", "cleanmymac"):
+        for name in ("undust", "mole", "cleanmymac"):
             binary = binaries[name]
-            label = {"sweep": args.sweep_bin, "mole": args.mole_bin, "cleanmymac": "cleanmymac"}[name]
+            label = {"undust": args.undust_bin, "mole": args.mole_bin, "cleanmymac": "cleanmymac"}[name]
             if not binary:
                 tools.append({"tool": Path(label).name, "skipped": True})
                 continue
             print("measuring", label, "...", file=sys.stderr)
-            if name == "sweep":
-                tool = measure_sweep(binary, args.runs, args.timeout)
+            if name == "undust":
+                tool = measure_undust(binary, args.runs, args.timeout)
             elif name == "mole":
                 tool = measure_mole(binary, args.runs, args.timeout)
             else:

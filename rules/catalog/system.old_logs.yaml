@@ -16,6 +16,6 @@ targets:
     min_age_days: 7
 action: {type: review_only}
 rebuild: {cost: none, notes: "Old logs are not recreated, and nothing needs them"}
-explanation: "Logs of macOS and of programs for all users, unchanged for a week. macOS removes most of its own by itself. They belong to the system, so Sweep only shows them."
+explanation: "Logs of macOS and of programs for all users, unchanged for a week. macOS removes most of its own by itself. They belong to the system, so Undust only shows them."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

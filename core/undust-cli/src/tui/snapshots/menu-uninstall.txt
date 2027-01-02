@@ -1,0 +1,20 @@
+┌ Undust ──────────────────────────────────────────────────────────────────────┐
+│ 1 Clean          Uninstall                                                   │
+│ 2 Purge          Move an app and the files it leaves behind to the Trash.    │
+│ 3 Uninstall                                                                  │
+│ 4 Installers     Nothing moves until you confirm. Tiers 3 and 4 are never    │
+│ 5 Optimize       cleaned.                                                    │
+│ 6 Report         Moved items go to the Trash; 'undust undo last' puts them   │
+│ 7 Lens           back.                                                       │
+│ 8 Memory                                                                     │
+│ 9 Status                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+↑↓ move · Enter or 1-9 open · q quit

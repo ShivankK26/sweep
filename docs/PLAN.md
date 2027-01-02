@@ -18,7 +18,7 @@
 | **PureMac** | Swift/SwiftUI cleaner, ~8.8k stars, very active, CLI + 15 languages | MIT, **but** its `Logic/Scanning/*` files look like an unattributed port of Pearcleaner (Commons Clause) | Reuse only clearly original parts (dev-tool cache table, orphan allow/block pattern) with notice. Learn from its bugs: default cleanup broke Cursor/Figma/Ableton (bundle thinning), damaged iCloud metadata, showed `/` as a target, permanent deletes, no undo, osascript for admin, FDA detection bugs |
 | **rea.tools** | **Not a cleaner.** "Reverse Engineer Anything": MCP server + CLI that lets AI agents inspect binaries, Electron apps, APKs | MIT (REA-authored files only) | Optional: port its macOS `.pkg`/XAR and Mach-O parsers to show "what an installer will place / what an app contains", and Electron/Flutter detection. Not needed for the MVP |
 
-> Working name: **"Sweep"** (placeholder). Shortlist from research, no major Mac app found with these names (trademarks, domains and GitHub orgs **not yet checked**): **Pumice**, **Spruce**, **Burnish**, **Scour**, **Clearwing**, **Tidemark**, **Petal**, **Halcyon**.
+> Working name: **"Undust"** (placeholder). Shortlist from research, no major Mac app found with these names (trademarks, domains and GitHub orgs **not yet checked**): **Pumice**, **Spruce**, **Burnish**, **Scour**, **Clearwing**, **Tidemark**, **Petal**, **Halcyon**.
 
 ---
 
@@ -85,7 +85,7 @@ The most trustworthy Mac cleaner ever made: **free, open-source, no telemetry, n
 | **Maintenance** | Honest tasks only: reindex Spotlight, rebuild Launch Services, flush DNS, verify disk (read-only), thin local snapshots with consent | OnyX | 2 |
 | **Mail & Messages attachments** | List large attachments, open in their apps, never break the Mail database | CleanMyMac | 3 |
 | **Automation** | Schedules, rules ("empty Downloads installers older than 30 days"), low-disk triggers | Hazel-lite | 3 |
-| **CLI (`sweep`)** | Same engine: `sweep scan`, `sweep clean --tier 1 --dry-run`, `sweep uninstall <app>`, JSON output | Mole | 1 |
+| **CLI (`undust`)** | Same engine: `undust scan`, `undust clean --tier 1 --dry-run`, `undust uninstall <app>`, JSON output | Mole | 1 |
 | **Integrations** | Shortcuts/App Intents, Raycast extension, Homebrew cask | — | 3 |
 | **History & Undo** | Log of every action, restore from quarantine, "space reclaimed over time", exportable cleanup receipt | *new*, CleanMyMac has no undo | 1 |
 | **Ignore lists** | Per-module and global; protecting a folder also protects everything above it | CleanMyMac, Mole | 1 |
@@ -109,11 +109,11 @@ The most trustworthy Mac cleaner ever made: **free, open-source, no telemetry, n
 ```mermaid
 flowchart TD
     UI[SwiftUI app<br/>main window] --> FFI
-    MB[Menu bar extra<br/>monitor + alerts] --> Mon[SweepMonitor<br/>Swift, public APIs first]
+    MB[Menu bar extra<br/>monitor + alerts] --> Mon[UndustMonitor<br/>Swift, public APIs first]
     FFI[UniFFI bindings] --> Core
-    CLI[sweep CLI<br/>single binary] --> Core
+    CLI[undust CLI<br/>single binary] --> Core
     RC[Raycast / Shortcuts / AI agents] --> CLI
-    Core[sweep-core Rust<br/>parallel scanner · sizer · rules engine · safety checks · undo journal]
+    Core[undust-core Rust<br/>parallel scanner · sizer · rules engine · safety checks · undo journal]
     Core --> Rules[(Rules catalog<br/>YAML, versioned, signed)]
     UI -->|XPC, code-sign pinned both ways| Helper[Privileged helper Swift<br/>SMAppService daemon<br/>5 narrow jobs only]
     UI --> Native[Native tools<br/>brew · simctl · docker · tmutil · pkgutil]
@@ -123,7 +123,7 @@ flowchart TD
 | Decision | Choice | Why |
 |---|---|---|
 | **UI** | Swift 6 + SwiftUI (AppKit where needed), **macOS 14+** | Native look, Liquid Glass on 26/27, big Mac contributor pool |
-| **Engine** | **Rust core** (`sweep-core`) exposed to Swift via UniFFI, also shipped as the `sweep` CLI | Proven fast walkers in Rust (dua, pdu); one engine for app + CLI + AI agents; testable on Linux CI. *Swift-only is a fine fallback if you'd rather keep one language* |
+| **Engine** | **Rust core** (`undust-core`) exposed to Swift via UniFFI, also shipped as the `undust` CLI | Proven fast walkers in Rust (dua, pdu); one engine for app + CLI + AI agents; testable on Linux CI. *Swift-only is a fine fallback if you'd rather keep one language* |
 | **Scanner** | Parallel `getattrlistbulk` walk (rayon), allocated size + `ATTR_CMNEXT_PRIVATESIZE` ("actually freed"), (dev, inode) dedupe, no symlink follow, no device crossing, firmlinks resolved once, loop guard for the macOS 15 repeat bug, incremental cache via FSEvents IDs | Correct APFS numbers; we show **size** and **reclaimable** separately |
 | **Distribution** | Developer ID + Hardened Runtime + notarization, Homebrew cask, Sparkle 2. **Not** the Mac App Store | Sandbox can't clean or uninstall. Homebrew dropped non-notarized casks in Sep 2026, so notarization is mandatory. $99/yr Apple Developer account |
 | **Root tasks** | `SMAppService` daemon, XPC with code-signing requirement pinned to our Team ID on both ends. Only: quarantine validated paths, `pkgutil --forget`, `launchctl bootout`, `tmutil thin`, `sfltool dumpbtm`. Paths re-checked in the helper (`openat`/`O_NOFOLLOW`) | Never "run this command". PureMac uses `osascript … with administrator privileges`; we won't |
@@ -142,15 +142,15 @@ Full schema, ~45 target groups and 3 worked examples are in [`RULES-CATALOG.md`]
 
 ### Repo layout
 ```
-sweep/
-├─ core/           Rust workspace: sweep-core (scanner, sizer, rules, safety, journal) + sweep CLI
+undust/
+├─ core/           Rust workspace: undust-core (scanner, sizer, rules, safety, journal) + undust CLI
 ├─ ffi/            UniFFI bindings → Swift package
 ├─ App/            SwiftUI app (main window, onboarding, permission coordinator)
 ├─ MenuBar/        menu bar extra (monitor, alerts)
 ├─ Helper/         privileged helper (SMAppService daemon, Swift)
 ├─ Packages/
-│  ├─ SweepMonitor/  CPU/GPU/mem/sensors/battery/dev-servers
-│  └─ SweepSecurity/ persistence audit, signatures, YARA-X
+│  ├─ UndustMonitor/  CPU/GPU/mem/sensors/battery/dev-servers
+│  └─ UndustSecurity/ persistence audit, signatures, YARA-X
 ├─ rules/          YAML catalog + JSON schema + tests
 ├─ docs/           safety model, contributor guide
 └─ .github/        CI: build, notarize, rule validation, release
@@ -181,7 +181,7 @@ Public 1.0 launch,2027-07-26,2027-08-08,Launch
 ```
 
 1. **Phase 0, Foundations (about 3 weeks)**
-   Repo, license, CI with signing + notarization, `sweep-core` Rust scanner with allocated/reclaimable sizes + UniFFI bridge, rule schema + validator + fixture tests, CLI skeleton (`sweep scan --json --dry-run`), safety deny list + undo journal.
+   Repo, license, CI with signing + notarization, `undust-core` Rust scanner with allocated/reclaimable sizes + UniFFI bridge, rule schema + validator + fixture tests, CLI skeleton (`undust scan --json --dry-run`), safety deny list + undo journal.
 2. **Phase 1, MVP cleaner (about 8 weeks)**
    Smart Scan, Space Lens, System Junk, Developer Cleanup, AI model stores, Uninstaller + orphan finder, Large & Old files, Trash/quarantine + undo history, onboarding for permissions. First ~100 rules.
 3. **Phase 2, Power features (about 10 weeks)**

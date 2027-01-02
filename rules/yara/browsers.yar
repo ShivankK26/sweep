@@ -1,4 +1,4 @@
-rule sweep_changes_browser_settings
+rule undust_changes_browser_settings
 {
     meta:
         description = "It changes the search engine, the start page or the extensions of a browser behind the user's back. Adware does this, and so do some companies on their own Macs."
@@ -15,7 +15,7 @@ rule sweep_changes_browser_settings
         (is_script or is_launch_item) and $write and any of ($search, $home, $force)
 }
 
-rule sweep_extension_takes_over_search
+rule undust_extension_takes_over_search
 {
     meta:
         description = "This browser extension changes the search engine and can read every page. Some well-known extensions do that on purpose. Adware does it too."
@@ -32,7 +32,7 @@ rule sweep_extension_takes_over_search
         is_extension_manifest and $settings and $search and $default and $everywhere and $requests
 }
 
-rule sweep_extension_runs_downloaded_code
+rule undust_extension_runs_downloaded_code
 {
     meta:
         description = "This browser extension loads code from the internet and runs it, which browser stores forbid. What it does can change at any time."

@@ -1,0 +1,20 @@
+┌ Clean: done ─────────────────────────────────────────────────────────────────┐
+│Moved 2 item(s), 123.0 MB, to the Trash.                                      │
+│It waits 7 days in Undust's quarantine, then goes on to the Trash.            │
+│The space comes back once you empty the Trash, not before.                    │
+│To put them back: undust undo last                                            │
+│                                                                              │
+│1 stayed:                                                                     │
+│  ~/Library/Caches/com.example.busy: in use: Example                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+Enter back to the menu · q quit

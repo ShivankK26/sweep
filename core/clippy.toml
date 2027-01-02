@@ -1,6 +1,6 @@
 # These methods can change the disk or start another program, so using one is a
-# CI failure. Only two modules of `sweep-core` opt out: `disk.rs`, which holds
-# every change Sweep makes itself, and `tool.rs`, which runs owner tools. Tests,
+# CI failure. Only two modules of `undust-core` opt out: `disk.rs`, which holds
+# every change Undust makes itself, and `tool.rs`, which runs owner tools. Tests,
 # benchmarks and build scripts opt out explicitly with
 # `#![allow(clippy::disallowed_methods)]`.
 #

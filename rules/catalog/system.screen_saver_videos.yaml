@@ -6,6 +6,6 @@ targets:
   - {path: "/Library/Application Support/com.apple.idleassetsd/Customer", search: file}
 action: {type: review_only}
 rebuild: {cost: medium, notes: "macOS downloads a video again when you choose it, up to 1 GB each"}
-explanation: "Videos of landscapes and cities for the screen saver and the wallpaper, for all users of this Mac. Often several GB. They belong to the system, so Sweep only shows them. To stop new downloads, choose another wallpaper and screen saver in System Settings."
+explanation: "Videos of landscapes and cities for the screen saver and the wallpaper, for all users of this Mac. Often several GB. They belong to the system, so Undust only shows them. To stop new downloads, choose another wallpaper and screen saver in System Settings."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/user.sh

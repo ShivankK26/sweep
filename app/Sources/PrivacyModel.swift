@@ -56,7 +56,7 @@ final class PrivacyModel {
         let result = await engine { [home] in try appPermissions(home: home) }
         #if DEBUG
             // For screenshots on a Mac that has access, like in AccessModel.
-            if ProcessInfo.processInfo.environment["SWEEP_PRETEND_NO_ACCESS"] != nil,  // not localized: a variable
+            if ProcessInfo.processInfo.environment["UNDUST_PRETEND_NO_ACCESS"] != nil,  // not localized: a variable
                 case .success(var list) = result
             {
                 for index in list.permissions.indices { list.permissions[index].clients = [] }

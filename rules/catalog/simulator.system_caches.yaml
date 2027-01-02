@@ -7,6 +7,6 @@ targets:
 in_use: {processes: [Simulator, Xcode, xcodebuild, launchd_sim]}
 action: {type: review_only}
 rebuild: {cost: low, notes: "The next start of each simulator takes longer"}
-explanation: "System files that Xcode prepares for all users of this Mac so that simulators start faster, often several GB. They belong to the system, so Sweep only shows them."
+explanation: "System files that Xcode prepares for all users of this Mac so that simulators start faster, often several GB. They belong to the system, so Undust only shows them."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/dev.sh

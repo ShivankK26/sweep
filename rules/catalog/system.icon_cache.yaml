@@ -6,6 +6,6 @@ targets:
   - {path: "/Library/Caches/com.apple.iconservices.store", search: file}
 action: {type: review_only}
 rebuild: {cost: low, notes: "macOS draws them again after a restart"}
-explanation: "Copies of app and file icons in different sizes, for all users of this Mac. They belong to the system, so Sweep only shows them."
+explanation: "Copies of app and file icons in different sizes, for all users of this Mac. They belong to the system, so Undust only shows them."
 references:
   - https://github.com/tw93/mole/blob/V1.42.0/lib/clean/system.sh

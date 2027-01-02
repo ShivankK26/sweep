@@ -28,6 +28,6 @@ The script guesses. It takes a text for one for people if it has a space or star
 
 ## What stays English
 
-- **The `sweep` command**, its output and its errors. Scripts and people who help each other depend on it.
+- **The `undust` command**, its output and its errors. Scripts and people who help each other depend on it.
 - **What the engine writes**: the explanations of rules, reasons why something stays, and error messages. The app shows them as they are. Translating them needs codes instead of sentences in the engine, and translated rule files.
 - **The reason for Apple events** in `project.yml`, which macOS shows in its own question. It belongs in an `InfoPlist.xcstrings` once there is a first translation.

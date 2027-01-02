@@ -1,4 +1,4 @@
-rule sweep_eicar_test_file
+rule undust_eicar_test_file
 {
     meta:
         description = "This is the EICAR test file. It is harmless and exists only to try out scanners."

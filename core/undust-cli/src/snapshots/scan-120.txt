@@ -1,0 +1,33 @@
+Undust scan  /Users/example  read-only
+
+  Disk free    120.10 GB  ████████████····  of 494.38 GB, 75% used
+  Clean now         0 GB  ················  tier 1, safest
+  To review      3.94 GB  ██··············  tier 2, check first
+  Not cleaned   17.20 GB  ████████········  tiers 3 and 4, personal and keep
+  Unknown       34.90 GB  ████████████████  30 folders no rule knows
+  Partial mode: 8 areas need Full Disk Access, see 'undust doctor'.
+
+● Tier 1  Safest  nothing found
+
+● Tier 2  Check first  3.94 GB  25 items · 8 rules
+  NAME                               SIZE  ITEMS  ACTION
+  Example Editor cache            0.80 GB      1  Trash                  in use
+  Example Browser old versions    0.79 GB      3  review only
+  Bun cache                       0.75 GB      1  Trash
+  Cargo registry                  0.70 GB      2  Trash
+  Homebrew cache                  0.50 GB     12  command, not undoable
+  Uv cache                        0.30 GB      1  Trash
+  … 2 more rules                  0.10 GB      5
+
+● Tier 3  Personal (review only)  8.70 GB  3 items · 2 rules, never cleaned
+  NAME                               SIZE  ITEMS
+  Example Desktop work            7.00 GB      1
+  Rustup toolchains               1.70 GB      2
+
+● Tier 4  Keep  8.50 GB  1 item · 1 rule, never cleaned
+  NAME                               SIZE  ITEMS
+  Docker VM disk                  8.50 GB      1  in use
+
+undust clean: 0 items (0 GB) of tier 1. With --tier 2: 463 items (5.00 GB) more.
+Every item and path: undust scan --items. What found nothing: --all.
+To pick what goes: undust. Nothing was changed.

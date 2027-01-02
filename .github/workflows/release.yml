@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the `sweep` command for Apple silicon and Intel, and puts it on the releases page.
+# Builds the `undust` command for Apple silicon and Intel, and puts it on the releases page.
 # Only a tag starts this, never a push to a branch or a pull request:
 #   git tag v0.1.0-alpha.2 origin/main && git push origin v0.1.0-alpha.2
 # A tag never moves. If a release went wrong, fix it and use the next number.
@@ -16,7 +16,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  ASSET: sweep-macos-universal.tar.gz
+  ASSET: undust-macos-universal.tar.gz
 
 defaults:
   run:
@@ -40,7 +40,7 @@ jobs:
             echo "::error::Not a version: $GITHUB_REF_NAME"
             exit 1
           fi
-          echo "SWEEP_BUILD_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "UNDUST_BUILD_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - name: Build for Apple silicon and Intel
         working-directory: core
         env:
@@ -48,38 +48,38 @@ jobs:
         run: |
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             rustup target add "$target"
-            cargo build --locked --release -p sweep-cli --target "$target"
+            cargo build --locked --release -p undust-cli --target "$target"
           done
       - name: Make one program of both
         run: |
           mkdir dist
-          lipo -create core/target/{aarch64,x86_64}-apple-darwin/release/sweep -output dist/sweep
-          lipo -info dist/sweep
-          lipo dist/sweep -verify_arch arm64 x86_64
+          lipo -create core/target/{aarch64,x86_64}-apple-darwin/release/undust -output dist/undust
+          lipo -info dist/undust
+          lipo dist/undust -verify_arch arm64 x86_64
           # Without a developer account. Apple silicon runs nothing that has no signature.
-          codesign --force --sign - --identifier sweep dist/sweep
-          codesign --verify --strict --all-architectures --verbose dist/sweep
+          codesign --force --sign - --identifier undust dist/undust
+          codesign --verify --strict --all-architectures --verbose dist/undust
       - name: Try it on this machine (read-only)
         working-directory: dist
         run: |
-          test "$(./sweep --version)" = "sweep $SWEEP_BUILD_VERSION"
-          ./sweep scan
-          ./sweep scan --json | python3 -m json.tool > /dev/null
-          ./sweep clean
-          ./sweep purge
-          ./sweep doctor
-          ./sweep coverage
+          test "$(./undust --version)" = "undust $UNDUST_BUILD_VERSION"
+          ./undust scan
+          ./undust scan --json | python3 -m json.tool > /dev/null
+          ./undust clean
+          ./undust purge
+          ./undust doctor
+          ./undust coverage
           # The Intel half, if this machine can run it.
           if arch -x86_64 /usr/bin/true; then
-            test "$(arch -x86_64 ./sweep --version)" = "sweep $SWEEP_BUILD_VERSION"
-            arch -x86_64 ./sweep scan --json | python3 -m json.tool > /dev/null
+            test "$(arch -x86_64 ./undust --version)" = "undust $UNDUST_BUILD_VERSION"
+            arch -x86_64 ./undust scan --json | python3 -m json.tool > /dev/null
           else
             echo "::notice::The Intel half was built but not started: no Rosetta here."
           fi
       - name: Pack it
         run: |
           cp LICENSE NOTICE dist
-          COPYFILE_DISABLE=1 tar -czf "$ASSET" -C dist sweep LICENSE NOTICE
+          COPYFILE_DISABLE=1 tar -czf "$ASSET" -C dist undust LICENSE NOTICE
           shasum -a 256 "$ASSET" > "$ASSET.sha256"
           cat "$ASSET.sha256"
           tar -tvzf "$ASSET"
@@ -92,16 +92,15 @@ jobs:
           build="build"
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); build="test build"; fi
           cat > notes.md <<EOF
-          The \`sweep\` command for macOS 14 and later, for Apple silicon and Intel.
+          The \`undust\` command for macOS 14 and later, for Apple silicon and Intel.
 
           With Homebrew, once the formula points at this version:
 
           \`\`\`sh
-          brew tap shivankk26/sweep
-          brew install sweep
+          brew install shivankk26/undust/undust
           \`\`\`
 
-          The tap is needed once, and \`brew upgrade sweep\` gets later versions. In one line: \`brew install shivankk26/sweep/sweep\`.
+          It trusts only this formula of the tap, which Homebrew 6 and later ask for, and \`brew upgrade undust\` gets later versions.
 
           Or without Homebrew:
 
@@ -109,16 +108,16 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/scripts/install.sh | sh
           \`\`\`
 
-          An older copy updates itself with \`sweep update\` (\`--pre\` for test builds).
+          An older copy updates itself with \`undust update\` (\`--pre\` for test builds).
 
           Then look around. None of this changes anything:
 
           \`\`\`sh
-          sweep doctor     # may Sweep look everywhere?
-          sweep scan       # what exists on this Mac, by tier
-          sweep clean      # preview of a cleanup
-          sweep purge      # build artifacts of your projects
-          sweep coverage   # what Sweep finds, and what it does not find yet
+          undust doctor     # may Undust look everywhere?
+          undust scan       # what exists on this Mac, by tier
+          undust clean      # preview of a cleanup
+          undust purge      # build artifacts of your projects
+          undust coverage   # what Undust finds, and what it does not find yet
           \`\`\`
 
           This is a $build without a signature from an Apple Developer account. The installer
@@ -126,4 +125,4 @@ jobs:
           EOF
           # Bash 3.2 of macOS takes an empty list for an unset variable.
           gh release create "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" --verify-tag \
-            --title "Sweep $GITHUB_REF_NAME" --notes-file notes.md ${options[@]+"${options[@]}"}
+            --title "Undust $GITHUB_REF_NAME" --notes-file notes.md ${options[@]+"${options[@]}"}

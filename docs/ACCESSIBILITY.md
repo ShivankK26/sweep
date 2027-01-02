@@ -4,7 +4,7 @@ What was checked in the app, and how. The checks were made by reading the code o
 
 ## Every screen
 
-| Topic | What Sweep does |
+| Topic | What Undust does |
 |---|---|
 | Buttons with only an icon | Have a name and a tooltip. Those in a row say which item they are about: "Reveal model.gguf in Finder" |
 | Checkboxes without a visible text | Say what they select |
@@ -31,12 +31,12 @@ What was checked in the app, and how. The checks were made by reading the code o
 |---|---|
 | Reduce transparency | Cards are solid with an edge, instead of glass |
 | Increase contrast | Cards get a clear edge |
-| Reduce motion | The ring of a scan jumps instead of gliding. It is the only animation of Sweep's own |
+| Reduce motion | The ring of a scan jumps instead of gliding. It is the only animation of Undust's own |
 | Text size | All text uses the text styles of macOS. The large round button and the ring grow with them. Texts wrap, except for names and paths, which are shortened in the middle and are complete in the tooltip and for VoiceOver |
 
 ## Contrast
 
-Calculated for the dark appearance, the only one Sweep has. [WCAG AA](https://www.w3.org/TR/WCAG22/#contrast-minimum) wants 4.5 for text and 3 for symbols.
+Calculated for the dark appearance, the only one Undust has. [WCAG AA](https://www.w3.org/TR/WCAG22/#contrast-minimum) wants 4.5 for text and 3 for symbols.
 
 | | on the window (12 % white) | on a solid card (15 % white) |
 |---|---|---|
@@ -50,7 +50,7 @@ What was too low and is fixed: badges had blue, red or purple text on their own 
 
 - Every action is in a button, a menu, a list or a checkbox. Buttons and checkboxes need "Keyboard navigation" in System Settings > Keyboard, as in every app.
 - ⌘1 to ⌘0 go to the screens, ⌘R scans, ⌘, opens the settings with the schedule, Return does the main thing of a screen, and Escape cancels.
-- Return never confirms something that Sweep cannot judge, such as moving a folder from Space Lens, and nothing that cannot be undone.
+- Return never confirms something that Undust cannot judge, such as moving a folder from Space Lens, and nothing that cannot be undone.
 - Space Lens: the arrow keys choose in the list, Return opens a folder, ⌘↑ goes up, and ⌘⌫ asks to move something to the Trash. Everything a click on the sunburst does is there too.
 - The order of the focus is the order on the screen. No screen changes it.
 

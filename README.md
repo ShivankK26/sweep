@@ -1,16 +1,16 @@
-# Sweep
+# Undust
 
 An open-source cleaner and system utility for macOS. Free, no telemetry, no account, no scare tactics.
 
-> **Status: pre-alpha.** From the command line, Sweep can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. It can look by itself on a schedule and tell you what it found. The `sweep` command is there to [try](#try-it) as a test build. The app has to be built from source.
+> **Status: pre-alpha.** From the command line, Undust can look at your disk, move caches and junk to the Trash, run the cleanup commands of tools such as Homebrew, show what uses your memory and free some of it, uninstall apps with the files they leave behind, list what starts by itself on your Mac, look for malware, find newer versions of your apps, and show what apps and browser extensions may do. The app can scan for caches and junk, show what takes up space, list developer caches and AI models, find duplicates and large files, move what you choose to the Trash, uninstall apps, and restore all of that. Its icon in the menu bar shows how busy your Mac is. It can look by itself on a schedule and tell you what it found. The `undust` command is there to [try](#try-it) as a test build. The app has to be built from source.
 
 ## The safety promise
 
-1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Only `sweep report` asks other programs such as Docker, and [only for lists](docs/REPORT.md#what-it-asks-other-programs). Freeing up memory is a step of its own that you start.
+1. **A scan, audit or memory check only reads.** It never changes, moves or deletes anything, never starts another program, and sends nothing anywhere. Only `undust report` asks other programs such as Docker, and [only for lists](docs/REPORT.md#what-it-asks-other-programs). Freeing up memory is a step of its own that you start.
 2. **Every item has a tier and a reason.** You see what it is, how big it is and what removing it costs you.
-3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/sweep-core/src/guard.rs) that no rule can override. The one exception is a single duplicate, large file or installer that you pick yourself, and that has [a stricter guard of its own](core/sweep-core/src/guard/picked.rs).
-4. **Unknown is never "empty".** If Sweep cannot look somewhere, it says so.
-5. **Honest about undo.** Files go to the Trash and `sweep undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Sweep labels them "not undoable" and only runs them if you allow it with a flag of its own. Ending a process cannot be undone either, nor can the repairs of `sweep optimize`.
+3. **Some places are off limits, always.** System files, credentials, browser profiles, iCloud and your documents are blocked in [one central path guard](core/undust-core/src/guard.rs) that no rule can override. The one exception is a single duplicate, large file or installer that you pick yourself, and that has [a stricter guard of its own](core/undust-core/src/guard/picked.rs).
+4. **Unknown is never "empty".** If Undust cannot look somewhere, it says so.
+5. **Honest about undo.** Files go to the Trash and `undust undo` puts them back. Space returns once you empty the Trash. Commands such as `brew cleanup` delete immediately and nothing can undo them. Undust labels them "not undoable" and only runs them if you allow it with a flag of its own. Ending a process cannot be undone either, nor can the repairs of `undust optimize`.
 
 | Tier | Meaning | Selected for you? |
 |---|---|---|
@@ -26,58 +26,65 @@ No rule has been measured on a real Mac yet, so nothing is in tier 1 today. [You
 On a Mac with macOS 14 or later, Apple silicon or Intel. With [Homebrew](https://brew.sh):
 
 ```sh
-brew tap shivankk26/sweep
-brew install sweep
+brew install shivankk26/undust/undust
 ```
 
-The tap is needed once. Later versions come with `brew upgrade sweep`. In one line, without the tap: `brew install shivankk26/sweep/sweep`.
-
-Or without Homebrew. This puts one file, `sweep`, into `~/.local/bin`, after checking its SHA-256, and needs no password. [Read the script](scripts/install.sh) first if you like:
+That one line works on a new Mac: it adds the tap and, because it names the formula in full, trusts only that formula, which Homebrew 6 and later [ask for](https://docs.brew.sh/Tap-Trust) with taps outside Homebrew. Later versions come with `brew upgrade undust`. With the short name, trust the formula first:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ShivankK26/sweep/main/scripts/install.sh | sh
+brew tap shivankk26/undust
+brew trust --formula shivankk26/undust/undust
+brew install undust
 ```
+
+Or without Homebrew. This puts one file, `undust`, into `~/.local/bin`, after checking its SHA-256, and needs no password. [Read the script](scripts/install.sh) first if you like:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ShivankK26/undust/main/scripts/install.sh | sh
+```
+
+**Undust was called Sweep** until 0.2.0. If you have `sweep`, see [switching from Sweep](docs/UNDO-JOURNAL.md#switching-from-sweep). What Sweep moved can still be put back with `undust undo`.
 
 A first safe run. **Only the menu moves anything, and only after you press `y`:**
 
 ```sh
-sweep doctor           # may Sweep look everywhere? If not, how to allow it
-sweep scan             # what exists on this Mac: one line per tier and its largest items
-sweep                  # the menu: Clean, Purge, Uninstall, Status and more
-sweep status           # live: processor, memory, disk, network and battery
-sweep report           # the whole Mac at a glance, ranked by tier
-sweep clean --tier 2   # preview of a cleanup with the "check first" items; --yes moves them
-sweep undo last        # puts back what the last cleanup moved to the Trash
+undust doctor           # may Undust look everywhere? If not, how to allow it
+undust scan             # what exists on this Mac: one line per tier and its largest items
+undust                  # the menu: Clean, Purge, Uninstall, Status and more
+undust status           # live: processor, memory, disk, network and battery
+undust report           # the whole Mac at a glance, ranked by tier
+undust clean --tier 2   # preview of a cleanup with the "check first" items; --yes moves them
+undust undo last        # puts back what the last cleanup moved to the Trash
 ```
 
-- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `sweep purge --pick`. In a terminal, `purge --yes` asks once more before it moves more than 5 GB, unless you named the folders with `--root`. `installers` needs `--clean`, and then asks. Tiers 3 and 4 are never cleaned, whatever you add.
-- **Files go to the Trash,** and `sweep undo last` puts them back. Only the [commands of other tools](#commands-of-other-tools) delete immediately, and they need `--allow-commands` as well.
-- **Full Disk Access.** Without it Sweep skips what macOS keeps private and says so. `sweep doctor` tells you where to turn it on for your terminal app (System Settings → Privacy & Security → Full Disk Access). It only lets Sweep look. What it may clean stays the same.
-- **Not signed by an Apple Developer account,** because the project has none. The builds are signed ad hoc. macOS blocks such a program only if a browser downloaded it. Homebrew and the installer do not use one, and the installer removes that quarantine mark from `sweep`, from no other file. If you download the archive from the [releases](https://github.com/ShivankK26/sweep/releases) yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine sweep`.
-- **Updates:** `sweep update` installs the newest release after checking its SHA-256, and `sweep update --check` only looks. Test builds count only with `--pre`. If Homebrew installed Sweep, it tells you to run `brew upgrade sweep` instead. It goes online only when you run it, and sends nothing about you or your Mac.
-- **Another version or folder:** put `SWEEP_VERSION=v0.1.0-alpha.1` or `SWEEP_INSTALL_DIR=/usr/local/bin` in front of `sh`, not of `curl`.
-- **To remove Sweep,** run `brew uninstall sweep`, or delete `~/.local/bin/sweep`. Its history of cleanups is in `~/Library/Application Support/Sweep`.
+- **Nothing goes without your word.** `clean` and `purge` only show a preview until you add `--yes`, or choose from a list with `undust purge --pick`. In a terminal, `purge --yes` asks once more before it moves more than 5 GB, unless you named the folders with `--root`. `installers` needs `--clean`, and then asks. Tiers 3 and 4 are never cleaned, whatever you add.
+- **Files go to the Trash,** and `undust undo last` puts them back. Only the [commands of other tools](#commands-of-other-tools) delete immediately, and they need `--allow-commands` as well.
+- **Full Disk Access.** Without it Undust skips what macOS keeps private and says so. `undust doctor` tells you where to turn it on for your terminal app (System Settings → Privacy & Security → Full Disk Access). It only lets Undust look. What it may clean stays the same.
+- **Not signed by an Apple Developer account,** because the project has none. The builds are signed ad hoc. macOS blocks such a program only if a browser downloaded it. Homebrew and the installer do not use one, and the installer removes that quarantine mark from `undust`, from no other file. If you download the archive from the [releases](https://github.com/ShivankK26/undust/releases) yourself, compare its SHA-256 and then run `xattr -d com.apple.quarantine undust`.
+- **Updates:** `undust update` installs the newest release after checking its SHA-256, and `undust update --check` only looks. Test builds count only with `--pre`. If Homebrew installed Undust, it tells you to run `brew upgrade undust` instead. It goes online only when you run it, and sends nothing about you or your Mac.
+- **Another version or folder:** put `UNDUST_VERSION=v0.1.0-alpha.1` or `UNDUST_INSTALL_DIR=/usr/local/bin` in front of `sh`, not of `curl`. The old names `SWEEP_VERSION` and `SWEEP_INSTALL_DIR` work until 0.3.0.
+- **To remove Undust,** run `brew uninstall undust`, or delete `~/.local/bin/undust`. Its history of cleanups is in `~/Library/Application Support/Undust`.
 
 ## In the terminal
 
-Type `sweep` without anything after it. A menu opens: Clean, Purge, Uninstall, Installers, Optimize, Report, Lens, Memory and Status.
+Type `undust` without anything after it. A menu opens: Clean, Purge, Uninstall, Installers, Optimize, Report, Lens, Memory and Status.
 
 - **Keyboard only,** so it works over SSH: arrows or `j`/`k` to move, a number to open, `→` to see the paths of a rule, `Space` to check a path or a whole rule, `a` for all, `Enter` to review, `Esc` to go back, `q` to quit.
 - **The lists go from tier to rule to path.** Tier 1 is checked for you. Tiers 3 and 4 are shown, and can never be checked. What has to stay says why.
-- **Nothing moves without a yes.** `Enter` shows what would go and its size. Only `y` on that screen moves it to the Trash. The last screen says what moved, what stayed and why, and that the space comes back when you empty the Trash. `sweep undo last` puts it back.
-- **The same as the commands.** Every list and every move is the one of `sweep clean`, `purge`, `uninstall`, `installers` and `optimize`. Commands of other tools, such as `brew cleanup`, never run from the menu.
+- **Nothing moves without a yes.** `Enter` shows what would go and its size. Only `y` on that screen moves it to the Trash. The last screen says what moved, what stayed and why, and that the space comes back when you empty the Trash. `undust undo last` puts it back.
+- **The same as the commands.** Every list and every move is the one of `undust clean`, `purge`, `uninstall`, `installers` and `optimize`. Commands of other tools, such as `brew cleanup`, never run from the menu.
 - Optimize hands the terminal back while it runs, because `sudo` may ask for your password.
-- `NO_COLOR` turns the colours off. With `TERM=dumb`, in a pipe or in a script, `sweep` prints the help as before.
+- `NO_COLOR` turns the colours off. With `TERM=dumb`, in a pipe or in a script, `undust` prints the help as before.
 
 ```sh
-sweep status                  # live, like 'mo status': bars and sparklines for processor, memory, disk, network and battery, and the busiest processes
-sweep status --once           # one look in words
-sweep status --once --json    # one look for scripts, the fields of 'sweep stats --json' and more
+undust status                  # live, like 'mo status': bars and sparklines for processor, memory, disk, network and battery, and the busiest processes
+undust status --once           # one look in words
+undust status --once --json    # one look for scripts, the fields of 'undust stats --json' and more
 ```
 
 ## All commands
 
-From source, with [Rust](https://rustup.rs). With the test build, write `sweep` for `cargo run --release --`.
+From source, with [Rust](https://rustup.rs). With the test build, write `undust` for `cargo run --release --`.
 
 ```sh
 cd core
@@ -136,7 +143,7 @@ cargo run --release -- history <id>           # every item of one, and where it 
 cargo run --release -- undo <id> <item>...    # put back only some items; --dry-run to look first
 
 cargo run --release -- uninstall --list             # installed apps
-cargo run --release -- uninstall <app> --dry-run    # what belongs to an app, and how sure Sweep is
+cargo run --release -- uninstall <app> --dry-run    # what belongs to an app, and how sure Undust is
 cargo run --release -- uninstall <app> --yes        # move it to the Trash
 cargo run --release -- uninstall --orphans          # files of apps that are gone
 
@@ -153,20 +160,20 @@ cargo run --release -- privacy remove <id>          # preview; --yes moves that 
 cargo run --release -- schedule show             # when the app looks by itself, and what it found
 cargo run --release -- schedule set weekly --on monday --at 10:00
 cargo run --release -- schedule run-now          # the same look right now
-cargo run --release -- doctor          # may Sweep look everywhere? what does it skip?
-cargo run --release -- coverage        # how much of what it should find Sweep does find; --gaps lists the rest
+cargo run --release -- doctor          # may Undust look everywhere? what does it skip?
+cargo run --release -- coverage        # how much of what it should find Undust does find; --gaps lists the rest
 cargo run --release -- update          # install the newest release; --check only looks, --pre takes test builds
 ```
 
-`clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Sweep cannot tell what is in use, so it moves nothing.
+`clean` checks every item again right before it moves. It skips anything that changed since the scan, is in use, or might be. Tiers 3 and 4 can never be cleaned. `scan` and `clean` show the same tiers and the same default selection as Smart Scan in the app, also in the `preview` part of their `--json` output. Cleaning needs a Mac: elsewhere Undust cannot tell what is in use, so it moves nothing.
 
 `scan` lists only paths that exist, with their size, when they were last used and whether something uses them now. It also lists large folders that no rule knows, with the app they seem to belong to. Those are only to look at: no option of `clean` takes them.
 
-`lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Sweep would never move to the Trash, it says why.
+`lens` measures any folder and only looks. The parts add up: a file with several hard links, or data that APFS clones share, counts where it comes first. For everything that Undust would never move to the Trash, it says why.
 
-`kept` shows how large the places are that Sweep never cleans, such as attachments in Messages and the temporary files of macOS, and what you can do about them yourself.
+`kept` shows how large the places are that Undust never cleans, such as attachments in Messages and the temporary files of macOS, and what you can do about them yourself.
 
-`dupes` and `large` look at your own files. They leave out hidden folders, `~/Library`, and what belongs to an app, such as a photo library. Of duplicates one copy always stays. Clones and hard links share their storage, so Sweep says that removing them gives nothing back.
+`dupes` and `large` look at your own files. They leave out hidden folders, `~/Library`, and what belongs to an app, such as a photo library. Of duplicates one copy always stays. Clones and hard links share their storage, so Undust says that removing them gives nothing back.
 
 `purge` looks for what build tools leave in your projects: in `~/code`, `~/Projects`, `~/Developer`, `~/src`, `~/work`, `~/dev`, `~/GitHub` and the folders you add with `--root`. A folder called `build` counts only next to a file such as `package.json` that says which tool made it. It stays if git tracks files in it, if the project was used in the last 7 days, or if a program works in the project right now. Everything goes to the Trash. Your tools make it again, but that takes time.
 
@@ -178,41 +185,41 @@ cargo run --release -- update          # install the newest release; --check onl
 
 `audit` lists login items, launch agents and daemons, and system and kernel extensions, with a reason for everything that deserves a look. It turns nothing off. Without Full Disk Access it may not see login items, and then it says so. Its `--json` output contains the arguments of programs, which can include passwords, so look at it before you share it.
 
-`malware scan` runs [YARA](https://virustotal.github.io/yara-x/) rules over startup items and what they start, the programs in your applications folders, browser extensions and downloads. It uses [Sweep's own rules](rules/yara) and, on a Mac, Apple's XProtect list. Together with the signature that makes a level: *Known threat*, *Suspicious*, *Review* or *Info*, always with the reasons. It is a second opinion and no protection: it runs when you ask, matches can be wrong, and new malware can be missed. `malware remove` takes only what the scan offers. A launch agent is turned off by moving its settings file to the Trash, and what runs already stops at the next logout. What Apple made, what belongs to all users, and your documents always stay.
+`malware scan` runs [YARA](https://virustotal.github.io/yara-x/) rules over startup items and what they start, the programs in your applications folders, browser extensions and downloads. It uses [Undust's own rules](rules/yara) and, on a Mac, Apple's XProtect list. Together with the signature that makes a level: *Known threat*, *Suspicious*, *Review* or *Info*, always with the reasons. It is a second opinion and no protection: it runs when you ask, matches can be wrong, and new malware can be missed. `malware remove` takes only what the scan offers. A launch agent is turned off by moving its settings file to the Trash, and what runs already stops at the next logout. What Apple made, what belongs to all users, and your documents always stay.
 
-`updates` and `update` are the only commands that go online: `updates` only with `--online`, and `update` only for Sweep's own releases on GitHub. `updates` asks the App Store about the apps from there, reads the update feeds that apps name, and downloads Homebrew's list of all apps. [What each of them learns.](docs/DECISIONS.md#app-updates-browser-extensions-and-privacy-p2-04) Sweep shows where to get a new version of an app, and downloads and installs no app. What `update` sends is [described here](docs/DECISIONS.md#shipping-v010-p3-10).
+`updates` and `update` are the only commands that go online: `updates` only with `--online`, and `update` only for Undust's own releases on GitHub. `updates` asks the App Store about the apps from there, reads the update feeds that apps name, and downloads Homebrew's list of all apps. [What each of them learns.](docs/DECISIONS.md#app-updates-browser-extensions-and-privacy-p2-04) Undust shows where to get a new version of an app, and downloads and installs no app. What `update` sends is [described here](docs/DECISIONS.md#shipping-v010-p3-10).
 
-`extensions` lists the extensions of Safari, Firefox, Chrome and the browsers built on it, with their permissions, size and origin. They are in your browser profiles, so Sweep looks only if you add `--read-profiles`. `audit` takes the same option. `privacy` shows which apps may use the camera, the microphone or the screen, which needs Full Disk Access. It also lists the download history, shell histories and other traces. Removing those is tidying, not protection. No cleanup ever takes them: you name each one, and it goes to the Trash.
+`extensions` lists the extensions of Safari, Firefox, Chrome and the browsers built on it, with their permissions, size and origin. They are in your browser profiles, so Undust looks only if you add `--read-profiles`. `audit` takes the same option. `privacy` shows which apps may use the camera, the microphone or the screen, which needs Full Disk Access. It also lists the download history, shell histories and other traces. Removing those is tidying, not protection. No cleanup ever takes them: you name each one, and it goes to the Trash.
 
-`schedule` lets the app look by itself every day, week or month: how much could be cleaned, whether the disk is almost full or the memory runs out, and for malware if you choose that. Such a check only looks. It never cleans anything, and a notification tells you if there is something to see. It works while the Sweep app is open, also with only its icon in the menu bar. A check that was missed is made up for once.
+`schedule` lets the app look by itself every day, week or month: how much could be cleaned, whether the disk is almost full or the memory runs out, and for malware if you choose that. Such a check only looks. It never cleans anything, and a notification tells you if there is something to see. It works while the Undust app is open, also with only its icon in the menu bar. A check that was missed is made up for once.
 
-`coverage` is about Sweep and not about your Mac. The aim is to find everything that [Mole](https://github.com/tw93/mole) V1.42.0 cleans and everything that a careful audit looks at. Today most of that is still missing:
+`coverage` is about Undust and not about your Mac. The aim is to find everything that [Mole](https://github.com/tw93/mole) V1.42.0 cleans and everything that a careful audit looks at. Today most of that is still missing:
 
 | List | Entries | Found | In part | Missing |
 |---|---|---|---|---|
 | What Mole V1.42.0 cleans or shows | 755 | 31 | 18 | 706 |
 | What an audit has to look at | 64 | 28 | 7 | 29 |
 
-As of 27 December 2026. `sweep coverage` has the current numbers, and [COVERAGE.md](docs/COVERAGE.md) has every entry with the rule that finds it, or what a rule for it has to look out for.
+As of 27 December 2026. `undust coverage` has the current numbers, and [COVERAGE.md](docs/COVERAGE.md) has every entry with the rule that finds it, or what a rule for it has to look out for.
 
-Without Full Disk Access, Sweep works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Sweep look. What it may clean stays the same.
+Without Full Disk Access, Undust works in *partial mode*: it skips what macOS keeps private, such as the data of sandboxed apps, and lists what it skipped. `doctor` shows whether that is the case and how to change it. The permission only lets Undust look. What it may clean stays the same.
 
 The app needs a Mac with Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```sh
 scripts/build-ffi.sh
-cd app && xcodegen && open Sweep.xcodeproj
+cd app && xcodegen && open Undust.xcodeproj
 ```
 
 ### Free up memory
 
 ```sh
 cargo run --release -- mem free --watch 15             # look for 15 minutes, then show a preview
-cargo run --release -- mem free --watch 15 --quick     # end what Sweep selects, without a preview
+cargo run --release -- mem free --watch 15 --quick     # end what Undust selects, without a preview
 cargo run --release -- mem free --only <id> --yes      # end only this one
 ```
 
-It ends development servers that nobody uses, helpers whose app is closed, and booted simulators, and restarts apps whose memory keeps growing. Sweep leaves alone whatever it does not know enough about, and says why. An app is only restarted if it says itself that all its documents are saved. Nothing is ever forced to end: a process that wants to stay does. System processes, those of other users, terminals and what runs in the front of one are off limits.
+It ends development servers that nobody uses, helpers whose app is closed, and booted simulators, and restarts apps whose memory keeps growing. Undust leaves alone whatever it does not know enough about, and says why. An app is only restarted if it says itself that all its documents are saved. Nothing is ever forced to end: a process that wants to stay does. System processes, those of other users, terminals and what runs in the front of one are off limits.
 
 Simulators are shut down by Xcode's `simctl`, so they also need `--allow-commands`. In the app, the same is on the Memory screen and in the menu bar. It can also act by itself when the memory runs out, but only if you turn that on.
 
@@ -225,7 +232,7 @@ cargo run --release -- clean --rule homebrew.cache                          # pr
 cargo run --release -- clean --rule homebrew.cache --yes --allow-commands   # run it, no undo
 ```
 
-Sweep runs a command only if the tool has a version the rule was written for, works in the folder the rule names, and is not in use.
+Undust runs a command only if the tool has a version the rule was written for, works in the folder the rule names, and is not in use.
 
 ### AI models
 
@@ -235,7 +242,7 @@ Sweep runs a command only if the tool has a version the rule was written for, wo
 
 | Folder | Contents |
 |---|---|
-| [`core/`](core) | Rust engine (`sweep-core`), the `sweep` command, and the Swift bindings (`sweep-ffi`) |
+| [`core/`](core) | Rust engine (`undust-core`), the `undust` command, and the Swift bindings (`undust-ffi`) |
 | [`app/`](app) | SwiftUI app for macOS 14 and later |
 | [`helper/`](helper) | Placeholder for the privileged helper |
 | [`rules/`](rules) | What can be cleaned, as YAML files anyone can add to, and the YARA rules of the malware scan |

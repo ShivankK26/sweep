@@ -1,6 +1,6 @@
-# Contributing to Sweep
+# Contributing to Undust
 
-Thanks for helping. Sweep will delete people's files one day, so we would rather miss 10 GB than remove one wrong file.
+Thanks for helping. Undust will delete people's files one day, so we would rather miss 10 GB than remove one wrong file.
 
 ## Add a rule
 
@@ -12,11 +12,11 @@ Thanks for helping. Sweep will delete people's files one day, so we would rather
    ```sh
    cd core
    cargo run -- rules validate ../rules/catalog
-   cargo test -p sweep-core --test rule_fixtures
-   cargo test -p sweep-cli coverage
+   cargo test -p undust-core --test rule_fixtures
+   cargo test -p undust-cli coverage
    ```
 
-   On a Mac, `sweep scan --all` lists the rules that found nothing with the reason, and large folders that no rule knows. `sweep scan --all --json | scripts/check-scan.py` compares the report with the disk.
+   On a Mac, `undust scan --all` lists the rules that found nothing with the reason, and large folders that no rule knows. `undust scan --all --json | scripts/check-scan.py` compares the report with the disk.
 
 When unsure about a tier, pick the higher number.
 
@@ -39,9 +39,9 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 ```
 
-- **The scan is read-only.** `core/clippy.toml` bans calls that write files or start programs. Only `disk.rs` in `core/sweep-core/src`, which holds every change Sweep makes to the disk, and `tool.rs`, which starts owner tools, may use them. Do not allow them anywhere else outside tests and benchmarks.
+- **The scan is read-only.** `core/clippy.toml` bans calls that write files or start programs. Only `disk.rs` in `core/undust-core/src`, which holds every change Undust makes to the disk, and `tool.rs`, which starts owner tools, may use them. Do not allow them anywhere else outside tests and benchmarks.
 - **Owner commands are listed in `tool.rs`.** A new one needs a review of everything it can delete, and of the settings that could send it somewhere else. Never add one that takes a path.
-- **`sudo` is for `sweep optimize` only.** Its commands are constants in `tool.rs` with nothing to fill in. A new one has to be harmless, part of macOS, and in [OPTIMIZE.md](docs/OPTIMIZE.md).
+- **`sudo` is for `undust optimize` only.** Its commands are constants in `tool.rs` with nothing to fill in. A new one has to be harmless, part of macOS, and in [OPTIMIZE.md](docs/OPTIMIZE.md).
 - **Only `processes.rs` ends processes,** and only politely. A new reason to end something belongs into `free/judge.rs`, with tests for everything that has to stay. Not knowing is always a no.
 - **The deny list only grows.** Removing an entry from `guard.rs` needs a very good reason and its own pull request.
 - Put macOS-only code behind `cfg(target_os = "macos")` so the engine keeps building on Linux.

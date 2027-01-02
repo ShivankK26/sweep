@@ -1,8 +1,8 @@
 # Benchmarks
 
-Two kinds: Sweep next to other cleaners on the same Mac, and how fast the scanner is.
+Two kinds: Undust next to other cleaners on the same Mac, and how fast the scanner is.
 
-## Sweep next to Mole and the CleanMyMac CLI
+## Undust next to Mole and the CleanMyMac CLI
 
 `scripts/benchmark.py` runs each cleaner that is installed on one Mac and writes down, for
 each: how much it finds, how much its cleanup would free, how many items it lists, how long
@@ -11,7 +11,7 @@ its preview takes, and what can be undone. It needs only Python 3, which macOS h
 ### Reproduce it
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/ShivankK26/sweep/main/scripts/benchmark.py
+curl -fsSLO https://raw.githubusercontent.com/ShivankK26/undust/main/scripts/benchmark.py
 python3 benchmark.py
 ```
 
@@ -23,7 +23,7 @@ names your files, so never commit or paste it.
 
 Before a run:
 
-1. Give the terminal app Full Disk Access (System Settings → Privacy & Security), or Sweep
+1. Give the terminal app Full Disk Access (System Settings → Privacy & Security), or Undust
    scans in partial mode and the results say so. Mole's preview skips system caches without
    `sudo`; run it as your user, as most people do.
 2. Quit apps you do not need, so that fewer caches are in use.
@@ -31,7 +31,7 @@ Before a run:
 
 | Tool | Binary | Install | How the script runs it |
 |---|---|---|---|
-| Sweep | `sweep` (or `--sweep-bin NAME`, or `$SWEEP_BIN`) | `brew install shivankk26/sweep/sweep` | `scan --json`, then `clean --tier 1 --tier 2 --json` (a preview) |
+| Undust | `undust` (or `--undust-bin NAME`, or `$UNDUST_BIN`) | `brew install shivankk26/undust/undust` | `scan --json`, then `clean --tier 1 --tier 2 --json` (a preview) |
 | Mole | `mo` (`--mole-bin`) | `brew install mole` | `mo clean --dry-run`, reading its last summary line |
 | CleanMyMac CLI | `cleanmymac` or `cmm` | `brew install --cask cleanmymac-cli` | only `--version`, see below |
 
@@ -47,37 +47,37 @@ time it, read "N GB of items found", quit without cleaning, and pass
 `--cleanmymac-found-gb N --cleanmymac-seconds S`. Its row is then marked as read by hand.
 
 **Mole** runs only as a binary. The script reads what `mo` prints and contains no Mole code.
-Sweep's rules use Mole's lists up to V1.42.0 (MIT, see [NOTICE](../NOTICE)); later Mole versions
+Undust's rules use Mole's lists up to V1.42.0 (MIT, see [NOTICE](../NOTICE)); later Mole versions
 are GPL-3.0 and nothing was read or copied from them. Mole's dry run may also write its list
 of files to `~/.config/mole/clean-list.txt`, as V1.42.0 does.
 
 ### What the columns mean
 
-| Column | Sweep | Mole | CleanMyMac CLI |
+| Column | Undust | Mole | CleanMyMac CLI |
 |---|---|---|---|
 | Found (GB) | Tiers 1 and 2 of `scan`, what it may clean | "Potential space" of the dry run | "N GB of items found" |
 | Would free (GB) | What `clean --tier 1 --tier 2 --yes` would move: no items that are in use or that it cannot check, no owner commands. The notes under the table say what was left out and why | Same as found | Same as found |
 | Shown, never cleaned (GB) | Tiers 3 and 4: personal data and things to keep, which it only shows | n/a | n/a |
 | Items | Items in tiers 1 and 2 | The item count of the dry run's summary | n/a |
 | Preview time (s) | `scan` alone, median of the runs | the whole dry run | by stopwatch |
-| Undo | Moves to the Trash and `sweep undo` puts it back | measured with `--clean` | measured with `--clean` |
+| Undo | Moves to the Trash and `undust undo` puts it back | measured with `--clean` | measured with `--clean` |
 
-GB are 10⁹ bytes, as Finder, Mole and Sweep show them. Sweep counts blocks on the disk, hard
+GB are 10⁹ bytes, as Finder, Mole and Undust show them. Undust counts blocks on the disk, hard
 links once. Mole's number has two decimals, so it is exact to 0.01 GB.
 
 ### Fairness
 
-- **Each tool decides what junk is.** Sweep's tiers: 1 safest, 2 check first, 3 personal (only
+- **Each tool decides what junk is.** Undust's tiers: 1 safest, 2 check first, 3 personal (only
   shown), 4 keep (only shown). Its default `clean` takes tier 1 only; the benchmark compares its
   tiers 1 and 2, the closest to what Mole's `clean` deletes. Mole has no tiers. A bigger number
   is not better if it includes things you wanted to keep: look at what each one lists in `raw/`.
-- **Overlaps are counted once** by Sweep: an item that two rules find is in one of them.
-- **In use:** Sweep's cleanup leaves out items that a running program uses, and those it cannot
+- **Overlaps are counted once** by Undust: an item that two rules find is in one of them.
+- **In use:** Undust's cleanup leaves out items that a running program uses, and those it cannot
   check, so its "would free" can be below "found". The other tools' previews do not say.
-- **Commands:** Sweep leaves owner commands such as `brew cleanup` out of a cleanup unless
+- **Commands:** Undust leaves owner commands such as `brew cleanup` out of a cleanup unless
   `--allow-commands`, and a scan does not measure them. Whether another tool's number includes
   such commands shows in its output in `raw/`.
-- **Projects:** `sweep purge` and `mo purge` (build folders of projects) are not in this
+- **Projects:** `undust purge` and `mo purge` (build folders of projects) are not in this
   benchmark; each finds folders in different places.
 - **Caches:** the first preview reads from the disk, the next ones from memory. The JSON has the
   time of each run; the table shows the median.
@@ -87,7 +87,7 @@ links once. Mole's number has two decimals, so it is exact to 0.01 GB.
 ### Cleaning for real (opt-in, a throwaway user only)
 
 ```sh
-python3 benchmark.py --clean sweep      # or --clean mole, or --clean cleanmymac
+python3 benchmark.py --clean undust      # or --clean mole, or --clean cleanmymac
 ```
 
 This **deletes files** of the user who runs it. Only do it on a macOS user made for the test,
@@ -97,12 +97,12 @@ root. It previews with every tool, cleans with the one you named (Mole and the C
 interactively, so you answer their questions yourself), and previews with every tool again.
 It measures:
 
-- what the tool says it freed (Sweep only, from its JSON);
-- the change of free disk space. Sweep moves to the Trash, so the space comes back only when
+- what the tool says it freed (Undust only, from its JSON);
+- the change of free disk space. Undust moves to the Trash, so the space comes back only when
   the Trash is emptied, which the script never does. APFS snapshots keep deleted files until the
   snapshot goes, and other programs write too, so small changes are noise;
-- how much landed in the Trash, which is what Finder can put back, and for Sweep the number of
-  items `sweep undo --list` can restore;
+- how much landed in the Trash, which is what Finder can put back, and for Undust the number of
+  items `undust undo --list` can restore;
 - what each tool still finds afterwards.
 
 To compare cleanups, use one fresh test user per tool: after one tool cleaned, the others
@@ -111,14 +111,14 @@ find less.
 ### Fake home with known sizes
 
 ```sh
-cd core && cargo build -p sweep-cli
-python3 ../scripts/benchmark.py --fixture --sweep-bin target/debug/sweep
+cd core && cargo build -p undust-cli
+python3 ../scripts/benchmark.py --fixture --undust-bin target/debug/undust
 ```
 
 This needs no Mac and runs in CI on Linux and macOS. It puts the files of the rule fixtures
 (`rules/fixtures/`, 10 times their size with `--fixture-scale 10`) into one fake home, moves
-the paths outside a home into it as the rule tests do, and runs Sweep's real `scan` on it. It
-fails unless Sweep finds exactly the items the fixtures expect, with the tier they expect,
+the paths outside a home into it as the rule tests do, and runs Undust's real `scan` on it. It
+fails unless Undust finds exactly the items the fixtures expect, with the tier they expect,
 and its byte totals equal the sizes of the files in them. A fixture whose "must not match"
 file is what another rule rightly finds cannot share a home with that rule; those are left
 out, listed with the reason, and the run fails if fewer than 85% fit. Each of them is still
@@ -132,7 +132,7 @@ Not measured yet. To be filled from one run on Shivank's Mac: paste `results.md`
 
 | Tool | Version | Found (GB) | Would free (GB) | Review only (GB) | Items | Preview time (s) | Undo |
 |---|---|---:|---:|---:|---:|---:|---|
-| Sweep | | | | | | | |
+| Undust | | | | | | | |
 | Mole | | | | | | | |
 | CleanMyMac CLI | | | | | | | |
 
@@ -144,8 +144,8 @@ Machine: model, macOS version, disk size and free space, Full Disk Access on or 
 
 ```sh
 cd core
-cargo bench -p sweep-core --bench scan               # makes a test tree and removes it again
-cargo bench -p sweep-core --bench scan -- ~/Library  # a real folder, read-only
+cargo bench -p undust-core --bench scan               # makes a test tree and removes it again
+cargo bench -p undust-core --bench scan -- ~/Library  # a real folder, read-only
 ```
 
 The test tree is the same every time: 100,000 files of 0 to 12 kB in 5,000 folders, up to 4 levels deep, with 5,000 hard links. Each time is the median of 7 runs after a warm-up run, so files are already in the system's cache. A first scan after a restart is slower.
@@ -157,8 +157,8 @@ CI runs this for every pull request and shows the table in the job summary. Ther
 #### Finding out what exists
 
 ```sh
-cargo bench -p sweep-core --bench probe              # makes two home folders and removes them
-cargo bench -p sweep-core --bench probe -- ~         # a real one, read-only
+cargo bench -p undust-core --bench probe              # makes two home folders and removes them
+cargo bench -p undust-core --bench probe -- ~         # a real one, read-only
 ```
 
 This measures a whole scan with the built-in catalog: expanding all rules, settling overlaps, the path guard, and measuring what was found. One home folder is empty. The other has the files of all rule fixtures and 60,000 more, in 1,500 folders for apps. The tests repeat this with a smaller home and fail if it takes longer than 5 seconds, or 15 with unknown folders. They also count the looks at the disk: an empty home may cost at most one per path in the catalog, and no listing except of the home folder itself.

@@ -1,17 +1,17 @@
 [workspace]
 resolver = "3"
-members = ["sweep-core", "sweep-cli", "sweep-ffi"]
+members = ["undust-core", "undust-cli", "undust-ffi"]
 
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
 rust-version = "1.95"
 license = "Apache-2.0"
-repository = "https://github.com/ShivankK26/sweep"
+repository = "https://github.com/ShivankK26/undust"
 publish = false
 
 [workspace.dependencies]
-sweep-core = { path = "sweep-core" }
+undust-core = { path = "undust-core" }
 blake3 = "1.8"
 clap = { version = "4.6", features = ["derive"] }
 # Reads what is in installers. `ureq` brings it anyway.
@@ -25,7 +25,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 objc2-security = { version = "0.3.2", default-features = false, features = ["std", "CSCommon", "SecBase", "SecCertificate", "SecCode", "SecRequirement", "SecStaticCode"] }
 # The unstable part is the stream of events, needed to limit what a hostile file
 # can expand to. The crate asks for "~" when it is used.
-# The terminal screens of `sweep` and `sweep status`, with crossterm, which it brings.
+# The terminal screens of `undust` and `undust status`, with crossterm, which it brings.
 ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 plist = { version = "~1.11.0", default-features = false, features = ["enable_unstable_features_that_may_break_with_minor_version_bumps"] }
 regex = "1.13"
@@ -38,7 +38,7 @@ rustix = { version = "1.1", features = ["fs", "param", "process"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["raw_value"] }
 serde_yaml_ng = "0.10"
-# Checks the download of `sweep update`. Already brought by other crates.
+# Checks the download of `undust update`. Already brought by other crates.
 sha2 = "0.10"
 tempfile = "3.27"
 thiserror = "2.0"

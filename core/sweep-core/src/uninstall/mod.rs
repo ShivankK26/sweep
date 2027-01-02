@@ -1,7 +1,9 @@
 //! Uninstalling apps together with the files they leave behind.
 //!
 //! Finding is read-only. Every leftover says how sure Sweep is and why, see
-//! [`Confidence`]. Only exact matches that no other app uses are preselected.
+//! [`Confidence`]. Nothing is preselected: a leftover moves only if the user names it, because
+//! every match is a conclusion Sweep drew, and other cleaners have deleted the wrong folder
+//! that way. Exact matches that no other app uses are marked as recommended.
 //!
 //! [`Uninstaller::plan`] decides and changes nothing; it is also the preview.
 //! [`Uninstaller::run`] moves the app first and its leftovers after it, each one
@@ -176,8 +178,9 @@ pub struct Leftover {
     pub shared_with: Vec<String>,
     /// Why it has to stay.
     pub blocked: Option<String>,
-    /// Whether the UI may tick this before the user does.
-    pub preselected: bool,
+    /// An exact match that no other app uses and nothing blocks. Only a hint for the list:
+    /// it still moves only if the user names it.
+    pub recommended: bool,
     #[serde(flatten)]
     pub size: Size,
 }
@@ -196,7 +199,7 @@ pub struct Leftovers {
 #[derive(Clone, Debug, Serialize)]
 pub struct Orphan {
     pub bundle_id: String,
-    /// Never preselected.
+    /// Never recommended.
     pub items: Vec<Leftover>,
 }
 
@@ -210,9 +213,7 @@ pub struct Orphans {
 /// What to remove apart from the app itself.
 #[derive(Clone, Debug, Default)]
 pub struct Selection {
-    /// Everything that is preselected.
-    pub preselected: bool,
-    /// Also these. Each one has to be a leftover that Sweep found itself.
+    /// Leftovers that the user picked. Each one has to be a leftover that Sweep found itself.
     pub paths: Vec<PathBuf>,
 }
 
@@ -359,7 +360,7 @@ impl Uninstaller<'_> {
             found
                 .entry(id.to_ascii_lowercase())
                 .or_default()
-                .push(Leftover { preselected: false, ..leftover });
+                .push(Leftover { recommended: false, ..leftover });
         }
         let mut orphans: Vec<Orphan> = found
             .into_iter()
@@ -415,7 +416,7 @@ impl Uninstaller<'_> {
             path: entry.path.clone(),
             location: entry.location,
             confidence: claim.confidence,
-            preselected: claim.confidence == Confidence::Exact
+            recommended: claim.confidence == Confidence::Exact
                 && shared_with.is_empty()
                 && blocked.is_none(),
             reason: claim.reason,
@@ -476,7 +477,7 @@ impl Uninstaller<'_> {
             let rule_id = format!("{RULE_PREFIX}{}", orphan.bundle_id);
             orphan.items.into_iter().map(move |item| (rule_id.clone(), item))
         });
-        self.select(items, &Selection { preselected: false, paths: paths.to_vec() }, plan)
+        self.select(items, &Selection { paths: paths.to_vec() }, plan)
     }
 
     fn select(
@@ -491,7 +492,7 @@ impl Uninstaller<'_> {
             let key = path_key(&item.path).ok();
             let named = wanted.iter().any(|(wanted, _)| wanted.is_some() && *wanted == key);
             wanted.retain(|(wanted, _)| wanted.is_none() || *wanted != key);
-            if !named && !(selection.preselected && item.preselected) {
+            if !named {
                 plan.kept.push(item);
                 continue;
             }

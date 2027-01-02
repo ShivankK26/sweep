@@ -1073,10 +1073,12 @@ fn uninstall_lists_and_previews_without_changing_anything() {
         let (optional, never) = rest.split_once("Always stays").unwrap();
         for (part, expected) in [
             (moves, "Would uninstall Sweep Example 1.2 (com.example.sweep-test)"),
-            (moves, "To the Trash: 3 items"),
+            // Only the app: leftovers move when they are named, exact matches too.
+            (moves, "To the Trash: 1 item"),
             (moves, "Applications/Sweep Example.app"),
-            (moves, "Library/Caches/com.example.sweep-test"),
-            (moves, "Library/Preferences/com.example.sweep-test.plist"),
+            (optional, "Exact: recommended"),
+            (optional, "Library/Caches/com.example.sweep-test"),
+            (optional, "Library/Preferences/com.example.sweep-test.plist"),
             (optional, "Name only"),
             (optional, "Library/Application Support/Sweep Example"),
             (never, "Library/Cookies/com.example.sweep-test.binarycookies"),

@@ -132,7 +132,8 @@ pub struct AppLeftover {
     pub shared_with: Vec<String>,
     /// Why it has to stay. Must not be selectable then.
     pub blocked: Option<String>,
-    /// Whether to select it before the user does.
+    /// Whether the app ticks it before the user does: the core's `recommended`. The app is
+    /// not shipped; it still sends every ticked path itself, so nothing moves unconfirmed.
     pub preselected: bool,
     pub size: AppSize,
 }
@@ -146,7 +147,7 @@ impl From<Leftover> for AppLeftover {
             reason: item.reason,
             shared_with: item.shared_with,
             blocked: item.blocked,
-            preselected: item.preselected,
+            preselected: item.recommended,
             size: item.size.into(),
         }
     }
@@ -347,9 +348,7 @@ impl System<'_> {
         let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
         self.with(|u, all| {
             let plan = match app {
-                Some(app) => {
-                    u.plan(all, all.find(app)?, &Selection { preselected: false, paths })?
-                }
+                Some(app) => u.plan(all, all.find(app)?, &Selection { paths })?,
                 None => u.plan_orphans(all, &paths)?,
             };
             then(u, plan)

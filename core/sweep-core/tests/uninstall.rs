@@ -188,9 +188,7 @@ impl Home {
         paths: &[&str],
     ) -> Result<UninstallPlan, UninstallError> {
         let paths = paths.iter().map(|path| self.path(path)).collect();
-        self.with(machine, |u, apps| {
-            u.plan(apps, apps.find(app)?, &Selection { preselected: true, paths })
-        })
+        self.with(machine, |u, apps| u.plan(apps, apps.find(app)?, &Selection { paths }))
     }
 
     fn uninstall(
@@ -201,6 +199,21 @@ impl Home {
     ) -> Result<UninstallReport, UninstallError> {
         let plan = self.plan(machine, app, paths)?;
         self.with(machine, |u, _| u.run(&plan, &mut self.journal()))
+    }
+
+    /// Uninstalls with the leftovers that the list recommends, as a user who ticks them.
+    fn uninstall_recommended(
+        &self,
+        machine: &Machine,
+        app: &str,
+    ) -> Result<UninstallReport, UninstallError> {
+        let found = self.leftovers(machine, app);
+        let picked: Vec<&str> = found
+            .iter()
+            .filter(|(_, item)| item.recommended)
+            .map(|(path, _)| path.as_str())
+            .collect();
+        self.uninstall(machine, app, &picked)
     }
 
     fn journal(&self) -> Journal {
@@ -327,7 +340,7 @@ fn leftovers_say_how_sure_sweep_is() {
         for file in files {
             let item = found.get(&entry(file)).unwrap_or_else(|| panic!("{file} is missing"));
             assert_eq!(item.confidence, confidence, "{file}");
-            assert_eq!(item.preselected, confidence == Confidence::Exact, "{file}");
+            assert_eq!(item.recommended, confidence == Confidence::Exact, "{file}");
             assert_eq!(item.blocked, None, "{file}");
             assert!(item.size.complete && item.size.reclaimable_bytes > 0, "{file}");
             assert!(!item.reason.is_empty());
@@ -373,7 +386,7 @@ fn launch_agents_are_matched_by_what_they_start() {
     assert_eq!(found.len(), 4, "{found:#?}");
     for file in ["odd-name", "other"] {
         let item = &found[&format!("Library/LaunchAgents/{file}.plist")];
-        assert_eq!((item.confidence, item.preselected), (Confidence::Exact, true), "{file}");
+        assert_eq!((item.confidence, item.recommended), (Confidence::Exact, true), "{file}");
     }
     for (file, location) in [
         ("System Library/LaunchAgents/com.example.app.plist", Location::SystemLaunchAgents),
@@ -383,13 +396,13 @@ fn launch_agents_are_matched_by_what_they_start() {
         ),
     ] {
         let item = &found[file];
-        assert_eq!((item.location, item.preselected), (location, false));
+        assert_eq!((item.location, item.recommended), (location, false));
         assert!(item.blocked.as_ref().unwrap().contains("administrator"));
         // Not even if the user asks for it.
         let error = home.plan(&Machine::default(), "Example", &[file]).unwrap_err();
         assert!(matches!(error, UninstallError::Kept { .. }), "{error}");
     }
-    let report = home.uninstall(&Machine::default(), "Example", &[]).unwrap();
+    let report = home.uninstall_recommended(&Machine::default(), "Example").unwrap();
     assert_eq!(report.moved.len(), 3);
     assert!(home.path("System Library/LaunchDaemons/com.example.app.helper.plist").exists());
 }
@@ -402,7 +415,7 @@ fn files_of_other_apps_are_left_out_or_marked_as_shared() {
     home.write("Library/Caches/com.example.app.beta.ShipIt/x");
     let found = home.leftovers(&Machine::default(), "com.example.app");
     assert!(!found.keys().any(|path| path.contains("beta")), "{found:#?}");
-    assert!(found["Library/Preferences/com.example.app.plist"].preselected);
+    assert!(found["Library/Preferences/com.example.app.plist"].recommended);
     let group = &found["Library/Group Containers/AB12CD34EF.shared"];
     assert_eq!(group.shared_with, ["Example Beta"]);
 
@@ -410,7 +423,7 @@ fn files_of_other_apps_are_left_out_or_marked_as_shared() {
     home.app_at("System Applications/Copy.app", "Copy", "com.example.app", None);
     let path = home.path("Applications/Example.app");
     let found = home.leftovers(&Machine::default(), path.to_str().unwrap());
-    assert!(found.values().all(|item| !item.preselected));
+    assert!(found.values().all(|item| !item.recommended));
     assert_eq!(found["Library/Preferences/com.example.app.plist"].shared_with, ["Copy"]);
 }
 
@@ -424,7 +437,7 @@ fn a_copy_in_an_unusual_place_counts_too() {
     let found = home.leftovers(&machine, "Example");
     let item = &found["Library/Preferences/com.example.app.plist"];
     assert_eq!(item.shared_with, ["/Volumes/USB/Example.app"]);
-    assert!(!item.preselected);
+    assert!(!item.recommended);
 }
 
 #[test]
@@ -434,13 +447,16 @@ fn uninstall_and_undo_restore_every_byte() {
     let machine = Machine::default();
 
     // Planning alone changes nothing.
+    // Nothing but the app moves unless it is named, exact matches included.
     let plan = home.plan(&machine, "Example", &[]).unwrap();
     assert_eq!(plan.refusal, None);
-    assert_eq!(plan.moves().len(), 1 + EXACT.len());
-    assert_eq!(plan.kept.len(), RELATED.len() + NAME_ONLY.len());
+    assert_eq!(plan.moves().len(), 1);
+    assert_eq!(plan.kept.len(), EXACT.len() + RELATED.len() + NAME_ONLY.len());
     assert_eq!(home.snapshot(), before);
 
-    let report = home.uninstall(&machine, "Example", &[&entry(NAME_ONLY[0])]).unwrap();
+    let named: Vec<String> = EXACT.iter().chain(&NAME_ONLY[..1]).map(|f| entry(f)).collect();
+    let named: Vec<&str> = named.iter().map(String::as_str).collect();
+    let report = home.uninstall(&machine, "Example", &named).unwrap();
     assert!(report.is_ok(), "{report:?}");
     assert_eq!(report.moved.len(), 2 + EXACT.len());
     assert!(report.moved[0].original_path.ends_with("Example.app"), "the app goes first");
@@ -507,7 +523,7 @@ fn the_deny_list_wins_over_every_match() {
     ] {
         let app = if path.contains("docker") { "Docker" } else { "Firefox" };
         let item = &home.leftovers(&Machine::default(), app)[path];
-        assert!(item.blocked.is_some() && !item.preselected, "{item:?}");
+        assert!(item.blocked.is_some() && !item.recommended, "{item:?}");
         let error = home.uninstall(&Machine::default(), app, &[path]).unwrap_err();
         assert!(matches!(error, UninstallError::Kept { .. }), "{error}");
         assert!(home.path(path).exists());
@@ -553,8 +569,8 @@ fn linked_folders_lead_nowhere() {
 
     let found = home.leftovers(&Machine::default(), "Example");
     assert!(found["Library/Caches/com.example.app"].blocked.is_some());
-    assert!(found["Library/Logs/com.example.app"].preselected);
-    let report = home.uninstall(&Machine::default(), "Example", &[]).unwrap();
+    assert!(found["Library/Logs/com.example.app"].recommended);
+    let report = home.uninstall_recommended(&Machine::default(), "Example").unwrap();
     assert_eq!(report.moved.len(), 2);
     assert!(fs::symlink_metadata(home.path("Library/Logs/com.example.app")).is_err());
     assert!(home.path("elsewhere/com.example.app/x").exists());
@@ -604,7 +620,7 @@ fn a_leftover_in_use_stays() {
         open: vec![home.path("Library/Containers/com.example.app/Data/x")],
         ..Machine::default()
     };
-    let report = home.uninstall(&machine, "Example", &[]).unwrap();
+    let report = home.uninstall_recommended(&machine, "Example").unwrap();
     assert!(!report.is_ok() && report.stopped.is_none());
     assert_eq!(report.moved.len(), EXACT.len());
     assert_eq!(report.skipped.len(), 1);
@@ -691,7 +707,7 @@ fn unreadable_places_are_reported() {
     assert_eq!(gaps.len(), 1);
     assert!(gaps[0].path.ends_with("Library/WebKit"));
     let container = items.iter().find(|i| i.location == Location::Containers).unwrap();
-    assert!(container.blocked.is_some() && !container.preselected);
+    assert!(container.blocked.is_some() && !container.recommended);
 }
 
 #[test]
@@ -710,7 +726,7 @@ fn without_full_disk_access_private_places_are_skipped_and_reported() {
     assert!(!plan.moves().iter().any(|item| is_private(item.path().as_path())));
     assert!(!plan.kept.iter().any(|item| is_private(&item.path)));
 
-    let report = home.uninstall(&machine, "Example", &[]).unwrap();
+    let report = home.uninstall_recommended(&machine, "Example").unwrap();
     assert!(report.is_ok() && report.moved.len() == 1 + EXACT.len());
     assert!(!home.path("Library/Containers/com.example.app/Data/x").exists());
 }
@@ -752,7 +768,7 @@ fn orphans_belong_to_no_installed_app() {
         ]
     );
     let items: Vec<&Leftover> = found.orphans.iter().flat_map(|o| &o.items).collect();
-    assert!(items.iter().all(|item| !item.preselected));
+    assert!(items.iter().all(|item| !item.recommended));
     let other = items.iter().find(|i| i.path.ends_with("com.maker.other")).unwrap();
     assert_eq!(other.shared_with, ["Old Suite"]);
 

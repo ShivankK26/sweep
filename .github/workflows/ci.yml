@@ -493,7 +493,10 @@ jobs:
           grep "com.example.sweep-example" list.txt
           sweep uninstall --orphans
           sweep uninstall SweepExample --dry-run | tee preview.txt
-          grep "To the Trash: 3 items" preview.txt
+          grep "To the Trash: 1 item" preview.txt
+          cache=~/Library/Caches/com.example.sweep-example
+          sweep uninstall SweepExample --include "$cache" --dry-run | tee preview.txt
+          grep "To the Trash: 2 items" preview.txt
 
           "$app/Contents/MacOS/SweepExample" mem --watch --interval 60 > /dev/null &
           sleep 2
@@ -501,8 +504,8 @@ jobs:
           kill $!; wait || true
           test -d "$app"
 
-          sweep uninstall SweepExample --yes
-          test ! -e "$app" -a ! -e ~/Library/Caches/com.example.sweep-example
+          sweep uninstall SweepExample --include "$cache" --yes
+          test ! -e "$app" -a ! -e "$cache" -a -e ~/Library/Preferences/com.example.sweep-example.plist
           sweep undo last
           test -x "$app/Contents/MacOS/SweepExample" -a -d ~/Library/Caches/com.example.sweep-example
       - name: Schedule checks and do them now (read-only)

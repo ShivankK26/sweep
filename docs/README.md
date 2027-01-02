@@ -13,4 +13,4 @@
 | [UNDO-JOURNAL.md](UNDO-JOURNAL.md) | Format of the undo journal |
 | [LOCALIZATION.md](LOCALIZATION.md) | How texts of the app are written, and how CI checks them |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | What was checked for accessibility, and what was not |
-| [BENCHMARKS.md](BENCHMARKS.md) | How fast the scanner is, and how to measure it |
+| [BENCHMARKS.md](BENCHMARKS.md) | Sweep next to Mole and the CleanMyMac CLI on one Mac, and how fast the scanner is |

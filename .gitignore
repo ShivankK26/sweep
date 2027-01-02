@@ -67,3 +67,4 @@ fastlane/test_output
 /app/*.xcodeproj/
 /app/build/
 .DS_Store
+/benchmark-results/

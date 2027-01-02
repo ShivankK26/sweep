@@ -1,13 +1,14 @@
 id: t3code.worktrees
 app: {name: T3 Code, bundle_ids: [com.t3tools.t3code]}
 category: developer
-tier: 3
+tier: 2
 targets:
   # One for each project and branch. T3 Code's settings can name another folder, and it
   # does not remove the old one.
   - {path: "~/.t3/worktrees/*/*", search: glob}
-action: {type: review_only}
-rebuild: {cost: irreplaceable, notes: "Changes that are not committed and pushed are gone for good"}
-explanation: "Copies of your projects in which T3 Code's agents work, one for each thread that has its own branch. One may hold changes that are nowhere else. T3 Code removes a work tree when you delete its thread, and 'git worktree remove <path>' in the project does the same unless it has changes."
+action: {type: trash}
+rebuild: {cost: medium, notes: "T3 Code makes a new one for the next thread with its own branch. 'sweep undo' brings this one back"}
+explanation: "Copies of your projects in which T3 Code's agents work, one for each thread that has its own branch. Sweep moves one only if git says that everything in it is committed and on a branch of another repository, and it has no new files that git does not ignore. Otherwise it stays, with the reason."
+warning: "Files that git ignores, such as a local .env, go with the work tree."
 references:
   - https://github.com/pingdotgg/t3code/blob/main/apps/server/src/worktreesDirectory.ts

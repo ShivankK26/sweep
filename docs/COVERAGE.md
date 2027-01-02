@@ -976,7 +976,8 @@ The second list. What each of them means is in [skill-categories.md](reference/s
 | Chats of Claude, Codex, Cursor and others | `claude_code.chats`, `codex.sessions`, `cursor_agent.chats`, `gemini.chats`, `antigravity.chats`, `copilot.sessions`, `opencode.sessions` | 3 | Often several GB, and nowhere else |
 | Their databases | `agents.databases` | 4 | Never one with a `-wal` or `-shm` file: it is open |
 | Their caches and logs | `claude_code.cache`, `claude_desktop.web_cache`, `codex.logs`, `cursor_agent.logs`, `copilot.logs`, `antigravity.cache`, `qoder.cache`, `opencode.cache`, `chrome_devtools_mcp.cache`, `t3code.cache`, `t3code.logs` | 1 | `t3code.server_cache` and `conductor.cache` are tier 2 |
-| What they made for the user | `sweep report`, `agents.worktrees`, `t3code.worktrees`, `conductor.workspaces`, `conductor.archived_contexts`, `t3code.chats`, `claude_desktop.work`, `claude_code.chats` | 3 | Section `agents` adds the work trees in `.claude/worktrees` of projects. One item for each work tree, with its size |
+| Work trees of Codex, Cursor and T3 Code | `agents.worktrees`, `t3code.worktrees` | 2 | One item for each work tree. Moved only when git says that all work in it is committed and pushed, see DECISIONS.md |
+| What they made for the user | `sweep report`, `conductor.workspaces`, `conductor.archived_contexts`, `t3code.chats`, `claude_desktop.work`, `claude_code.chats` | 3 | Section `agents` adds the work trees in `.claude/worktrees` of projects. One item for each work tree, with its size |
 | Their sign-ins | `agents.credentials` | 4 | With their settings, which can contain keys |
 | Plugins and packages they run from | `agents.plugins` | 4 | Also the complete ones in `~/.cache/codex-runtimes` |
 | Old versions of their programs | `sweep report`, `claude_code.versions`, `cursor_agent.versions`, `copilot.versions` | 2 | The newest of each folder and the one a link in `~/.local/bin` leads to are tier 4 in the report, as `sweep scan` keeps them. Only shown |
@@ -1000,7 +1001,8 @@ Rules for things that are in neither list.
 | Caches of the T3 Code app | `t3code.cache` | 1 | |
 | What the T3 Code server keeps to be faster: the agents' status and ready copies of projects | `t3code.server_cache` | 2 | |
 | Logs of the T3 Code server | `t3code.logs` | 1 | After 7 days |
-| Work trees of T3 Code and workspaces of Conductor | `t3code.worktrees`, `conductor.workspaces` | 3 | They may hold changes that are nowhere else |
+| Work trees of T3 Code | `t3code.worktrees` | 2 | Moved only when git says that all work in it is committed and pushed |
+| Workspaces of Conductor | `conductor.workspaces` | 3 | They may hold changes and notes that are nowhere else |
 | What T3 Code's threads were given | `t3code.chats` | 3 | |
 | Notes of archived Conductor workspaces | `conductor.archived_contexts` | 3 | Git never records them |
 | Caches of Conductor | `conductor.cache` | 2 | |

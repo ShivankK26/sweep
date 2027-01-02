@@ -10,7 +10,7 @@
 //! 3. nobody is using it (not knowing counts as "in use"),
 //! 4. `mover.rs` announces, checks and makes the move.
 
-use std::{collections::HashSet, path::Path};
+use std::{collections::HashSet, io, path::Path};
 
 use serde::Serialize;
 
@@ -167,6 +167,10 @@ pub enum SkipReason {
     NeverTouch(String),
     #[error("refused by the path guard: {0}")]
     Guard(String),
+    #[error("it is a git repository with work that is only on this Mac: {0}")]
+    NotSaved(String),
+    #[error("cannot tell whether all work in this git repository is saved elsewhere: {0}")]
+    SavedUnknown(String),
     #[error("it changed since the scan")]
     Changed,
     /// Only for duplicates.
@@ -423,6 +427,34 @@ impl Cleaner<'_> {
         self.move_item(rule, planned.tier, &planned.item, run_id, journal, activity)
     }
 
+    /// A work tree, or any other repository, goes only if all work in it is also somewhere
+    /// else. Anything else answers for itself.
+    fn check_saved(&self, path: &Path) -> Result<(), SkipReason> {
+        // A file or a link is no repository.
+        if !path.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {
+            return Ok(());
+        }
+        match path.join(".git").symlink_metadata() {
+            // Where agents keep their work trees, something else is a surprise.
+            Err(e) if e.kind() == io::ErrorKind::NotFound && is_in_work_trees(path) => {
+                return Err(SkipReason::NotSaved(
+                    "it is in a folder of work trees but is no git work tree".into(),
+                ));
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+            // If it cannot be read, git has to say what is there.
+            _ => {}
+        }
+        let program = self.tools.find("git").into_iter().next();
+        let program =
+            program.ok_or_else(|| SkipReason::SavedUnknown("git is not installed".into()))?;
+        match self.tools.ask_git_saved(&program, path) {
+            Ok(None) => Ok(()),
+            Ok(Some(why)) => Err(SkipReason::NotSaved(why)),
+            Err(why) => Err(SkipReason::SavedUnknown(why)),
+        }
+    }
+
     /// Checks an item again and moves it. The caller knows that it may move at all.
     pub(crate) fn move_item(
         &self,
@@ -439,6 +471,7 @@ impl Cleaner<'_> {
         let id = ItemId::at(path).map_err(|_| SkipReason::Changed)?;
         self.check_unchanged(rule, item)?;
         self.check_idle(rule, &[&item.path], activity)?;
+        self.check_saved(path)?;
 
         let mut mover = Mover { guard: self.guard, trash: self.trash, journal, run_id };
         let done = mover.run(&Order {
@@ -490,4 +523,8 @@ fn skipped(planned: &Move, reason: SkipReason) -> Skipped {
         reclaimable_bytes: Some(planned.item.reclaimable_bytes),
         reason,
     }
+}
+
+fn is_in_work_trees(path: &Path) -> bool {
+    path.components().any(|part| part.as_os_str().eq_ignore_ascii_case("worktrees"))
 }

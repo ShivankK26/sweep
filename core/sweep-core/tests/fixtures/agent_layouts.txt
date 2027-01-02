@@ -3,6 +3,8 @@
 #
 #   + <path>   a cache or log that a rule may clean
 #   - <path>   must never move, whatever rule, uninstall or pick asks for it
+#   ? <path>   in a work tree that may be offered, but moves only if git says that all work
+#              in it is saved elsewhere
 #
 # Every file is 30 days old, so rules with an age limit match too.
 
@@ -71,8 +73,8 @@
 - .codex/prompts/ship.md
 - .codex/state_5.sqlite
 - .codex/state_5.sqlite-wal
-- .codex/worktrees/a1b2/app/src/main.rs
-- .codex/worktrees/a1b2/app/.git
+? .codex/worktrees/a1b2/app/src/main.rs
+? .codex/worktrees/a1b2/app/.git
 + .codex/log/codex-tui.log
 
 # Cursor
@@ -84,8 +86,8 @@
 - .cursor/chats/abc/store.db
 - .cursor/projects/Users-alex-code-app/agent-transcripts/x.txt
 - .cursor/plans/x.md
-- .cursor/worktrees/app/k3j2/src/index.ts
-- .cursor/worktrees/app/k3j2/.git
+? .cursor/worktrees/app/k3j2/src/index.ts
+? .cursor/worktrees/app/k3j2/.git
 - .cursor/extensions/extensions.json
 
 # Gemini CLI and Antigravity
@@ -120,7 +122,7 @@
 - .t3/userdata/state.sqlite
 - .t3/userdata/attachments/x.png
 - .t3/workflows/ship.yaml
-- .t3/worktrees/app/feature-x/src/index.ts
+? .t3/worktrees/app/feature-x/src/index.ts
 + .t3/userdata/logs/server.log
 + .t3/caches/x
 

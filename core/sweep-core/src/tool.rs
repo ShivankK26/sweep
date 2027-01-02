@@ -155,6 +155,16 @@ const GIT_QUESTION: (&[&str], &[&str]) = (
     ],
 );
 
+/// Whether a repository has changes that are not committed, or new files that git does not
+/// ignore. The folder and `.` follow the start of [`GIT_QUESTION`].
+const GIT_STATUS_QUESTION: &[&str] =
+    &["status", "--porcelain=v2", "-z", "--untracked-files=normal", "--no-renames", "--", "."];
+
+/// A branch that was fetched from or pushed to another repository and holds what is checked
+/// out. Nothing printed means that the commit is nowhere else.
+const GIT_PUSHED_QUESTION: &[&str] =
+    &["for-each-ref", "--count=1", "--contains", "HEAD", "--format=%(refname)", "refs/remotes"];
+
 /// Lists the disk images that are open.
 const DISK_IMAGES_QUESTION: [&str; 3] = ["hdiutil", "info", "-plist"];
 
@@ -324,10 +334,13 @@ pub(crate) fn only_answers(argv: &[String]) -> bool {
 fn is_git_question(argv: &[String]) -> bool {
     let (start, end) = GIT_QUESTION;
     // The folder is in between.
-    argv.get(..start.len()).is_some_and(|part| part == start)
-        && argv
-            .get(start.len() + 1..)
-            .is_some_and(|rest| rest.get(..end.len()).is_some_and(|part| part == end))
+    let rest = match argv.get(..start.len()) {
+        Some(part) if part == start => argv.get(start.len() + 1..).unwrap_or_default(),
+        _ => return false,
+    };
+    rest.get(..end.len()).is_some_and(|part| part == end)
+        || rest == GIT_STATUS_QUESTION
+        || rest == GIT_PUSHED_QUESTION
 }
 
 fn with_name(start: &[&str], name: &str) -> Vec<String> {
@@ -557,6 +570,53 @@ impl Tools {
         }
     }
 
+    /// Whether everything in the repository at `folder` is also somewhere else: committed,
+    /// no new files that git does not ignore, and the commit that is checked out on a branch
+    /// of another repository. `Ok(Some(why))` says what is not, `Err` that git did not say.
+    pub(crate) fn ask_git_saved(
+        &self,
+        program: &Path,
+        folder: &Path,
+    ) -> Result<Option<String>, String> {
+        let folder = folder.to_str().filter(|_| folder.is_absolute());
+        let folder = folder.ok_or("its folder has no usable name")?;
+        let ask = |end: &[&str]| {
+            let mut argv = with_name(GIT_QUESTION.0, folder);
+            argv.extend(end.iter().map(|part| part.to_string()));
+            let finished = self.run(program, &argv, self.question_timeout, true)?;
+            match finished.problem {
+                Some(problem) => Err(problem),
+                None if finished.truncated => Err("git said too much".to_string()),
+                None => Ok(finished.stdout),
+            }
+        };
+        let status = ask(GIT_STATUS_QUESTION)?;
+        let mut changed = false;
+        let mut new = false;
+        for record in status.split_terminator('\0') {
+            match record.split_once(' ').map_or(record, |(tag, _)| tag) {
+                "?" => new = true,
+                "#" | "!" => {}
+                _ => changed = true,
+            }
+        }
+        if changed {
+            return Ok(Some("it has changes that are not committed".into()));
+        }
+        if new {
+            return Ok(Some("it has new files that git does not ignore".into()));
+        }
+        // Also the answer for a repository without any commit.
+        match ask(GIT_PUSHED_QUESTION) {
+            Ok(pushed) if !pushed.trim().is_empty() => Ok(None),
+            Ok(_) => Ok(Some("what is checked out is on no branch of another repository".into())),
+            Err(_) if status.is_empty() => {
+                Ok(Some("it has no commit that is in another repository".into()))
+            }
+            Err(problem) => Err(problem),
+        }
+    }
+
     /// What `hdiutil` says about the disk images that are open, as a property list.
     pub(crate) fn ask_about_disk_images(&self) -> Result<String, String> {
         if !cfg!(target_os = "macos") {
@@ -625,7 +685,7 @@ impl Tools {
         // These are long and say nothing to people.
         let shown = match argv[0].as_str() {
             "osascript" => "osascript".into(),
-            "git" => "git ls-files".into(),
+            "git" => format!("git {}", argv.get(GIT_QUESTION.0.len() + 1).map_or("", |a| a)),
             _ => argv.join(" "),
         };
         let child = if only_answers(argv) { may_ask() } else { may_change() }

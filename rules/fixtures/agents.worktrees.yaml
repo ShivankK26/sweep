@@ -1,10 +1,12 @@
 files:
   - {path: .codex/worktrees/1a2b/app/x}
+  - {path: .codex/worktrees/1a2b/app/.git}
   - {path: .cursor/worktrees/app/1a2b/x}
+  - {path: .cursor/worktrees/app/1a2b/.git}
   - {path: code/app/.claude/worktrees/fix-1/x}
   - {path: .codex/auth.json}
 expect:
-  tier: 3
+  tier: 2
   items:
-    - .codex/worktrees/1a2b
-    - .cursor/worktrees/app
+    - .codex/worktrees/1a2b/app
+    - .cursor/worktrees/app/1a2b

@@ -368,6 +368,7 @@ pub fn projects(reporter: &Reporter, draft: &mut Draft) -> Result<(), ReportErro
 fn stays(why: &Stays) -> String {
     match why {
         Stays::GitUnknown(_) => "git does not say whether it tracks it".into(),
+        Stays::SavedUnknown(_) => "git does not say whether all work in it is saved".into(),
         Stays::Failed(_) => "it could not be checked".into(),
         why => why.to_string(),
     }

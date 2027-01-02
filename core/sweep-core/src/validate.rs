@@ -337,11 +337,23 @@ fn check_expanded(rule: &Rule, target: &Target, path: &str) -> Result<(), String
     // A probe child tells "protected folder whose contents may go" apart from
     // "protected tree".
     let probe = if is_item { fixed } else { fixed.join("sweep-probe") };
+    // The allowlist for agents names whole paths, so each wildcard stands for a name there.
     let changes = matches!(rule.action.kind, ActionType::Trash | ActionType::NativeCommand);
-    let checked = if changes { guard.check_change(&probe) } else { guard.check(&probe) };
-    match checked {
+    if changes {
+        let named: Vec<&str> = parts
+            .iter()
+            .map(|part| if pattern::is_glob(part) { "sweep-probe" } else { part })
+            .collect();
+        let mut item = pattern::expand_home(&named.join("/"), home);
+        if matches!(target.search, Search::Children | Search::Walk) {
+            item.push("sweep-probe");
+        }
+        if let Err(why @ DenyReason::AgentData(_)) = guard.check_change(&item) {
+            return Err(format!("the path guard refuses it: {why}"));
+        }
+    }
+    match guard.check(&probe) {
         Ok(()) => Ok(()),
-        Err(why @ DenyReason::AgentData(_)) => Err(format!("the path guard refuses it: {why}")),
         Err(why @ (DenyReason::Protected(_) | DenyReason::ContainsProtected(_))) => {
             Err(format!("the path guard refuses it: {why}"))
         }

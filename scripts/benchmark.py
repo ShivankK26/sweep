@@ -128,12 +128,11 @@ def sweep_scan(binary, timeout, root=None, rules=None, env=None):
     tiers = {t["tier"]: t for t in report["tiers"]}
     cleanable = [f for f in report["findings"] if f["tier"] in (1, 2)]
     result.update({
-        "found_bytes": sum(t["reclaimable_bytes"] for t in tiers.values()),
-        "found_items": sum(t["items"] for t in tiers.values()),
+        "all_tiers_bytes": sum(t["reclaimable_bytes"] for t in tiers.values()),
+        "all_tiers_items": sum(t["items"] for t in tiers.values()),
         "cleanable_bytes": tiers[1]["reclaimable_bytes"] + tiers[2]["reclaimable_bytes"],
         "cleanable_items": tiers[1]["items"] + tiers[2]["items"],
-        "review_only_bytes": tiers[3]["reclaimable_bytes"],
-        "keep_bytes": tiers[4]["reclaimable_bytes"],
+        "shown_only_bytes": tiers[3]["reclaimable_bytes"] + tiers[4]["reclaimable_bytes"],
         "by_tier": {str(n): {"items": t["items"], "reclaimable_bytes": t["reclaimable_bytes"]}
                     for n, t in sorted(tiers.items())},
         "undoable_bytes_declared": sum(f["reclaimable_bytes"] for f in cleanable if f.get("undoable")),
@@ -155,7 +154,15 @@ def sweep_preview(binary, timeout):
     selected = plan["preview"]["selected"]
     result["would_move_bytes"] = selected["reclaimable_bytes"]
     result["would_move_items"] = selected["items"]
-    result["skipped"] = len(plan.get("skipped") or [])
+    left_out = {}
+    for skipped in plan.get("skipped") or []:
+        entry = left_out.setdefault(skipped["reason"], {"count": 0, "bytes": 0, "unmeasured": 0})
+        entry["count"] += 1
+        if skipped.get("reclaimable_bytes") is None:
+            entry["unmeasured"] += 1
+        else:
+            entry["bytes"] += skipped["reclaimable_bytes"]
+    result["left_out"] = left_out
     return result
 
 
@@ -172,17 +179,22 @@ def measure_sweep(binary, runs, timeout):
         "command": Path(binary).name + " scan --json; " + Path(binary).name + " clean --tier 1 --tier 2 --json",
         "seconds_runs": [s["seconds"] for s in scans],
         "seconds": round(statistics.median(s["seconds"] for s in scans), 2),
-        "found_bytes": last["found_bytes"],
+        "found_bytes": last["cleanable_bytes"],
         "would_free_bytes": preview.get("would_move_bytes"),
-        "items": last["found_items"],
+        "items": last["cleanable_items"],
         "would_free_items": preview.get("would_move_items"),
-        "review_only_bytes": last["review_only_bytes"],
+        "review_only_bytes": last["shown_only_bytes"],
         "undoable_bytes": last["undoable_bytes_declared"],
         "undo": "moves to the Trash; '%s undo last' puts items back" % Path(binary).name,
         "details": {k: v for k, v in last.items() if k != "raw"},
         "preview": {k: v for k, v in preview.items() if k != "raw"},
         "raw": last["raw"] + "\n----- clean preview -----\n" + preview["raw"],
-        "note": "partial mode: no Full Disk Access, some places were not looked at" if last["partial_mode"] else None,
+        "note": "; ".join(filter(None, [
+            "partial mode: no Full Disk Access, some places were not looked at" if last["partial_mode"] else None,
+            ("its cleanup leaves out " + ", ".join(
+                "%d for %s (%.2f GB)" % (v["count"], k.replace("_", " "), v["bytes"] / GB)
+                for k, v in sorted(preview.get("left_out", {}).items()))) if preview.get("left_out") else None,
+        ])) or None,
     }
 
 
@@ -203,7 +215,8 @@ def parse_mole(output):
         if match:
             parsed["found_bytes"] = parse_size(match.group(1))
             break
-    items = re.search(r"Items(?: cleaned)?:\s*([0-9,]+)", text)
+    items = re.search(r"Items(?: cleaned)?:\s*([0-9,]+)", text) or re.search(
+        r"(?:Potential space|Tracked cleanup|Space freed|Freed):[^\n]*?([0-9][0-9,]*) items", text, re.I)
     categories = re.search(r"Categories:\s*([0-9,]+)", text)
     if items:
         parsed["items"] = int(items.group(1).replace(",", ""))
@@ -534,7 +547,7 @@ def run_fixture(binary, scale, workdir, keep):
             "expected_logical_bytes": want_total,
             "found_items": len(found),
             "found_logical_bytes": got_total,
-            "found_reclaimable_bytes": measured["found_bytes"],
+            "found_reclaimable_bytes": measured["all_tiers_bytes"],
             "cleanable_reclaimable_bytes": measured["cleanable_bytes"],
             "by_tier": measured["by_tier"],
             "seconds": measured["seconds"],
@@ -560,7 +573,7 @@ def cell(value, digits=2):
 
 
 def tool_table(tools):
-    lines = ["| Tool | Version | Found (GB) | Would free (GB) | Review only (GB) | Items | Preview time (s) | Undo |",
+    lines = ["| Tool | Version | Found (GB) | Would free (GB) | Shown, never cleaned (GB) | Items | Preview time (s) | Undo |",
              "|---|---|---:|---:|---:|---:|---:|---|"]
     for tool in tools:
         if tool.get("skipped"):

@@ -19,6 +19,11 @@ class MoleSummary(unittest.TestCase):
         self.assertEqual(benchmark.parse_mole(text),
                          {"found_bytes": 12_340_000_000, "items": 1234, "categories": 17})
 
+    def test_newer_summary(self):
+        text = "Dry run complete - no changes made\nPotential space: 38.84GB \u00b7 189 items\n"
+        parsed = benchmark.parse_mole(text)
+        self.assertEqual((parsed["found_bytes"], parsed["items"]), (38_840_000_000, 189))
+
     def test_megabytes_and_no_items(self):
         self.assertEqual(benchmark.parse_mole("Potential space: 512.5MB")["found_bytes"], 512_500_000)
 

@@ -39,8 +39,9 @@ Options: `--runs N` previews per tool (default 3; the median time counts, all ar
 JSON), `--out DIR`, `--timeout SECONDS`.
 
 **The CleanMyMac CLI** exists: MacPaw's `cleanmymac-cli`, a public beta. Its scan
-runs only inside an interactive review screen. It has `--force` to delete without asking, but no
-dry run and no JSON, and it is not documented what it does when no terminal is attached. So
+runs only inside an interactive review screen. Its `cleanmymac clean --help` (version 1.0.0)
+lists one option, `--force`, which cleans the preselected items without asking: no dry run and
+no JSON, and it is not documented what it does when no terminal is attached. So
 the script never runs `cleanmymac clean` by itself. Run `cleanmymac clean` in a terminal,
 time it, read "N GB of items found", quit without cleaning, and pass
 `--cleanmymac-found-gb N --cleanmymac-seconds S`. Its row is then marked as read by hand.
@@ -54,10 +55,10 @@ of files to `~/.config/mole/clean-list.txt`, as V1.42.0 does.
 
 | Column | Sweep | Mole | CleanMyMac CLI |
 |---|---|---|---|
-| Found (GB) | All four tiers of `scan`, including what it only shows | "Potential space" of the dry run | "N GB of items found" |
-| Would free (GB) | What `clean --tier 1 --tier 2 --yes` would move: no items that are in use, no owner commands | Same as found | Same as found |
-| Review only (GB) | Tier 3, personal data it shows and never cleans | n/a | n/a |
-| Items | Items in all tiers | "Items" of the dry run | n/a |
+| Found (GB) | Tiers 1 and 2 of `scan`, what it may clean | "Potential space" of the dry run | "N GB of items found" |
+| Would free (GB) | What `clean --tier 1 --tier 2 --yes` would move: no items that are in use or that it cannot check, no owner commands. The notes under the table say what was left out and why | Same as found | Same as found |
+| Shown, never cleaned (GB) | Tiers 3 and 4: personal data and things to keep, which it only shows | n/a | n/a |
+| Items | Items in tiers 1 and 2 | The item count of the dry run's summary | n/a |
 | Preview time (s) | `scan` alone, median of the runs | the whole dry run | by stopwatch |
 | Undo | Moves to the Trash and `sweep undo` puts it back | measured with `--clean` | measured with `--clean` |
 
